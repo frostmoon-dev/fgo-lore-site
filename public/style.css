@@ -1133,7 +1133,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .send-btn:disabled { background: var(--fill); color: var(--muted); cursor: not-allowed; }
 .send-btn svg { width: 20px; height: 20px; }
 .send-btn.stop { background: var(--danger); color: var(--surface); }
-.composer-foot { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; align-items: center; margin-top: var(--s2); padding: 0 var(--s2) 0 var(--composer-inset); font-size: var(--t-sm); color: var(--muted); }
+.composer-foot { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin-top: var(--s2); padding: 0 var(--s2) 0 var(--composer-inset); font-size: var(--t-sm); color: var(--muted); }
+#composer-hint { margin-left: auto; }
 /* The persona picker is a quiet filled pill, not a boxed field: it is a
    setting beside the message box, not something to type into. */
 .composer-foot select {
@@ -1141,19 +1142,21 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   border-color: transparent; background-color: var(--fill); background-position: calc(100% - 12px) center;
 }
 @media (hover: hover) { .composer-foot select:hover { border-color: transparent; background-color: var(--fill-strong); } }
-.persona-pick { display: inline-flex; align-items: center; gap: var(--s2); }
+.persona-pick { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
 .persona-pick > span { white-space: nowrap; }
-.persona-group { display: inline-flex; align-items: center; gap: var(--s1); }
-.composer-foot .persona-edit { width: 32px; height: 32px; }
+.persona-group { display: inline-flex; align-items: center; gap: var(--s1); min-width: 0; }
+.composer-foot .persona-edit { width: 32px; height: 32px; flex: none; }
 .composer-foot .persona-edit svg { width: 16px; height: 16px; }
 /* Story (narrative) vs Chat (in-scene dialogue only): one-tap switch right under the box. */
 .mode-switch {
-  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
-  height: 32px; border-radius: var(--r-pill); background: var(--fill);
+  flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  height: 34px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--fill);
 }
 .mode-switch button {
-  height: 28px; padding: 0 var(--s3); border: 0; border-radius: var(--r-pill);
-  background: none; color: var(--muted); font-size: var(--t-sm); font-weight: 500; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 26px; min-width: 52px; padding: 0 var(--s3); border: 0; margin: 0; border-radius: var(--r-pill);
+  background: transparent; color: var(--muted); font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 @media (hover: hover) { .mode-switch button:hover { color: var(--ink); } }
@@ -1161,9 +1164,12 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 :root[data-palette="horror"] .mode-switch { border: 1px solid var(--line-strong); background: var(--surface); }
 :root[data-palette="horror"] .mode-switch button { text-transform: uppercase; letter-spacing: .04em; }
 @media (max-width: 600px) {
-  .composer-foot { gap: var(--s2); padding: 0 var(--s1); }
+  .composer-foot { justify-content: space-between; gap: var(--s2); margin-top: var(--s3); padding: 0 2px; }
+  .persona-pick { gap: 6px; }
+  .persona-group { gap: 2px; }
+  .composer-foot select { padding-left: 10px; padding-right: 26px; background-position: calc(100% - 9px) center; max-width: 118px; }
   .composer-foot .mode-switch { margin-left: auto; }
-  .composer-foot .mode-switch button { padding: 0 var(--s2); }
+  .composer-foot .mode-switch button { min-width: 48px; padding: 0 11px; }
 }
 /* Write my reply: sits beside Send, quieter than it. */
 .composer-tool { width: 40px; height: 40px; }
@@ -1843,8 +1849,8 @@ html { -webkit-tap-highlight-color: transparent; }
   }
   .send-btn, .composer-tool, .avatar-link { --hit: 2px; }
   .direct-bar .icon-btn, .suggest-bar .icon-btn, .expr-slot-head .icon-btn { --hit: 6px; }
-  /* The pencil matches the 36px persona pill beside it. */
-  .composer-foot .persona-edit { width: 36px; height: 36px; --hit: 4px; }
+  /* The pencil sits beside the 36px persona pill; 32px drawn + 6px clear hit border = 44px tap target. */
+  .composer-foot .persona-edit { width: 32px; height: 32px; --hit: 6px; }
   /* Chips: 32px drawn (series chips 36px), 44px to a finger. */
   button.chip { box-sizing: content-box; border: 6px solid transparent; margin: -6px; background-clip: padding-box !important; }
   .series-filter button.chip { border-width: 4px; margin: -4px; }
@@ -1865,7 +1871,7 @@ html { -webkit-tap-highlight-color: transparent; }
   /* Drawn larger: these keep their own border, so they cannot grow unseen. */
   .btn, input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select { height: 44px; }
   /* Drawn 36px; a clear 4px border makes the tap area 44px without moving anything. */
-  .composer-foot select { height: 44px; border: 4px solid transparent; margin-block: -4px; background-clip: padding-box; background-position: calc(100% - 12px) center; }
+  .composer-foot select { height: 44px; border: 4px solid transparent; margin-block: -4px; background-clip: padding-box; background-position: calc(100% - 10px) center; }
   .btn-sm { height: 32px; }
   /* Segments: a little taller, and each one takes taps over the frame's padding. */
   .segmented span { height: 36px; }
@@ -1873,8 +1879,8 @@ html { -webkit-tap-highlight-color: transparent; }
   .segmented label::before { top: -3px; }
   .segmented label::after { bottom: -3px; }
   .mode-switch { height: 36px; }
-  .mode-switch button { position: relative; height: 32px; }
-  .mode-switch button::before { content: ""; position: absolute; inset: -6px 0; }
+  .mode-switch button { position: relative; height: 28px; }
+  .mode-switch button::before { content: ""; position: absolute; inset: -8px 0; }
 }
 
 /* Memory dialog: facts, story and chapters, newest chapter first. */
