@@ -381,39 +381,227 @@ export async function render(main, [botId, chatId, jumpTo]) {
     toggleBtn.title = label;
     toggleBtn.setAttribute("aria-expanded", String(!sidebarHidden()));
   };
+  // ---------- Scroll anchor & bottom pin ----------
+  // Keep the reader's place across mode/look switches, orientation or viewport
+  // resizes, and returning from screen sleep or another app:
+  // - At the bottom stays pinned to the latest message.
+  // - Scrolled up stays anchored to the same message (by data-id) and offset.
+  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  let pinnedToBottom = true;
+  let scrollAnchor = null; // { id, index, share } when scrolled up
+  let lastLogW = 0;
+  let lastLogH = 0;
+  let lastScrollH = 0;
+  let lastScrollTop = 0;
+  let lastUserInteract = 0;
+  let restoring = false;
+  let restoringRaf = 0;
+  let settleRaf = 0;
+  let settleTimer = 0;
+
+  // iPhones scroll the whole page up to make room for the keyboard and can
+  // leave it there. The chat page never scrolls, so put it back.
+  const settlePage = () => setTimeout(() => {
+    if (!gone() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
+  }, 50);
+
+  function syncScrollMetrics() {
+    lastLogW = log.clientWidth;
+    lastLogH = log.clientHeight;
+    lastScrollH = log.scrollHeight;
+    lastScrollTop = log.scrollTop;
+  }
+
+  function captureAnchor() {
+    const top = log.getBoundingClientRect().top;
+    const el = $$(":scope > [data-id]", logInner).find((m) => {
+      const r = m.getBoundingClientRect();
+      return r.height > 0 && r.bottom > top + 1;
+    });
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const share = r.height ? Math.max(0, Math.min(1, (top - r.top) / r.height)) : 0;
+    const id = el.dataset.id;
+    const index = chat.messages.findIndex((m) => m.id === id);
+    return { id, index, share };
+  }
+
+  function capturePlace() {
+    if (pinnedToBottom || nearBottom()) return { bottom: true, anchor: null };
+    return { bottom: false, anchor: captureAnchor() ?? scrollAnchor };
+  }
+
+  function applyScroll(fn) {
+    restoring = true;
+    try { fn(); } finally {
+      syncScrollMetrics();
+      if (restoringRaf) cancelAnimationFrame(restoringRaf);
+      restoringRaf = requestAnimationFrame(() => { restoringRaf = 0; restoring = false; });
+    }
+  }
+
+  const toBottom = () => {
+    pinnedToBottom = true;
+    scrollAnchor = null;
+    applyScroll(() => { log.scrollTop = log.scrollHeight; });
+  };
+
+  function restorePlace(place = { bottom: pinnedToBottom, anchor: scrollAnchor }) {
+    if (gone() || !log.clientHeight) return;
+    if (editingId && document.activeElement?.id === "edit-box") { syncScrollMetrics(); return; }
+    if (place.bottom) { toBottom(); return; }
+    const a = place.anchor;
+    if (!a) { syncScrollMetrics(); return; }
+    let el = $(`:scope > [data-id="${CSS.escape(a.id)}"]`, logInner);
+    if (!el || el.getBoundingClientRect().height === 0) {
+      const items = $$(":scope > [data-id]", logInner).filter((n) => n.getBoundingClientRect().height > 0);
+      if (a.index >= 0 && items.length) {
+        let best = items[0];
+        let bestDist = Infinity;
+        for (const item of items) {
+          const idx = chat.messages.findIndex((m) => m.id === item.dataset.id);
+          const dist = Math.abs(idx - a.index);
+          if (dist < bestDist) { bestDist = dist; best = item; }
+        }
+        el = best;
+      } else {
+        el = items[0] ?? null;
+      }
+    }
+    if (!el) { syncScrollMetrics(); return; }
+    const share = el.dataset.id === a.id ? a.share : 0;
+    applyScroll(() => {
+      const after = el.getBoundingClientRect();
+      log.scrollTop += after.top + share * after.height - log.getBoundingClientRect().top;
+    });
+  }
+
+  function cancelSettle() {
+    if (settleRaf) { cancelAnimationFrame(settleRaf); settleRaf = 0; }
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = 0; }
+  }
+
+  function scheduleRestore({ delay = 0 } = {}) {
+    cancelSettle();
+    const place = { bottom: pinnedToBottom, anchor: scrollAnchor };
+    restorePlace(place);
+    settleRaf = requestAnimationFrame(() => {
+      settleRaf = 0;
+      if (!gone()) restorePlace(place);
+    });
+    if (delay > 0) {
+      settleTimer = setTimeout(() => {
+        settleTimer = 0;
+        if (!gone()) restorePlace(place);
+      }, delay);
+    }
+  }
+
+  function keepPlace(change) {
+    const place = capturePlace();
+    pinnedToBottom = place.bottom;
+    scrollAnchor = place.anchor;
+    change();
+    attrObserver?.takeRecords();
+    restorePlace(place);
+  }
+
+  const markUserScroll = () => {
+    lastUserInteract = performance.now();
+    cancelSettle();
+  };
+  log.addEventListener("wheel", markUserScroll, { passive: true });
+  log.addEventListener("touchstart", markUserScroll, { passive: true });
+  log.addEventListener("touchmove", markUserScroll, { passive: true });
+  log.addEventListener("pointerdown", markUserScroll, { passive: true });
+  log.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) markUserScroll();
+  });
+
+  const onLogScroll = () => {
+    if (gone() || document.visibilityState === "hidden") return;
+    if (restoring && Math.abs(log.scrollTop - lastScrollTop) <= 2) {
+      restoring = false;
+      return;
+    }
+    // Ignore browser scroll-clamping events caused by viewport or orientation resizes.
+    if (log.clientWidth !== lastLogW || log.clientHeight !== lastLogH) return;
+    // Ignore height-reflow scroll shifts unless the user is actively scrolling upward.
+    if (log.scrollHeight !== lastScrollH) {
+      const userScrollingUp = performance.now() - lastUserInteract < 300 && log.scrollTop < lastScrollTop - 4;
+      if (!userScrollingUp) return;
+    }
+    restoring = false;
+    pinnedToBottom = nearBottom();
+    scrollAnchor = pinnedToBottom ? null : captureAnchor();
+    syncScrollMetrics();
+  };
+  log.addEventListener("scroll", onLogScroll, { passive: true });
+
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+    if (gone() || !log.clientHeight) return;
+    const widthChanged = log.clientWidth !== lastLogW;
+    const heightChanged = log.clientHeight !== lastLogH;
+    const scrollChanged = log.scrollHeight !== lastScrollH;
+    if (!widthChanged && !heightChanged && !scrollChanged) return;
+    if (editingId && document.activeElement?.id === "edit-box") { syncScrollMetrics(); return; }
+    if (pinnedToBottom) restorePlace({ bottom: true, anchor: null });
+    else if (widthChanged) restorePlace({ bottom: false, anchor: scrollAnchor });
+    else syncScrollMetrics();
+  }) : null;
+  ro?.observe(log);
+  ro?.observe(logInner);
+
+  // External appearance toggles (e.g. header Light/Dark button) can also reflow text.
+  const attrObserver = new MutationObserver(() => {
+    if (gone() || !log.clientHeight) return;
+    restorePlace();
+  });
+  attrObserver.observe(document.documentElement, {
+    attributeFilter: [
+      "data-theme", "data-palette", "data-season", "data-chat-font",
+      "data-chat-layout", "data-chat-narration", "data-chat-text",
+      "data-chat-pic", "data-chat-actions", "data-chat-read", "data-chat-sidebar",
+    ],
+  });
+
+  const onViewportShift = () => {
+    if (gone()) return;
+    if ((window.visualViewport?.scale ?? 1) > 1.02) return;
+    settlePage();
+    scheduleRestore({ delay: 180 });
+  };
+  const onVisibilityChange = () => {
+    if (!gone() && document.visibilityState === "visible") onViewportShift();
+  };
+  const onPageShow = () => { if (!gone()) onViewportShift(); };
+  window.addEventListener("orientationchange", onViewportShift);
+  window.screen?.orientation?.addEventListener?.("change", onViewportShift);
+  window.visualViewport?.addEventListener?.("resize", onViewportShift);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("pageshow", onPageShow);
+
   function toggleChats() {
     const hide = !sidebarHidden();
     try { hide ? localStorage.setItem("chatSidebar", "hidden") : localStorage.removeItem("chatSidebar"); } catch { /* private mode */ }
-    if (hide) document.documentElement.dataset.chatSidebar = "hidden";
-    else delete document.documentElement.dataset.chatSidebar;
-    paintToggle();
+    keepPlace(() => {
+      if (hide) document.documentElement.dataset.chatSidebar = "hidden";
+      else delete document.documentElement.dataset.chatSidebar;
+      paintToggle();
+    });
   }
   toggleBtn.addEventListener("click", toggleChats);
   paintToggle();
 
   // Read mode: only the story and the message box, for privacy. Remembered on this device.
-  // Switching hides or shows names, tools and bars, so the text reflows. Keep
-  // the reader on the same line: at the end stays at the end; otherwise the
-  // message at the top of the view stays there, the same share of the way in.
-  function keepPlace(change) {
-    if (nearBottom()) { change(); toBottom(); return; }
-    const top = log.getBoundingClientRect().top;
-    const el = $$(".msg[data-id]", logInner).find((m) => m.getBoundingClientRect().bottom > top);
-    if (!el) { change(); return; }
-    const r = el.getBoundingClientRect();
-    const share = r.height ? (top - r.top) / r.height : 0;
-    change();
-    const after = el.getBoundingClientRect();
-    log.scrollTop += after.top + share * after.height - log.getBoundingClientRect().top;
-  }
   function toggleRead() {
     const on = !readOn();
     try { on ? localStorage.setItem("chatRead", "on") : localStorage.removeItem("chatRead"); } catch { /* private mode */ }
     keepPlace(() => {
       if (on) document.documentElement.dataset.chatRead = "on";
       else delete document.documentElement.dataset.chatRead;
+      paintHeader();
     });
-    paintHeader();
     (on ? input : $("#read-enter", main)).focus({ preventScroll: true });
   }
   $("#read-enter", main).addEventListener("click", toggleRead);
@@ -648,13 +836,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const m = chat.messages.find((x) => x.id === pace?.id);
     const el = m && $(`[data-id="${m.id}"] .msg-body`, logInner);
     if (el) el.innerHTML = bodyHTML(m, currentText(m), busy);
-    if (nearBottom()) toBottom();
+    if (pinnedToBottom) toBottom();
+    else syncScrollMetrics();
   }
   function endPace() {
     clearTimeout(paceTimer); paceTimer = 0;
     if (!pace) return;
     pace = null;
-    if (!busy && !gone()) { paintLog({ scroll: nearBottom() }); paintHeader(); }
+    if (!busy && !gone()) { paintLog({ scroll: pinnedToBottom }); paintHeader(); }
   }
   // The next text shows once it is complete: followed by a new paragraph, or
   // the reply has finished.
@@ -878,9 +1067,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     </article>${milestone}`;
   }
 
-  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
-  const toBottom = () => { log.scrollTop = log.scrollHeight; };
-
   // Only the latest PAGE messages are drawn, so a long chat opens quickly.
   // "Show earlier" adds a page at a time; jumping to an old message (search,
   // pinned) draws back to it first.
@@ -896,8 +1082,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const fromBottom = log.scrollHeight - log.scrollTop;
     shownFrom = Math.max(0, to);
     expanded = true;
+    pinnedToBottom = false;
     paintLog({ scroll: false });
-    log.scrollTop = log.scrollHeight - fromBottom; // keep your place
+    applyScroll(() => { log.scrollTop = log.scrollHeight - fromBottom; }); // keep your place
+    scrollAnchor = captureAnchor();
   }
 
   function paintLog({ scroll = true } = {}) {
@@ -917,11 +1105,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <a class="btn btn-ghost btn-sm" href="#/connection">Connection settings</a></div>
         </div></div>` : "");
     }
-    if (scroll) toBottom();
     opened = true;
     paintBond();
     const box = $("#edit-box", logInner);
-    if (box) { autosize(box); box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+    if (box) {
+      autosize(box);
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+      syncScrollMetrics();
+    } else if (scroll || pinnedToBottom) {
+      toBottom();
+    } else {
+      syncScrollMetrics();
+    }
   }
 
   async function persist() {
@@ -1091,10 +1287,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const paintStream = () => {
       frame = 0;
       if (pace?.id === target.id) { stepPace(); return; } // texts appear on their own clock
-      const stick = nearBottom();
+      const stick = pinnedToBottom;
       const el = node();
       if (el) el.innerHTML = bodyHTML(target, target.swipes[si], true);
       if (stick) toBottom();
+      else syncScrollMetrics();
     };
     let ok = false;
 
@@ -1206,7 +1403,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (pace?.id === target.id) { if (ok) finishPace(); else endPace(); }
       // Left the chat while the reply was coming in: keep what arrived, draw nothing.
       if (gone()) { await bots.touch(bot); await persist(); return; }
-      const shouldStick = nearBottom() || !!pendingError;
+      const shouldStick = pinnedToBottom || nearBottom() || !!pendingError;
       setActivity("reply", null);
       setBusy(false);
       await bots.touch(bot);
@@ -1434,19 +1631,22 @@ export async function render(main, [botId, chatId, jumpTo]) {
   async function setChatMode(on, { silent = false } = {}) {
     const currentlyOn = isTextingMode();
     if (on === currentlyOn) return;
-    if (on) {
-      chat.texting = true;
-    } else {
-      delete chat.texting;
-      // If global Layout was locked to Messages, return it to Chat so Story mode shows narration.
-      if (document.documentElement.dataset.chatLayout === "messages") {
-        try { localStorage.removeItem("chatLayout"); } catch {}
-        delete document.documentElement.dataset.chatLayout;
-      }
-    }
+    const place = capturePlace();
+    pinnedToBottom = place.bottom;
+    scrollAnchor = place.anchor;
+    if (on) chat.texting = true;
+    else delete chat.texting;
     await persist();
+    if (gone()) return;
+    // If global Layout was locked to Messages, return it to Chat so Story mode shows narration.
+    if (!on && document.documentElement.dataset.chatLayout === "messages") {
+      try { localStorage.removeItem("chatLayout"); } catch {}
+      delete document.documentElement.dataset.chatLayout;
+    }
     paintHeader();
     paintLog({ scroll: false });
+    attrObserver?.takeRecords();
+    restorePlace(place);
     if (!silent) {
       toast(on
         ? `Chat mode on. ${bot.name} replies in dialogue only inside this scene — switch back to Story anytime.`
@@ -1898,6 +2098,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (at >= 0 && at < shownFrom) showEarlier(at - 10);
     const el = $(`[data-id="${CSS.escape(id)}"]`, logInner);
     if (!el) return false;
+    cancelSettle();
+    pinnedToBottom = false;
+    scrollAnchor = { id, index: at, share: 0 };
     el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     el.classList.remove("flash");
     void el.offsetWidth; // restart the highlight
@@ -2717,9 +2920,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const submit = settings.enterToSend ? e.key === "Enter" && !e.shiftKey && !e.isComposing : e.key === "Enter" && (e.ctrlKey || e.metaKey);
     if (submit) { e.preventDefault(); closeSlash(); send(); }
   });
-  // iPhones scroll the whole page up to make room for the keyboard and can
-  // leave it there. The chat page never scrolls, so put it back.
-  const settlePage = () => setTimeout(() => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); }, 50);
   main.addEventListener("focusout", settlePage);
   const onGlobalKey = (e) => {
     if (e.key === "Escape" && busy) controller?.abort();
@@ -3111,19 +3311,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const v = Number($("#look-vol", dlg).value);
       if (Number.isFinite(v)) soundscape.setVolume(v);
     });
-    $("#look-font", dlg).addEventListener("change", (e) => setLook("chatFont", e.target.value));
-    $$('input[name="look-palette"]', dlg).forEach((r) => r.addEventListener("change", () => {
+    $("#look-font", dlg).addEventListener("change", (e) => keepPlace(() => setLook("chatFont", e.target.value)));
+    $$('input[name="look-palette"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => {
       setLook("palette", r.value);
       const seasonBox = $("#look-season-field", dlg);
       if (seasonBox) seasonBox.hidden = r.value !== "horror";
-    }));
-    $("#look-season", dlg)?.addEventListener("change", (e) => setLook("horrorSeason", e.target.value));
-    $$('input[name="look-actions"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatActions", "chatActions", r.value, "italic")));
+    })));
+    $("#look-season", dlg)?.addEventListener("change", (e) => keepPlace(() => setLook("horrorSeason", e.target.value)));
+    $$('input[name="look-actions"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatActions", "chatActions", r.value, "italic"))));
     $$('input[name="look-quotes"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatQuotes", "chatQuotes", r.value, "tint")));
-    $$('input[name="look-size"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatTextSize", "chatText", r.value, "md")));
-    $$('input[name="look-layout"]', dlg).forEach((r) => r.addEventListener("change", () => { setLocal("chatLayout", "chatLayout", r.value, "chat"); paintHeader(); }));
-    $$('input[name="look-narration"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatNarration", "chatNarration", r.value, "show")));
-    $$('input[name="look-pic"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatPic", "chatPic", r.value, "lg")));
+    $$('input[name="look-size"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatTextSize", "chatText", r.value, "md"))));
+    $$('input[name="look-layout"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => { setLocal("chatLayout", "chatLayout", r.value, "chat"); paintHeader(); })));
+    $$('input[name="look-narration"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatNarration", "chatNarration", r.value, "show"))));
+    $$('input[name="look-pic"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatPic", "chatPic", r.value, "lg"))));
     $("#look-done", dlg).addEventListener("click", () => dlg.close());
     $("#look-more", dlg).addEventListener("click", () => dlg.close());
     $("#look-bot", dlg)?.addEventListener("click", () => dlg.close());
@@ -3402,6 +3602,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     cleanup: () => {
       left = true;
       clearTimeout(paceTimer);
+      cancelSettle();
+      if (restoringRaf) { cancelAnimationFrame(restoringRaf); restoringRaf = 0; }
+      ro?.disconnect();
+      attrObserver.disconnect();
+      window.removeEventListener("orientationchange", onViewportShift);
+      window.screen?.orientation?.removeEventListener?.("change", onViewportShift);
+      window.visualViewport?.removeEventListener?.("resize", onViewportShift);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", onPageShow);
       unregister();
       controller?.abort();
       drafting?.abort();

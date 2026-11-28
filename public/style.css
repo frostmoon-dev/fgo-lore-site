@@ -980,7 +980,7 @@ body.in-chat .site-footer { display: none; }
 :root[data-chat-sidebar="hidden"] .chat-sidebar { display: none; }
 :root[data-chat-sidebar="hidden"] .chat-topbar > .avatar-link.only-mobile { display: inline-flex; }
 
-.chat-log { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: var(--s6) var(--s5) var(--s4); }
+.chat-log { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none; padding: var(--s6) var(--s5) var(--s4); }
 .chat-log-inner { max-width: var(--measure); margin: 0 auto; display: grid; gap: var(--s4); }
 /* One picture size for everyone in a chat, faces included. */
 .msg { --pic: 96px; display: grid; grid-template-columns: var(--pic) minmax(0, 1fr); gap: var(--s4); }
