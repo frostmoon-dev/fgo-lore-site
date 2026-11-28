@@ -300,6 +300,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
               </label>
               <button class="icon-btn persona-edit" type="button" id="persona-edit" aria-label="Edit this persona" title="Edit this persona" ${allPersonas.length ? "" : "hidden"}>${icon("edit")}</button>
               </span>
+              <div class="mode-switch" id="mode-switch" role="group" aria-label="Conversation mode">
+                <button type="button" data-mode="story" aria-pressed="true" title="Story mode: full narration, actions, and plot">Story</button>
+                <button type="button" data-mode="chat" aria-pressed="false" title="Chat mode: in-scene dialogue only, no narration">Chat</button>
+              </div>
               <label class="persona-pick" id="speaker-pick" hidden><span>Next to reply</span>
                 <select id="speaker"></select>
               </label>
@@ -516,9 +520,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     $("#chat-title", main).innerHTML = `<span>${esc(chat.title)}</span>${icon("edit")}`;
     $("#chat-title", main).setAttribute("aria-label", `Chat name: ${chat.title}. Rename`);
     const p = persona();
-    $("#chat-sub", main).textContent = `with ${everyone().map((b) => b.name).join(", ")}${p ? ` · as ${p.name}` : ""}${chat.texting ? ` · ${presence()}` : ""}`;
-    // A texting chat always shows as message bubbles.
+    const chatModeOn = isTextingMode();
+    $("#chat-sub", main).textContent = `with ${everyone().map((b) => b.name).join(", ")}${p ? ` · as ${p.name}` : ""}${chatModeOn ? " · Chat mode" : ""}`;
+    // Chat (dialogue-only) mode shows as message bubbles without narration.
     $(".chat-main", main).classList.toggle("is-texting", !!chat.texting);
+    const modeSwitch = $("#mode-switch", main);
+    if (modeSwitch) {
+      $('[data-mode="story"]', modeSwitch).setAttribute("aria-pressed", String(!chatModeOn));
+      $('[data-mode="chat"]', modeSwitch).setAttribute("aria-pressed", String(chatModeOn));
+    }
     paintModelChip();
     const level = contentLevel(settings, bot);
     const tag = $("#content-tag", main);
@@ -632,7 +642,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const TYPING = '<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>';
   function startPace(m) {
     clearTimeout(paceTimer); paceTimer = 0;
-    pace = chat.texting && settings.textPace?.enabled !== false ? { id: m.id, shown: 0, done: false } : null;
+    pace = isTextingMode() && settings.textPace?.enabled !== false ? { id: m.id, shown: 0, done: false } : null;
   }
   function repaintPaced() {
     const m = chat.messages.find((x) => x.id === pace?.id);
@@ -1417,18 +1427,38 @@ export async function render(main, [botId, chatId, jumpTo]) {
       : "Choices off.");
   }
 
-  // ---------- Text messages ----------
-  // The chat becomes a phone conversation: replies are texts with no
-  // narration, shown as bubbles. Kept per chat; branches keep it.
-  async function toggleTexting() {
-    if (chat.texting) delete chat.texting; else chat.texting = true;
+  // ---------- Chat mode (in-scene dialogue only) ----------
+  // Switches between Story mode (full narrative prose & plot) and Chat mode
+  // (pure spoken dialogue in the current scene, shown as bubbles without
+  // narration). Kept per chat; branches keep it; switchable anytime.
+  async function setChatMode(on, { silent = false } = {}) {
+    const currentlyOn = isTextingMode();
+    if (on === currentlyOn) return;
+    if (on) {
+      chat.texting = true;
+    } else {
+      delete chat.texting;
+      // If global Layout was locked to Messages, return it to Chat so Story mode shows narration.
+      if (document.documentElement.dataset.chatLayout === "messages") {
+        try { localStorage.removeItem("chatLayout"); } catch {}
+        delete document.documentElement.dataset.chatLayout;
+      }
+    }
     await persist();
     paintHeader();
     paintLog({ scroll: false });
-    toast(chat.texting
-      ? `Text messages on. ${bot.name} now texts you: no narration, short messages as bubbles. Earlier messages stay as they were.`
-      : "Text messages off. Replies go back to a story with narration.");
+    if (!silent) {
+      toast(on
+        ? `Chat mode on. ${bot.name} replies in dialogue only inside this scene — switch back to Story anytime.`
+        : "Story mode on. Replies include full narration and plot prose again.");
+    }
   }
+  const toggleTexting = () => setChatMode(!isTextingMode());
+  $("#mode-switch", main).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b) return;
+    setChatMode(b.dataset.mode === "chat");
+  });
 
   // ---------- Author's note ----------
   // A lasting instruction for this chat, sent with every reply until removed.
@@ -2537,7 +2567,17 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     hideDraftBar();
     closeIdeas();
-    // Slash commands for story immersion: /chapter, /skip, /narrate, /roll.
+    // Slash commands for story immersion: /chat, /story, /chapter, /skip, /narrate, /roll.
+    if (/^\/(chat|dialogue)\s*$/i.test(text)) {
+      input.value = ""; fitInput();
+      await setChatMode(true);
+      return;
+    }
+    if (/^\/(story|narrative)\s*$/i.test(text)) {
+      input.value = ""; fitInput();
+      await setChatMode(false);
+      return;
+    }
     const chapterMatch = text.match(/^\/(chapter|skip)(?:\s+([\s\S]+))?$/i);
     if (chapterMatch) {
       const isSkip = chapterMatch[1].toLowerCase() === "skip";
@@ -2622,6 +2662,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   // ---------- Slash-command autocomplete ----------
   const SLASH_COMMANDS = [
+    { cmd: "/chat", insert: "/chat", hint: "Switch to dialogue-only chat mode inside this scene" },
+    { cmd: "/story", insert: "/story", hint: "Switch back to narrative story mode" },
     { cmd: "/chapter", insert: "/chapter ", hint: "New chapter break — /chapter Title | Subtitle" },
     { cmd: "/skip", insert: "/skip ", hint: "Time skip divider — /skip Three days later" },
     { cmd: "/narrate", insert: "/narrate ", hint: "3rd-person world event not spoken by you" },
@@ -3079,7 +3121,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     $$('input[name="look-actions"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatActions", "chatActions", r.value, "italic")));
     $$('input[name="look-quotes"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatQuotes", "chatQuotes", r.value, "tint")));
     $$('input[name="look-size"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatTextSize", "chatText", r.value, "md")));
-    $$('input[name="look-layout"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatLayout", "chatLayout", r.value, "chat")));
+    $$('input[name="look-layout"]', dlg).forEach((r) => r.addEventListener("change", () => { setLocal("chatLayout", "chatLayout", r.value, "chat"); paintHeader(); }));
     $$('input[name="look-narration"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatNarration", "chatNarration", r.value, "show")));
     $$('input[name="look-pic"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatPic", "chatPic", r.value, "lg")));
     $("#look-done", dlg).addEventListener("click", () => dlg.close());
@@ -3274,7 +3316,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     { label: "Recap so far", hint: "A few lines on what has happened", onSelect: showRecap },
     { label: "Author's note", hint: chat.authorNote?.trim() ? clipText(chat.authorNote, 40) : "A lasting instruction for this chat", onSelect: openAuthorNote },
     { label: chat.choices ? "Choices: on" : "Choices: off", hint: chat.choices ? "Stop offering options after replies" : "Options for your next move after each reply", onSelect: toggleChoices },
-    { label: chat.texting ? "Text messages: on" : "Text messages: off", hint: chat.texting ? "Back to a story with narration" : `${bot.name} texts you: no narration, as bubbles`, onSelect: toggleTexting },
+    { label: isTextingMode() ? "Chat mode: on" : "Chat mode: off", hint: isTextingMode() ? "Switch back to story mode with narration" : "In-scene dialogue only: no narration, as bubbles", onSelect: toggleTexting },
     { label: "Turn into a story", hint: "Rewrite the chat as prose", onSelect: openStory },
     { label: "Suggest lore from this chat", hint: "New entries from what happened", onSelect: openLoreSuggestions },
     { heading: "Behind the scenes" },
@@ -3341,7 +3383,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ...(contentLevel(settings, bot) !== "off" ? [c("Turn up the heat", () => surprise("heat"), "18+ nsfw romance intimacy sex spicy")] : []),
       c("Roll dice", openDice, "d20 roll random"),
       c(`Translate my message into ${chatLanguage()}`, translateOutgoing, "language", "Alt+T"),
-      c(chat.texting ? "Turn off text messages" : "Turn on text messages", toggleTexting, "sms phone bubbles texting"),
+      c(isTextingMode() ? "Switch to story mode (narration)" : "Switch to chat mode (dialogue only)", toggleTexting, "chat dialogue story narrative bubbles texting"),
       c("See the prompt", previewPrompt, "debug context"),
       c("Usage in this chat", openChatUsage, "tokens cost"),
       c("Liked replies", openLiked, "heart favourite style examples best"),

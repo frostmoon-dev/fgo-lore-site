@@ -249,7 +249,7 @@ export async function render(main) {
         <label class="check"><input type="checkbox" id="retry-on" ${settings.retry.tries > 0 ? "checked" : ""}>
           <span>Try again when the model is busy<small>Free and shared models often answer "overloaded" or "try again". The reply is asked for up to 3 more times, waiting a little longer each time. Stop cancels it.</small></span></label>
         <label class="check"><input type="checkbox" id="text-pace" ${settings.textPace?.enabled !== false ? "checked" : ""}>
-          <span>Texts arrive one at a time<small>In Text messages chats, a reply's texts appear one by one with a typing pause, like someone typing. Tap the dots to see the rest at once. No extra cost.</small></span></label>
+          <span>Chat mode replies arrive beat by beat<small>In Chat mode, a reply's spoken lines appear one at a time with a brief pause. Tap the dots to see the rest at once. No extra cost.</small></span></label>
         <label class="check"><input type="checkbox" id="repetition-on" ${settings.repetition.enabled !== false ? "checked" : ""}>
           <span>Keep replies from repeating themselves<small>Before each reply, the site looks for habits in the bot's last few replies (the same opening, the same phrases, always ending on a question) and asks it to vary them. Free: no extra request. Replies it helped show "kept fresh".</small></span></label>
         <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>

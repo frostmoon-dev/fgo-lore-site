@@ -1146,6 +1146,25 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .persona-group { display: inline-flex; align-items: center; gap: var(--s1); }
 .composer-foot .persona-edit { width: 32px; height: 32px; }
 .composer-foot .persona-edit svg { width: 16px; height: 16px; }
+/* Story (narrative) vs Chat (in-scene dialogue only): one-tap switch right under the box. */
+.mode-switch {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  height: 32px; border-radius: var(--r-pill); background: var(--fill);
+}
+.mode-switch button {
+  height: 28px; padding: 0 var(--s3); border: 0; border-radius: var(--r-pill);
+  background: none; color: var(--muted); font-size: var(--t-sm); font-weight: 500; cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+@media (hover: hover) { .mode-switch button:hover { color: var(--ink); } }
+.mode-switch button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-1); }
+:root[data-palette="horror"] .mode-switch { border: 1px solid var(--line-strong); background: var(--surface); }
+:root[data-palette="horror"] .mode-switch button { text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 600px) {
+  .composer-foot { gap: var(--s2); padding: 0 var(--s1); }
+  .composer-foot .mode-switch { margin-left: auto; }
+  .composer-foot .mode-switch button { padding: 0 var(--s2); }
+}
 /* Write my reply: sits beside Send, quieter than it. */
 .composer-tool { width: 40px; height: 40px; }
 .composer-tool.is-active { background: var(--fill); color: var(--ink); }
@@ -1853,6 +1872,9 @@ html { -webkit-tap-highlight-color: transparent; }
   .segmented label::before, .segmented label::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; }
   .segmented label::before { top: -3px; }
   .segmented label::after { bottom: -3px; }
+  .mode-switch { height: 36px; }
+  .mode-switch button { position: relative; height: 32px; }
+  .mode-switch button::before { content: ""; position: absolute; inset: -6px 0; }
 }
 
 /* Memory dialog: facts, story and chapters, newest chapter first. */
@@ -2162,8 +2184,6 @@ html { -webkit-tap-highlight-color: transparent; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-head { order: 3; margin: 3px 8px 0; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user .msg-name { display: none; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-name { font-size: var(--t-xs); color: var(--muted); font-weight: 500; }
-/* "Read" under your message once they have answered. */
-:is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user:has(+ .msg.assistant) .msg-time::after { content: " · Read"; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body {
   display: flex; flex-direction: column; align-items: inherit; gap: 3px;
   max-width: min(80%, 30em); background: none; box-shadow: none; padding: 0;
