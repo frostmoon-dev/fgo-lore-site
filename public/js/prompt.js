@@ -407,10 +407,12 @@ export function buildPrompt({
         return { role: "user", content: head ? `[Scene break — ${m(head)}]` : "[Scene break]" };
       }
       if (x.role === "narrator") {
-        if (dialogueOnly) return { role: "user", content: "" };
         hasStoryBeat = true;
         const text = m(stripBond(currentText(x)));
-        return { role: "user", content: text ? `[Narrator / World event — not spoken or done by ${names.user}]: ${text}` : "" };
+        if (!text) return { role: "user", content: "" };
+        return { role: "user", content: dialogueOnly
+          ? `[Scene context — not spoken by ${names.user}]: ${text}`
+          : `[Narrator / World event — not spoken or done by ${names.user}]: ${text}` };
       }
       // A message that answers an earlier one says which, the same way every
       // turn, so the cached part of the prompt does not change.
@@ -451,9 +453,9 @@ export function buildPrompt({
     ? m(preset.impersonate?.trim() || DEFAULT_IMPERSONATE_PROMPT)
     : m(override(bot.systemPrompt, preset.main));
   if (texting) {
-    mainInst += `\n\nIMPORTANT: This conversation is in text-message / chat mode. Write ONLY the direct text messages ${asUser ? names.user : names.char} types and sends. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap messages in quotation marks — even if the character definition or opening greeting used roleplay narration.`;
+    mainInst += `\n\nIMPORTANT: This conversation is currently in Chat (dialogue-only) mode. Stay right inside the current scene, location, and story continuity — do NOT move the characters apart onto phones unless the scene itself is already about texting. Write ONLY ${asUser ? names.user : names.char}'s direct spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap lines in quotation marks — even if the character definition or earlier story turns included narration.`;
   } else if (noNarration) {
-    mainInst += `\n\nIMPORTANT: Narration is turned off. Write ONLY ${asUser ? names.user : names.char}'s spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks* — even if the character definition or opening greeting used roleplay narration.`;
+    mainInst += `\n\nIMPORTANT: Narration is turned off. Stay right inside the current scene and write ONLY ${asUser ? names.user : names.char}'s spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks* — even if the character definition or opening greeting used roleplay narration.`;
   }
   const parts = [mainInst];
   const about = [bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n");
@@ -529,19 +531,21 @@ export function buildPrompt({
     post = [post, `This is a group scene. Write only ${names.char}'s next reply. Do not write lines or actions for ${names.user} ` +
       `or for ${cast.map((c) => c.name).join(", ")}. Do not start with a name label.`].filter(Boolean).join("\n\n");
   }
-  // Text messages or dialogue-only mode: no narration or *actions*.
+  // Chat (dialogue-only) mode or Narration: Hide — stay in the current scene,
+  // pure spoken conversation without narration or *actions*.
   if (texting) {
     post = [post, asUser
-      ? `This chat happens over text messages. Write ONLY what ${names.user} types and sends: one or more short texts, each in its own paragraph. ` +
-        "Do NOT write any narration, physical actions, stage directions, or text in *asterisks*, and do not use quotation marks."
-      : `This chat happens over text messages: ${names.char} and ${names.user} are apart, texting on their phones. Write ONLY what ${names.char} types and sends. ` +
-        "Do NOT write any narration, scene descriptions, physical actions, or text in *asterisks*, and do not wrap messages in quotation marks — even if the opening greeting used narration. " +
-        `Keep it like real texting: short messages, and you may send two to four separate texts, each in its own paragraph. Use ${names.char}'s own way of texting (punctuation, emoji, slang, capitals) only where it fits who they are.`,
+      ? `Chat mode (dialogue only): stay inside the current scene and write ONLY what ${names.user} says directly to ${names.char}. ` +
+        "Do NOT write any narration, physical actions, stage directions, or text in *asterisks*, and do not use quotation marks. Keep it natural and conversational — one to three short spoken lines, each in its own paragraph when it fits."
+      : `Chat mode (dialogue only): stay right inside the current scene, setting, and continuity — do NOT move ${names.char} and ${names.user} apart onto phones unless the scene itself is already over text. ` +
+        `Write ONLY what ${names.char} says directly to ${names.user} in this moment. ` +
+        "Do NOT write any narration, scene descriptions, physical actions, stage directions, or text in *asterisks*, and do not wrap spoken lines in quotation marks — even if earlier turns or the opening greeting used narration. " +
+        `Keep the back-and-forth natural and immersive in ${names.char}'s own voice; you may split a reply into 1 to 3 short spoken beats, each in its own paragraph.`,
     ].filter(Boolean).join("\n\n");
   } else if (noNarration) {
     post = [post, asUser
-      ? `Write ONLY ${names.user}'s spoken dialogue. Do NOT write any narration, physical actions, stage directions, or text in *asterisks*.`
-      : `Dialogue only: write ONLY what ${names.char} says aloud to ${names.user}. Do NOT write any narration, scene descriptions, physical actions, or text in *asterisks* — even if the opening greeting used narration.`,
+      ? `Write ONLY ${names.user}'s spoken dialogue inside the current scene. Do NOT write any narration, physical actions, stage directions, or text in *asterisks*.`
+      : `Dialogue only: stay inside the current scene and write ONLY what ${names.char} says aloud to ${names.user}. Do NOT write any narration, scene descriptions, physical actions, or text in *asterisks* — even if the opening greeting used narration.`,
     ].filter(Boolean).join("\n\n");
   }
   // A lasting instruction for this chat (the author's note), sent with every request.
@@ -557,7 +561,7 @@ export function buildPrompt({
       "Skip it when there is nothing worth hiding. Never refer to it in the story."].filter(Boolean).join("\n\n");
   }
   if (!asUser && choices) {
-    post = [post, `After your reply, on its own line, offer 2 to 4 short options for what ${names.user} might ${texting ? "text back" : "do or say next"}, ` +
+    post = [post, `After your reply, on its own line, offer 2 to 4 short options for what ${names.user} might ${texting ? "say next" : "do or say next"}, ` +
       "as <choices>first | second | third</choices>. Each under 12 words, in " + `${names.user}'s voice, clearly different from each other ` +
       "(for example one bold, one careful, one that changes direction). Never mention them in the story."].join("\n\n");
   }
