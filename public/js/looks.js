@@ -7,28 +7,31 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Nunito, Atkinson Hyperlegible Next and Fraunces are already in index.html.
+// Karla, Vollkorn, Baskervville, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
 export const CHAT_FONTS = [
-  { key: "rounded", label: "Rounded (Nunito)", group: "Sans serif", stack: `"Nunito", ${SANS}` },
-  { key: "inter", label: "Modern (Inter)", group: "Sans serif", stack: `"Inter", ${SANS}`, href: gf("Inter:ital,wght@0,400;0,500;0,600;0,700;1,400") },
-  { key: "quicksand", label: "Soft (Quicksand)", group: "Sans serif", stack: `"Quicksand", ${SANS}`, href: gf("Quicksand:wght@400;500;600;700") },
-  { key: "clear", label: "Clear (Atkinson Hyperlegible)", group: "Sans serif", stack: `"Atkinson Hyperlegible Next", ${SANS}` },
-  { key: "plain", label: "Plain (your system's)", group: "Sans serif", stack: `${SANS}, Roboto` },
-  { key: "serif", label: "Book (your system's)", group: "Serif", stack: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ${SERIF}` },
+  { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}` },
+  { key: "serif", label: "Classic (your system's)", group: "Serif", stack: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ${SERIF}` },
   { key: "literata", label: "Literata", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,wght@0,400;0,600;1,400") },
   { key: "lora", label: "Lora", group: "Serif", stack: `"Lora", ${SERIF}`, href: gf("Lora:ital,wght@0,400;0,600;1,400") },
   { key: "garamond", label: "Garamond", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400;0,600;1,400") },
   { key: "crimson", label: "Crimson", group: "Serif", stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400;0,600;1,400") },
   { key: "spectral", label: "Spectral", group: "Serif", stack: `"Spectral", ${SERIF}`, href: gf("Spectral:ital,wght@0,400;0,600;1,400") },
   { key: "merriweather", label: "Merriweather", group: "Serif", stack: `"Merriweather", ${SERIF}`, href: gf("Merriweather:ital,wght@0,400;0,700;1,400") },
-  { key: "typewriter", label: "Typewriter (Courier Prime)", group: "Other", stack: '"Courier Prime", "Courier New", monospace', href: gf("Courier+Prime:ital,wght@0,400;0,700;1,400") },
+  { key: "karla", label: "Editorial (Karla)", group: "Sans serif", stack: `"Karla", ${SANS}` },
+  { key: "rounded", label: "Rounded (Nunito)", group: "Sans serif", stack: `"Nunito", ${SANS}`, href: gf("Nunito:ital,wght@0,400..700;1,400..700") },
+  { key: "inter", label: "Modern (Inter)", group: "Sans serif", stack: `"Inter", ${SANS}`, href: gf("Inter:ital,wght@0,400;0,500;0,600;0,700;1,400") },
+  { key: "quicksand", label: "Soft (Quicksand)", group: "Sans serif", stack: `"Quicksand", ${SANS}`, href: gf("Quicksand:wght@400;500;600;700") },
+  { key: "clear", label: "Clear (Atkinson Hyperlegible)", group: "Sans serif", stack: `"Atkinson Hyperlegible Next", ${SANS}` },
+  { key: "plain", label: "Plain (your system's)", group: "Sans serif", stack: `${SANS}, Roboto` },
+  { key: "typewriter", label: "Typewriter (Courier Prime)", group: "Other", stack: '"Courier Prime", "Courier New", monospace' },
   { key: "hand", label: "Handwritten (Patrick Hand)", group: "Other", stack: `"Patrick Hand", ${SANS}`, href: gf("Patrick+Hand") },
 ];
 
-export const SITE_FONTS = CHAT_FONTS.filter((f) => ["rounded", "inter", "quicksand", "clear", "plain"].includes(f.key));
+export const SITE_FONTS = CHAT_FONTS.filter((f) => ["karla", "rounded", "inter", "quicksand", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
-  { key: "fraunces", label: "Fraunces (soft serif)", stack: `"Fraunces", ${SERIF}` },
+  { key: "baskervville", label: "Baskervville (print serif)", stack: `"Baskervville", ${SERIF}` },
+  { key: "fraunces", label: "Fraunces (soft serif)", stack: `"Fraunces", ${SERIF}`, href: gf("Fraunces:opsz,wght,SOFT@9..144,500..600,100") },
   { key: "cinzel", label: "Cinzel (carved capitals)", stack: `"Cinzel", ${SERIF}`, href: gf("Cinzel:wght@500;600") },
   { key: "playfair", label: "Playfair (high contrast)", stack: `"Playfair Display", ${SERIF}`, href: gf("Playfair+Display:wght@500;600") },
   { key: "cormorant", label: "Cormorant (elegant)", stack: `"Cormorant Garamond", ${SERIF}`, href: gf("Cormorant+Garamond:wght@500;600") },
@@ -39,6 +42,8 @@ export const HEAD_FONTS = [
 // swatch: background, primary and accent, light theme then dark.
 export const PALETTES = [
   { key: "paper", label: "Paper", about: "Muslin, sand, sage and deep maroon.", swatch: ["#f6f5ef", "#452829", "#aaac9b"], dark: ["#141111", "#d6cab6", "#d6989a"] },
+  { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
+  { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#c6bba9", "#3a2c29", "#3a475a"], dark: ["#454d5e", "#eae4da", "#d9d1c4"] },
   { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
   { key: "avalon", label: "Avalon", about: "Moss green and old gold.", swatch: ["#eef1ea", "#1f3a2b", "#7a5000"], dark: ["#101511", "#e9efe6", "#e0b45a"] },
   { key: "chaldea", label: "Chaldea", about: "Slate and holographic blue.", swatch: ["#edf0f4", "#172a45", "#1d5fa8"], dark: ["#0f131a", "#e8edf4", "#6fb0f0"] },
@@ -103,9 +108,9 @@ export function epigraph() {
   return THEME_EPIGRAPHS[palette] ?? null;
 }
 
-export const CORNERS = [["sharp", "Sharp"], ["soft", "Soft"], ["round", "Round"]];
+export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "rounded", siteFont: "rounded", headFont: "fraunces", corners: "soft", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "vollkorn", siteFont: "karla", headFont: "baskervville", corners: "sharp", accent: "", horrorSeason: "murder" };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 
 export function getLook(key) {
@@ -165,10 +170,9 @@ export function applyLooks() {
   const head = own?.head && getLook("headFont") === DEFAULTS.headFont ? { key: "theme", ...own.head } : pick(HEAD_FONTS, "headFont");
 
   const vars = {};
-  if (site.key !== "rounded") vars["--font"] = site.stack;
-  // The chat follows the site font unless told otherwise, so Rounded stays Nunito.
-  if (chat.key !== "rounded" || site.key !== "rounded") vars["--chat-font"] = chat.stack;
-  if (head.key !== "fraunces") vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
+  if (site.key !== "karla") vars["--font"] = site.stack;
+  if (chat.key !== "vollkorn") vars["--chat-font"] = chat.stack;
+  if (head.key !== "baskervville") vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
   // Your own accent belongs to your colours, not to a bot's.
   const accent = botLook ? "" : getLook("accent");
   if (isHex(accent)) Object.assign(vars, accentVars(accent));
@@ -176,9 +180,9 @@ export function applyLooks() {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
-  if (chat.key === "rounded" || chat.key === "theme") delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
+  if (chat.key === "vollkorn" || chat.key === "theme") delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
   const corners = getLook("corners");
-  if (corners === "soft") delete root.dataset.corners; else root.dataset.corners = corners;
+  if (corners === "sharp") delete root.dataset.corners; else root.dataset.corners = corners;
   const season = palette === "horror" ? botLook?.season ?? getLook("horrorSeason") : "murder";
   if (season === "murder") delete root.dataset.season; else root.dataset.season = season;
   if (palette === "horror") addScratchFilter();

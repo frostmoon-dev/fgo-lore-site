@@ -376,7 +376,7 @@ export async function render(main) {
     $("#season-field", main).hidden = p?.key !== "horror";
     $("#corners-field", main).hidden = !!p?.squareCorners;
     $("#season-about", main).textContent = SEASONS.find((x) => x.key === getLook("horrorSeason"))?.about ?? "";
-    $("#palette-about", main).textContent = `${p?.about ?? ""}${p?.fonts ? ` It brings its own fonts while the font choices below stay at Rounded and Fraunces${p.squareCorners ? ", and keeps its corners square" : ""}.` : ""}`;
+    $("#palette-about", main).textContent = `${p?.about ?? ""}${p?.fonts ? ` It brings its own fonts while the font choices below stay at the defaults${p.squareCorners ? ", and keeps its corners square" : ""}.` : ""}`;
   };
   // A home-made accent can vanish into some backgrounds; say so when it does.
   function paintAccent() {
