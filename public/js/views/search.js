@@ -31,12 +31,18 @@ export async function render(main, [query = ""]) {
     return `${from > 0 ? "…" : ""}${esc(text.slice(from, at))}<mark>${esc(text.slice(at, at + len))}</mark>${esc(text.slice(at + len, to))}${to < text.length ? "…" : ""}`;
   }
 
+  const totalMessages = allChats.reduce((n, c) => n + c.messages.length, 0);
+
   function paint() {
     const term = q.value.trim();
     history.replaceState(history.state, "", term ? `#/search?q=${encodeURIComponent(term)}` : "#/search");
     if (term.length < 2) {
       results.innerHTML = "";
-      $("#count", main).textContent = term ? "Type at least two letters." : "";
+      $("#count", main).textContent = term
+        ? "Type at least two letters."
+        : allChats.length
+          ? `Searching ${totalMessages.toLocaleString()} message${totalMessages === 1 ? "" : "s"} across ${allChats.length} chat${allChats.length === 1 ? "" : "s"}.`
+          : "No chats to search yet.";
       return;
     }
     const lower = term.toLowerCase();
@@ -56,7 +62,7 @@ export async function render(main, [query = ""]) {
       if (hits.length >= MAX_RESULTS) break;
     }
     $("#count", main).textContent = hits.length
-      ? `${hits.length}${hits.length >= MAX_RESULTS ? "+" : ""} message${hits.length === 1 ? "" : "s"} found`
+      ? `${hits.length}${hits.length >= MAX_RESULTS ? "+" : ""} message${hits.length === 1 ? "" : "s"} found${hits.length >= MAX_RESULTS ? " (showing first 60)" : ""}`
       : "Nothing found. Try another word.";
     results.innerHTML = hits.map(({ c, m, host, speaker, who, text, at }) => `
       <li class="list-item search-hit">
@@ -66,7 +72,7 @@ export async function render(main, [query = ""]) {
             <span class="sub-inline">in ${esc(c.title)} with ${esc(host.name)} · ${timeAgo(m.at)}</span></div>
           <p class="hit-text">${snippet(text, at, term.length)}</p>
         </div>
-        <a class="btn btn-sm" href="#/chat/${host.id}/${c.id}?m=${m.id}">Open<span class="sr-only"> this message</span></a>
+        <a class="btn btn-sm" href="#/chat/${host.id}/${c.id}?m=${m.id}">Open<span class="sr-only"> message by ${esc(who)} in ${esc(c.title)}</span></a>
       </li>`).join("");
   }
 

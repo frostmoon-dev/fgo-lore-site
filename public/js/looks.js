@@ -43,7 +43,7 @@ export const HEAD_FONTS = [
 export const PALETTES = [
   { key: "paper", label: "Paper", about: "Muslin, sand, sage and deep maroon.", swatch: ["#f6f5ef", "#452829", "#aaac9b"], dark: ["#141111", "#d6cab6", "#d6989a"] },
   { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
-  { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#c6bba9", "#3a2c29", "#3a475a"], dark: ["#454d5e", "#eae4da", "#d9d1c4"] },
+  { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#e0d8cb", "#2f2320", "#2c3a4e"], dark: ["#333a49", "#efeae2", "#dfd7ca"] },
   { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
   { key: "avalon", label: "Avalon", about: "Moss green and old gold.", swatch: ["#eef1ea", "#1f3a2b", "#7a5000"], dark: ["#101511", "#e9efe6", "#e0b45a"] },
   { key: "chaldea", label: "Chaldea", about: "Slate and holographic blue.", swatch: ["#edf0f4", "#172a45", "#1d5fa8"], dark: ["#0f131a", "#e8edf4", "#6fb0f0"] },
@@ -206,7 +206,7 @@ export function activeEdition() {
 
 // ---------- Accent ----------
 const luminance = (hex) => {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 export function contrast(a, b) {

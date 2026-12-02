@@ -315,7 +315,8 @@ export function openMenu(anchor, items, { align = "end" } = {}) {
     return `<button type="button" role="menuitem" class="menu-item${it.danger ? " danger" : ""}" data-i="${i}" ${it.disabled ? "disabled" : ""}>
         <span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ""}</button>`;
   });
-  const el = html(`<div class="menu" role="menu">${parts.join("")}${open ? "</div>" : ""}</div>`);
+  const menuLabel = anchor.getAttribute("aria-label") || anchor.textContent?.trim() || "Menu";
+  const el = html(`<div class="menu" role="menu" aria-label="${esc(menuLabel)}">${parts.join("")}${open ? "</div>" : ""}</div>`);
   document.body.append(el);
 
   const r = anchor.getBoundingClientRect();
@@ -326,7 +327,7 @@ export function openMenu(anchor, items, { align = "end" } = {}) {
   el.style.left = `${Math.min(innerWidth - m.width - 8, Math.max(8, left))}px`;
 
   const buttons = $$(".menu-item:not(:disabled)", el);
-  const focusAt = (i) => buttons[(i + buttons.length) % buttons.length]?.focus();
+  const focusAt = (i) => { if (buttons.length) buttons[(i + buttons.length) % buttons.length]?.focus(); };
   el.addEventListener("keydown", (e) => {
     const i = buttons.indexOf(document.activeElement);
     if (e.key === "ArrowDown") { e.preventDefault(); focusAt(i + 1); }
@@ -334,13 +335,14 @@ export function openMenu(anchor, items, { align = "end" } = {}) {
     else if (e.key === "Home") { e.preventDefault(); focusAt(0); }
     else if (e.key === "End") { e.preventDefault(); focusAt(-1); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(); anchor.focus(); }
-    else if (e.key === "Tab") closeMenu();
+    else if (e.key === "Tab") { e.preventDefault(); closeMenu(); anchor.focus(); }
   });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-i]");
     if (!b) return;
     closeMenu();
     items[Number(b.dataset.i)].onSelect?.();
+    if (document.activeElement === document.body && anchor.isConnected) anchor.focus();
   });
   const outside = (e) => { if (!el.contains(e.target) && !anchor.contains(e.target)) closeMenu(); };
   const away = () => closeMenu();
@@ -363,7 +365,8 @@ export function openMenu(anchor, items, { align = "end" } = {}) {
 
 export function toast(message, kind = "info", { action, onAction, timeout = 4200 } = {}) {
   const box = document.getElementById("toasts");
-  const el = html(`<div class="toast ${kind}"><span class="msg-text">${esc(message)}</span></div>`);
+  const liveRole = kind === "error" ? 'role="alert" aria-live="assertive"' : 'role="status" aria-live="polite"';
+  const el = html(`<div class="toast ${kind}"><span class="msg-text" ${liveRole}>${esc(message)}</span></div>`);
   if (action) {
     const b = html(`<button type="button" class="link-btn">${esc(action)}</button>`);
     b.addEventListener("click", () => { onAction?.(); el.remove(); });
@@ -373,19 +376,46 @@ export function toast(message, kind = "info", { action, onAction, timeout = 4200
   close.addEventListener("click", () => el.remove());
   el.append(close);
   box.append(el);
-  if (timeout) setTimeout(() => el.remove(), kind === "error" ? timeout * 2 : timeout);
+  if (timeout) {
+    const ms = kind === "error" ? timeout * 2 : action ? Math.max(timeout, 7000) : timeout;
+    let timer = setTimeout(() => el.remove(), ms);
+    const pause = () => { clearTimeout(timer); timer = 0; };
+    const resume = () => { if (!timer && el.isConnected) timer = setTimeout(() => el.remove(), Math.min(ms, 3000)); };
+    el.addEventListener("mouseenter", pause);
+    el.addEventListener("mouseleave", resume);
+    el.addEventListener("focusin", pause);
+    el.addEventListener("focusout", resume);
+  }
 }
 
 // ---------- Dialogs ----------
+let dialogSeq = 0;
 
-export function openDialog(content, { wide = false, onClose } = {}) {
+export function openDialog(content, { wide = false, label = "", onClose } = {}) {
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const dlg = document.createElement("dialog");
   if (wide) dlg.className = "wide";
   dlg.append(typeof content === "string" ? html(content) : content);
+  if (label) {
+    dlg.setAttribute("aria-label", label);
+  } else {
+    const heading = dlg.querySelector("h1, h2");
+    if (heading) {
+      if (!heading.id) heading.id = `dlg-title-${++dialogSeq}`;
+      dlg.setAttribute("aria-labelledby", heading.id);
+    }
+  }
   document.body.append(dlg);
   const away = () => { if (dlg.open) dlg.close("cancel"); };
   window.addEventListener("hashchange", away);
-  dlg.addEventListener("close", () => { window.removeEventListener("hashchange", away); onClose?.(dlg.returnValue); dlg.remove(); });
+  dlg.addEventListener("close", () => {
+    window.removeEventListener("hashchange", away);
+    onClose?.(dlg.returnValue);
+    dlg.remove();
+    if (opener && opener.isConnected && !document.querySelector("dialog[open]") && document.activeElement === document.body) {
+      opener.focus({ preventScroll: true });
+    }
+  });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close("cancel"); });
   dlg.showModal();
   return dlg;
@@ -398,8 +428,8 @@ export function confirmDialog({ title, body = "", confirm = "Confirm", danger = 
         <h2>${esc(title)}</h2>
         ${body ? `<p>${esc(body)}</p>` : ""}
         <div class="dialog-actions">
-          <button class="btn btn-ghost" value="cancel">Cancel</button>
-          <button class="btn ${danger ? "btn-danger" : "btn-primary"}" value="ok" autofocus>${esc(confirm)}</button>
+          <button class="btn btn-ghost" value="cancel" ${danger ? "autofocus" : ""}>Cancel</button>
+          <button class="btn ${danger ? "btn-danger" : "btn-primary"}" value="ok" ${danger ? "" : "autofocus"}>${esc(confirm)}</button>
         </div>
       </form>`, { onClose: (v) => resolve(v === "ok") });
     $("[autofocus]", dlg)?.focus();
@@ -442,6 +472,7 @@ export function pickFile(accept) {
     input.type = "file";
     input.accept = accept;
     input.onchange = () => resolve(input.files[0] ?? null);
+    input.oncancel = () => resolve(null);
     input.click();
   });
 }
@@ -485,10 +516,10 @@ export function sliderHTML({ id, label, min, max, step, value, hint = "", allowB
   return `<div class="field slider-field">
     <label for="${id}">${esc(label)}</label>
     <div class="slider-row">
-      <input type="range" id="${id}-range" min="${min}" max="${max}" step="${step}" value="${value === "" ? min : value}" aria-label="${esc(label)}" tabindex="-1">
-      <input type="number" id="${id}" min="${min}" max="${max}" step="${step}" value="${esc(value)}" ${allowBlank ? 'placeholder="default"' : ""} inputmode="decimal">
+      <input type="range" id="${id}-range" min="${min}" max="${max}" step="${step}" value="${value === "" ? min : value}" aria-hidden="true" tabindex="-1">
+      <input type="number" id="${id}" min="${min}" max="${max}" step="${step}" value="${esc(value)}" ${allowBlank ? 'placeholder="default"' : ""} ${hint ? `aria-describedby="${id}-hint"` : ""} inputmode="decimal">
     </div>
-    ${hint ? `<p class="hint">${hint}</p>` : ""}
+    ${hint ? `<p class="hint" id="${id}-hint">${hint}</p>` : ""}
   </div>`;
 }
 

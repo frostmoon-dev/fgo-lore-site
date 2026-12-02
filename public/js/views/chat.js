@@ -96,7 +96,7 @@ function directionOf(meta) {
 export async function render(main, [botId, chatId, jumpTo]) {
   const bot = await bots.get(botId);
   if (!bot) {
-    main.innerHTML = `<div class="wrap page"><div class="empty"><h2>Not found</h2>
+    main.innerHTML = `<div class="wrap page"><div class="empty"><h1>Not found</h1>
       <p>That bot may have been deleted.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to bots</a></div></div></div>`;
     return;
   }
@@ -201,12 +201,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   main.innerHTML = `
     <div class="chat-layout">
+      <h1 class="sr-only" id="chat-heading">${esc(bot.name)} — conversation</h1>
       <aside class="chat-sidebar" id="sidebar" aria-label="Chats with ${esc(bot.name)}">
         <div class="chat-sidebar-head">
           <div class="chat-sidebar-bot">
             ${botAvatar(bot, 48)}
             <div class="grow"><div class="name">${esc(bot.name)}</div>
               <a href="#/bot/${bot.id}" class="link-btn">Edit bot</a> · <a href="#/scrapbook/${bot.id}" class="link-btn">Scrapbook</a></div>
+            <button class="icon-btn sidebar-close" type="button" id="close-sidebar" aria-label="Close chat list" title="Close">${icon("x")}</button>
           </div>
           <button class="btn btn-primary" type="button" id="new-chat">New chat</button>
         </div>
@@ -219,7 +221,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <div class="chat-bg" aria-hidden="true" hidden></div>
         <canvas class="chat-ambience" id="ambience" aria-hidden="true" hidden></canvas>
         <div class="chat-topbar">
-          <button class="icon-btn only-desktop" type="button" id="toggle-sidebar" aria-controls="sidebar">${icon("sidebar")}</button>
+          <button class="icon-btn only-desktop" type="button" id="toggle-sidebar" aria-label="Hide chats" aria-controls="sidebar" aria-expanded="true">${icon("sidebar")}</button>
           <button class="icon-btn only-mobile" type="button" id="open-sidebar" aria-label="Show chats" aria-controls="sidebar" aria-expanded="false">${icon("menu")}</button>
           ${botAvatar(bot, 36, " only-mobile")}
           <div class="title"><span class="title-line"><button class="title-edit" type="button" id="chat-title" title="Rename this chat"></button><input type="text" class="title-input" id="title-input" aria-label="Chat name" maxlength="80" autocomplete="off" hidden><span class="content-tag" id="content-tag" hidden></span></span><small id="chat-sub"></small></div>
@@ -232,7 +234,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <button class="icon-btn tool-btn hide-narrow" type="button" id="scene" aria-label="Scene tracker" title="Scene tracker">${icon("map")}<span class="tool-label">Scene</span></button>
           <button class="icon-btn tool-btn hide-narrow" type="button" id="cast" aria-label="Characters in this chat" title="Characters in this chat">${icon("users")}<span class="tool-label">Characters</span></button>
           <button class="icon-btn" type="button" id="sound-toggle" aria-label="Mute ambient sound" title="Ambient sound" hidden>${icon("volume")}</button>
-          <button class="icon-btn" type="button" id="read-enter" aria-label="Read mode: only the story and the message box (Alt+B)" title="Read mode (Alt+B)">${icon("scroll")}</button>
+          <button class="icon-btn" type="button" id="read-enter" aria-pressed="${readOn() ? "true" : "false"}" aria-label="Read mode: only the story and the message box (Alt+B)" title="Read mode (Alt+B)">${icon("scroll")}</button>
           <button class="icon-btn" type="button" id="more" aria-label="More chat actions" aria-haspopup="menu" aria-expanded="false" title="More">${icon("dots")}</button>
         </div>
 
@@ -262,7 +264,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <section class="recap-card" id="recap" hidden aria-labelledby="recap-title">
               <div class="recap-head"><h2 id="recap-title">Previously…</h2>
                 <button class="icon-btn" type="button" id="recap-close" aria-label="Dismiss recap" title="Dismiss">${icon("x")}</button></div>
-              <div class="recap-body" id="recap-body"></div>
+              <div class="recap-body" id="recap-body" aria-live="polite"></div>
             </section>
             <div class="draft-bar reply-bar" id="reply-bar" hidden>
               ${icon("reply")}<span class="grow" id="reply-text"></span>
@@ -296,12 +298,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <div class="slash-menu" id="slash-menu" role="listbox" aria-label="Story commands" hidden></div>
             <div class="composer-box">
               <label for="input" class="sr-only">Message</label>
-              <textarea id="input" rows="1" placeholder="Message ${esc(bot.name)}…" enterkeyhint="send"></textarea>
+              <textarea id="input" rows="1" placeholder="Message ${esc(bot.name)}…" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="slash-menu"></textarea>
               <button class="icon-btn composer-tool" type="button" id="composer-more" aria-label="More tools: direct the next reply, translate your message" aria-haspopup="menu" aria-expanded="false" title="More tools">${icon("plus")}</button>
               <button class="icon-btn composer-tool hide-narrow" type="button" id="suggest" aria-label="Ideas for what to say next" title="Ideas for what to say (Alt+S)">${icon("bulb")}</button>
               <button class="icon-btn composer-tool" type="button" id="impersonate"
                 aria-label="Write my reply. Uses what you typed as the idea." title="Write my reply (Alt+W)">${icon("quill")}</button>
-              <button class="icon-btn" type="button" id="read-regen" aria-label="Regenerate the last reply, or switch between its versions" aria-haspopup="menu" title="Regenerate">${icon("refresh")}</button>
+              <button class="icon-btn" type="button" id="read-regen" aria-label="Regenerate the last reply, or switch between its versions" aria-haspopup="menu" aria-expanded="false" title="Regenerate">${icon("refresh")}</button>
               <button class="icon-btn" type="button" id="read-exit" aria-label="Leave read mode (Alt+B)" title="Leave read mode (Alt+B)">${icon("scroll")}</button>
               <button class="send-btn" type="submit" id="send" aria-label="Send message">${icon("send")}</button>
             </div>
@@ -377,13 +379,30 @@ export async function render(main, [botId, chatId, jumpTo]) {
       $("#chat-list [data-del]", main)?.focus();
     }
   });
-  const setSidebar = (open) => {
+  const chatMain = $(".chat-main", main);
+  const mobileDrawer = matchMedia("(max-width: 900px)");
+  const syncDrawerInert = () => {
+    const open = sidebar.classList.contains("is-open");
+    if (mobileDrawer.matches) {
+      sidebar.inert = !open;
+      chatMain.inert = open;
+    } else {
+      sidebar.inert = false;
+      chatMain.inert = false;
+    }
+  };
+  const setSidebar = (open, restoreFocus = false) => {
     sidebar.classList.toggle("is-open", open);
     scrim.hidden = !open;
     $("#open-sidebar", main).setAttribute("aria-expanded", String(open));
-    if (open) $("#new-chat", main).focus();
+    syncDrawerInert();
+    if (open) ($("#close-sidebar", main) ?? $("#new-chat", main)).focus();
+    else if (restoreFocus) $("#open-sidebar", main).focus();
   };
+  mobileDrawer.addEventListener("change", syncDrawerInert);
+  syncDrawerInert();
   $("#open-sidebar", main).addEventListener("click", () => setSidebar(true));
+  $("#close-sidebar", main)?.addEventListener("click", () => setSidebar(false, true));
   // Wide screens: fold the chat list away. Remembered on this device, like Chat look.
   const toggleBtn = $("#toggle-sidebar", main);
   const sidebarHidden = () => document.documentElement.dataset.chatSidebar === "hidden";
@@ -612,14 +631,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     keepPlace(() => {
       if (on) document.documentElement.dataset.chatRead = "on";
       else delete document.documentElement.dataset.chatRead;
+      $("#read-enter", main).setAttribute("aria-pressed", String(on));
       paintHeader();
     });
     (on ? input : $("#read-enter", main)).focus({ preventScroll: true });
   }
   $("#read-enter", main).addEventListener("click", toggleRead);
   $("#read-exit", main).addEventListener("click", toggleRead);
-  scrim.addEventListener("click", () => setSidebar(false));
-  sidebar.addEventListener("keydown", (e) => { if (e.key === "Escape") setSidebar(false); });
+  scrim.addEventListener("click", () => setSidebar(false, true));
+  sidebar.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); setSidebar(false, true); } });
 
   $("#new-chat", main).addEventListener("click", async () => {
     if (busy) return;
@@ -899,7 +919,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const shown = texts.slice(0, pace.shown);
       const more = pace.shown < texts.length || !pace.done;
       return think + (shown.length ? renderMarkdown(applyMacros(shown.join("\n\n"), namesFor(speakerOf(m) ?? bot)), { quotes: true }) : "") +
-        (more ? TYPING.replace('class="typing"', 'class="typing" data-action="show-texts" title="Show the whole reply"') : "");
+        (more ? '<button type="button" class="typing" data-action="show-texts" aria-label="Show the whole reply" title="Show the whole reply"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></button>' : "");
     }
     const clean = stripBond(text);
     let content = clean.trim()
@@ -930,7 +950,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
     // Chapter break / time skip divider.
     if (m.role === "chapter") {
-      return `<div class="story-chapter${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" role="separator" aria-label="${esc(m.title || "Chapter break")}"${arriving ? ` style="${arriving}"` : ""}>
+      return `<div class="story-chapter${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" role="region" aria-label="${esc(m.title || "Chapter break")}"${arriving ? ` style="${arriving}"` : ""}>
         <div class="chapter-rule" aria-hidden="true"><span></span><i>✦</i><span></span></div>
         <div class="chapter-inner">
           <div class="chapter-title">${esc(applyMacros(m.title || "New chapter", namesFor(bot)))}</div>
@@ -1006,7 +1026,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
     const swipeNav = isBot && (isLastBot || count > 1) ? `<span class="swipes">
         <button class="icon-btn" type="button" data-action="swipe-prev" aria-label="Previous version" ${idx <= 1 || busy ? "disabled" : ""}>${icon("left")}</button>
-        <span aria-label="Version ${idx} of ${count}">${idx}/${count}</span>
+        <span aria-hidden="true">${idx}/${count}</span><span class="sr-only">Version ${idx} of ${count}</span>
         <button class="icon-btn" type="button" data-action="swipe-next" aria-label="${idx >= count ? "Write another version" : "Next version"}" ${(!isLastBot && idx >= count) || busy ? "disabled" : ""}>${icon("right")}</button>
       </span>` : "";
 
@@ -2381,13 +2401,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const dlg = openDialog(`<div class="dialog-body">
       <h2>Suggest lore from this chat</h2>
       <p class="hint">The model reads the last 30 messages and proposes entries for lasting facts. Edit or untick any before saving.</p>
-      <div id="sugg" aria-busy="true">
+      <div id="sugg" aria-busy="true" aria-live="polite">
         <span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span>
       </div>
-      <div class="dialog-actions" id="sugg-actions" hidden>
-        <label class="persona-pick push"><span>Save to</span><select id="sugg-book"></select></label>
-        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
-        <button class="btn btn-primary" type="button" id="sugg-save">Save selected</button>
+      <div class="dialog-actions" id="sugg-actions">
+        <label class="persona-pick push" id="sugg-book-wrap" hidden><span>Save to</span><select id="sugg-book"></select></label>
+        <button class="btn btn-ghost" type="button" data-close>Close</button>
+        <button class="btn btn-primary" type="button" id="sugg-save" hidden>Save selected</button>
       </div>
     </div>`, { wide: true });
     $("[data-close]", dlg).addEventListener("click", () => dlg.close());
@@ -2407,7 +2427,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     } catch (err) {
       if (err.name === "AbortError") return;
       box.removeAttribute("aria-busy");
-      box.innerHTML = `<p class="note bad">${icon("info")}<span>${esc(err.message)}</span></p>`;
+      box.innerHTML = `<p class="note bad" role="alert">${icon("info")}<span>${esc(err.message)}</span></p>`;
       return;
     }
     box.removeAttribute("aria-busy");
@@ -2415,6 +2435,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
       box.innerHTML = `<p class="note">${icon("info")}<span>Nothing new worth saving yet. Try again after more of the story has happened.</span></p>`;
       return;
     }
+    $("#sugg-book-wrap", dlg).hidden = false;
+    $("#sugg-save", dlg).hidden = false;
+    $("[data-close]", dlg).textContent = "Cancel";
     box.innerHTML = `<div class="sugg-list">${found.map((e, i) => `
       <fieldset class="sugg-item">
         <legend class="sr-only">Suggestion ${i + 1}</legend>
@@ -2900,7 +2923,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const slashMenu = $("#slash-menu", main);
   let slashItems = [];
   let slashActive = 0;
-  function closeSlash() { slashMenu.hidden = true; slashItems = []; }
+  function closeSlash() {
+    slashMenu.hidden = true;
+    slashItems = [];
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
   function applySlash(item) {
     if (!item) return;
     input.value = item.insert;
@@ -2916,18 +2944,22 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (!slashItems.length) { closeSlash(); return; }
     slashActive = Math.min(slashActive, slashItems.length - 1);
     slashMenu.innerHTML = slashItems.map((c, i) => `
-      <button type="button" class="slash-item${i === slashActive ? " is-active" : ""}" role="option" aria-selected="${i === slashActive}" data-slash="${i}">
+      <button type="button" id="slash-opt-${i}" class="slash-item${i === slashActive ? " is-active" : ""}" role="option" aria-selected="${i === slashActive}" data-slash="${i}">
         <code>${esc(c.cmd)}</code><span>${esc(c.hint)}</span>
       </button>`).join("");
     slashMenu.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-activedescendant", `slash-opt-${slashActive}`);
   }
   input.addEventListener("input", paintSlash);
-  slashMenu.addEventListener("mousedown", (e) => {
+  const pickSlash = (e) => {
     const b = e.target.closest("[data-slash]");
     if (!b) return;
     e.preventDefault();
     applySlash(slashItems[Number(b.dataset.slash)]);
-  });
+  };
+  slashMenu.addEventListener("mousedown", pickSlash);
+  slashMenu.addEventListener("click", pickSlash);
 
   $("#composer", main).addEventListener("submit", (e) => { e.preventDefault(); closeSlash(); send(); });
   input.addEventListener("keydown", (e) => {
@@ -2935,6 +2967,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (e.key === "ArrowDown") { e.preventDefault(); slashActive = (slashActive + 1) % slashItems.length; paintSlash(); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); slashActive = (slashActive - 1 + slashItems.length) % slashItems.length; paintSlash(); return; }
       if (e.key === "Tab") { e.preventDefault(); applySlash(slashItems[slashActive]); return; }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        const chosen = slashItems[slashActive];
+        if (chosen && input.value.trim().toLowerCase() !== chosen.cmd) {
+          e.preventDefault(); applySlash(chosen); return;
+        }
+      }
       if (e.key === "Escape") { e.preventDefault(); closeSlash(); return; }
     }
     if (e.key === "Escape" && replyTo && !busy && !drafting) { e.preventDefault(); clearReply(); return; }
@@ -3388,7 +3426,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     titleInput.hidden = false;
     titleInput.focus(); titleInput.select();
   }
-  async function endRename(save) {
+  async function endRename(save, restoreFocus = false) {
     if (titleInput.hidden) return;
     const title = titleInput.value.trim();
     titleInput.hidden = true;
@@ -3398,14 +3436,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
       await persist(); paintHeader();
       toast(`Renamed to “${title}”.`);
     }
-    titleBtn.focus();
+    if (restoreFocus) titleBtn.focus();
   }
   titleBtn.addEventListener("click", startRename);
   titleInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); endRename(true); }
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endRename(false); }
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); endRename(true, true); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endRename(false, true); }
   });
-  titleInput.addEventListener("blur", () => endRename(true));
+  titleInput.addEventListener("blur", () => endRename(true, false));
 
   // Edit who you are without leaving the chat. The persona is shared, so
   // the dialog says which other chats it changes.
@@ -3418,8 +3456,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <div class="field"><label for="pe-name">Name</label>
           <input type="text" id="pe-name" value="${esc(p.name)}" maxlength="60" autocomplete="off"></div>
         <div class="field"><label for="pe-desc">Description</label>
-          <textarea id="pe-desc" class="tall" placeholder="Appearance, personality, background, how others see you…">${esc(p.description ?? "")}</textarea>
-          <p class="hint">Bots read this to know who you are. It changes ${esc(p.name || "this persona")} in every chat that uses it. Picture and more on the <a href="#/personas">Personas</a> page.</p></div>
+          <textarea id="pe-desc" class="tall" aria-describedby="pe-desc-hint" placeholder="Appearance, personality, background, how others see you…">${esc(p.description ?? "")}</textarea>
+          <p class="hint" id="pe-desc-hint">Bots read this to know who you are. It changes ${esc(p.name || "this persona")} in every chat that uses it. Picture and more on the <a href="#/personas">Personas</a> page.</p></div>
         <div class="dialog-actions">
           <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
           <button class="btn btn-primary" value="ok">Save</button>
@@ -3436,7 +3474,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         toast(`${p.name} saved. The next reply uses the new description.`);
       },
     });
-    $("#pe-desc", dlg).focus();
+    $("#pe-name", dlg).focus();
     $("a", dlg).addEventListener("click", () => dlg.close("cancel"));
   }
   $("#persona-edit", main).addEventListener("click", editPersona);
@@ -3518,10 +3556,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       <h2>Export chat</h2>
       <p>Download “${esc(chat.title)}”.</p>
       <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" id="exp-cancel">Cancel</button>
         <button class="btn" type="button" data-fmt="txt">Plain text</button>
         <button class="btn" type="button" data-fmt="md">Markdown</button>
         <button class="btn btn-primary" type="button" data-fmt="json">JSON</button>
       </div></div>`);
+    $("#exp-cancel", dlg).addEventListener("click", () => dlg.close());
     $$("[data-fmt]", dlg).forEach((b) => b.addEventListener("click", () => {
       const line = (m) => applyMacros(currentText(m), namesFor(speakerOf(m) ?? bot));
       const base = `${slug(bot.name)}-${slug(chat.title)}`;
@@ -3555,7 +3595,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         · ${Object.entries(params).map(([k, v]) => `${k} ${v}`).join(", ")}
         ${p.loreUsed.length ? `· lore: ${p.loreUsed.map(esc).join(", ")}` : ""}
         ${p.dropped ? `· <strong>${p.dropped} oldest messages left out</strong> to fit the context size` : ""}</p>
-      <div class="prompt-preview">${p.messages.map((m) => `<span class="role">${m.role}</span>\n${esc(m.content)}`).join("\n")}</div>
+      <div class="prompt-preview" tabindex="0" role="region" aria-label="Prompt preview">${p.messages.map((m) => `<span class="role">${m.role}</span>\n${esc(m.content)}`).join("\n")}</div>
       <form method="dialog" class="dialog-actions"><button class="btn btn-primary">Close</button></form>
     </div>`, { wide: true });
   }

@@ -2,7 +2,7 @@
 // action. Ctrl+K (Cmd+K on a Mac) or the search button in the header opens
 // it. Views add their own commands while they are on screen.
 import { bots, seriesGroups } from "./store.js";
-import { $, $$, esc, openDialog } from "./ui.js";
+import { $, $$, esc, openDialog, closeMenu } from "./ui.js";
 import { PALETTES, getLook, setLook } from "./looks.js";
 
 const providers = new Set();
@@ -14,7 +14,10 @@ export function goToSettings(section) {
   try { sessionStorage.setItem("settingsFocus", section); } catch { /* private mode */ }
   if (location.hash === "#/settings") {
     const el = document.getElementById(`set-${section}`);
-    el?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    el?.scrollIntoView({ block: "start", behavior });
+    const h = el?.querySelector("h2");
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     el?.classList.remove("flash-card"); void el?.offsetWidth; el?.classList.add("flash-card");
     try { sessionStorage.removeItem("settingsFocus"); } catch {}
   } else location.hash = "#/settings";
@@ -93,6 +96,7 @@ let open = false;
 export async function openPalette() {
   if (open) return;
   open = true;
+  closeMenu();
   const commands = [...[...providers].flatMap((fn) => fn()), ...(await baseCommands())];
   const dlg = openDialog(`
     <div class="palette" role="presentation">
@@ -101,7 +105,7 @@ export async function openPalette() {
         placeholder="Search everything" autocomplete="off" spellcheck="false">
       <ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul>
       <p class="pal-foot hint" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></p>
-    </div>`, { onClose: () => { open = false; } });
+    </div>`, { label: "Search pages, bots, settings and actions", onClose: () => { open = false; } });
   dlg.classList.add("palette-dialog");
   const input = $("#pal-input", dlg);
   const list = $("#pal-list", dlg);
@@ -150,7 +154,13 @@ export async function openPalette() {
     else if (e.key === "Enter") { e.preventDefault(); run(active); }
   });
   list.addEventListener("click", (e) => { const li = e.target.closest(".pal-item"); if (li) run(Number(li.dataset.i)); });
-  list.addEventListener("pointermove", (e) => { const li = e.target.closest(".pal-item"); if (li && Number(li.dataset.i) !== active) select(Number(li.dataset.i)); });
+  let lastX = -1, lastY = -1;
+  list.addEventListener("pointermove", (e) => {
+    if (e.clientX === lastX && e.clientY === lastY) return;
+    lastX = e.clientX; lastY = e.clientY;
+    const li = e.target.closest(".pal-item");
+    if (li && Number(li.dataset.i) !== active) select(Number(li.dataset.i));
+  });
   paint();
   input.focus();
 }

@@ -214,7 +214,11 @@ export function createVisualLayer(canvas) {
   });
   ro.observe(canvas);
   const onVis = () => { if (document.hidden) stop(); else start(); };
-  const onMotion = () => { if (reduced.matches) stop(); else if (mode !== "off") { resetParticles(); start(); } };
+  const onMotion = () => {
+    canvas.hidden = mode === "off" || reduced.matches;
+    if (reduced.matches) stop();
+    else if (mode !== "off") { resize(); resetParticles(); start(); }
+  };
   document.addEventListener("visibilitychange", onVis);
   reduced.addEventListener("change", onMotion);
 

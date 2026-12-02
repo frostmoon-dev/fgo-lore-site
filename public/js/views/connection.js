@@ -102,7 +102,7 @@ export async function render(main) {
             <button class="btn" type="button" id="c-fetch">Load list</button>
           </div>
           <datalist id="c-models"></datalist>
-          <p class="hint" id="c-models-hint">Type a model name, or load the list your provider offers.</p>
+          <p class="hint" id="c-models-hint" aria-live="polite">Type a model name, or load the list your provider offers.</p>
         </div>
 
         <details class="more">
@@ -110,9 +110,9 @@ export async function render(main) {
           <div class="form-grid">
             <div class="field">
               <label for="c-headers">Headers sent with every request</label>
-              <textarea id="c-headers" class="mono" placeholder="HTTP-Referer: https://my-site.example&#10;X-Title: MoonPaper" spellcheck="false">${esc(conn.headers)}</textarea>
-              <p class="hint">One <code>Name: value</code> per line, or a JSON object. Some proxies want a password header here.</p>
-              <p class="error-text" id="c-headers-err" hidden></p>
+              <textarea id="c-headers" class="mono" aria-describedby="c-headers-hint c-headers-err" placeholder="HTTP-Referer: https://my-site.example&#10;X-Title: MoonPaper" spellcheck="false">${esc(conn.headers)}</textarea>
+              <p class="hint" id="c-headers-hint">One <code>Name: value</code> per line, or a JSON object. Some proxies want a password header here.</p>
+              <p class="error-text" id="c-headers-err" role="alert" hidden></p>
             </div>
           </div>
         </details>
@@ -138,9 +138,9 @@ export async function render(main) {
           <div class="form-grid">
             <div class="field">
               <label for="c-extra">Added to every request (JSON)</label>
-              <textarea id="c-extra" class="mono" placeholder='{"provider": {"order": ["moonshotai"], "allow_fallbacks": true}}' spellcheck="false">${esc(conn.extraBody ?? "")}</textarea>
-              <p class="hint">For options your provider documents, like OpenRouter's provider routing. MoonPaper's own settings (model, temperature, length) always win.</p>
-              <p class="error-text" id="c-extra-err" hidden></p>
+              <textarea id="c-extra" class="mono" aria-describedby="c-extra-hint c-extra-err" placeholder='{"provider": {"order": ["moonshotai"], "allow_fallbacks": true}}' spellcheck="false">${esc(conn.extraBody ?? "")}</textarea>
+              <p class="hint" id="c-extra-hint">For options your provider documents, like OpenRouter's provider routing. MoonPaper's own settings (model, temperature, length) always win.</p>
+              <p class="error-text" id="c-extra-err" role="alert" hidden></p>
               <div class="actions" id="c-presets"></div>
             </div>
           </div>
@@ -209,13 +209,15 @@ export async function render(main) {
       conn.extraBody = $("#c-extra", root).value;
       conn.cacheMarks = $("#c-cache", root).checked;
       paintThinking();
+      const xel = $("#c-extra", root);
       const xerr = $("#c-extra-err", root);
-      try { parseExtraBody(conn.extraBody); xerr.hidden = true; }
-      catch (ex) { xerr.hidden = false; xerr.textContent = ex instanceof SyntaxError ? "That JSON is not valid." : ex.message; }
+      try { parseExtraBody(conn.extraBody); xerr.hidden = true; xel.removeAttribute("aria-invalid"); }
+      catch (ex) { xerr.hidden = false; xerr.textContent = ex instanceof SyntaxError ? "That JSON is not valid." : ex.message; xel.setAttribute("aria-invalid", "true"); }
       paintPresets();
+      const hel = $("#c-headers", root);
       const err = $("#c-headers-err", root);
-      try { parseHeaders(conn.headers); err.hidden = true; }
-      catch { err.hidden = false; err.textContent = "That JSON is not valid."; }
+      try { parseHeaders(conn.headers); err.hidden = true; hel.removeAttribute("aria-invalid"); }
+      catch { err.hidden = false; err.textContent = "That JSON is not valid."; hel.setAttribute("aria-invalid", "true"); }
     };
     form.addEventListener("input", (e) => {
       read();
@@ -224,7 +226,6 @@ export async function render(main) {
         $("#access-field", root).hidden = !(conn.mode === "server" && server.needsCode);
       }
       if (e.target.id === "c-name") $(`#c-pick option[value="${conn.id}"]`, root).textContent = conn.name;
-      $("#c-state", root).textContent = "Saving…";
       persist();
     });
     $("#c-url", root).addEventListener("blur", (e) => {
@@ -245,12 +246,13 @@ export async function render(main) {
       input.type = show ? "text" : "password";
       e.currentTarget.setAttribute("aria-pressed", String(show));
       e.currentTarget.setAttribute("aria-label", show ? "Hide key" : "Show key");
+      e.currentTarget.title = show ? "Hide key" : "Show key";
       e.currentTarget.innerHTML = icon(show ? "eyeOff" : "eye");
     });
     $("#c-fetch", root).addEventListener("click", async (e) => {
       read();
       const btn = e.currentTarget;
-      btn.disabled = true;
+      btn.disabled = true; btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
       $("#c-models-hint", root).textContent = "Loading models…";
       try {
         models = await listModels(conn);
@@ -260,7 +262,7 @@ export async function render(main) {
         if (models.length) $("#c-model", root).focus();
       } catch (err) {
         $("#c-models-hint", root).textContent = `Could not load models: ${err.message}`;
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
     });
     $("#c-test", root).addEventListener("click", async (e) => {
       const btn = e.currentTarget; // read before any await; it's null afterwards
@@ -268,7 +270,7 @@ export async function render(main) {
       await saveConnections(list);
       $("#c-state", root).textContent = "Saved";
       const out = $("#c-result", root);
-      btn.disabled = true;
+      btn.disabled = true; btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
       out.innerHTML = `<p class="hint">Sending a short test message…</p>`;
       const t0 = performance.now();
       try {
@@ -280,15 +282,16 @@ export async function render(main) {
         out.innerHTML = `<div class="note">${icon("check")}<span><strong>It works.</strong> Replied in ${ms} ms: “${esc(res.content.trim().slice(0, 80) || "(empty)")}”</span></div>`;
         window.dispatchEvent(new CustomEvent("api-status", { detail: true }));
       } catch (err) {
-        out.innerHTML = `<div class="note bad">${icon("info")}<span><strong>Test failed.</strong> ${esc(err.message)}</span></div>`;
+        out.innerHTML = `<div class="note bad" role="alert">${icon("info")}<span><strong>Test failed.</strong> ${esc(err.message)}</span></div>`;
         window.dispatchEvent(new CustomEvent("api-status", { detail: false }));
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
     });
 
     $("#c-pick", root).addEventListener("change", async (e) => {
       conn = list.find((c) => c.id === e.target.value);
       await saveSettings({ connectionId: conn.id });
       paint();
+      $("#c-pick", root)?.focus();
     });
     $("#c-new", root).addEventListener("click", () => add());
     $("#c-dup", root).addEventListener("click", () => add({ ...structuredClone(conn), id: crypto.randomUUID(), name: `${conn.name} (copy)` }));
@@ -300,6 +303,7 @@ export async function render(main) {
       await saveConnections(list);
       await saveSettings({ connectionId: conn?.id ?? null });
       paint();
+      ($("#c-pick", root) ?? $("button", root))?.focus();
     });
   }
 

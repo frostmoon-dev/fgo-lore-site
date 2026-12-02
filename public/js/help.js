@@ -319,13 +319,13 @@ const STEPS = [
 
 export function showTour() {
   let i = 0;
-  const dlg = openDialog(`<div class="dialog-body tour" aria-live="polite">
+  const dlg = openDialog(`<div class="dialog-body tour">
       <div class="tour-art" id="tour-art" aria-hidden="true"></div>
       <h2 id="tour-title"></h2>
       <p id="tour-body"></p>
       <div id="tour-action"></div>
       <div class="tour-dots" id="tour-dots" aria-hidden="true"></div>
-      <p class="sr-only" id="tour-step"></p>
+      <p class="sr-only" id="tour-step" aria-live="polite" aria-atomic="true"></p>
       <div class="dialog-actions">
         <button class="btn btn-quiet push" type="button" id="tour-skip">Skip</button>
         <button class="btn btn-ghost" type="button" id="tour-back">Back</button>

@@ -15,7 +15,7 @@ const DAY = 86400000;
 export async function render(main, [id]) {
   const bot = await bots.get(id);
   if (!bot) {
-    main.innerHTML = `<div class="wrap page"><div class="empty"><h2>Not found</h2>
+    main.innerHTML = `<div class="wrap page"><div class="empty"><h1>Not found</h1>
       <p>That bot may have been deleted.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to bots</a></div></div></div>`;
     return;
   }
@@ -24,6 +24,7 @@ export async function render(main, [id]) {
   const names = { char: bot.name, user: persona?.name || "you" };
   const fill = (t) => applyMacros(t, names);
   const when = (t) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  const timeHTML = (t) => `<time datetime="${new Date(t).toISOString()}">${when(t)}</time>`;
   const jump = (c, m) => `#/chat/${bot.id}/${c.id}?m=${m.id}`;
 
   // ---- Gather ----
@@ -53,12 +54,15 @@ export async function render(main, [id]) {
       <h2 class="card-title" id="scrap-${key}-h">${title}${count && counted ? ` <span class="n">${count}</span>` : ""}</h2>
       ${count ? body : `<p class="hint">${empty}</p>`}
     </section>`;
-  const item = ({ c, m, text, at, label, full = false }) => `
+  const item = ({ c, m, text, at, label, full = false }) => {
+    const ctx = [label, c?.title].filter(Boolean).join(" in ");
+    return `
     <li class="scrap-item">
       ${full ? `<div class="scrap-text">${renderMarkdown(fill(text), { quotes: true })}</div>` : `<p class="scrap-text">${previewHTML(fill(text), 320, { quotes: true })}</p>`}
-      <p class="scrap-meta">${label ? `${esc(label)} · ` : ""}${c ? `${esc(c.title ?? "A chat")} · ` : ""}${at ? when(at) : ""}
-        ${c && m ? ` · <a href="${jump(c, m)}">Open in the chat</a>` : ""}</p>
+      <p class="scrap-meta">${label ? `${esc(label)} · ` : ""}${c ? `${esc(c.title ?? "A chat")} · ` : ""}${at ? timeHTML(at) : ""}
+        ${c && m ? ` · <a href="${jump(c, m)}">Open in the chat${ctx ? `<span class="sr-only"> (${esc(ctx)})</span>` : ""}</a>` : ""}</p>
     </li>`;
+  };
 
   main.innerHTML = `
     <div class="wrap page scrapbook">
@@ -93,7 +97,7 @@ export async function render(main, [id]) {
           bot.thoughts ? "Hidden thoughts the bot adds after its replies gather here." : "Turn on Hidden thoughts in the bot's editor, and the private thoughts it adds gather here.")}
         ${section("journal", `${esc(bot.name)}'s journal`, journal.length,
           `<ul class="scrap-list">${journal.sort(newest).map((e) => `
-            <li class="journal-entry"><header><span>${esc(e.c.title ?? "A chat")}</span><time>${when(e.at)}</time></header>
+            <li class="journal-entry"><header><a href="#/chat/${bot.id}/${e.c.id}">${esc(e.c.title ?? "A chat")}</a>${timeHTML(e.at)}</header>
               <div class="prose">${renderMarkdown(fill(e.text), { quotes: true })}</div></li>`).join("")}</ul>`,
           "After a good stretch of chat, the bot writes a short diary entry when you leave. They gather here.")}
         ${(() => {

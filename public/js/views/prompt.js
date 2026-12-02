@@ -48,10 +48,12 @@ export async function render(main) {
       <div class="card">
         <div class="form-grid" id="preset-form">
           <div class="field">
-            <label for="main-prompt">Main prompt <span class="count" id="main-count"></span></label>
+            <div class="field-head">
+              <label for="main-prompt">Main prompt <span class="count" id="main-count"></span></label>
+              <button type="button" class="link-btn" id="reset-main">Reset to default</button>
+            </div>
             <textarea id="main-prompt" class="tall mono" aria-describedby="main-hint"></textarea>
-            <p class="hint" id="main-hint">Sent first, before the bot's definition.
-              <button type="button" class="link-btn" id="reset-main">Reset to default</button></p>
+            <p class="hint" id="main-hint">Sent first, before the bot's definition.</p>
           </div>
           <div class="field">
             <label for="post-history">Post-history instructions <span class="count" id="post-count"></span></label>
@@ -59,11 +61,12 @@ export async function render(main) {
             <p class="hint" id="post-hint">Sent last, after the chat history. Models follow it most closely, so use it for style and length rules.</p>
           </div>
           <div class="field">
-            <label for="impersonate-prompt">Write my reply prompt <span class="count" id="imp-count"></span></label>
+            <div class="field-head">
+              <label for="impersonate-prompt">Write my reply prompt <span class="count" id="imp-count"></span></label>
+              <button type="button" class="link-btn" id="reset-imp">Reset to default</button>
+            </div>
             <textarea id="impersonate-prompt" class="mono" aria-describedby="imp-hint"></textarea>
-            <p class="hint" id="imp-hint">Used by the pen button in a chat, which writes your next message for you to review.
-              Your persona's description is always sent with it.
-              <button type="button" class="link-btn" id="reset-imp">Reset to default</button></p>
+            <p class="hint" id="imp-hint">Used by the pen button in a chat, which writes your next message for you to review. Your persona's description is always sent with it.</p>
           </div>
           <fieldset class="field">
             <legend class="field-label">Include in the prompt</legend>
@@ -160,12 +163,16 @@ export async function render(main) {
     preset.examplesUntil = Number($("#examples-until", main).value);
     $("#examples-until", main).disabled = !preset.includeExamples;
     counts();
-    state.classList.add("dirty"); state.textContent = "Saving…";
+    state.classList.add("dirty");
     savePreset();
   });
-  $("#reset-main", main).addEventListener("click", () => {
+  $("#reset-main", main).addEventListener("click", async () => {
+    if (mainTa.value === DEFAULT_MAIN_PROMPT) return;
+    const ok = await confirmDialog({ title: "Reset main prompt?", body: "Your changes in this preset will be replaced with the default prompt.", confirm: "Reset", danger: true });
+    if (!ok) return;
     mainTa.value = DEFAULT_MAIN_PROMPT;
     mainTa.dispatchEvent(new Event("input", { bubbles: true }));
+    mainTa.focus();
   });
 
   async function selectPreset(id) {
@@ -173,9 +180,13 @@ export async function render(main) {
     settings = await saveSettings({ presetId: preset.id });
     paintPresets();
   }
-  $("#reset-imp", main).addEventListener("click", () => {
+  $("#reset-imp", main).addEventListener("click", async () => {
+    if (impTa.value === DEFAULT_IMPERSONATE_PROMPT) return;
+    const ok = await confirmDialog({ title: "Reset “Write my reply” prompt?", body: "Your changes in this preset will be replaced with the default prompt.", confirm: "Reset", danger: true });
+    if (!ok) return;
     impTa.value = DEFAULT_IMPERSONATE_PROMPT;
     impTa.dispatchEvent(new Event("input", { bubbles: true }));
+    impTa.focus();
   });
   $("#preset", main).addEventListener("change", (e) => selectPreset(e.target.value));
   $("#p-new", main).addEventListener("click", async () => {
@@ -199,7 +210,9 @@ export async function render(main) {
     const ok = await confirmDialog({ title: `Delete “${preset.name}”?`, confirm: "Delete preset", danger: true });
     if (!ok) return;
     presets = presets.filter((p) => p.id !== preset.id);
-    await savePresets(presets); selectPreset(presets[0].id);
+    await savePresets(presets);
+    await selectPreset(presets[0].id);
+    $("#preset", main).focus();
   });
 
   // ---- Generation + lore settings ----
@@ -248,7 +261,7 @@ export async function render(main) {
         <p class="hint">Sent with every message. The biggest rows are where trimming saves the most: a shorter definition,
           fewer example lines, or lore entries with tighter keywords.</p>
       </details>
-      <div class="prompt-preview">${p.messages.map((m) => `<span class="role">${m.role}</span>\n${esc(m.content)}`).join("\n")}</div>
+      <div class="prompt-preview" tabindex="0" role="region" aria-label="Prompt preview">${p.messages.map((m) => `<span class="role">${m.role}</span>\n${esc(m.content)}`).join("\n")}</div>
       <form method="dialog" class="dialog-actions"><button class="btn btn-primary">Close</button></form>
     </div>`, { wide: true });
   });
