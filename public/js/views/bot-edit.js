@@ -42,7 +42,7 @@ const partHas = (p, c) => (p.has ? p.has(c) : p.fields.some((f) => String(c[f] ?
 export async function render(main, [id]) {
   const existing = id ? await bots.get(id) : null;
   if (id && !existing) {
-    main.innerHTML = `<div class="wrap page"><div class="empty"><h2>Not found</h2>
+    main.innerHTML = `<div class="wrap page"><div class="empty"><h1>Not found</h1>
       <p>That bot may have been deleted.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to bots</a></div></div></div>`;
     return;
   }
@@ -133,7 +133,7 @@ export async function render(main, [id]) {
                 <div class="field">
                   <label for="name">Name <span class="count">required</span></label>
                   <input type="text" id="name" value="${esc(bot.name)}" required autocomplete="off" aria-describedby="name-err">
-                  <p class="error-text" id="name-err" hidden>Give the bot a name.</p>
+                  <p class="error-text" id="name-err" role="alert" hidden>Give the bot a name.</p>
                 </div>
                 <div class="field">
                   <label for="series">Series</label>
@@ -161,12 +161,12 @@ export async function render(main, [id]) {
             <div class="expr-add">
               <div class="field"><label for="mood-new">Add a mood</label>
                 <div class="input-group">
-                  <input type="text" id="mood-new" placeholder="e.g. devious" maxlength="24" autocomplete="off" spellcheck="false">
+                  <input type="text" id="mood-new" placeholder="e.g. devious" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="mood-hint">
                   <button class="btn" type="button" id="mood-add">Add</button>
                 </div>
-                <p class="hint">One or two words. The bot picks from every mood that has a picture.</p>
+                <p class="hint" id="mood-hint">One or two words. The bot picks from every mood that has a picture.</p>
               </div>
-              <div class="chips" id="mood-suggest" aria-label="Suggested moods"></div>
+              <div class="chips" id="mood-suggest" role="group" aria-label="Suggested moods"></div>
             </div>
           </div>
 
@@ -357,13 +357,26 @@ export async function render(main, [id]) {
     const box = $("#alts", main);
     box.innerHTML = bot.altGreetings.map((g, i) => `
       <div class="field">
-        <label for="alt-${i}">Opening ${i + 2}
-          <button type="button" class="link-btn" data-remove-alt="${i}" style="min-height:auto">Remove</button></label>
+        <div class="field-head">
+          <label for="alt-${i}">Opening ${i + 2}</label>
+          <button type="button" class="link-btn" data-remove-alt="${i}">Remove</button>
+        </div>
         <textarea id="alt-${i}" data-alt="${i}">${esc(g)}</textarea>
       </div>`).join("");
     $$("[data-alt]", box).forEach((t) => { autosize(t); t.addEventListener("input", () => { bot.altGreetings[t.dataset.alt] = t.value; update(); }); });
-    $$("[data-remove-alt]", box).forEach((b) => b.addEventListener("click", () => { bot.altGreetings.splice(Number(b.dataset.removeAlt), 1); paintAlts(); update(); }));
+    $$("[data-remove-alt]", box).forEach((b) => b.addEventListener("click", () => {
+      const idx = Number(b.dataset.removeAlt);
+      bot.altGreetings.splice(idx, 1);
+      paintAlts(); update();
+      ($(`#alt-${Math.min(idx, bot.altGreetings.length - 1)}`, main) ?? $("#add-alt", main))?.focus();
+    }));
   }
+  $("#name", main).addEventListener("input", () => {
+    if ($("#name", main).value.trim()) {
+      $("#name", main).removeAttribute("aria-invalid");
+      $("#name-err", main).hidden = true;
+    }
+  });
   $("#add-alt", main).addEventListener("click", () => {
     bot.altGreetings.push("");
     paintAlts(); update();

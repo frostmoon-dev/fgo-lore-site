@@ -53,6 +53,7 @@ export async function render(main, [id]) {
         <nav class="lore-nav card card-tight" aria-label="Lore entries">
           <label class="sr-only" for="lore-q">Filter entries</label>
           <input type="search" id="lore-q" placeholder="Filter entries" autocomplete="off">
+          <p class="sr-only" id="lore-status" aria-live="polite" aria-atomic="true"></p>
           <div id="lore-list"></div>
         </nav>
         <div id="lore-main"></div>
@@ -66,15 +67,17 @@ export async function render(main, [id]) {
   function paintNav() {
     const q = $("#lore-q", main).value.trim().toLowerCase();
     const groups = {};
-    entries.filter(inBook)
-      .filter((e) => !q || [e.title, e.category, ...e.keywords].join(" ").toLowerCase().includes(q))
-      .forEach((e) => (groups[e.category || "Other"] ??= []).push(e));
+    const filtered = entries.filter(inBook)
+      .filter((e) => !q || [e.title, e.category, ...e.keywords].join(" ").toLowerCase().includes(q));
+    filtered.forEach((e) => (groups[e.category || "Other"] ??= []).push(e));
     const cats = Object.keys(groups).sort();
     $("#lore-list", main).innerHTML = cats.length ? cats.map((c) => `
-      <h3>${esc(c)}</h3>
+      <h2>${esc(c)}</h2>
       <ul>${groups[c].map((e) => `<li><a href="#/lore/${e.id}" class="${e.enabled === false ? "off" : ""}" ${e.id === entry?.id ? 'aria-current="page"' : ""}>
         ${esc(e.title || "Untitled")}${e.constant ? ` <span class="chip" title="Always included">always</span>` : ""}</a></li>`).join("")}</ul>`).join("")
       : `<p class="hint">${entries.filter(inBook).length ? "Nothing matches." : "This book is empty."}</p>`;
+    if (q) $("#lore-status", main).textContent = `${filtered.length} ${filtered.length === 1 ? "entry" : "entries"} shown.`;
+    else $("#lore-status", main).textContent = "";
   }
 
   async function paintBooks() {
@@ -83,6 +86,7 @@ export async function render(main, [id]) {
     $("#book-global", main).checked = !!book()?.global;
     $("#book-del", main).disabled = books.length < 2;
     const count = entries.filter(inBook).length;
+    $("#export", main).disabled = count === 0;
     const users = book()?.global ? [] : (await bots.all()).filter((b) => (b.lorebookIds ?? []).includes(bookId));
     const many = `${count} ${count === 1 ? "entry" : "entries"}`;
     $("#book-used", main).textContent = book()?.global
@@ -94,7 +98,7 @@ export async function render(main, [id]) {
   function paintMain() {
     const box = $("#lore-main", main);
     if (!entry) {
-      box.innerHTML = entries.length
+      box.innerHTML = entries.filter(inBook).length
         ? `<div class="empty"><h2>Choose an entry</h2><p>Pick one from the list to read or edit it.</p></div>`
         : `<div class="empty"><h2>This book is empty</h2>
             <p>Add places, factions, people and rules. Keep each entry to a few lines a bot needs to act correctly.</p>
@@ -106,7 +110,8 @@ export async function render(main, [id]) {
       <form class="card form-grid" id="lore-form" novalidate>
         <div class="field">
           <label for="l-title">Title</label>
-          <input type="text" id="l-title" value="${esc(entry.title)}" required autocomplete="off">
+          <input type="text" id="l-title" value="${esc(entry.title)}" required autocomplete="off" aria-describedby="l-title-err">
+          <p class="error-text" id="l-title-err" role="alert" hidden>Give the entry a title.</p>
         </div>
         <div class="form-row">
           <div class="field">
@@ -127,19 +132,19 @@ export async function render(main, [id]) {
         <div class="form-row">
           <div class="field">
             <label for="l-pri">Priority</label>
-            <input type="number" id="l-pri" value="${esc(entry.priority)}" step="1" inputmode="numeric">
-            <p class="hint">Higher wins when more entries match than the limit allows.</p>
+            <input type="number" id="l-pri" value="${esc(entry.priority)}" step="1" inputmode="numeric" aria-describedby="l-pri-hint">
+            <p class="hint" id="l-pri-hint">Higher wins when more entries match than the limit allows.</p>
           </div>
-          <div class="field">
-            <span class="field-label">Behavior</span>
+          <fieldset class="field">
+            <legend class="field-label">Behavior</legend>
             <label class="check"><input type="checkbox" id="l-on" ${entry.enabled !== false ? "checked" : ""}><span>Enabled</span></label>
             <label class="check"><input type="checkbox" id="l-const" ${entry.constant ? "checked" : ""}><span>Always include<small>Ignores keywords. Use sparingly.</small></span></label>
-          </div>
+          </fieldset>
         </div>
         <div class="field">
           <label for="l-body">Content <span class="count" id="l-count"></span></label>
-          <textarea id="l-body" class="tall">${esc(entry.content)}</textarea>
-          <p class="hint">Two to six short lines. Markdown works. <code>{{char}}</code> and <code>{{user}}</code> are filled in.</p>
+          <textarea id="l-body" class="tall" aria-describedby="l-body-hint">${esc(entry.content)}</textarea>
+          <p class="hint" id="l-body-hint">Two to six short lines. Markdown works. <code>{{char}}</code> and <code>{{user}}</code> are filled in.</p>
         </div>
         <details class="more">
           <summary>Test keywords</summary>
@@ -176,11 +181,13 @@ export async function render(main, [id]) {
     };
     const update = () => {
       collect();
+      if (entry.title) { $("#l-title", box).removeAttribute("aria-invalid"); $("#l-title-err", box).hidden = true; }
       $("#l-count", box).textContent = `~${estimateTokens(entry.content)} tokens`;
       $("#l-preview", box).innerHTML = renderMarkdown(entry.content, { quotes: false }) || "<p class='hint'>Nothing written yet.</p>";
       const dirty = isDirty();
-      $("#l-state", box).classList.toggle("dirty", dirty);
-      $("#l-state", box).textContent = dirty ? "Unsaved changes" : "Saved";
+      const unsavedNew = isNew();
+      $("#l-state", box).classList.toggle("dirty", dirty || unsavedNew);
+      $("#l-state", box).textContent = dirty ? "Unsaved changes" : unsavedNew ? "Not saved yet" : "Saved";
       const test = $("#l-test", box).value;
       $("#l-test-out", box).textContent = !test ? "" : matchLore([{ ...entry, constant: false, enabled: true }], test, 1).length
         ? "✓ This entry would be added." : "✗ No keyword matched.";
@@ -189,7 +196,12 @@ export async function render(main, [id]) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       collect();
-      if (!entry.title) { $("#l-title", box).setAttribute("aria-invalid", "true"); $("#l-title", box).focus(); toast("Give the entry a title.", "error"); return; }
+      if (!entry.title) {
+        $("#l-title", box).setAttribute("aria-invalid", "true");
+        $("#l-title-err", box).hidden = false;
+        $("#l-title", box).focus();
+        return;
+      }
       if (!entry.keywords.length && !entry.constant) toast("No keywords, so this entry will never be added. Add some or tick Always include.");
       const wasNew = isNew();
       await lore.save(entry);

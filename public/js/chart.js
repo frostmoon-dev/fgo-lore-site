@@ -23,21 +23,23 @@ export function bondChartHTML({ id, name, points, levels }) {
 
   return `<figure class="bond-chart" data-chart="${esc(id)}">
     <div class="bond-chart-plot">
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${name}'s bond over this chat, from ${points[0].value} to ${end.value} out of 100`)}">
+      <svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`${name}'s bond over this chat, from ${points[0].value} to ${end.value} out of 100`)}">
         ${levels.map((l) => `
-          <line class="grid" x1="${PAD.left}" x2="${W - PAD.right}" y1="${py(l.at)}" y2="${py(l.at)}"/>
-          <text class="axis" x="${PAD.left - 8}" y="${py(l.at) + 4}" text-anchor="end">${esc(l.label)}</text>`).join("")}
-        <text class="axis" x="${PAD.left}" y="${H - 8}">Start</text>
-        <text class="axis" x="${W - PAD.right}" y="${H - 8}" text-anchor="end">Message ${maxX}</text>
-        <path class="series" d="${d}"/>
-        <circle class="end" cx="${px(end.x)}" cy="${py(end.value)}" r="4"/>
-        <text class="value" x="${px(end.x) + 8}" y="${py(end.value) + 4}">${end.value}</text>
-        <line class="crosshair" y1="${PAD.top}" y2="${H - PAD.bottom}" hidden/>
-        <circle class="hover-dot" r="4" hidden/>
+          <line class="grid" x1="${PAD.left}" x2="${W - PAD.right}" y1="${py(l.at)}" y2="${py(l.at)}" aria-hidden="true"/>
+          <text class="axis" x="${PAD.left - 8}" y="${py(l.at) + 4}" text-anchor="end" aria-hidden="true">${esc(l.label)}</text>`).join("")}
+        <text class="axis" x="${PAD.left}" y="${H - 8}" aria-hidden="true">Start</text>
+        <text class="axis" x="${W - PAD.right}" y="${H - 8}" text-anchor="end" aria-hidden="true">Message ${maxX}</text>
+        <path class="series" d="${d}" aria-hidden="true"/>
+        <circle class="end" cx="${px(end.x)}" cy="${py(end.value)}" r="4" aria-hidden="true"/>
+        <text class="value" x="${px(end.x) + 8}" y="${py(end.value) + 4}" aria-hidden="true">${end.value}</text>
+        <line class="crosshair" y1="${PAD.top}" y2="${H - PAD.bottom}" hidden aria-hidden="true"/>
+        <circle class="hover-dot" r="4" hidden aria-hidden="true"/>
         <rect class="hit" x="${PAD.left}" y="0" width="${W - PAD.left - PAD.right}" height="${H}" tabindex="0"
-          aria-label="Explore the chart with the arrow keys"/>
+          role="slider" aria-label="Explore ${esc(name)}'s bond chart with the arrow keys"
+          aria-valuemin="0" aria-valuemax="${points.length - 1}" aria-valuenow="${points.length - 1}"
+          aria-valuetext="${esc(`${end.value}, ${end.label}, after message ${end.x}`)}"/>
       </svg>
-      <div class="chart-tip" role="status" hidden></div>
+      <div class="chart-tip" aria-hidden="true" hidden></div>
     </div>
     <details class="more chart-table">
       <summary>Show as a table</summary>
@@ -69,6 +71,8 @@ export function wireBondChart(root, points) {
     const y = py(p.value);
     cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.removeAttribute("hidden");
     dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.removeAttribute("hidden");
+    hit.setAttribute("aria-valuenow", String(active));
+    hit.setAttribute("aria-valuetext", `${p.value}, ${p.label}, ${p.x === 0 ? "at the start" : `after message ${p.x}`}`);
     tip.hidden = false;
     tip.innerHTML = `<span><strong>${p.value}</strong> · ${esc(p.label)}</span><small>${p.x === 0 ? "At the start" : `After message ${p.x}`}</small>`;
     // Place the tip beside the point, flipping left near the right edge.
@@ -126,23 +130,32 @@ export function usageChartHTML(days) {
   const step = Math.ceil(days.length / 7); // a date under every other bar, never crowding the last
   return `<figure class="usage-chart">
     <div class="bond-chart-plot">
-      <svg viewBox="0 0 ${UW} ${UH}" role="img" aria-label="Tokens used per day over the last ${days.length} days">
-        ${ticks.map((t) => `<line class="grid" x1="${UP.left}" x2="${UW - UP.right}" y1="${py(t)}" y2="${py(t)}"/>
-          <text class="axis" x="${UP.left - 8}" y="${py(t) + 4}" text-anchor="end">${shortNumber(t)}</text>`).join("")}
+      <svg viewBox="0 0 ${UW} ${UH}" role="group" aria-label="Tokens used per day over the last ${days.length} days">
+        ${ticks.map((t) => `<line class="grid" x1="${UP.left}" x2="${UW - UP.right}" y1="${py(t)}" y2="${py(t)}" aria-hidden="true"/>
+          <text class="axis" x="${UP.left - 8}" y="${py(t) + 4}" text-anchor="end" aria-hidden="true">${shortNumber(t)}</text>`).join("")}
         ${days.map((d, i) => {
           const x = UP.left + band * i + (band - barW) / 2;
           const h = Math.max(d.total ? 2 : 0, base - py(d.total));
           const r = Math.min(4, h / 2, barW / 2);
           // Rounded at the top, square at the baseline.
           const path = h ? `M${x},${base}V${base - h + r}Q${x},${base - h} ${x + r},${base - h}H${x + barW - r}Q${x + barW},${base - h} ${x + barW},${base - h + r}V${base}Z` : "";
-          return `<path class="bar" d="${path}"/>
-            ${(i % step === 0 && days.length - 1 - i >= step) || i === days.length - 1 ? `<text class="axis" x="${x + barW / 2}" y="${UH - 8}" text-anchor="middle">${d.label}</text>` : ""}
+          return `<path class="bar" d="${path}" aria-hidden="true"/>
+            ${(i % step === 0 && days.length - 1 - i >= step) || i === days.length - 1 ? `<text class="axis" x="${x + barW / 2}" y="${UH - 8}" text-anchor="middle" aria-hidden="true">${d.label}</text>` : ""}
             <rect class="bar-hit" data-i="${i}" x="${UP.left + band * i}" y="${UP.top}" width="${band}" height="${UH - UP.top - UP.bottom}" tabindex="${i === days.length - 1 ? 0 : -1}"
-              aria-label="${d.label}: ${d.total.toLocaleString()} tokens"/>`;
+              role="button" aria-label="${d.label}: ${d.total.toLocaleString()} tokens (${d.requests} request${d.requests === 1 ? "" : "s"})"/>`;
         }).join("")}
       </svg>
-      <div class="chart-tip" role="status" hidden></div>
+      <div class="chart-tip" aria-hidden="true" hidden></div>
     </div>
+    <details class="more chart-table">
+      <summary>Show daily numbers as a table</summary>
+      <div class="usage-table-wrap">
+        <table>
+          <thead><tr><th scope="col">Day</th><th scope="col" class="num">Requests</th><th scope="col" class="num">In</th><th scope="col" class="num">Out</th><th scope="col" class="num">Total</th></tr></thead>
+          <tbody>${days.map((d) => `<tr><td>${esc(d.label)}</td><td class="num">${d.requests}</td><td class="num">${d.prompt.toLocaleString()}</td><td class="num">${d.completion.toLocaleString()}</td><td class="num">${d.total.toLocaleString()}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+    </details>
   </figure>`;
 }
 
@@ -168,7 +181,11 @@ export function wireUsageChart(root, days) {
     h.addEventListener("pointerdown", () => show(i));
     h.addEventListener("focus", () => show(i));
     h.addEventListener("keydown", (e) => {
-      const next = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : null;
+      const next = e.key === "ArrowLeft" ? i - 1
+        : e.key === "ArrowRight" ? i + 1
+        : e.key === "Home" ? 0
+        : e.key === "End" ? hits.length - 1
+        : null;
       if (next === null || !hits[next]) return;
       e.preventDefault();
       h.tabIndex = -1; hits[next].tabIndex = 0; hits[next].focus();

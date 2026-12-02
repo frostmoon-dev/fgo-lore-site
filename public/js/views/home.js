@@ -137,7 +137,7 @@ export async function render(main) {
   if (activeSeries && !allGroups.some((g) => (g.key || NONE) === activeSeries)) activeSeries = "";
   const inSeries = (b) => !activeSeries || (activeSeries === NONE ? !seriesKeyOf(b) : seriesKeyOf(b) === activeSeries);
 
-  function paint() {
+  function paint(announce = false) {
     const term = q.value.trim().toLowerCase();
     // Tags from other series are hidden, and stop filtering while hidden.
     const shownTags = new Set(allBots.filter(inSeries).flatMap((b) => b.tags));
@@ -154,7 +154,7 @@ export async function render(main) {
     list.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)); // favourites first, order kept within each group
 
     if (!allBots.length) {
-      grid.innerHTML = `<div class="empty span-all"><h2>No bots yet</h2>
+      grid.innerHTML = `<div class="empty span-all"><h3>No bots yet</h3>
         <p>Write your first bot, or import a character card in PNG or JSON form from another site.</p>
         <div class="actions"><a class="btn btn-primary" href="#/bot/new">New bot</a></div></div>`;
     } else if (!list.length) {
@@ -162,7 +162,8 @@ export async function render(main) {
       $("#clear", grid).addEventListener("click", () => {
         q.value = ""; activeTags.clear(); activeSeries = "";
         $$("[data-tag]", main).forEach((b) => b.setAttribute("aria-pressed", "false"));
-        paint();
+        paint(true);
+        q.focus();
       });
     } else {
       // Showing every series: a heading over each one, so a large library scans by fandom.
@@ -172,12 +173,13 @@ export async function render(main) {
       if (!activeSeries && hasSeries && favs.length) groups = [{ key: "\u0000fav", name: "Favourites", bots: favs }, ...groups];
       groups = groups.filter((g) => g.bots.length);
       const heads = groups.length > 1;
+      const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
         ? `<h3 class="series-head span-all">${esc(g.name || "No series")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
         <article class="bot-card${b.favorite ? " is-favorite" : ""}">
           <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
           <div class="bot-card-body">
-            <h3 class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></h3>
+            <${cardH} class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></${cardH}>
             <p class="bot-card-tagline">${esc(b.tagline || b.description.slice(0, 120) || "No description yet.")}</p>
             <div class="bot-card-meta">
               <span class="when">${b.lastChatAt ? timeAgo(b.lastChatAt) : "Never chatted"}</span>
@@ -193,7 +195,7 @@ export async function render(main) {
         // Under series headings it would look like part of the last series; New bot is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New bot</a>`);
     }
-    $("#grid-status", main).textContent = `${list.length} of ${allBots.length} bots shown`;
+    if (announce) $("#grid-status", main).textContent = `${list.length} of ${allBots.length} bots shown`;
   }
 
   // Recent chats: delete straight away, with Undo.
@@ -206,7 +208,7 @@ export async function render(main) {
     const next = row.nextElementSibling ?? row.previousElementSibling;
     await chats.remove(gone.id);
     row.remove();
-    if (!$("#recent-list li", main)) $("#recent-list", main).closest("section").remove();
+    if (!$("#recent-list li", main)) { $("#recent-list", main).closest("section").remove(); q.focus(); }
     else next?.querySelector("[data-del-chat]")?.focus();
     toast(`Deleted “${gone.title}” with ${byId.get(gone.botId)?.name ?? "a bot"}.`, "info", {
       action: "Undo", timeout: 8000,
@@ -219,7 +221,7 @@ export async function render(main) {
     if (!btn) return;
     const b = allBots.find((x) => x.id === btn.dataset.fav);
     await bots.setFavorite(b, !b.favorite);
-    paint();
+    paint(true);
     $(`[data-fav="${CSS.escape(b.id)}"]`, grid)?.focus();
     toast(b.favorite ? `${b.name} is a favourite. Favourites stay at the front.` : `${b.name} removed from favourites.`);
   });
@@ -229,24 +231,35 @@ export async function render(main) {
     download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportAll({ includeKeys: false }));
     await markBackedUp();
     card.remove();
+    q.focus();
     toast("Backup downloaded. API keys were left out; keep the file somewhere safe.", "ok");
   });
   $("#backup-later", main)?.addEventListener("click", async (e) => {
     const card = e.currentTarget.closest("section");
     await setMeta({ backupSnoozeUntil: Date.now() + 3 * 86400000 });
     card.remove();
+    q.focus();
     toast("You will be reminded again in 3 days.");
   });
   $("#news-open", main)?.addEventListener("click", (e) => { e.currentTarget.closest("section").remove(); showWhatsNew(); });
   $("#news-close", main)?.addEventListener("click", async (e) => {
     e.currentTarget.closest("section").remove();
+    q.focus();
     await setMeta({ whatsNewSeen: APP_VERSION });
   });
 
-  q.addEventListener("input", paint);
+  let announceTimer;
+  q.addEventListener("input", () => {
+    paint(false);
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      const count = $$(".bot-card", grid).length;
+      $("#grid-status", main).textContent = `${count} of ${allBots.length} bots shown`;
+    }, 350);
+  });
   sort.addEventListener("change", () => {
     try { localStorage.setItem("botSort", sort.value); } catch { /* private mode */ }
-    paint();
+    paint(true);
   });
   try { sort.value = localStorage.getItem("botSort") || "updatedAt"; } catch { /* private mode */ }
   $$("[data-series]", main).forEach((btn) => btn.addEventListener("click", () => {
@@ -330,7 +343,7 @@ export async function render(main) {
           <h3 id="imp-link-h">From a Chub link</h3>
           <form class="inline-form" id="imp-link-form">
             <label for="imp-link" class="sr-only">Chub character link</label>
-            <input type="url" id="imp-link" placeholder="chub.ai/characters/…" autocomplete="off" required>
+            <input type="url" id="imp-link" placeholder="https://chub.ai/characters/…" autocomplete="off" required aria-describedby="imp-link-state">
             <button class="btn btn-primary" type="submit" id="imp-link-go">Import</button>
           </form>
           <p class="hint" id="imp-link-state" aria-live="polite">Paste the address of the character's page.</p>
@@ -361,20 +374,24 @@ export async function render(main) {
     $("#imp-paste", dlg).addEventListener("click", () => dlg.close());
     $("#imp-link-form", dlg).addEventListener("submit", async (e) => {
       e.preventDefault();
+      const input = $("#imp-link", dlg);
       const btn = $("#imp-link-go", dlg);
       const state = $("#imp-link-state", dlg);
+      input.removeAttribute("aria-invalid");
       btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
       state.textContent = "Fetching the card from Chub…";
       state.classList.remove("error-text");
       try {
-        const result = await importChubLink($("#imp-link", dlg).value);
+        const result = await importChubLink(input.value);
         const bot = await keep(result);
         dlg.close();
         toast(saved(bot, result.lore), "ok");
         location.hash = `#/bot/${bot.id}`;
       } catch (err) {
+        input.setAttribute("aria-invalid", "true");
         state.textContent = err.message;
         state.classList.add("error-text");
+        input.focus();
       } finally {
         btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy");
       }

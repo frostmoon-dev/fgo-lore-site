@@ -74,7 +74,7 @@ export async function render(main) {
           <fieldset class="field">
             <legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
             ${editionsHTML()}
-            <p class="hint" id="edition-about"></p>
+            <p class="hint" id="edition-about" aria-live="polite"></p>
           </fieldset>
           <div class="text-preview" aria-hidden="true">
             <span class="text-preview-folio">FOLIO PREVIEW</span>
@@ -84,14 +84,14 @@ export async function render(main) {
           <fieldset class="field">
             <legend class="field-label">Colours</legend>
             ${paletteSwatchesHTML("palette", getLook("palette"))}
-            <p class="hint" id="palette-about"></p>
+            <p class="hint" id="palette-about" aria-live="polite"></p>
           </fieldset>
           <div class="field" id="season-field">
             <label for="season">Season</label>
             <select id="season" aria-describedby="season-about">
               ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
             </select>
-            <p class="hint" id="season-about"></p>
+            <p class="hint" id="season-about" aria-live="polite"></p>
           </div>
           <div class="field">
             <label for="accent">Accent colour</label>
@@ -99,7 +99,7 @@ export async function render(main) {
               <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#74383b"}" aria-describedby="accent-hint">
               <button class="btn btn-sm" type="button" id="accent-reset">Use the colours' own</button>
             </div>
-            <p class="hint" id="accent-hint">Links, the current choice and focus rings. Leave it to the colours above, or pick your own.</p>
+            <p class="hint" id="accent-hint" aria-live="polite">Links, the current choice and focus rings. Leave it to the colours above, or pick your own.</p>
           </div>
           <fieldset class="field" id="corners-field">
             <legend class="field-label">Corners</legend>
@@ -245,33 +245,35 @@ export async function render(main) {
       <div class="card" id="set-chat">
         <h2 class="card-title">Chat</h2>
         <p class="lead">How messages send, and what happens around each reply.</p>
-        <label class="check"><input type="checkbox" id="enter" ${settings.enterToSend ? "checked" : ""}>
-          <span>Enter sends the message<small>Off: Enter adds a new line and Ctrl+Enter sends. Handy on phones.</small></span></label>
-        <label class="check"><input type="checkbox" id="journal-on" ${settings.journal.auto ? "checked" : ""}>
-          <span>Let bots keep a journal<small>When you leave a chat after ${settings.journal.every} or more new messages, the bot writes a short private diary entry about it. One request each time. Read entries from the chat's ⋯ menu.</small></span></label>
-        <label class="check"><input type="checkbox" id="confirm-on" ${settings.confirm.enabled ? "checked" : ""}>
-          <span>Ask before changing a chat<small>Before deleting a message, saving an edit, branching, or removing a character from a scene.</small></span></label>
-        <label class="check"><input type="checkbox" id="recap-auto" ${settings.recap.auto ? "checked" : ""}>
-          <span>Recap when I come back to a chat<small>After a break of 12 hours or more, a few lines on where the story stands. One request each time.</small></span></label>
-        <label class="check"><input type="checkbox" id="retry-on" ${settings.retry.tries > 0 ? "checked" : ""}>
-          <span>Try again when the model is busy<small>Free and shared models often answer "overloaded" or "try again". The reply is asked for up to 3 more times, waiting a little longer each time. Stop cancels it.</small></span></label>
-        <label class="check"><input type="checkbox" id="text-pace" ${settings.textPace?.enabled !== false ? "checked" : ""}>
-          <span>Chat mode replies arrive beat by beat<small>In Chat mode, a reply's spoken lines appear one at a time with a brief pause. Tap the dots to see the rest at once. No extra cost.</small></span></label>
-        <label class="check"><input type="checkbox" id="repetition-on" ${settings.repetition.enabled !== false ? "checked" : ""}>
-          <span>Keep replies from repeating themselves<small>Before each reply, the site looks for habits in the bot's last few replies (the same opening, the same phrases, always ending on a question) and asks it to vary them. Free: no extra request. Replies it helped show "kept fresh".</small></span></label>
-        <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
-          <span>Check every reply for staying in character<small>Flags replies that break the bot's definition. Each check is a second request to your API, so it costs more.</small></span></label>
-        <details class="more">
-          <summary>Keyboard shortcuts</summary>
-          <ul class="hint shortcut-list">
-            <li><code>Enter</code> send · <code>Shift+Enter</code> new line</li>
-            <li><code>Esc</code> stop the reply being written</li>
-            <li><code>Alt+W</code> write my reply · <code>Alt+S</code> ideas for what to say</li>
-            <li><code>Alt+D</code> direct the next reply · <code>Alt+T</code> translate my message</li>
-            <li><code>Ctrl+Enter</code> save an edited message · <code>Esc</code> cancel editing</li>
-            <li><code>Ctrl+S</code> save in the bot editor</li>
-          </ul>
-        </details>
+        <div class="form-grid">
+          <label class="check"><input type="checkbox" id="enter" ${settings.enterToSend ? "checked" : ""}>
+            <span>Enter sends the message<small>Off: Enter adds a new line and Ctrl+Enter sends. Handy on phones.</small></span></label>
+          <label class="check"><input type="checkbox" id="journal-on" ${settings.journal.auto ? "checked" : ""}>
+            <span>Let bots keep a journal<small>When you leave a chat after ${settings.journal.every} or more new messages, the bot writes a short private diary entry about it. One request each time. Read entries from the chat's ⋯ menu.</small></span></label>
+          <label class="check"><input type="checkbox" id="confirm-on" ${settings.confirm.enabled ? "checked" : ""}>
+            <span>Ask before changing a chat<small>Before deleting a message, saving an edit, branching, or removing a character from a scene.</small></span></label>
+          <label class="check"><input type="checkbox" id="recap-auto" ${settings.recap.auto ? "checked" : ""}>
+            <span>Recap when I come back to a chat<small>After a break of 12 hours or more, a few lines on where the story stands. One request each time.</small></span></label>
+          <label class="check"><input type="checkbox" id="retry-on" ${settings.retry.tries > 0 ? "checked" : ""}>
+            <span>Try again when the model is busy<small>Free and shared models often answer "overloaded" or "try again". The reply is asked for up to 3 more times, waiting a little longer each time. Stop cancels it.</small></span></label>
+          <label class="check"><input type="checkbox" id="text-pace" ${settings.textPace?.enabled !== false ? "checked" : ""}>
+            <span>Chat mode replies arrive beat by beat<small>In Chat mode, a reply's spoken lines appear one at a time with a brief pause. Tap the dots to see the rest at once. No extra cost.</small></span></label>
+          <label class="check"><input type="checkbox" id="repetition-on" ${settings.repetition.enabled !== false ? "checked" : ""}>
+            <span>Keep replies from repeating themselves<small>Before each reply, the site looks for habits in the bot's last few replies (the same opening, the same phrases, always ending on a question) and asks it to vary them. Free: no extra request. Replies it helped show "kept fresh".</small></span></label>
+          <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
+            <span>Check every reply for staying in character<small>Flags replies that break the bot's definition. Each check is a second request to your API, so it costs more.</small></span></label>
+          <details class="more">
+            <summary>Keyboard shortcuts</summary>
+            <ul class="hint shortcut-list">
+              <li><code>Enter</code> send · <code>Shift+Enter</code> new line</li>
+              <li><code>Esc</code> stop the reply being written</li>
+              <li><code>Alt+W</code> write my reply · <code>Alt+S</code> ideas for what to say</li>
+              <li><code>Alt+D</code> direct the next reply · <code>Alt+T</code> translate my message</li>
+              <li><code>Ctrl+Enter</code> save an edited message · <code>Esc</code> cancel editing</li>
+              <li><code>Ctrl+S</code> save in the bot editor</li>
+            </ul>
+          </details>
+        </div>
       </div>
 
       <div class="card" id="set-avoid">
@@ -282,8 +284,8 @@ export async function render(main) {
           <label class="check"><input type="checkbox" id="avoid-on" ${settings.avoid.enabled ? "checked" : ""}>
             <span>Avoid these phrases<small>Adds one line to every request.</small></span></label>
           <div class="field"><label for="avoid-list">One per line</label>
-            <textarea id="avoid-list" class="tall" spellcheck="false">${esc(settings.avoid.phrases.join("\n"))}</textarea>
-            <p class="hint">Not case-sensitive. Short, distinctive phrases work best; a common word like "smile" would be marked everywhere.</p></div>
+            <textarea id="avoid-list" class="tall" spellcheck="false" aria-describedby="avoid-hint">${esc(settings.avoid.phrases.join("\n"))}</textarea>
+            <p class="hint" id="avoid-hint">Not case-sensitive. Short, distinctive phrases work best; a common word like "smile" would be marked everywhere.</p></div>
         </div>
       </div>
 
@@ -343,15 +345,19 @@ export async function render(main) {
     </div>`;
 
   // ---------- Quick-jump sections ----------
-  $(".settings-jump", main).addEventListener("click", (e) => {
-    const b = e.target.closest("[data-jump]");
-    if (!b) return;
-    const el = document.getElementById(`set-${b.dataset.jump}`);
+  const focusSection = (el) => {
     if (!el) return;
     el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const h = el.querySelector("h2");
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     el.classList.remove("flash-card");
     void el.offsetWidth;
     el.classList.add("flash-card");
+  };
+  $(".settings-jump", main).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-jump]");
+    if (!b) return;
+    focusSection(document.getElementById(`set-${b.dataset.jump}`));
   });
 
   // ---------- Phrases to avoid ----------
@@ -549,11 +555,13 @@ export async function render(main) {
         <div class="field"><h3 class="field-label">Tokens per day, last 14 days</h3>${usageChartHTML(days)}</div>
         <details class="more">
           <summary>By model, last 30 days</summary>
-          <table class="usage-table">
-            <thead><tr><th scope="col">Model</th><th scope="col" class="num">Requests</th><th scope="col" class="num">In</th><th scope="col" class="num">Out</th>${priced ? '<th scope="col" class="num">Cost</th>' : ""}</tr></thead>
-            <tbody>${models.map(([name, m]) => `<tr><td>${esc(name)}</td><td class="num">${m.requests}</td>
-              <td class="num">${m.prompt.toLocaleString()}</td><td class="num">${m.completion.toLocaleString()}</td>${priced ? `<td class="num">${money(cost(m))}</td>` : ""}</tr>`).join("")}</tbody>
-          </table>
+          <div class="usage-table-wrap">
+            <table class="usage-table">
+              <thead><tr><th scope="col">Model</th><th scope="col" class="num">Requests</th><th scope="col" class="num">In</th><th scope="col" class="num">Out</th>${priced ? '<th scope="col" class="num">Cost</th>' : ""}</tr></thead>
+              <tbody>${models.map(([name, m]) => `<tr><td>${esc(name)}</td><td class="num">${m.requests}</td>
+                <td class="num">${m.prompt.toLocaleString()}</td><td class="num">${m.completion.toLocaleString()}</td>${priced ? `<td class="num">${money(cost(m))}</td>` : ""}</tr>`).join("")}</tbody>
+            </table>
+          </div>
         </details>
         ${month.cached ? `<p class="hint">${Math.round((month.cached / Math.max(1, month.prompt)) * 100)}% of input tokens in the last 30 days (${month.cached.toLocaleString()}) were reused from your provider's cache, which most providers charge less for.</p>` : ""}
         ${month.reasoning ? `<p class="hint">${Math.round((month.reasoning / Math.max(1, month.completion)) * 100)}% of output tokens in the last 30 days (${month.reasoning.toLocaleString()}) were the model thinking before it answered, billed as output. Connection → Thinking turns it down or off.</p>` : ""}
@@ -565,7 +573,8 @@ export async function render(main) {
       const ok = await confirmDialog({ title: "Clear usage history?", body: "The token counts are removed from this browser. Your chats are not affected.", confirm: "Clear", danger: true });
       if (!ok) return;
       await clearUsage();
-      paintUsageStats();
+      await paintUsageStats();
+      $("#usage-title", main).focus?.();
     });
   }
   paintUsageStats();
@@ -590,7 +599,8 @@ export async function render(main) {
         If you do not see it, your browser may not support installing sites; Chrome and Edge do.</p>`,
     }[state];
     $("#install", box)?.addEventListener("click", async (e) => {
-      e.currentTarget.classList.add("is-loading");
+      const btn = e.currentTarget;
+      btn.disabled = true; btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
       const ok = await promptInstall();
       toast(ok ? "Installing. Look for MoonPaper on your home screen or app list." : "Not installed. You can install any time from here.", ok ? "ok" : "info");
       paintInstall();
@@ -638,10 +648,12 @@ export async function render(main) {
   wireSlider(main, "bond-start", saveStart);
 
   $("#backup", main).addEventListener("click", async () => {
-    const data = await exportAll({ includeKeys: $("#with-keys", main).checked });
+    const withKeys = $("#with-keys", main).checked;
+    const data = await exportAll({ includeKeys: withKeys });
     download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, data);
     await markBackedUp();
     paintLastBackup();
+    toast(withKeys ? "Backup downloaded (API keys included — keep the file private)." : "Backup downloaded.", "ok");
   });
   $("#restore", main).addEventListener("click", async () => {
     const file = await pickFile(".json,application/json");
@@ -687,11 +699,6 @@ export async function render(main) {
   // Opened from the command palette or a reminder: go straight to a section.
   let focus = null;
   try { focus = sessionStorage.getItem("settingsFocus"); sessionStorage.removeItem("settingsFocus"); } catch {}
-  if (focus) requestAnimationFrame(() => {
-    const el = $(`#set-${focus}`, main);
-    if (!el) return;
-    el.scrollIntoView({ block: "start", behavior: "smooth" });
-    el.classList.add("flash-card");
-  });
+  if (focus) requestAnimationFrame(() => focusSection($(`#set-${focus}`, main)));
   return { cleanup: () => stopInstall() };
 }

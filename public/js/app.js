@@ -42,8 +42,25 @@ let current = null;
 let currentHash = location.hash;
 let skipNext = false;
 
+let hasRouted = false;
+const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const announceRoute = (text) => {
+  const el = $("#route-announce");
+  if (!el) return;
+  el.textContent = "";
+  requestAnimationFrame(() => { el.textContent = text; });
+};
+
+// Skip link focuses <main> directly instead of changing location.hash to #main (which would 404).
+$(".skip-link")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  main.focus();
+  main.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+});
+
 async function route() {
   if (skipNext) { skipNext = false; return; }
+  if (location.hash === "#main") return;
   if (current?.isDirty?.() && location.hash !== currentHash) {
     const leave = await confirmDialog({
       title: "Leave without saving?",
@@ -52,6 +69,8 @@ async function route() {
     });
     if (!leave) { skipNext = true; location.hash = currentHash; return; }
   }
+  const fromNav = hasRouted && (document.activeElement === document.body || document.activeElement?.closest(".site-header, .site-footer"));
+  hasRouted = true;
   currentHash = location.hash;
   trackDepth();
   document.title = "MoonPaper";
@@ -65,13 +84,15 @@ async function route() {
   document.body.classList.remove("in-chat");
 
   if (!match) {
-    main.innerHTML = `<div class="wrap page"><div class="empty"><h2>Page not found</h2>
+    main.innerHTML = `<div class="wrap page"><div class="empty"><h1>Page not found</h1>
       <p>There is nothing at this address.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to bots</a></div></div></div>`;
+    main.focus({ preventScroll: true });
+    announceRoute("Page not found");
     return;
   }
   const activeNav = $(`[data-nav="${match.nav}"]`);
   activeNav?.setAttribute("aria-current", "page");
-  activeNav?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  activeNav?.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   main.innerHTML = "";
   // Only show a placeholder when loading is slow enough to notice.
   const slow = setTimeout(() => { main.innerHTML = skeletonHTML(match.nav); }, 120);
@@ -80,12 +101,14 @@ async function route() {
     current = (await view.render(main, match.m.slice(1))) ?? null;
   } catch (err) {
     console.error(err);
-    main.innerHTML = `<div class="wrap page"><div class="note bad">${esc(err.message)}</div></div>`;
+    main.innerHTML = `<div class="wrap page"><div class="note bad" role="alert">${esc(err.message)}</div></div>`;
   }
   clearTimeout(slow);
   main.firstElementChild?.classList.add("route-in");
   if (!path.startsWith("/chat")) window.scrollTo({ top: 0 });
-  if (document.activeElement === document.body) main.focus({ preventScroll: true });
+  if (fromNav || document.activeElement === document.body) main.focus({ preventScroll: true });
+  const heading = $("h1", main)?.textContent?.trim() || document.title;
+  if (fromNav && heading) announceRoute(heading);
 }
 
 function skeletonHTML(nav) {
@@ -114,7 +137,9 @@ window.addEventListener("beforeunload", (e) => { if (current?.isDirty?.()) e.pre
 const themeBtn = $("#theme-toggle");
 function paintThemeButton() {
   const dark = document.documentElement.dataset.theme === "dark";
-  themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  const lbl = dark ? "Switch to light theme" : "Switch to dark theme";
+  themeBtn.setAttribute("aria-label", lbl);
+  themeBtn.title = lbl;
   // The browser bar matches the page, whichever theme and colours are on.
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   $$('meta[name="theme-color"]').forEach((m) => { m.setAttribute("content", bg); m.removeAttribute("media"); });
@@ -143,16 +168,17 @@ async function paintStatus() {
   if (!conn) {
     dot.classList.add("off");
     label.textContent = "Connect API";
-    el.setAttribute("aria-label", "No connection yet. Set one up.");
-    el.title = "No connection yet. Set one up.";
+    el.setAttribute("aria-label", "Connect API — no connection yet. Set one up.");
+    el.title = "Connect API — no connection yet. Set one up.";
     return;
   }
   if (lastResult === true) dot.classList.add("on");
   if (lastResult === false) dot.classList.add("off");
   const model = conn.mode === "server" ? (conn.model || "server default") : (conn.model || "no model chosen");
   // "deepseek-ai/DeepSeek-V3" → "DeepSeek-V3": the provider part rarely fits.
-  label.textContent = model.split("/").pop();
-  el.setAttribute("aria-label", `Connection ${conn.name}, model ${model}${lastResult === false ? ", last request failed" : ""}. Open connection settings.`);
+  const shortModel = model.split("/").pop();
+  label.textContent = shortModel;
+  el.setAttribute("aria-label", `${shortModel} — connection ${conn.name}${lastResult === false ? ", last request failed" : ""}. Open connection settings.`);
   el.title = `${conn.name} · ${model}${lastResult === false ? " · last request failed" : ""}`;
 }
 
@@ -178,13 +204,21 @@ registerServiceWorker();
 maybeShowTour();
 
 // ---------- Command palette ----------
-const isMac = /mac|iphone|ipad/i.test(navigator.platform);
+const isMac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+const shortcut = isMac ? "⌘K" : "Ctrl+K";
 const kbd = document.querySelector(".palette-hint kbd");
 if (kbd) kbd.textContent = isMac ? "⌘K" : "Ctrl K";
-$("#palette-btn").addEventListener("click", openPalette);
+const palBtn = $("#palette-btn");
+if (palBtn) {
+  palBtn.setAttribute("aria-label", `Search pages, bots, settings and actions (${shortcut})`);
+  palBtn.title = `Search everything (${shortcut})`;
+}
+palBtn.addEventListener("click", openPalette);
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
     e.preventDefault();
+    const openPal = document.querySelector("dialog.palette-dialog[open]");
+    if (openPal) { openPal.close(); return; }
     if (!document.querySelector("dialog[open]")) openPalette();
   }
 });
