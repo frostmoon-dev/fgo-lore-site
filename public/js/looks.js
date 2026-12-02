@@ -108,6 +108,53 @@ export function epigraph() {
   return THEME_EPIGRAPHS[palette] ?? null;
 }
 
+// Curated palette + font pairings: each combines a WCAG-checked colour palette
+// with harmonised heading, reading prose, and UI typefaces. Picking one updates
+// every slot at once; individual controls remain editable underneath.
+export const EDITIONS = [
+  {
+    key: "atelier", label: "Atelier Paper", pair: "Baskervville · Vollkorn",
+    about: "Warm muslin paper, deep maroon ink and crisp letterpress serifs.",
+    palette: "paper", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+  },
+  {
+    key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
+    about: "Raw cream cotton folio by day, espresso linen umber by night, accented in slate mist.",
+    palette: "coloratura", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+  },
+  {
+    key: "kyoto", label: "Kyoto Linen", pair: "Cormorant · Spectral",
+    about: "Unbleached kraft oat and coastal slate dusk paired with delicate French Renaissance serifs.",
+    palette: "oat", headFont: "cormorant", chatFont: "spectral", siteFont: "karla", corners: "sharp",
+  },
+  {
+    key: "aldine", label: "Aldine Classic", pair: "Playfair · Garamond",
+    about: "Moss green and antique gold hardcover styling with high-contrast titles and classic Garamond prose.",
+    palette: "avalon", headFont: "playfair", chatFont: "garamond", siteFont: "inter", corners: "sharp",
+  },
+  {
+    key: "frostmoon", label: "Frostmoon Nocturne", pair: "Cormorant · Literata",
+    about: "Midnight indigo and winter silver with Literata's open letterforms, built for late-night reading.",
+    palette: "frostmoon", headFont: "cormorant", chatFont: "literata", siteFont: "inter", corners: "sharp",
+  },
+  {
+    key: "velvet", label: "Velvet Thorn", pair: "Cormorant · Crimson",
+    about: "Porcelain and matte aubergine velvet with tea-rose accents and romantic old-style serifs.",
+    palette: "sith", headFont: "cormorant", chatFont: "crimson", siteFont: "karla", corners: "sharp",
+  },
+  {
+    key: "outpost", label: "Outpost 3 Dossier", pair: "Aubrey · IM Fell",
+    about: "Fallout ash, charred umber and antique brass with typewritten case-file labels and antique print.",
+    palette: "horror", season: "apocalypse", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+    swatch: ["#e7e1d6", "#4a3728", "#7a541b"], dark: ["#141210", "#e8e0d3", "#d4ad6e"],
+  },
+  {
+    key: "daylight", label: "Clear Daylight", pair: "Fraunces · Atkinson",
+    about: "Calm slate paper with Braille Institute's Atkinson Hyperlegible for effortless, low-strain reading.",
+    palette: "chaldea", headFont: "fraunces", chatFont: "clear", siteFont: "clear", corners: "soft",
+  },
+];
+
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
 const DEFAULTS = { palette: "paper", chatFont: "vollkorn", siteFont: "karla", headFont: "baskervville", corners: "sharp", accent: "", horrorSeason: "murder" };
@@ -120,6 +167,41 @@ export function getLook(key) {
 export function setLook(key, value) {
   try { !value || value === DEFAULTS[key] ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* private mode */ }
   applyLooks();
+}
+
+export function applyEdition(key) {
+  const ed = EDITIONS.find((e) => e.key === key);
+  if (!ed) return null;
+  const save = (k, v) => {
+    try { !v || v === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ }
+  };
+  save("palette", ed.palette);
+  save("horrorSeason", ed.season ?? DEFAULTS.horrorSeason);
+  save("siteFont", ed.siteFont ?? DEFAULTS.siteFont);
+  save("headFont", ed.headFont ?? DEFAULTS.headFont);
+  save("chatFont", ed.chatFont ?? DEFAULTS.chatFont);
+  save("corners", ed.corners ?? DEFAULTS.corners);
+  save("accent", "");
+  applyLooks();
+  return ed;
+}
+
+export function activeEdition() {
+  if (isHex(getLook("accent"))) return null;
+  const palette = getLook("palette");
+  const season = getLook("horrorSeason");
+  const siteFont = getLook("siteFont");
+  const headFont = getLook("headFont");
+  const chatFont = getLook("chatFont");
+  const corners = getLook("corners");
+  return EDITIONS.find((ed) =>
+    ed.palette === palette &&
+    (ed.palette !== "horror" || (ed.season ?? "murder") === season) &&
+    (ed.siteFont ?? DEFAULTS.siteFont) === siteFont &&
+    (ed.headFont ?? DEFAULTS.headFont) === headFont &&
+    (ed.chatFont ?? DEFAULTS.chatFont) === chatFont &&
+    (ed.palette === "horror" || (ed.corners ?? DEFAULTS.corners) === corners)
+  )?.key ?? null;
 }
 
 // ---------- Accent ----------
@@ -225,6 +307,23 @@ export function fontSelectHTML(id, list, value) {
   return `<select id="${id}">${groups.map((g) => (g
     ? `<optgroup label="${esc(g)}">${list.filter((f) => f.group === g).map(opt).join("")}</optgroup>`
     : list.filter((f) => !f.group).map(opt).join(""))).join("")}</select>`;
+}
+
+export function editionsHTML(currentKey = activeEdition()) {
+  return `<div class="editions" role="group" aria-label="Curated editions">${EDITIONS.map((ed) => {
+    const p = PALETTES.find((x) => x.key === ed.palette);
+    const sw = ed.swatch ?? p.swatch;
+    const dk = ed.dark ?? p.dark;
+    const on = ed.key === currentKey;
+    return `<button type="button" class="edition-card${on ? " is-active" : ""}" data-edition="${ed.key}" aria-pressed="${on}" title="${esc(ed.about)}">
+      <span class="edition-swatch" aria-hidden="true" style="--sw-bg:${sw[0]};--sw-ink:${sw[1]};--sw-accent:${sw[2]};--sw-bg-dark:${dk[0]};--sw-ink-dark:${dk[1]};--sw-accent-dark:${dk[2]}">
+        <span class="edition-aa">Aa</span>
+        <span class="edition-dots"><i></i><i></i></span>
+      </span>
+      <span class="edition-name">${esc(ed.label)}</span>
+      <span class="edition-pair">${esc(ed.pair)}</span>
+    </button>`;
+  }).join("")}</div>`;
 }
 
 // none: the label of a first choice that means "no palette" (value "").

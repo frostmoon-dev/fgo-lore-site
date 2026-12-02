@@ -2,7 +2,8 @@ import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, cle
 import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import {
-  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, getLook, setLook, fontSelectHTML, paletteSwatchesHTML, contrast, isHex,
+  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, EDITIONS,
+  getLook, setLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML, contrast, isHex,
 } from "../looks.js";
 import {
   $, $$, esc, icon, toast, confirmDialog, download, pickFile,
@@ -71,6 +72,16 @@ export async function render(main) {
             ${segmentedHTML("theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
           </fieldset>
           <fieldset class="field">
+            <legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
+            ${editionsHTML()}
+            <p class="hint" id="edition-about"></p>
+          </fieldset>
+          <div class="text-preview" aria-hidden="true">
+            <span class="text-preview-folio">FOLIO PREVIEW</span>
+            <h3 class="text-preview-head">The Lake at Dusk</h3>
+            <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
+          </div>
+          <fieldset class="field">
             <legend class="field-label">Colours</legend>
             ${paletteSwatchesHTML("palette", getLook("palette"))}
             <p class="hint" id="palette-about"></p>
@@ -120,7 +131,7 @@ export async function render(main) {
             <label for="chat-font">Chat font</label>
             ${fontSelectHTML("chat-font", CHAT_FONTS, getLook("chatFont"))}
             <p class="hint">Messages and the box you type in. Clear is made for low vision and tired eyes: letters like I, l and 1 never look alike.
-              Fonts other than Rounded, Clear and your system's load the first time you pick them.</p>
+              Extra fonts beyond the built-in editorial set load the first time you pick them.</p>
           </div>
           <fieldset class="field">
             <legend class="field-label">Chat actions</legend>
@@ -147,10 +158,6 @@ export async function render(main) {
             ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
             <p class="hint">Avatars and expressions beside each message.</p>
           </fieldset>
-          <div class="text-preview" aria-hidden="true">
-            <h3 class="text-preview-head">The Lake at Dusk</h3>
-            <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
-          </div>
         </div>
       </div>
 
@@ -370,7 +377,34 @@ export async function render(main) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     $("#theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   }));
-  // Colours, accent, corners and fonts: looks.js stores and applies them.
+  // Colours, accent, corners, fonts and curated editions: looks.js stores and applies them.
+  const paintEditions = () => {
+    const cur = activeEdition();
+    $$("[data-edition]", main).forEach((b) => {
+      const on = b.dataset.edition === cur;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    const ed = EDITIONS.find((x) => x.key === cur);
+    $("#edition-about", main).textContent = ed
+      ? `${ed.label} (${ed.pair}) — ${ed.about}`
+      : "Custom mix — pick any curated edition above to apply a matched palette and font pairing, or fine-tune below.";
+  };
+  const syncLookControls = () => {
+    const pal = getLook("palette");
+    const palRadio = $(`input[name="palette"][value="${CSS.escape(pal)}"]`, main);
+    if (palRadio) palRadio.checked = true;
+    $("#season", main).value = getLook("horrorSeason");
+    const cor = getLook("corners");
+    const corRadio = $(`input[name="corners"][value="${CSS.escape(cor)}"]`, main);
+    if (corRadio) corRadio.checked = true;
+    $("#site-font", main).value = getLook("siteFont");
+    $("#head-font", main).value = getLook("headFont");
+    $("#chat-font", main).value = getLook("chatFont");
+    paintEditions();
+    paintAbout();
+    paintAccent();
+  };
   const paintAbout = () => {
     const p = PALETTES.find((x) => x.key === getLook("palette"));
     $("#season-field", main).hidden = p?.key !== "horror";
@@ -389,14 +423,21 @@ export async function render(main) {
       : own ? "Your own accent, used with every set of colours, light and dark." : "Links, the current choice and focus rings. Leave it to the colours above, or pick your own.";
     $("#accent-hint", main).classList.toggle("error-text", weak);
   }
-  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintAbout(); paintAccent(); }));
-  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintAbout(); paintAccent(); });
-  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintAccent(); });
-  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintAccent(); });
-  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => setLook("corners", r.value)));
-  $("#site-font", main).addEventListener("change", (e) => setLook("siteFont", e.target.value));
-  $("#head-font", main).addEventListener("change", (e) => setLook("headFont", e.target.value));
-  $("#chat-font", main).addEventListener("change", (e) => setLook("chatFont", e.target.value));
+  $$("[data-edition]", main).forEach((b) => b.addEventListener("click", () => {
+    const ed = applyEdition(b.dataset.edition);
+    if (!ed) return;
+    syncLookControls();
+    toast(`${ed.label} applied.`);
+  }));
+  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); }));
+  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); });
+  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); });
+  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); });
+  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); }));
+  $("#site-font", main).addEventListener("change", (e) => { setLook("siteFont", e.target.value); paintEditions(); });
+  $("#head-font", main).addEventListener("change", (e) => { setLook("headFont", e.target.value); paintEditions(); });
+  $("#chat-font", main).addEventListener("change", (e) => { setLook("chatFont", e.target.value); paintEditions(); });
+  paintEditions();
   paintAbout();
   paintAccent();
   // Text sizes live in localStorage so theme-init.js can apply them before paint.
