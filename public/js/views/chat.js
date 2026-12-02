@@ -18,7 +18,7 @@ import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
 } from "../memory.js";
-import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, fontSelectHTML, paletteSwatchesHTML } from "../looks.js";
+import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape } from "../ambience.js";
 import { bondChartHTML, wireBondChart } from "../chart.js";
 import { renderMarkdown, previewHTML } from "../markdown.js";
@@ -3250,7 +3250,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ${bot.look ? `<div class="field"><span class="field-label">Colours</span>
         <p class="hint">${esc(bot.name)} has a look of its own (${esc(PALETTES.find((p) => p.key === bot.look.palette)?.label ?? "custom")}), used while you are in its chats.
           <a href="#/bot/${bot.id}" id="look-bot">Change it in the bot's editor</a>.</p></div>`
-    : `<fieldset class="field"><legend class="field-label">Colours</legend>
+    : `<fieldset class="field"><legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
+        ${editionsHTML()}
+      </fieldset>
+      <fieldset class="field"><legend class="field-label">Colours</legend>
         ${paletteSwatchesHTML("look-palette", getLook("palette"))}
         <div class="field" id="look-season-field" ${getLook("palette") === "horror" ? "" : "hidden"}>
           <label for="look-season">Season</label>
@@ -3336,13 +3339,34 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const v = Number($("#look-vol", dlg).value);
       if (Number.isFinite(v)) soundscape.setVolume(v);
     });
-    $("#look-font", dlg).addEventListener("change", (e) => keepPlace(() => setLook("chatFont", e.target.value)));
+    const syncLookEditions = () => {
+      const cur = activeEdition();
+      $$("[data-edition]", dlg).forEach((b) => {
+        const on = b.dataset.edition === cur;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    };
+    $$("[data-edition]", dlg).forEach((b) => b.addEventListener("click", () => keepPlace(() => {
+      if (!applyEdition(b.dataset.edition)) return;
+      const pal = getLook("palette");
+      const palRadio = $(`input[name="look-palette"][value="${CSS.escape(pal)}"]`, dlg);
+      if (palRadio) palRadio.checked = true;
+      const seasonBox = $("#look-season-field", dlg);
+      if (seasonBox) seasonBox.hidden = pal !== "horror";
+      const seasonSel = $("#look-season", dlg);
+      if (seasonSel) seasonSel.value = getLook("horrorSeason");
+      $("#look-font", dlg).value = getLook("chatFont");
+      syncLookEditions();
+    })));
+    $("#look-font", dlg).addEventListener("change", (e) => keepPlace(() => { setLook("chatFont", e.target.value); syncLookEditions(); }));
     $$('input[name="look-palette"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => {
       setLook("palette", r.value);
       const seasonBox = $("#look-season-field", dlg);
       if (seasonBox) seasonBox.hidden = r.value !== "horror";
+      syncLookEditions();
     })));
-    $("#look-season", dlg)?.addEventListener("change", (e) => keepPlace(() => setLook("horrorSeason", e.target.value)));
+    $("#look-season", dlg)?.addEventListener("change", (e) => keepPlace(() => { setLook("horrorSeason", e.target.value); syncLookEditions(); }));
     $$('input[name="look-actions"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatActions", "chatActions", r.value, "italic"))));
     $$('input[name="look-quotes"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatQuotes", "chatQuotes", r.value, "tint")));
     $$('input[name="look-size"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatTextSize", "chatText", r.value, "md"))));

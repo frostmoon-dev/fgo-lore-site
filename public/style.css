@@ -743,6 +743,52 @@ h2.sub {
 .link-btn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: var(--t-ui); text-decoration: none; }
 @media (hover: hover) { .link-btn:hover { color: var(--accent-hover); text-decoration: underline; } }
 
+/* Curated editions (Settings → Appearance, Chat look): matched palette + font pairings. */
+.editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+@media (min-width: 900px) {
+  .editions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  dialog .editions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.edition-card {
+  -webkit-appearance: none; appearance: none;
+  display: grid; gap: 6px; padding: var(--s2); min-width: 0; text-align: left;
+  background-color: var(--raised); background-image: var(--paper-grain);
+  border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.edition-swatch {
+  display: flex; align-items: flex-end; justify-content: space-between; height: 48px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sw-bg);
+}
+.edition-aa {
+  font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--sw-ink);
+}
+.edition-dots { display: inline-flex; gap: 4px; align-items: center; }
+.edition-dots i { width: 12px; height: 12px; border-radius: var(--r-sm); background: var(--sw-ink); }
+.edition-dots i + i { background: var(--sw-accent); }
+:root[data-theme="dark"] .edition-swatch { background: var(--sw-bg-dark); }
+:root[data-theme="dark"] .edition-aa { color: var(--sw-ink-dark); }
+:root[data-theme="dark"] .edition-dots i { background: var(--sw-ink-dark); }
+:root[data-theme="dark"] .edition-dots i + i { background: var(--sw-accent-dark); }
+.edition-name {
+  font-family: var(--font-display); font-size: 14px; line-height: 1.2; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.edition-pair {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: -0.02em; line-height: 1.25; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (min-width: 520px) {
+  .edition-name { font-size: 15px; }
+  .edition-pair { font-size: 10.5px; letter-spacing: 0; }
+}
+@media (hover: hover) {
+  .edition-card:hover { border-color: var(--line-strong); transform: translateY(-1px); box-shadow: var(--shadow-1); }
+}
+.edition-card.is-active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink), var(--shadow-1); }
+:root[data-palette="horror"] .edition-card { border: 1.5px solid var(--line-strong); background: var(--surface); }
+:root[data-palette="horror"] .edition-card.is-active { border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent); }
+
 /* Colour swatches (Settings → Appearance, Chat look): tactile paper stock samples. */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--s2); }
 @media (min-width: 900px) {
@@ -1541,8 +1587,18 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   .chat-topbar { min-height: 56px; padding: var(--s1) var(--s2); gap: var(--s1); }
 }
 
-/* ---------- Text size preview (Settings) ---------- */
-.text-preview { padding: var(--s4); background: var(--bg); border-radius: var(--r-md); }
+/* ---------- Live folio preview (Settings) ---------- */
+.text-preview {
+  padding: var(--s4) var(--s5);
+  background-color: var(--bg); background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+}
+.text-preview-folio {
+  display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
+  color: var(--muted); padding-bottom: var(--s2); margin-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
 .text-preview .msg-body { max-width: 60ch; }
 
 /* ---------- Crop dialog ---------- */
