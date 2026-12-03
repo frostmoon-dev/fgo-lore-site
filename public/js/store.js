@@ -310,6 +310,7 @@ export async function loreForBot(bot) {
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit(what) { listeners.forEach((fn) => fn(what)); }
+export function notifyChange(what = "all") { emit(what); }
 
 // ---------- Settings / connections / presets (kv store) ----------
 

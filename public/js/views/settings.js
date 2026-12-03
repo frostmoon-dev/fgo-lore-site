@@ -1,6 +1,7 @@
 import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, clearUsage, dayKey, getMeta, markBackedUp } from "../store.js";
 import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
+import { getSyncState, onSyncChange } from "../sync.js";
 import {
   CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, EDITIONS,
   getLook, setLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML, contrast, isHex,
@@ -321,6 +322,7 @@ export async function render(main) {
 
       <div class="card" id="set-data">
         <h2 class="card-title">Your data</h2>
+        <div class="sync-callout" id="sync-callout"></div>
         <p class="lead" id="usage">Everything lives in this browser's storage.</p>
         <p class="hint" id="last-backup"></p>
         <div class="form-grid">
@@ -696,9 +698,22 @@ export async function render(main) {
   $("#show-tour", main).addEventListener("click", async () => (await import("../help.js")).showTour());
   $("#show-news", main).addEventListener("click", async () => (await import("../help.js")).showWhatsNew());
 
+  function paintSyncCallout(st = getSyncState()) {
+    const box = $("#sync-callout", main);
+    if (!box) return;
+    if (st.user) {
+      const sub = st.lastSyncedAt ? `Synced ${timeAgo(st.lastSyncedAt)} · ${st.user.email || st.user.name}` : `Signed in as ${st.user.email || st.user.name}`;
+      box.innerHTML = `<div><strong>Cloud sync is on</strong><small>${esc(sub)}</small></div><a class="btn" href="#/account">Manage account</a>`;
+    } else {
+      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in with Google to save your bots, personas, chats, and lore to a single account.</small></div><a class="btn btn-primary" href="#/account">Sign in</a>`;
+    }
+  }
+  paintSyncCallout();
+  const stopSync = onSyncChange(paintSyncCallout);
+
   // Opened from the command palette or a reminder: go straight to a section.
   let focus = null;
   try { focus = sessionStorage.getItem("settingsFocus"); sessionStorage.removeItem("settingsFocus"); } catch {}
   if (focus) requestAnimationFrame(() => focusSection($(`#set-${focus}`, main)));
-  return { cleanup: () => stopInstall() };
+  return { cleanup: () => { stopInstall(); stopSync(); } };
 }
