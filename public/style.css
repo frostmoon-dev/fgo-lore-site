@@ -579,18 +579,11 @@ small { font-size: var(--t-sm); }
   color: var(--ink); text-decoration: none; white-space: nowrap;
 }
 @media (hover: hover) { .brand:hover { color: var(--ink); } }
-/* Hand-stamped bookplate seal framing the crescent moon mark. */
+/* Borderless crescent moon mark beside the MoonPaper wordmark. */
 .brand-stamp {
-  position: relative; width: 28px; height: 28px; flex: none;
-  display: grid; place-items: center;
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
-.brand-stamp::after {
-  content: ""; position: absolute; inset: 2px;
-  border: 0.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 1px; pointer-events: none;
-}
-.brand-mark { width: 18px; height: 18px; flex: none; }
+.brand-mark { width: 22px; height: 22px; flex: none; }
 .brand-mark .moon { fill: var(--ink); }
 .brand-mark .star { fill: var(--accent); }
 
@@ -1224,90 +1217,15 @@ body.in-chat .site-footer { display: none; }
 :root[data-chat-sidebar="hidden"] .chat-sidebar { display: none; }
 :root[data-chat-sidebar="hidden"] .chat-topbar > .avatar-link.only-mobile { display: inline-flex; }
 
-/* The desk viewport holding the physical folio sheet. */
+/* Open, borderless chat viewport. */
 .chat-log {
   flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none;
-  background-color: var(--bg-desk); background-image: var(--paper-grain);
-  padding: var(--s5) var(--s5) var(--s7);
+  background-color: var(--bg); background-image: var(--paper-grain);
+  padding: var(--s6) var(--s5) var(--s7);
 }
 .chat-main.has-bg .chat-log { background: transparent; }
-
-/* The Physical Folio Book Sheet: stacked-page shadow, cotton grain, crop marks, silk bookmark. */
-.folio-sheet {
-  position: relative; width: 100%; max-width: calc(var(--measure) + 112px);
-  min-height: 100%; margin: 0 auto;
-  background-color: var(--surface); background-image: var(--paper-grain);
-  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  box-shadow: var(--shadow-sheet);
-  padding: 36px 56px 56px;
-}
-.chat-main.has-bg .folio-sheet {
-  background-color: color-mix(in srgb, var(--surface) 94%, transparent);
-}
-/* Subtle Printer's Corner Crop Marks */
-.sheet-crop {
-  position: absolute; width: 10px; height: 10px; pointer-events: none; opacity: .34;
-}
-.sheet-crop.tl { top: 12px; left: 12px; border-top: 1px solid var(--muted); border-left: 1px solid var(--muted); }
-.sheet-crop.tr { top: 12px; right: 12px; border-top: 1px solid var(--muted); border-right: 1px solid var(--muted); }
-.sheet-crop.bl { bottom: 12px; left: 12px; border-bottom: 1px solid var(--muted); border-left: 1px solid var(--muted); }
-.sheet-crop.br { bottom: 12px; right: 12px; border-bottom: 1px solid var(--muted); border-right: 1px solid var(--muted); }
-
-/* Tactile Woven Silk Bookmark Ribbon (opens Chapters & Pinned moments) */
-.silk-bookmark {
-  position: absolute; top: -1px; right: 29px; z-index: 4;
-  width: 28px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
-  transition: height 180ms var(--ease);
-}
-.silk-bookmark::before {
-  content: ""; position: absolute; top: 0; left: 3px; right: 3px; bottom: 0;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  transition: background-color 180ms ease;
-}
-.silk-bookmark::after {
-  content: ""; position: absolute; top: 0; left: 6px; right: 6px; bottom: 9px;
-  border-left: .5px dashed rgba(255, 255, 255, .36);
-  border-right: .5px dashed rgba(255, 255, 255, .36);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  .silk-bookmark:hover { height: 54px; }
-  .silk-bookmark:hover::before { background: var(--accent-hover); }
-}
-.silk-bookmark.tugged { height: 58px; }
-
-/* Running Book Folio Header */
-.folio-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3);
-  padding-bottom: 12px; padding-right: 36px; margin-bottom: var(--s5);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono); font-size: .6875rem; color: var(--muted); user-select: none;
-}
-.folio-head-left {
-  text-transform: uppercase; letter-spacing: .09em;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 38%;
-}
-.folio-head-center {
-  font-family: var(--font-display); font-style: italic; font-size: .875rem; color: var(--narration);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; flex: 1; min-width: 0;
-}
-.folio-head-right { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
 @media (max-width: 780px) {
-  .chat-log { padding: var(--s3) var(--s2) var(--s4); }
-  .folio-sheet {
-    padding: 20px 18px 32px;
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), 0 4px 0 var(--bg);
-  }
-  .sheet-crop { width: 8px; height: 8px; }
-  .sheet-crop.tl { top: 7px; left: 7px; }
-  .sheet-crop.tr { top: 7px; right: 7px; }
-  .sheet-crop.bl { bottom: 7px; left: 7px; }
-  .sheet-crop.br { bottom: 7px; right: 7px; }
-  .silk-bookmark { right: 11px; width: 26px; height: 36px; }
-  .folio-head { margin-bottom: var(--s4); padding-bottom: 10px; padding-right: 28px; font-size: .625rem; }
-  .folio-head-center { font-size: .8125rem; }
+  .chat-log { padding: var(--s4) var(--s4) var(--s6); }
 }
 
 .chat-log-inner { max-width: var(--measure); margin: 0 auto; display: grid; gap: var(--s5); }
@@ -1342,7 +1260,7 @@ body.in-chat .site-footer { display: none; }
 :root[data-theme="dark"] .msg-body { font-weight: 450; }
 /* Long passages read faster upright; actions keep their softer colour either way. */
 :root[data-chat-actions="upright"] .msg-body em { font-style: normal; }
-/* Comfortable editorial book measure (55–68 characters per line). */
+/* Comfortable editorial reading measure (55–68 characters per line). */
 .msg-body { max-width: 36em; }
 :root[data-chat-font="serif"] .msg-body { max-width: 32em; }
 .msg-body > * + * { margin-top: .85em; }
@@ -1369,12 +1287,6 @@ body.in-chat .site-footer { display: none; }
 .msg.is-arriving { animation: fade-in 320ms var(--ease) var(--anim-delay, 0ms) both; }
 .msg.face-changed .expr-face img { animation: face-in 320ms var(--ease) var(--anim-delay, 0ms) both; }
 @keyframes face-in { from { opacity: 0; transform: scale(.97); } }
-/* Opening passage drop cap — classic print-press book opening (disabled in Chat bubble mode). */
-.msg.is-opening .msg-body > p:first-child::first-letter {
-  float: left; margin: .05em .14em 0 0; font-family: var(--font-display); font-size: 3.1em; line-height: .82;
-  font-weight: 400; font-style: normal; color: var(--accent);
-}
-.msg.is-opening .msg-body::after { content: ""; display: table; clear: both; }
 /* A hidden thought, opened with the "thought" chip under a reply. */
 .thought {
   margin-top: var(--s2); max-width: 36em; padding: var(--s2) var(--s3); border-left: 2px solid var(--accent);
@@ -1438,7 +1350,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   border-top: 1px solid var(--line-strong);
   padding: var(--s3) var(--s5) var(--s4);
 }
-.composer-inner { max-width: calc(var(--measure) + 112px); margin: 0 auto; }
+.composer-inner { max-width: var(--measure); margin: 0 auto; }
 .composer-inner > .note { margin-bottom: var(--s2); }
 .composer-box {
   display: flex; align-items: flex-end; gap: var(--s2); padding: 6px 6px 6px var(--s2);
@@ -1447,7 +1359,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 :root[data-corners="soft"] .composer-box, :root[data-corners="round"] .composer-box { border-radius: 27px; }
-.composer-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 2px var(--accent-soft); }
+.composer-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer-box:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .composer-box textarea {
   font-family: var(--chat-font, var(--font));
   min-height: 40px; max-height: 40svh; border: 0; background: none; resize: none;
@@ -1455,7 +1368,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   padding-block: max(0px, calc((40px - 1lh) / 2));
   border-radius: 0; font-size: calc(var(--t-md) * var(--chat-scale));
 }
-.composer-box textarea:focus-visible { box-shadow: none; }
+.composer-box textarea:focus-visible { outline: none; box-shadow: none; border-color: transparent; }
 .send-btn {
   flex: none; width: 38px; height: 38px; border: 1px solid var(--primary); border-radius: var(--r-sm);
   background: var(--primary); color: var(--on-primary); cursor: pointer; display: grid; place-items: center;
@@ -1483,7 +1396,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .persona-group { display: inline-flex; align-items: center; gap: var(--s1); min-width: 0; }
 .composer-foot .persona-edit { width: 32px; height: 32px; flex: none; }
 .composer-foot .persona-edit svg { width: 16px; height: 16px; }
-/* Story (book prose) vs Chat (in-scene dialogue bubbles): Coloratura index-tab switch. */
+/* Story (narrative prose) vs Chat (in-scene dialogue bubbles) toggle. */
 .mode-switch {
   flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px;
   height: 34px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface);
@@ -1491,7 +1404,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .mode-switch button {
   -webkit-appearance: none; appearance: none;
   display: inline-flex; align-items: center; justify-content: center;
-  height: 26px; min-width: 52px; padding: 0 var(--s3); border: 0; margin: 0; border-radius: var(--r-sm);
+  height: 26px; min-width: 52px; padding: 0 var(--s3); border: 0; margin: 0; border-radius: var(--r-pill);
   background: transparent; color: var(--muted); font-size: var(--t-sm); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
@@ -1683,7 +1596,6 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 :root[data-chat-read="on"] .chat-bg,
 :root[data-chat-read="on"] .chat-ambience,
 :root[data-chat-read="on"] .chat-topbar,
-:root[data-chat-read="on"] .silk-bookmark,
 :root[data-chat-read="on"] .msg > .avatar,
 :root[data-chat-read="on"] .msg > .avatar-link,
 :root[data-chat-read="on"] .msg-head,
@@ -2217,9 +2129,6 @@ html { -webkit-tap-highlight-color: transparent; }
   .swipes > span { pointer-events: none; }
   .site-footer a { display: inline-flex; align-items: center; padding-block: 10px; margin-block: -10px; }
   .link-btn { min-height: 36px; padding-block: 4px; }
-  .silk-bookmark { width: 38px; height: 44px; right: 6px; }
-  .silk-bookmark::before { left: 9px; right: 9px; }
-  .silk-bookmark::after { left: 12px; right: 12px; }
   details.more > summary { min-height: 44px; }
   .msg > .avatar-link { --hit: max(0px, calc((44px - var(--pic)) / 2)); }
   /* The subtitle under the chat name lets taps through to the name. */
@@ -2372,11 +2281,6 @@ html { -webkit-tap-highlight-color: transparent; }
    eyes, and red is kept for initials, buttons and the cursor. */
 :root[data-palette="horror"] .msg-body .q { color: color-mix(in srgb, var(--accent) 35%, var(--ink)); }
 :root[data-palette="horror"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
-/* The story opens with a blood-red initial in every layout, not only Novel. */
-:root[data-palette="horror"] .msg.is-opening .msg-body > p:first-child::first-letter {
-  float: left; margin: .06em .12em 0 0; font-family: var(--font-display); font-size: 3.1em; line-height: .82;
-  font-style: normal; color: var(--accent);
-}
 
 /* ---------- Horror Story, after research into the show ----------
    The logo is ITC Willow, after Charles Rennie Mackintosh's Art Nouveau
@@ -2579,9 +2483,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user .msg-foot { justify-content: flex-end; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user .msg-meta { margin-left: 0; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .thought { max-width: min(80%, 30em); }
-:is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.is-opening .msg-body > p:first-child::first-letter {
-  float: none; margin: 0; font: inherit; color: inherit; line-height: inherit;
-}
 @media (max-width: 600px) {
   :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body { max-width: 86%; }
   :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg { --pic: 28px; }
@@ -2651,10 +2552,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   --shadow-2: 0 16px 40px rgba(0, 0, 0, .58);
   --scrim: rgba(5, 8, 16, .68);
 }
-:root[data-palette="frostmoon"] .msg.is-opening .msg-body > p:first-child::first-letter {
-  float: left; margin: .05em .12em 0 0; font-family: var(--font-display); font-size: 3em; line-height: .84;
-  font-style: normal; color: var(--accent);
-}
 :root[data-palette="frostmoon"] .msg-body .q { color: color-mix(in srgb, var(--accent) 42%, var(--ink)); }
 :root[data-palette="frostmoon"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
 
@@ -2694,10 +2591,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   box-shadow: inset 0 0 0 4px var(--raised), inset 0 0 0 5px var(--line), var(--shadow-2);
 }
 :root[data-palette="sith"] h1 { letter-spacing: .01em; font-weight: 600; }
-:root[data-palette="sith"] .msg.is-opening .msg-body > p:first-child::first-letter {
-  float: left; margin: .05em .12em 0 0; font-family: var(--font-display); font-size: 3.1em; line-height: .82;
-  font-style: normal; color: var(--accent);
-}
 :root[data-palette="sith"] .msg-body .q { color: color-mix(in srgb, var(--accent) 45%, var(--ink)); }
 :root[data-palette="sith"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
 
