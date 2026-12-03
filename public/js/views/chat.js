@@ -26,72 +26,14 @@ import {
   $, $$, esc, icon, avatarHTML, toast, confirmDialog, promptDialog, openDialog, openMenu,
   download, slug, timeAgo, clock, autosize, sliderHTML, wireSlider, imagePicker, imagePickerHTML, debounce,
 } from "../ui.js";
+import {
+  NUDGES, nextBranchTitle, parseRoll, rollDice, rollText, newChat, directionOf,
+  loadDraft, saveDraft, clearDraft, orderChatsWithBranches, branchesAtMessage, buildStoryHTML,
+} from "../chat/utils.js";
+import { createScrollAnchor } from "../chat/scroll.js";
+import { createChatFind } from "../chat/find.js";
 
-// New chats are numbered per bot: Chat 1, Chat 2, … Renamed chats keep
-// their names and do not use up a number.
-function nextChatTitle(existing) {
-  const used = existing.map((c) => Number(/^Chat (\d+)$/.exec(c.title)?.[1])).filter(Number.isFinite);
-  return `Chat ${Math.max(existing.length, ...used, 0) + 1}`;
-}
-
-// Dice: "/roll 2d6+1 to pick the lock" → { expr, rolls, mod, total, label }.
-// Up to 20 dice of up to 1000 sides. Returns null when it is not a roll.
-export function parseRoll(text) {
-  const m = /^\/roll\s+(\d{0,2})d(\d{1,4})\s*([+-]\s*\d{1,4})?\s*(.*)$/i.exec(text.trim());
-  if (!m) return null;
-  const n = Number(m[1] || 1);
-  const sides = Number(m[2]);
-  if (n < 1 || n > 20 || sides < 2 || sides > 1000) return null;
-  const mod = m[3] ? Number(m[3].replace(/\s/g, "")) : 0;
-  const label = m[4].replace(/^(for|to)\s+/i, "").trim();
-  return rollDice(n, sides, mod, label);
-}
-export function rollDice(n, sides, mod = 0, label = "") {
-  const rolls = Array.from({ length: n }, () => {
-    const buf = new Uint32Array(1);
-    crypto.getRandomValues(buf);
-    return 1 + (buf[0] % sides);
-  });
-  const total = rolls.reduce((a, b) => a + b, 0) + mod;
-  const expr = `${n}d${sides}${mod ? (mod > 0 ? `+${mod}` : `${mod}`) : ""}`;
-  return { expr, rolls, mod, total, sides, n, label };
-}
-const rollText = (r) => {
-  const parts = r.rolls.length > 1 || r.mod ? ` (${r.rolls.join(" + ")}${r.mod ? ` ${r.mod > 0 ? "+" : "−"} ${Math.abs(r.mod)}` : ""})` : "";
-  return `*rolls ${r.expr}${r.label ? ` to ${r.label}` : ""}: **${r.total}**${parts}*`;
-};
-
-function newChat(bot, personaId, existing = []) {
-  const openings = [bot.greeting, ...(bot.altGreetings ?? [])].filter((g) => g?.trim());
-  return {
-    id: uid(), botId: bot.id, personaId,
-    title: nextChatTitle(existing),
-    bondStart: null, // null follows the default in Settings
-    castIds: [],     // other bots in a group scene
-    memory: null,    // { text, upTo, updatedAt, auto }
-    messages: openings.length
-      ? [{ id: uid(), role: "assistant", botId: bot.id, swipes: openings, swipeIndex: 0, meta: openings.map(() => ({ greeting: true })), at: now() }]
-      : [],
-    createdAt: now(), updatedAt: now(),
-  };
-}
-
-// One-reply nudges offered from the Regenerate menu.
-const NUDGES = [
-  { label: "Shorter", note: "Make this reply noticeably shorter than usual, about half the length." },
-  { label: "Longer", note: "Make this reply longer and more detailed than usual." },
-  { label: "More emotion", note: "Show more of {{char}}'s feelings and inner reactions, through actions and subtext rather than stating them." },
-  { label: "More action", note: "Put more physical action and movement into this reply, and move the scene forward." },
-  { label: "More dialogue", note: "Make this reply mostly spoken dialogue, with little narration." },
-];
-
-// The scene direction a reply was written with. Older replies saved it only
-// inside note, together with any nudge; the nudge's own text is taken out.
-function directionOf(meta) {
-  if (!meta) return "";
-  if (typeof meta.direction === "string") return meta.direction;
-  return NUDGES.reduce((t, n) => t.replace(n.note, ""), meta.note ?? "").trim();
-}
+export { parseRoll, rollDice };
 
 export async function render(main, [botId, chatId, jumpTo]) {
   const bot = await bots.get(botId);
@@ -239,8 +181,22 @@ export async function render(main, [botId, chatId, jumpTo]) {
         </div>
 
         <button class="scene-strip" type="button" id="scene-strip" hidden>${icon("map")}<span class="scene-strip-main" id="scene-strip-text"></span><span class="scene-chips" id="scene-chips"></span></button>
-        <div class="chat-log" id="log" tabindex="0" aria-label="Messages">
-          <div class="chat-log-inner" id="log-inner"></div>
+        <a class="branch-strip" id="branch-strip" hidden></a>
+        <div class="chat-find" id="chat-find" role="search" aria-label="Find in this chat" hidden>
+          <input type="search" id="find-input" placeholder="Find in this chat…" autocomplete="off" aria-label="Search messages in this chat">
+          <span class="find-count" id="find-count" aria-live="polite"></span>
+          <button class="icon-btn" type="button" id="find-prev" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>${icon("left")}</button>
+          <button class="icon-btn" type="button" id="find-next" aria-label="Next match" title="Next match (Enter)" disabled>${icon("right")}</button>
+          <button class="icon-btn" type="button" id="find-close" aria-label="Close find bar" title="Close (Esc)">${icon("x")}</button>
+        </div>
+        <div class="chat-log-wrap">
+          <div class="chat-log" id="log" tabindex="0" aria-label="Messages">
+            <div class="chat-log-inner" id="log-inner"></div>
+          </div>
+          <button class="jump-bottom" type="button" id="jump-bottom" aria-label="Jump to latest message" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            <span>Jump to latest</span>
+          </button>
         </div>
         <p class="sr-only" id="announce" aria-live="polite"></p>
 
@@ -332,11 +288,16 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // ---------- Sidebar ----------
   function paintList() {
     if (!$("#chat-list", main)) return; // the chat was left while a task finished
-    $("#chat-list", main).innerHTML = list.map((c) => {
-      const extra = [c.castIds?.length ? `group of ${c.castIds.length + 1}` : "", c.branchOf ? "branch" : ""].filter(Boolean);
-      return `<li class="${c.id === chat.id ? "is-active" : ""}">
+    $("#chat-list", main).innerHTML = orderChatsWithBranches(list).map(({ chat: c, depth, childCount }) => {
+      const extra = [
+        c.castIds?.length ? `group of ${c.castIds.length + 1}` : "",
+        childCount ? `${childCount} branch${childCount === 1 ? "" : "es"}` : "",
+        depth === 0 && c.branchOf ? "branch" : "",
+      ].filter(Boolean);
+      const cls = [c.id === chat.id ? "is-active" : "", depth > 0 ? "is-branch" : ""].filter(Boolean).join(" ");
+      return `<li class="${cls}"${depth > 0 ? ` data-depth="${depth}"` : ""}>
         <a href="#/chat/${bot.id}/${c.id}" ${c.id === chat.id ? 'aria-current="page"' : ""}>
-          <span class="t">${esc(c.title)}</span>
+          <span class="t">${depth > 0 ? '<span class="branch-glyph" aria-hidden="true">└</span> ' : ""}${esc(c.title)}</span>
           <span class="d">${c.messages.length} message${c.messages.length === 1 ? "" : "s"} · ${timeAgo(c.updatedAt)}${extra.length ? ` · ${extra.join(" · ")}` : ""}</span>
         </a>
         <button class="icon-btn chat-del" type="button" data-del="${c.id}" aria-label="Delete ${esc(c.title)}" title="Delete chat">${icon("trash")}</button></li>`;
@@ -401,204 +362,35 @@ export async function render(main, [botId, chatId, jumpTo]) {
     toggleBtn.setAttribute("aria-expanded", String(!sidebarHidden()));
   };
   // ---------- Scroll anchor & bottom pin ----------
-  // Keep the reader's place across mode/look switches, orientation or viewport
-  // resizes, and returning from screen sleep or another app:
-  // - At the bottom stays pinned to the latest message.
-  // - Scrolled up stays anchored to the same message (by data-id) and offset.
-  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
-  let pinnedToBottom = true;
-  let scrollAnchor = null; // { id, index, share } when scrolled up
-  let lastLogW = 0;
-  let lastLogH = 0;
-  let lastScrollH = 0;
-  let lastScrollTop = 0;
-  let lastUserInteract = 0;
-  let restoring = false;
-  let restoringRaf = 0;
-  let settleRaf = 0;
-  let settleTimer = 0;
-
-  // iPhones scroll the whole page up to make room for the keyboard and can
-  // leave it there. The chat page never scrolls, so put it back.
-  const settlePage = () => setTimeout(() => {
-    if (!gone() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
-  }, 50);
-
-  function syncScrollMetrics() {
-    lastLogW = log.clientWidth;
-    lastLogH = log.clientHeight;
-    lastScrollH = log.scrollHeight;
-    lastScrollTop = log.scrollTop;
-  }
-
-  function captureAnchor() {
-    const top = log.getBoundingClientRect().top;
-    const el = $$(":scope > [data-id]", logInner).find((m) => {
-      const r = m.getBoundingClientRect();
-      return r.height > 0 && r.bottom > top + 1;
-    });
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const share = r.height ? Math.max(0, Math.min(1, (top - r.top) / r.height)) : 0;
-    const id = el.dataset.id;
-    const index = chat.messages.findIndex((m) => m.id === id);
-    return { id, index, share };
-  }
-
-  function capturePlace() {
-    if (pinnedToBottom || nearBottom()) return { bottom: true, anchor: null };
-    return { bottom: false, anchor: captureAnchor() ?? scrollAnchor };
-  }
-
-  function applyScroll(fn) {
-    restoring = true;
-    try { fn(); } finally {
-      syncScrollMetrics();
-      if (restoringRaf) cancelAnimationFrame(restoringRaf);
-      restoringRaf = requestAnimationFrame(() => { restoringRaf = 0; restoring = false; });
-    }
-  }
-
-  const toBottom = () => {
-    pinnedToBottom = true;
-    scrollAnchor = null;
-    applyScroll(() => { log.scrollTop = log.scrollHeight; });
-  };
-
-  function restorePlace(place = { bottom: pinnedToBottom, anchor: scrollAnchor }) {
-    if (gone() || !log.clientHeight) return;
-    if (editingId && document.activeElement?.id === "edit-box") { syncScrollMetrics(); return; }
-    if (place.bottom) { toBottom(); return; }
-    const a = place.anchor;
-    if (!a) { syncScrollMetrics(); return; }
-    let el = $(`:scope > [data-id="${CSS.escape(a.id)}"]`, logInner);
-    if (!el || el.getBoundingClientRect().height === 0) {
-      const items = $$(":scope > [data-id]", logInner).filter((n) => n.getBoundingClientRect().height > 0);
-      if (a.index >= 0 && items.length) {
-        let best = items[0];
-        let bestDist = Infinity;
-        for (const item of items) {
-          const idx = chat.messages.findIndex((m) => m.id === item.dataset.id);
-          const dist = Math.abs(idx - a.index);
-          if (dist < bestDist) { bestDist = dist; best = item; }
-        }
-        el = best;
-      } else {
-        el = items[0] ?? null;
-      }
-    }
-    if (!el) { syncScrollMetrics(); return; }
-    const share = el.dataset.id === a.id ? a.share : 0;
-    applyScroll(() => {
-      const after = el.getBoundingClientRect();
-      log.scrollTop += after.top + share * after.height - log.getBoundingClientRect().top;
-    });
-  }
-
-  function cancelSettle() {
-    if (settleRaf) { cancelAnimationFrame(settleRaf); settleRaf = 0; }
-    if (settleTimer) { clearTimeout(settleTimer); settleTimer = 0; }
-  }
-
-  function scheduleRestore({ delay = 0 } = {}) {
-    cancelSettle();
-    const place = { bottom: pinnedToBottom, anchor: scrollAnchor };
-    restorePlace(place);
-    settleRaf = requestAnimationFrame(() => {
-      settleRaf = 0;
-      if (!gone()) restorePlace(place);
-    });
-    if (delay > 0) {
-      settleTimer = setTimeout(() => {
-        settleTimer = 0;
-        if (!gone()) restorePlace(place);
-      }, delay);
-    }
-  }
-
-  function keepPlace(change) {
-    const place = capturePlace();
-    pinnedToBottom = place.bottom;
-    scrollAnchor = place.anchor;
-    change();
-    attrObserver?.takeRecords();
-    restorePlace(place);
-  }
-
-  const markUserScroll = () => {
-    lastUserInteract = performance.now();
-    cancelSettle();
-  };
-  log.addEventListener("wheel", markUserScroll, { passive: true });
-  log.addEventListener("touchstart", markUserScroll, { passive: true });
-  log.addEventListener("touchmove", markUserScroll, { passive: true });
-  log.addEventListener("pointerdown", markUserScroll, { passive: true });
-  log.addEventListener("keydown", (e) => {
-    if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) markUserScroll();
+  const jumpBottomBtn = $("#jump-bottom", main);
+  const scroller = createScrollAnchor({
+    log,
+    logInner,
+    getMessages: () => chat.messages,
+    isGone: gone,
+    isEditing: () => !!(editingId && document.activeElement?.id === "edit-box"),
+    onScrollState: ({ distFromBottom }) => {
+      if (jumpBottomBtn) jumpBottomBtn.hidden = distFromBottom < 360;
+    },
   });
+  const {
+    nearBottom, syncScrollMetrics, captureAnchor, capturePlace, applyScroll,
+    toBottom, restorePlace, scheduleRestore, keepPlace, cancelSettle, settlePage,
+  } = scroller;
+  jumpBottomBtn?.addEventListener("click", () => toBottom({ smooth: true }));
 
-  const onLogScroll = () => {
-    if (gone() || document.visibilityState === "hidden") return;
-    if (restoring && Math.abs(log.scrollTop - lastScrollTop) <= 2) {
-      restoring = false;
-      return;
-    }
-    // Ignore browser scroll-clamping events caused by viewport or orientation resizes.
-    if (log.clientWidth !== lastLogW || log.clientHeight !== lastLogH) return;
-    // Ignore height-reflow scroll shifts unless the user is actively scrolling upward.
-    if (log.scrollHeight !== lastScrollH) {
-      const userScrollingUp = performance.now() - lastUserInteract < 300 && log.scrollTop < lastScrollTop - 4;
-      if (!userScrollingUp) return;
-    }
-    restoring = false;
-    pinnedToBottom = nearBottom();
-    scrollAnchor = pinnedToBottom ? null : captureAnchor();
-    syncScrollMetrics();
-  };
-  log.addEventListener("scroll", onLogScroll, { passive: true });
-
-  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
-    if (gone() || !log.clientHeight) return;
-    const widthChanged = log.clientWidth !== lastLogW;
-    const heightChanged = log.clientHeight !== lastLogH;
-    const scrollChanged = log.scrollHeight !== lastScrollH;
-    if (!widthChanged && !heightChanged && !scrollChanged) return;
-    if (editingId && document.activeElement?.id === "edit-box") { syncScrollMetrics(); return; }
-    if (pinnedToBottom) restorePlace({ bottom: true, anchor: null });
-    else if (widthChanged) restorePlace({ bottom: false, anchor: scrollAnchor });
-    else syncScrollMetrics();
-  }) : null;
-  ro?.observe(log);
-  ro?.observe(logInner);
-
-  // External appearance toggles (e.g. header Light/Dark button) can also reflow text.
-  const attrObserver = new MutationObserver(() => {
-    if (gone() || !log.clientHeight) return;
-    restorePlace();
+  const chatFind = createChatFind({
+    bar: $("#chat-find", main),
+    input: $("#find-input", main),
+    countEl: $("#find-count", main),
+    prevBtn: $("#find-prev", main),
+    nextBtn: $("#find-next", main),
+    closeBtn: $("#find-close", main),
+    getMessages: () => chat.messages,
+    textOf: (m) => applyMacros(currentText(m), namesFor(speakerOf(m) ?? bot)),
+    onJump: (id) => scrollToMessage(id),
+    onClose: () => input.focus(),
   });
-  attrObserver.observe(document.documentElement, {
-    attributeFilter: [
-      "data-theme", "data-palette", "data-season", "data-chat-font",
-      "data-chat-layout", "data-chat-narration", "data-chat-text",
-      "data-chat-pic", "data-chat-actions", "data-chat-read", "data-chat-sidebar",
-    ],
-  });
-
-  const onViewportShift = () => {
-    if (gone()) return;
-    if ((window.visualViewport?.scale ?? 1) > 1.02) return;
-    settlePage();
-    scheduleRestore({ delay: 180 });
-  };
-  const onVisibilityChange = () => {
-    if (!gone() && document.visibilityState === "visible") onViewportShift();
-  };
-  const onPageShow = () => { if (!gone()) onViewportShift(); };
-  window.addEventListener("orientationchange", onViewportShift);
-  window.screen?.orientation?.addEventListener?.("change", onViewportShift);
-  window.visualViewport?.addEventListener?.("resize", onViewportShift);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  window.addEventListener("pageshow", onPageShow);
 
   function toggleChats() {
     const hide = !sidebarHidden();
@@ -764,6 +556,18 @@ export async function render(main, [botId, chatId, jumpTo]) {
     sc.classList.toggle("has-dot", !!chat.scene?.text?.trim());
     sc.classList.toggle("is-loading", sceneBusy);
     paintSceneStrip();
+    paintBranchStrip();
+  }
+
+  function paintBranchStrip() {
+    const strip = $("#branch-strip", main);
+    if (!strip) return;
+    const parent = chat.branchOf?.chatId ? list.find((c) => c.id === chat.branchOf.chatId) : null;
+    if (!parent) { strip.hidden = true; return; }
+    const q = chat.branchOf.messageId ? `?m=${encodeURIComponent(chat.branchOf.messageId)}` : "";
+    strip.href = `#/chat/${bot.id}/${parent.id}${q}`;
+    strip.innerHTML = `<span class="branch-strip-ico" aria-hidden="true">⑂</span><span>Branched from <strong>${esc(parent.title)}</strong></span><span class="branch-strip-go">Return to fork →</span>`;
+    strip.hidden = false;
   }
 
   // One line of the scene tracker, by its label; empty when unknown.
@@ -856,14 +660,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const m = chat.messages.find((x) => x.id === pace?.id);
     const el = m && $(`[data-id="${m.id}"] .msg-body`, logInner);
     if (el) el.innerHTML = bodyHTML(m, currentText(m), busy);
-    if (pinnedToBottom) toBottom();
+    if (scroller.isPinned()) toBottom();
     else syncScrollMetrics();
   }
   function endPace() {
     clearTimeout(paceTimer); paceTimer = 0;
     if (!pace) return;
     pace = null;
-    if (!busy && !gone()) { paintLog({ scroll: pinnedToBottom }); paintHeader(); }
+    if (!busy && !gone()) { paintLog({ scroll: scroller.isPinned() }); paintHeader(); }
   }
   // The next text shows once it is complete: followed by a new paragraph, or
   // the reply has finished.
@@ -1054,6 +858,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const cutOff = isLastBot && !busy && meta.finish === "length";
     // Options for your next move: under the latest reply only, once it has fully arrived.
     const options = isLastBot && !busy && !pace && meta.choices?.length ? meta.choices : [];
+    const forks = branchesAtMessage(list, chat.id, m.id);
+    const forkPill = forks.length
+      ? `<button class="branch-pill" type="button" data-action="open-branches" aria-label="${forks.length} branch${forks.length === 1 ? "" : "es"} from this message" title="Open branch${forks.length === 1 ? "" : "es"} from here"><span aria-hidden="true">⑂</span> ${forks.length} branch${forks.length === 1 ? "" : "es"}</button>`
+      : "";
     return `<article class="msg ${m.role} ${isLastBot ? "is-last" : ""}${face ? " has-face" : ""}${faceChanged ? " face-changed" : ""}${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" aria-label="${esc(name)}"${arriving || faceChanged ? ` style="${arriving || faceChanged}"` : ""}>
       ${av}
       <div style="min-width:0">
@@ -1070,6 +878,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <span class="choice-hint">or type your own</span></div>` : ""}
         <div class="msg-foot">
           ${swipeNav}
+          ${forkPill}
           <span class="msg-tools">
             <button class="icon-btn" type="button" data-action="reply" aria-label="Reply to this message" title="Reply">${icon("reply")}</button>
             <button class="icon-btn" type="button" data-action="edit" aria-label="Edit message" title="Edit" ${busy ? "disabled" : ""}>${icon("edit")}</button>
@@ -1101,10 +910,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const fromBottom = log.scrollHeight - log.scrollTop;
     shownFrom = Math.max(0, to);
     expanded = true;
-    pinnedToBottom = false;
+    scroller.setAnchor(null);
     paintLog({ scroll: false });
     applyScroll(() => { log.scrollTop = log.scrollHeight - fromBottom; }); // keep your place
-    scrollAnchor = captureAnchor();
+    scroller.setAnchor(captureAnchor());
   }
 
   function paintLog({ scroll = true } = {}) {
@@ -1132,11 +941,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       box.focus();
       box.setSelectionRange(box.value.length, box.value.length);
       syncScrollMetrics();
-    } else if (scroll || pinnedToBottom) {
+    } else if (scroll || scroller.isPinned()) {
       toBottom();
     } else {
       syncScrollMetrics();
     }
+    chatFind.refresh();
   }
 
   async function persist() {
@@ -1306,7 +1116,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const paintStream = () => {
       frame = 0;
       if (pace?.id === target.id) { stepPace(); return; } // texts appear on their own clock
-      const stick = pinnedToBottom;
+      const stick = scroller.isPinned();
       const el = node();
       if (el) el.innerHTML = bodyHTML(target, target.swipes[si], true);
       if (stick) toBottom();
@@ -1422,7 +1232,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (pace?.id === target.id) { if (ok) finishPace(); else endPace(); }
       // Left the chat while the reply was coming in: keep what arrived, draw nothing.
       if (gone()) { await bots.touch(bot); await persist(); return; }
-      const shouldStick = pinnedToBottom || nearBottom() || !!pendingError;
+      const shouldStick = scroller.isPinned() || nearBottom() || !!pendingError;
       setActivity("reply", null);
       setBusy(false);
       await bots.touch(bot);
@@ -1651,8 +1461,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const currentlyOn = isTextingMode();
     if (on === currentlyOn) return;
     const place = capturePlace();
-    pinnedToBottom = place.bottom;
-    scrollAnchor = place.anchor;
+    scroller.setPlace(place);
     if (on) chat.texting = true;
     else delete chat.texting;
     await persist();
@@ -1664,7 +1473,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     paintHeader();
     paintLog({ scroll: false });
-    attrObserver?.takeRecords();
+    scroller.takeAttrRecords();
     restorePlace(place);
     if (!silent) {
       toast(on
@@ -2018,17 +1827,37 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   // ---------- Branches ----------
   async function branchFrom(i) {
-    const ok = await askFirst({
-      title: "Branch from this message?",
-      body: `A new chat starts with the first ${i + 1} message${i ? "s" : ""} of this one, and you move to it. This chat stays exactly as it is.`,
-      confirm: "Branch",
-    });
-    if (!ok || busy) return;
+    if (busy) return;
     const upTo = i + 1;
+    const suggested = nextBranchTitle(chat.title, list);
+    const chosenTitle = await new Promise((resolve) => {
+      const dlg = openDialog(`
+        <form method="dialog" class="dialog-body">
+          <h2>Branch from message ${upTo}</h2>
+          <p class="hint">A new timeline starts with the first ${upTo} message${upTo === 1 ? "" : "s"} of “${esc(chat.title)}”. The original chat stays unchanged.</p>
+          <div class="field">
+            <label for="br-title">Branch name</label>
+            <input type="text" id="br-title" value="${esc(suggested)}" maxlength="80" autocomplete="off">
+          </div>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+            <button class="btn btn-primary" value="ok">Create branch</button>
+          </div>
+        </form>`, {
+        onClose: (v) => resolve(v === "ok" ? ($("#br-title", dlg).value.trim() || suggested) : null),
+      });
+      const field = $("#br-title", dlg);
+      field.focus();
+      field.select();
+      field.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); dlg.close("ok"); }
+      });
+    });
+    if (!chosenTitle || busy) return;
     const copy = {
       ...structuredClone(chat),
       id: uid(),
-      title: `${chat.title.replace(/ \(branch\)$/, "")} (branch)`,
+      title: chosenTitle,
       messages: structuredClone(chat.messages.slice(0, upTo)),
       // Memory of later messages would leak events that have not happened here.
       ...(({ chapters, memory }) => ({ chapters: structuredClone(chapters), memory: structuredClone(memory) }))(trimMemory(chat, upTo)),
@@ -2037,7 +1866,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       createdAt: now(),
     };
     await chats.save(copy);
-    toast(`Branched at message ${upTo}. The original chat is unchanged.`, "ok");
+    toast(`Created branch “${copy.title}” at message ${upTo}.`, "ok");
     location.hash = `#/chat/${bot.id}/${copy.id}`;
   }
 
@@ -2118,8 +1947,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const el = $(`[data-id="${CSS.escape(id)}"]`, logInner);
     if (!el) return false;
     cancelSettle();
-    pinnedToBottom = false;
-    scrollAnchor = { id, index: at, share: 0 };
+    scroller.setAnchor({ id, index: at, share: 0 });
     el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     el.classList.remove("flash");
     void el.offsetWidth; // restart the highlight
@@ -2794,12 +2622,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     closeIdeas();
     // Slash commands for story immersion: /chat, /story, /chapter, /skip, /narrate, /roll.
     if (/^\/(chat|dialogue)\s*$/i.test(text)) {
-      input.value = ""; fitInput();
+      input.value = ""; clearDraft(chat.id); fitInput();
       await setChatMode(true);
       return;
     }
     if (/^\/(story|narrative)\s*$/i.test(text)) {
-      input.value = ""; fitInput();
+      input.value = ""; clearDraft(chat.id); fitInput();
       await setChatMode(false);
       return;
     }
@@ -2807,7 +2635,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (chapterMatch) {
       const isSkip = chapterMatch[1].toLowerCase() === "skip";
       const rest = (chapterMatch[2] ?? "").trim();
-      input.value = ""; fitInput();
+      input.value = ""; clearDraft(chat.id); fitInput();
       if (!rest) { openChapterDialog(); return; }
       const [first, ...more] = rest.split(/\s*(?:\||—|--)\s*/);
       const title = isSkip ? (more.length ? first : "Time skip") : first;
@@ -2820,7 +2648,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const narrateMatch = text.match(/^\/narrate(?:\s+([\s\S]+))?$/i);
     if (narrateMatch) {
       const rest = (narrateMatch[1] ?? "").trim();
-      input.value = ""; fitInput();
+      input.value = ""; clearDraft(chat.id); fitInput();
       if (!rest) { openNarratorDialog(); return; }
       chat.messages.push({ id: uid(), role: "narrator", content: rest, at: now() });
       await persist(); paintLog();
@@ -2833,6 +2661,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     else chat.messages.push({ id: uid(), role: "user", content: text, at: now(), ...(replyTo ? { replyTo } : {}) });
     clearReply();
     input.value = "";
+    clearDraft(chat.id);
     fitInput();
     await persist();
     generate("new");
@@ -2925,7 +2754,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     input.setAttribute("aria-expanded", "true");
     input.setAttribute("aria-activedescendant", `slash-opt-${slashActive}`);
   }
-  input.addEventListener("input", paintSlash);
+  const persistDraft = debounce(() => saveDraft(chat.id, input.value), 250);
+  input.addEventListener("input", () => { paintSlash(); persistDraft(); });
   const pickSlash = (e) => {
     const b = e.target.closest("[data-slash]");
     if (!b) return;
@@ -2962,6 +2792,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (e.key === "Escape" && busy) controller?.abort();
     if (e.key === "Escape" && drafting) drafting.abort();
     if (e.altKey && e.code === "KeyB" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleRead(); }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f" && !document.querySelector("dialog[open]")) {
+      e.preventDefault();
+      chatFind.open();
+    }
   };
   document.addEventListener("keydown", onGlobalKey);
 
@@ -3061,6 +2895,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
     } else if (action === "branch") {
       if (busy) return;
       branchFrom(i);
+    } else if (action === "open-branches") {
+      const forks = branchesAtMessage(list, chat.id, m.id);
+      if (forks.length === 1) { location.hash = `#/chat/${bot.id}/${forks[0].id}`; return; }
+      if (forks.length > 1) {
+        openMenu(btn, [
+          { heading: "Branches from this moment" },
+          ...forks.map((c) => ({
+            label: c.title,
+            hint: `${c.messages.length} messages · ${timeAgo(c.updatedAt)}`,
+            onSelect: () => { location.hash = `#/chat/${bot.id}/${c.id}`; },
+          })),
+        ], { align: "start" });
+      }
     }
   });
 
@@ -3520,6 +3367,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <button class="btn btn-ghost" type="button" id="exp-cancel">Cancel</button>
         <button class="btn" type="button" data-fmt="txt">Plain text</button>
         <button class="btn" type="button" data-fmt="md">Markdown</button>
+        <button class="btn" type="button" data-fmt="html">Story (HTML)</button>
         <button class="btn btn-primary" type="button" data-fmt="json">JSON</button>
       </div></div>`);
     $("#exp-cancel", dlg).addEventListener("click", () => dlg.close());
@@ -3527,7 +3375,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const line = (m) => applyMacros(currentText(m), namesFor(speakerOf(m) ?? bot));
       const base = `${slug(bot.name)}-${slug(chat.title)}`;
       if (b.dataset.fmt === "json") download(`${base}.json`, { bot: bot.name, cast: cast().map((c) => c.name), persona: userName(), ...chat });
-      else if (b.dataset.fmt === "md") download(`${base}.md`, `# ${chat.title}\n\n` + chat.messages.map((m) => `**${nameOf(m)}:** ${line(m)}`).join("\n\n"), "text/markdown");
+      else if (b.dataset.fmt === "html") {
+        download(`${base}.html`, buildStoryHTML({
+          title: chat.title, botName: bot.name, userName: userName(),
+          messages: chat.messages, nameOf, textOf: line,
+        }), "text/html");
+      } else if (b.dataset.fmt === "md") download(`${base}.md`, `# ${chat.title}\n\n` + chat.messages.map((m) => `**${nameOf(m)}:** ${line(m)}`).join("\n\n"), "text/markdown");
       else download(`${base}.txt`, chat.messages.map((m) => `${nameOf(m)}: ${line(m)}`).join("\n\n"), "text/plain");
       dlg.close();
     }));
@@ -3572,6 +3425,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       { label: "Characters in this chat", hint: group() ? `${everyone().length} in the scene` : "Add bots for a group scene", onSelect: openCast },
     ] : []),
     { heading: "Story" },
+    { label: "Find in this chat", hint: "Search messages in this thread (Ctrl+F)", onSelect: () => chatFind.open() },
     { label: `Chapters (${chapterBreaks().length})`, hint: "Jump to any chapter break or time skip", onSelect: openChaptersList },
     { label: `Pinned moments (${chat.messages.filter((m) => m.pinned).length})`, hint: "Always remembered by the model", onSelect: openPinned },
     { label: `Liked replies (${(bot.liked ?? []).length})`, hint: "Style examples for this bot", onSelect: openLiked },
@@ -3595,6 +3449,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // ---------- Start ----------
   const hasConnection = !!activeConn;
   $("#no-conn", main).hidden = hasConnection;
+  const savedDraft = loadDraft(chat.id);
+  if (savedDraft) { input.value = savedDraft; fitInput(); }
   paintHeader();
   paintList();
   paintLog();
@@ -3624,6 +3480,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const c = (title, run, keywords = "", hint = "") => ({ group: "This chat", title, run, keywords, hint });
     return [
       c("New chat", () => $("#new-chat", main).click(), "start fresh"),
+      c("Find in this chat", () => chatFind.open(), "search filter jump message", "Ctrl+F"),
       c("Memory", openMemory, "summary remember"),
       c("Scene tracker", openScene, "where location"),
       c("Characters in this chat", openCast, "group cast add bot"),
@@ -3656,7 +3513,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       c(sidebarHidden() ? "Show chat list" : "Hide chat list", toggleChats, "sidebar panel history focus"),
       c("Rename chat", rename, "title"),
       c("Edit my persona", editPersona, "who i am description me user"),
-      c("Export chat", exportChat, "download save"),
+      c("Export chat", exportChat, "download save html markdown"),
       c("Delete chat", deleteChat, "remove"),
     ];
   });
@@ -3664,16 +3521,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
   return {
     cleanup: () => {
       left = true;
+      saveDraft(chat.id, input.value);
       clearTimeout(paceTimer);
-      cancelSettle();
-      if (restoringRaf) { cancelAnimationFrame(restoringRaf); restoringRaf = 0; }
-      ro?.disconnect();
-      attrObserver.disconnect();
-      window.removeEventListener("orientationchange", onViewportShift);
-      window.screen?.orientation?.removeEventListener?.("change", onViewportShift);
-      window.visualViewport?.removeEventListener?.("resize", onViewportShift);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pageshow", onPageShow);
+      scroller.cleanup();
       unregister();
       controller?.abort();
       drafting?.abort();
