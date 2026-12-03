@@ -4,6 +4,7 @@ import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
 import { applyLooks } from "./looks.js";
+import { initSync, onSyncChange, getSyncState } from "./sync.js";
 
 // ---------- Routes ----------
 // Each view module exports render(main, params) and may return
@@ -19,6 +20,7 @@ const routes = [
   [/^\/lore(?:\/([^/]+))?$/, "lore", () => import("./views/lore.js")],
   [/^\/connection$/, "connection", () => import("./views/connection.js")],
   [/^\/settings$/, "settings", () => import("./views/settings.js")],
+  [/^\/account(?:\?.*)?$/, "account", () => import("./views/account.js")],
   [/^\/scrapbook\/([^/]+)$/, "home", () => import("./views/scrapbook.js")],
 ];
 
@@ -182,12 +184,41 @@ async function paintStatus() {
   el.title = `${conn.name} · ${model}${lastResult === false ? " · last request failed" : ""}`;
 }
 
+// ---------- Account & cloud sync indicator in header ----------
+function paintAccount(st = getSyncState()) {
+  const el = $("#account-btn");
+  const foot = $("#footer-storage");
+  if (!el) return;
+  if (!st.user) {
+    el.classList.remove("is-signed-in");
+    el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Sign in</span>`;
+    el.setAttribute("aria-label", "Sign in to sync across devices");
+    el.title = "Sign in to sync across devices";
+    if (foot) foot.textContent = "Your bots, chats and keys stay in this browser.";
+    return;
+  }
+  const u = st.user;
+  const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
+  const dotCls = st.status === "syncing" ? "is-syncing" : st.status === "error" ? "is-bad" : st.status === "offline" ? "is-warn" : "is-ok";
+  const statusWord = st.status === "syncing" ? "Syncing" : st.status === "error" ? "Sync issue" : st.status === "offline" ? "Offline" : "Synced";
+  el.classList.add("is-signed-in");
+  el.innerHTML = `<span class="account-pic">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}<span class="account-dot ${dotCls}" aria-hidden="true"></span></span><span class="account-label">${esc(u.name.split(" ")[0])}</span>`;
+  el.setAttribute("aria-label", `${u.name} — ${statusWord}. Open account and sync settings.`);
+  el.title = `${u.name} (${u.email || "Signed in"}) · ${statusWord}`;
+  const img = $(".account-pic img", el);
+  img?.addEventListener("error", () => {
+    img.replaceWith(Object.assign(document.createElement("span"), { className: "account-monogram", textContent: initial }));
+  });
+  if (foot) foot.textContent = `Synced to ${u.email || u.name} · Local copy in this browser.`;
+}
+
 
 // ---------- Boot ----------
 onChange((what) => {
   if (what === "connections") lastResult = null;
   if (["connections", "settings", "all"].includes(what)) paintStatus();
 });
+onSyncChange(paintAccount);
 window.addEventListener("hashchange", route);
 
 try {
@@ -196,7 +227,9 @@ try {
   toast(`Browser storage is unavailable, so nothing will be saved. (${err.message})`, "error", { timeout: 0 });
 }
 paintStatus();
+paintAccount();
 await route();
+initSync();
 // theme-init.js has set the colours and fonts; this adds what needs the page
 // itself, like Horror Story's scratched-title filter.
 applyLooks();

@@ -579,13 +579,12 @@ small { font-size: var(--t-sm); }
   color: var(--ink); text-decoration: none; white-space: nowrap;
 }
 @media (hover: hover) { .brand:hover { color: var(--ink); } }
-/* Borderless crescent moon mark beside the MoonPaper wordmark. */
+/* Borderless gothic cat emblem beside the MoonPaper wordmark. */
 .brand-stamp {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
-.brand-mark { width: 22px; height: 22px; flex: none; }
-.brand-mark .moon { fill: var(--ink); }
-.brand-mark .star { fill: var(--accent); }
+.brand-mark { width: 28px; height: 28px; object-fit: contain; flex: none; }
+:root[data-theme="dark"] .brand-mark { filter: drop-shadow(0 0 1px rgba(246, 245, 239, .55)) drop-shadow(0 1px 4px rgba(239, 230, 220, .2)); }
 
 /* Back and Home: crisp bordered stationery pair. */
 .nav-pair {
@@ -619,13 +618,14 @@ small { font-size: var(--t-sm); }
 /* On wide screens the status gives up space before the menu does. */
 @media (min-width: 1000px) {
   /* The menu keeps its size; the status takes the free space and shrinks first. */
-  .header-inner { gap: var(--s3); }
+  .header-inner { gap: var(--s2); }
   .main-nav { flex: 0 0 auto; }
-  .header-status { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  .main-nav a { padding: 0 10px; }
+  .header-status { flex: 0 1 auto; min-width: 0; margin-left: auto; padding: 0 var(--s2); }
 }
 /* Mid-width: the dot alone; the words stay for screen readers and the tooltip. */
-@media (min-width: 1000px) and (max-width: 1199px) {
-  .header-status { padding: 0 var(--s3); }
+@media (min-width: 1000px) and (max-width: 1120px) {
+  .header-status { padding: 0 var(--s2); }
   .header-status .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); flex: none; }
@@ -644,8 +644,11 @@ small { font-size: var(--t-sm); }
 
 @media (max-width: 999px) { .header-status { display: none; } }
 @media (max-width: 700px) {
-  .header-inner { flex-wrap: wrap; gap: var(--s2) var(--s3); padding-top: var(--s2); min-height: 0; }
-  .brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .header-inner { flex-wrap: wrap; gap: var(--s2) 6px; padding-top: var(--s2); min-height: 0; }
+  .brand { flex: 1; min-width: 0; gap: 6px; font-size: 1.125rem; overflow: hidden; text-overflow: ellipsis; }
+  .brand-mark { width: 24px; height: 24px; }
+  .nav-pair .icon-btn { width: 30px; height: 30px; }
+  .icon-toggle { width: 34px; height: 34px; }
   .main-nav { order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--s4)); padding: 0 0 var(--s2); }
   .main-nav ul {
     padding: 0 var(--s6) 0 var(--s4); scroll-padding-inline: var(--s5);
@@ -2712,4 +2715,90 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 @media (max-width: 900px) { .sidebar-close { display: inline-flex; } }
 .card-title:focus { outline: none; }
 .card-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-sm); }
+
+/* ---------- Header account control & Login / Account page ---------- */
+.header-account {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  background: var(--surface); color: var(--ink); font-size: var(--t-sm); font-weight: 500;
+  text-decoration: none; white-space: nowrap;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+@media (hover: hover) { .header-account:hover { background: var(--fill); border-color: var(--ink); color: var(--ink); } }
+.header-account[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.header-account.is-signed-in { padding: 0 11px 0 4px; }
+.account-ico { width: 16px; height: 16px; flex: none; }
+.account-pic { position: relative; display: inline-flex; width: 24px; height: 24px; border-radius: 50%; flex: none; }
+.account-pic img, .account-monogram {
+  width: 24px; height: 24px; border-radius: 50%; object-fit: cover;
+  display: grid; place-items: center; background: var(--fill-strong); color: var(--ink);
+  font-family: var(--font-display); font-size: 12px; font-weight: 600;
+}
+.account-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid var(--bg); background: var(--muted);
+}
+.account-dot.is-ok { background: var(--ok); }
+.account-dot.is-syncing { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.account-dot.is-warn { background: var(--muted); }
+.account-dot.is-bad { background: var(--danger); }
+@media (max-width: 720px) {
+  .header-account { padding: 0 8px; min-width: 34px; justify-content: center; }
+  .header-account.is-signed-in { padding: 0 4px; }
+  .header-account .account-label { display: none; }
+}
+
+.auth-page { display: flex; justify-content: center; align-items: flex-start; padding-top: var(--s7); padding-bottom: var(--s8); }
+.auth-card { width: 100%; max-width: 460px; padding: var(--s6); text-align: center; }
+.auth-logo { display: flex; justify-content: center; margin-bottom: var(--s4); }
+.auth-logo-img { width: 136px; height: 136px; object-fit: contain; }
+:root[data-theme="dark"] .auth-logo-img { filter: drop-shadow(0 0 1px rgba(246, 245, 239, .45)) drop-shadow(0 4px 14px rgba(239, 230, 220, .2)); }
+.auth-title { font-size: var(--t-xl); margin-bottom: var(--s2); }
+.auth-lead { color: var(--muted); font-size: var(--t-base); max-width: 36ch; margin: 0 auto var(--s5); }
+.auth-actions { display: grid; gap: var(--s3); margin-top: var(--s4); }
+.oauth-btn {
+  width: 100%; height: 48px; justify-content: center; gap: var(--s3);
+  background: var(--raised); border: 1.5px solid var(--line-strong); color: var(--ink);
+  font-size: var(--t-base); font-weight: 600; box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .oauth-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--ink); transform: translateY(-1px); }
+}
+.oauth-btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.oauth-ico { width: 20px; height: 20px; flex: none; }
+.auth-setup { text-align: left; margin-top: var(--s4); display: grid; gap: var(--s2); }
+.auth-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; font-size: var(--t-sm); }
+.auth-divider {
+  display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0 var(--s4);
+  color: var(--muted); font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em;
+}
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-guest { font-size: var(--t-ui); color: var(--muted); }
+.auth-guest a { font-weight: 500; }
+.auth-fine { margin-top: var(--s3); font-size: var(--t-xs); }
+
+.auth-profile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); }
+.auth-avatar { --size: 56px; border-radius: 50%; flex: none; }
+.auth-profile-meta { flex: 1 1 200px; min-width: 0; display: grid; gap: 4px; }
+.auth-badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: 2px; }
+.sync-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
+  border-radius: var(--r-pill); background: var(--fill); color: var(--ink);
+  font-size: var(--t-xs); font-weight: 600;
+}
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.sync-pill.is-ok .sync-dot { background: var(--ok); }
+.sync-pill.is-syncing .sync-dot { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.sync-pill.is-bad .sync-dot { background: var(--danger); }
+.auth-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); }
+@media (max-width: 520px) { .auth-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.sync-callout {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: var(--s3) var(--s4); margin-bottom: var(--s4);
+  background: var(--fill); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.sync-callout strong { display: block; font-size: var(--t-ui); }
+.sync-callout small { display: block; color: var(--muted); font-size: var(--t-sm); }
+
 

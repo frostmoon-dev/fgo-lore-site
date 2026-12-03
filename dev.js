@@ -18,21 +18,34 @@ const api = {
   "/api/models": () => import("./api/models.js"),
   "/api/config": () => import("./api/config.js"),
   "/api/card": () => import("./api/card.js"),
+  "/api/auth": () => import("./api/auth.js"),
+  "/api/sync": () => import("./api/sync.js"),
 };
 
 async function handleApi(req, res, load) {
   const { default: handler } = await load();
   const controller = new AbortController();
   res.on("close", () => controller.abort()); // stop the upstream call if the tab goes away
-  const request = new Request(`http://localhost${req.url}`, {
+  const host = req.headers.host || `localhost:${PORT}`;
+  const fwdHeaders = { "content-type": req.headers["content-type"] ?? "application/json", host };
+  if (req.headers.cookie) fwdHeaders.cookie = req.headers.cookie;
+  if (req.headers["x-forwarded-proto"]) fwdHeaders["x-forwarded-proto"] = req.headers["x-forwarded-proto"];
+  if (req.headers["x-forwarded-host"]) fwdHeaders["x-forwarded-host"] = req.headers["x-forwarded-host"];
+  const request = new Request(`http://${host}${req.url}`, {
     method: req.method,
-    headers: { "content-type": req.headers["content-type"] ?? "application/json" },
+    headers: fwdHeaders,
     body: ["GET", "HEAD"].includes(req.method) ? undefined : Readable.toWeb(req),
     duplex: "half",
     signal: controller.signal,
   });
   const response = await handler.fetch(request);
-  res.writeHead(response.status, Object.fromEntries(response.headers));
+  const outHeaders = {};
+  for (const [k, v] of response.headers) {
+    if (k.toLowerCase() !== "set-cookie") outHeaders[k] = v;
+  }
+  const cookies = response.headers.getSetCookie?.() ?? [];
+  if (cookies.length) outHeaders["set-cookie"] = cookies;
+  res.writeHead(response.status, outHeaders);
   if (!response.body) return res.end();
   Readable.fromWeb(response.body).on("error", () => res.end()).pipe(res);
 }
