@@ -240,19 +240,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
         <button class="scene-strip" type="button" id="scene-strip" hidden>${icon("map")}<span class="scene-strip-main" id="scene-strip-text"></span><span class="scene-chips" id="scene-chips"></span></button>
         <div class="chat-log" id="log" tabindex="0" aria-label="Messages">
-          <div class="folio-sheet">
-            <span class="sheet-crop tl" aria-hidden="true"></span>
-            <span class="sheet-crop tr" aria-hidden="true"></span>
-            <span class="sheet-crop bl" aria-hidden="true"></span>
-            <span class="sheet-crop br" aria-hidden="true"></span>
-            <button class="silk-bookmark" type="button" id="folio-bookmark" aria-label="Chapters and pinned moments" title="Chapters &amp; pinned moments" aria-haspopup="menu" aria-expanded="false"></button>
-            <header class="folio-head" aria-hidden="true">
-              <span class="folio-head-left" id="folio-title"></span>
-              <span class="folio-head-center" id="folio-char"></span>
-              <span class="folio-head-right" id="folio-count"></span>
-            </header>
-            <div class="chat-log-inner" id="log-inner"></div>
-          </div>
+          <div class="chat-log-inner" id="log-inner"></div>
         </div>
         <p class="sr-only" id="announce" aria-live="polite"></p>
 
@@ -775,19 +763,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const sc = $("#scene", main);
     sc.classList.toggle("has-dot", !!chat.scene?.text?.trim());
     sc.classList.toggle("is-loading", sceneBusy);
-    paintFolioHead();
     paintSceneStrip();
-  }
-
-  function paintFolioHead() {
-    if (gone()) return;
-    const titleEl = $("#folio-title", main);
-    if (!titleEl) return;
-    const lastCh = chat.messages.findLast((m) => m.role === "chapter");
-    const entries = chat.messages.filter((m) => m.role !== "chapter").length;
-    titleEl.textContent = lastCh?.title ? applyMacros(lastCh.title, namesFor(bot)) : chat.title;
-    $("#folio-char", main).textContent = everyone().map((b) => b.name).join(", ");
-    $("#folio-count", main).textContent = `${entries} ${entries === 1 ? "entry" : "entries"}`;
   }
 
   // One line of the scene tracker, by its label; empty when unknown.
@@ -1078,8 +1054,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const cutOff = isLastBot && !busy && meta.finish === "length";
     // Options for your next move: under the latest reply only, once it has fully arrived.
     const options = isLastBot && !busy && !pace && meta.choices?.length ? meta.choices : [];
-    const opening = i === 0 && isBot ? " is-opening" : "";
-    return `<article class="msg ${m.role} ${isLastBot ? "is-last" : ""}${face ? " has-face" : ""}${faceChanged ? " face-changed" : ""}${arriving ? " is-arriving" : ""}${opening}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" aria-label="${esc(name)}"${arriving || faceChanged ? ` style="${arriving || faceChanged}"` : ""}>
+    return `<article class="msg ${m.role} ${isLastBot ? "is-last" : ""}${face ? " has-face" : ""}${faceChanged ? " face-changed" : ""}${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" aria-label="${esc(name)}"${arriving || faceChanged ? ` style="${arriving || faceChanged}"` : ""}>
       ${av}
       <div style="min-width:0">
         <div class="msg-head"><span class="msg-name">${esc(name)}</span><time class="msg-time" datetime="${new Date(m.at).toISOString()}">${clock(m.at)}</time></div>
@@ -1151,7 +1126,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     opened = true;
     paintBond();
-    paintFolioHead();
     const box = $("#edit-box", logInner);
     if (box) {
       autosize(box);
@@ -3480,19 +3454,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
   $("#persona-edit", main).addEventListener("click", editPersona);
 
   $("#bond", main).addEventListener("click", openBonds);
-  $("#folio-bookmark", main)?.addEventListener("click", (e) => {
-    const btn = e.currentTarget;
-    btn.classList.add("tugged");
-    setTimeout(() => btn.classList.remove("tugged"), 260);
-    openMenu(btn, [
-      { heading: "Bookmarked in this folio" },
-      { label: `Chapters (${chapterBreaks().length})`, hint: "Jump to any chapter break or time skip", onSelect: openChaptersList },
-      { label: `Pinned moments (${chat.messages.filter((m) => m.pinned).length})`, hint: "Always remembered by the model", onSelect: openPinned },
-      "-",
-      { label: "New chapter / time skip", hint: "Insert a chapter divider in the story", onSelect: () => openChapterDialog() },
-      { label: "Author's note", hint: chat.authorNote?.trim() ? clipText(chat.authorNote, 40) : "A lasting instruction for this chat", onSelect: openAuthorNote },
-    ]);
-  });
   $("#memory", main).addEventListener("click", openMemory);
   $("#cast", main).addEventListener("click", openCast);
   $("#scene", main).addEventListener("click", openScene);
