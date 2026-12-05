@@ -7,9 +7,10 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Karla, Vollkorn, Baskervville, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
+// Karla, Newsreader, Cormorant Garamond, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
 export const CHAT_FONTS = [
-  { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}` },
+  { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
+  { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}`, href: gf("Vollkorn:ital,wght@0,400..600;1,400..500") },
   { key: "serif", label: "Classic (your system's)", group: "Serif", stack: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ${SERIF}` },
   { key: "literata", label: "Literata", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,wght@0,400;0,600;1,400") },
   { key: "lora", label: "Lora", group: "Serif", stack: `"Lora", ${SERIF}`, href: gf("Lora:ital,wght@0,400;0,600;1,400") },
@@ -30,18 +31,18 @@ export const CHAT_FONTS = [
 export const SITE_FONTS = CHAT_FONTS.filter((f) => ["karla", "rounded", "inter", "quicksand", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
-  { key: "baskervville", label: "Baskervville (print serif)", stack: `"Baskervville", ${SERIF}` },
+  { key: "cormorant", label: "Cormorant Garamond (literary serif)", stack: `"Cormorant Garamond", ${SERIF}` },
+  { key: "baskervville", label: "Baskervville (print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
   { key: "fraunces", label: "Fraunces (soft serif)", stack: `"Fraunces", ${SERIF}`, href: gf("Fraunces:opsz,wght,SOFT@9..144,500..600,100") },
   { key: "cinzel", label: "Cinzel (carved capitals)", stack: `"Cinzel", ${SERIF}`, href: gf("Cinzel:wght@500;600") },
   { key: "playfair", label: "Playfair (high contrast)", stack: `"Playfair Display", ${SERIF}`, href: gf("Playfair+Display:wght@500;600") },
-  { key: "cormorant", label: "Cormorant (elegant)", stack: `"Cormorant Garamond", ${SERIF}`, href: gf("Cormorant+Garamond:wght@500;600") },
   { key: "lora", label: "Lora (bookish)", stack: `"Lora", ${SERIF}`, href: gf("Lora:wght@500;600") },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
 // swatch: background, primary and accent, light theme then dark.
 export const PALETTES = [
-  { key: "paper", label: "Paper", about: "Muslin, sand, sage and deep maroon.", swatch: ["#f6f5ef", "#452829", "#aaac9b"], dark: ["#141111", "#d6cab6", "#d6989a"] },
+  { key: "paper", label: "Dark Academia", about: "Warm obsidian, aged ivory, antique brass, and oxblood.", swatch: ["#f1eadc", "#3b261d", "#7a5924"], dark: ["#0e0c0b", "#c4a265", "#7a2e3a"] },
   { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
   { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#e0d8cb", "#2f2320", "#2c3a4e"], dark: ["#333a49", "#efeae2", "#dfd7ca"] },
   { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
@@ -113,9 +114,9 @@ export function epigraph() {
 // every slot at once; individual controls remain editable underneath.
 export const EDITIONS = [
   {
-    key: "atelier", label: "Atelier Paper", pair: "Baskervville · Vollkorn",
-    about: "Warm muslin paper, deep maroon ink and crisp letterpress serifs.",
-    palette: "paper", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+    key: "atelier", label: "Dark Academia", pair: "Cormorant · Newsreader",
+    about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
+    palette: "paper", headFont: "cormorant", chatFont: "newsreader", siteFont: "karla", corners: "sharp",
   },
   {
     key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
@@ -157,7 +158,7 @@ export const EDITIONS = [
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "vollkorn", siteFont: "karla", headFont: "baskervville", corners: "sharp", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "karla", headFont: "cormorant", corners: "sharp", accent: "", horrorSeason: "murder" };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 
 export function getLook(key) {
