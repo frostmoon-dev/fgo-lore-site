@@ -406,8 +406,8 @@ export async function render(main) {
     });
     const ed = EDITIONS.find((x) => x.key === cur);
     $("#edition-about", main).textContent = ed
-      ? `${ed.label} (${ed.pair}) — ${ed.about}`
-      : "Custom mix — pick any curated edition above to apply a matched palette and font pairing, or fine-tune below.";
+      ? `${ed.label} (${ed.pair}): ${ed.about}`
+      : "Custom mix. Pick any edition above to apply a matched palette and font pairing, or adjust below.";
   };
   const syncLookControls = () => {
     const pal = getLook("palette");
@@ -666,7 +666,7 @@ export async function render(main) {
     download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, data);
     await markBackedUp();
     paintLastBackup();
-    toast(withKeys ? "Backup downloaded (API keys included — keep the file private)." : "Backup downloaded.", "ok");
+    toast(withKeys ? "Backup downloaded with API keys included. Keep the file private." : "Backup downloaded.", "ok");
   });
   $("#restore", main).addEventListener("click", async () => {
     const file = await pickFile(".json,application/json");

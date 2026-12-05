@@ -170,19 +170,17 @@ async function paintStatus() {
   const label = $(".label", el);
   dot.className = "status-dot";
   if (!conn) {
-    dot.classList.add("off");
-    label.textContent = "Connect API";
-    el.setAttribute("aria-label", "Connect API — no connection yet. Set one up.");
-    el.title = "Connect API — no connection yet. Set one up.";
+    el.hidden = true;
     return;
   }
+  el.hidden = false;
   if (lastResult === true) dot.classList.add("on");
   if (lastResult === false) dot.classList.add("off");
   const model = conn.mode === "server" ? (conn.model || "server default") : (conn.model || "no model chosen");
   // "deepseek-ai/DeepSeek-V3" → "DeepSeek-V3": the provider part rarely fits.
   const shortModel = model.split("/").pop();
   label.textContent = shortModel;
-  el.setAttribute("aria-label", `${shortModel} — connection ${conn.name}${lastResult === false ? ", last request failed" : ""}. Open connection settings.`);
+  el.setAttribute("aria-label", `${shortModel}, connection ${conn.name}${lastResult === false ? ", last request failed" : ""}. Open connection settings.`);
   el.title = `${conn.name} · ${model}${lastResult === false ? " · last request failed" : ""}`;
 }
 
@@ -196,7 +194,7 @@ function paintAccount(st = getSyncState()) {
     el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Sign in</span>`;
     el.setAttribute("aria-label", "Sign in to sync across devices");
     el.title = "Sign in to sync across devices";
-    if (foot) foot.textContent = "Your bots, chats and keys stay in this browser.";
+    if (foot) foot.textContent = "Your characters, stories, and keys stay in this browser.";
     return;
   }
   const u = st.user;
@@ -205,7 +203,7 @@ function paintAccount(st = getSyncState()) {
   const statusWord = st.status === "syncing" ? "Syncing" : st.status === "error" ? "Sync issue" : st.status === "offline" ? "Offline" : "Synced";
   el.classList.add("is-signed-in");
   el.innerHTML = `<span class="account-pic">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}<span class="account-dot ${dotCls}" aria-hidden="true"></span></span><span class="account-label">${esc(u.name.split(" ")[0])}</span>`;
-  el.setAttribute("aria-label", `${u.name} — ${statusWord}. Open account and sync settings.`);
+  el.setAttribute("aria-label", `${u.name}, ${statusWord}. Open account and sync settings.`);
   el.title = `${u.name} (${u.email || "Signed in"}) · ${statusWord}`;
   const img = $(".account-pic img", el);
   img?.addEventListener("error", () => {
