@@ -138,7 +138,7 @@ export async function render(main) {
               <span class="step-mark" aria-hidden="true">${s.done ? icon("check") : i + 1}</span>
               <span class="grow">${esc(s.text)}</span>
               <span class="sr-only">${s.done ? "done" : "still to do"}</span>
-              ${s === next ? `<a class="btn btn-sm btn-primary" href="${s.href}">Continue</a>` : ""}
+              ${s === next ? `<a class="btn btn-sm" href="${s.href}">Continue</a>` : ""}
             </li>`).join("")}
           </ol>
         </section>`) : ""}

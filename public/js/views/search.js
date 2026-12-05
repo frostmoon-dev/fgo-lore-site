@@ -14,8 +14,12 @@ export async function render(main, [query = ""]) {
 
   main.innerHTML = `
     <div class="wrap page">
-      <h1>Search chats</h1>
-      <p class="lead">Every message in every chat on this browser. Open a result to jump straight to it.</p>
+      <div class="page-head">
+        <div>
+          <h1>Search stories</h1>
+          <p class="lead">Every message across every story in this browser. Open a result to jump straight to it.</p>
+        </div>
+      </div>
       <label class="search search-page"><span class="sr-only">Search all chats</span>
         <input type="search" id="q" value="${esc(initial)}" placeholder="A name, a place, a line you remember" autocomplete="off"></label>
       <p class="hint" id="count" aria-live="polite"></p>

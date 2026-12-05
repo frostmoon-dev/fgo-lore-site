@@ -22,9 +22,9 @@ export async function render(main, [id]) {
     <div class="wrap page">
       <div class="page-head">
         <div>
-          <h1>Lore</h1>
-          <p class="lead">Short facts about your world, kept in lorebooks. An entry is added to the prompt only when one of
-            its keywords shows up in recent messages, and only from the books a bot uses.</p>
+          <h1>Worlds</h1>
+          <p class="lead">Short facts about your world, kept in lorebooks. An entry is added only when one of
+            its keywords appears in recent messages, and only from the books a character uses.</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import">Import</button>
@@ -32,7 +32,7 @@ export async function render(main, [id]) {
           <a class="btn btn-primary" href="#/lore/new">New entry</a>
         </div>
       </div>
-      <div class="card book-bar">
+      <div class="book-bar">
         <div class="form-row form-row-end">
           <div class="field">
             <label for="book-pick">Lorebook</label>
@@ -44,19 +44,21 @@ export async function render(main, [id]) {
             <button class="btn btn-sm btn-danger" type="button" id="book-del">Delete</button>
           </div>
         </div>
-        <label class="check"><input type="checkbox" id="book-global">
-          <span>Use this book with every bot<small>Otherwise a bot only sees it when you tick it in the bot's Scene settings.</small></span></label>
-        <p class="hint" id="book-used"></p>
+        <div class="book-bar-meta">
+          <label class="check"><input type="checkbox" id="book-global">
+            <span>Use this book with every character<small>Otherwise a character only sees it when you tick it in Scene settings.</small></span></label>
+          <p class="hint" id="book-used"></p>
+        </div>
       </div>
 
       <div class="lore-layout">
-        <nav class="lore-nav card card-tight" aria-label="Lore entries">
+        <nav class="lore-nav" aria-label="World entries">
           <label class="sr-only" for="lore-q">Filter entries</label>
           <input type="search" id="lore-q" placeholder="Filter entries" autocomplete="off">
           <p class="sr-only" id="lore-status" aria-live="polite" aria-atomic="true"></p>
           <div id="lore-list"></div>
         </nav>
-        <div id="lore-main"></div>
+        <div id="lore-main" class="lore-pane"></div>
       </div>
     </div>`;
 
@@ -82,7 +84,7 @@ export async function render(main, [id]) {
 
   async function paintBooks() {
     $("#book-pick", main).innerHTML = books
-      .map((b) => `<option value="${esc(b.id)}" ${b.id === bookId ? "selected" : ""}>${esc(b.name)}${b.global ? " (all bots)" : ""}</option>`).join("");
+      .map((b) => `<option value="${esc(b.id)}" ${b.id === bookId ? "selected" : ""}>${esc(b.name)}${b.global ? " (all characters)" : ""}</option>`).join("");
     $("#book-global", main).checked = !!book()?.global;
     $("#book-del", main).disabled = books.length < 2;
     const count = entries.filter(inBook).length;
@@ -90,8 +92,8 @@ export async function render(main, [id]) {
     const users = book()?.global ? [] : (await bots.all()).filter((b) => (b.lorebookIds ?? []).includes(bookId));
     const many = `${count} ${count === 1 ? "entry" : "entries"}`;
     $("#book-used", main).textContent = book()?.global
-      ? `${many}, offered to every bot.`
-      : `${many}. Used by ${users.length ? users.map((b) => b.name).join(", ") : "no bots yet"}.`;
+      ? `${many}, offered to every character.`
+      : `${many}. Used by ${users.length ? users.map((b) => b.name).join(", ") : "no characters yet"}.`;
   }
   $("#lore-q", main).addEventListener("input", paintNav);
 
@@ -99,15 +101,15 @@ export async function render(main, [id]) {
     const box = $("#lore-main", main);
     if (!entry) {
       box.innerHTML = entries.filter(inBook).length
-        ? `<div class="empty"><h2>Choose an entry</h2><p>Pick one from the list to read or edit it.</p></div>`
-        : `<div class="empty"><h2>This book is empty</h2>
-            <p>Add places, factions, people and rules. Keep each entry to a few lines a bot needs to act correctly.</p>
+        ? `<div class="empty empty-plain"><h2>Choose an entry</h2><p>Pick one from the index to read or edit it.</p></div>`
+        : `<div class="empty empty-plain"><h2>This book is empty</h2>
+            <p>Add places, factions, people, and rules. Keep each entry to a few lines a character needs to stay true to your world.</p>
             <div class="actions"><a class="btn btn-primary" href="#/lore/new">New entry</a></div></div>`;
       return;
     }
     const cats = [...new Set(entries.map((e) => e.category))].sort();
     box.innerHTML = `
-      <form class="card form-grid" id="lore-form" novalidate>
+      <form class="lore-form form-grid" id="lore-form" novalidate>
         <div class="field">
           <label for="l-title">Title</label>
           <input type="text" id="l-title" value="${esc(entry.title)}" required autocomplete="off" aria-describedby="l-title-err">

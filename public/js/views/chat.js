@@ -2782,10 +2782,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     { cmd: "/card", insert: "/card", hint: "Draw a Turning Point story card for a plot spark" },
     { cmd: "/chat", insert: "/chat", hint: "Switch to dialogue-only chat mode inside this scene" },
     { cmd: "/story", insert: "/story", hint: "Switch back to narrative story mode" },
-    { cmd: "/chapter", insert: "/chapter ", hint: "New chapter break — /chapter Title | Subtitle" },
-    { cmd: "/skip", insert: "/skip ", hint: "Time skip divider — /skip Three days later" },
-    { cmd: "/narrate", insert: "/narrate ", hint: "3rd-person world event not spoken by you" },
-    { cmd: "/roll", insert: "/roll d20 ", hint: "Roll dice the bot must respect — /roll 2d6+1" },
+    { cmd: "/chapter", insert: "/chapter ", hint: "New chapter break · /chapter Title | Subtitle" },
+    { cmd: "/skip", insert: "/skip ", hint: "Time skip divider · /skip Three days later" },
+    { cmd: "/narrate", insert: "/narrate ", hint: "Third-person world event not spoken by you" },
+    { cmd: "/roll", insert: "/roll d20 ", hint: "Roll dice the character respects · /roll 2d6+1" },
   ];
   const slashMenu = $("#slash-menu", main);
   let slashItems = [];

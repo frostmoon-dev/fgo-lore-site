@@ -11,9 +11,13 @@ export async function render(main) {
 
   main.innerHTML = `
     <div class="wrap page">
-      <h1>Connection</h1>
-      <p class="lead">Works with any OpenAI-compatible API or reverse proxy: OpenAI, OpenRouter, DeepSeek, community proxies,
-        local servers, and more. Save as many connections as you like and switch between them.</p>
+      <div class="page-head">
+        <div>
+          <h1>Connection</h1>
+          <p class="lead">Works with any OpenAI-compatible API or reverse proxy: OpenAI, OpenRouter, DeepSeek, community proxies,
+            local servers, and more. Save as many connections as you like and switch between them.</p>
+        </div>
+      </div>
       <div class="note page-note">${icon("info")}
         <span>Keys are saved only in this browser. In <strong>Relay</strong> mode each request passes through this site's server
           to reach your proxy; the key is used for that request and never stored. Anyone using this browser profile can see saved keys.</span></div>
