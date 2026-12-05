@@ -40,12 +40,7 @@ function syncBadge(st) {
 
 function logoHTML() {
   return `<div class="auth-logo" aria-hidden="true">
-    <svg class="auth-logo-mark" viewBox="0 0 32 32" fill="none" width="56" height="56">
-      <circle cx="16" cy="16" r="13.5" stroke="currentColor" stroke-width="1.2"/>
-      <path d="M18.6 8.3a5.4 5.4 0 1 0 4.2 8.2 4.35 4.35 0 0 1-4.2-8.2Z" fill="currentColor"/>
-      <path d="M9.6 22.3c2.2-.9 4.4-.9 6.4.4 2-1.3 4.2-1.3 6.4-.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M16 18.7v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-    </svg>
+    <img class="auth-logo-img" src="logo.png?v=9" alt="" width="136" height="136">
   </div>`;
 }
 
