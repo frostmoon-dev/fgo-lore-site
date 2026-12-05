@@ -2868,5 +2868,249 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   .jump-bottom { height: 40px; }
 }
 
+/* ---------- Dreamer's Sanctuary: Home, Letters Desk, Living Dossier, Stage, Turning Point Cards ---------- */
+.studio-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4);
+  border-left: 3px solid var(--accent);
+}
+.studio-bar .actions { flex: none; }
+
+.spirit-cat {
+  display: block; width: 92px; height: 92px; object-fit: contain;
+  margin: 0 auto var(--s3); opacity: .92; pointer-events: none;
+}
+:root[data-theme="dark"] .spirit-cat {
+  filter: drop-shadow(0 0 1px rgba(246, 245, 239, .45)) drop-shadow(0 4px 12px rgba(239, 230, 220, .2));
+}
+
+.sanctuary-kicker {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px;
+}
+
+.sanctuary-hero {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: center;
+  border-left: 3px solid var(--accent);
+}
+.sanctuary-hero-pic { display: block; text-decoration: none; border-radius: var(--r-md); flex: none; }
+.sanctuary-hero-pic .avatar {
+  --size: 112px; border-radius: var(--r-md);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .sanctuary-hero-pic:hover .avatar { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--ink), var(--shadow-2); }
+}
+.sanctuary-hero-body { display: grid; gap: 6px; min-width: 0; }
+.sanctuary-hero-title {
+  font-family: var(--font-display); font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 400;
+  line-height: var(--lh-tight); color: var(--ink);
+}
+.sanctuary-hero-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.sanctuary-whisper {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%;
+  padding: 2px 10px; border-radius: var(--r-pill); background: var(--fill); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; color: var(--ink);
+}
+.sanctuary-whisper svg { width: 13px; height: 13px; flex: none; color: var(--accent); }
+.sanctuary-whisper span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sanctuary-excerpt {
+  font-family: var(--chat-font, var(--font)); font-size: var(--t-base); line-height: var(--lh-read);
+  color: var(--narration); max-width: 62ch; margin-top: 2px;
+}
+.sanctuary-hero-body .actions { margin-top: var(--s2); }
+@media (max-width: 600px) {
+  .sanctuary-hero { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .sanctuary-hero-pic .avatar { --size: 76px; }
+}
+
+.letters-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4);
+}
+.letter-card {
+  display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); text-align: left;
+  background-color: var(--surface); background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow-1);
+  color: var(--ink); cursor: pointer;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .letter-card:hover { transform: translateY(-2px); border-color: var(--ink); box-shadow: var(--shadow-2); }
+}
+.letter-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.letter-head { display: flex; align-items: baseline; gap: var(--s2); }
+.letter-seal { color: var(--accent); font-size: 13px; flex: none; }
+.letter-from { font-family: var(--font-display); font-size: var(--t-md); font-weight: 400; color: var(--ink); }
+.letter-time { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.letter-snippet {
+  font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-ui);
+  line-height: var(--lh-read); color: var(--narration);
+}
+.letter-foot { margin-top: auto; padding-top: var(--s1); font-size: var(--t-xs); color: var(--muted); }
+.letter-dialog-head { display: flex; align-items: center; gap: var(--s3); }
+.letter-dialog-body {
+  font-family: var(--chat-font, var(--font)); font-size: var(--t-md); line-height: var(--lh-read);
+  color: var(--ink); max-height: 54svh; overflow-y: auto; padding: var(--s3) var(--s4);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.letter-dialog-body > * + * { margin-top: .75em; }
+
+/* Living Character Dossier */
+.dossier-tagline {
+  font-family: var(--chat-font, var(--font)); font-style: italic;
+  font-size: var(--t-base); color: var(--narration); margin: 2px 0 4px;
+}
+.dossier-timelines { list-style: none; display: grid; gap: var(--s2); margin: 0; padding: 0; }
+.dossier-timelines li {
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.dossier-timelines li.is-branch { margin-left: 18px; border-left: 2px solid var(--accent); }
+.dossier-timelines li.is-branch[data-depth="2"] { margin-left: 34px; }
+.dossier-timelines li.is-branch[data-depth="3"] { margin-left: 48px; }
+.dossier-timelines a { display: block; padding: var(--s3) var(--s4); color: var(--ink); text-decoration: none; }
+@media (hover: hover) {
+  .dossier-timelines li:hover { border-color: var(--line-strong); background: var(--fill); }
+}
+.dossier-tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.dossier-tl-head strong { font-family: var(--font-display); font-size: var(--t-md); font-weight: 400; color: var(--ink); }
+.dossier-tl-preview {
+  margin-top: 4px; font-size: var(--t-sm); color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Visual Novel Character Stage (optional live portrait beside chat) */
+.chat-stage { display: none; }
+:root[data-chat-stage="on"] .chat-layout { grid-template-columns: 264px minmax(0, 1fr) 268px; }
+:root[data-chat-stage="on"][data-chat-sidebar="hidden"] .chat-layout { grid-template-columns: minmax(0, 1fr) 304px; }
+:root[data-chat-stage="on"] .chat-main { min-width: 0; overflow: hidden; }
+:root[data-chat-stage="on"] .chat-topbar { gap: var(--s1); min-width: 0; }
+@media (max-width: 1480px) {
+  :root[data-chat-stage="on"]:not([data-chat-sidebar="hidden"]) .chat-topbar .tool-label { display: none; }
+  :root[data-chat-stage="on"]:not([data-chat-sidebar="hidden"]) .chat-topbar .tool-btn { width: 34px; padding: 0; }
+}
+@media (max-width: 1180px) {
+  :root[data-chat-stage="on"] .chat-topbar .tool-label { display: none; }
+  :root[data-chat-stage="on"] .chat-topbar .tool-btn { width: 34px; padding: 0; }
+}
+:root[data-chat-stage="on"] .chat-stage {
+  display: flex; flex-direction: column; position: relative; min-height: 0;
+  padding: var(--s4); gap: var(--s3); overflow-y: auto;
+  background-color: var(--bg); background-image: var(--paper-grain);
+  border-left: 1px solid var(--line-strong);
+}
+.stage-close {
+  position: absolute; top: calc(var(--s4) + var(--s2)); right: calc(var(--s4) + var(--s2)); z-index: 2;
+  border-radius: 50%; border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px);
+}
+.stage-portrait-wrap {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r-md);
+  overflow: hidden; background: var(--fill);
+  border: 1px solid var(--line-strong); box-shadow: var(--shadow-1); flex: none;
+}
+.stage-portrait { width: 100%; height: 100%; display: grid; place-items: center; }
+.stage-img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 20%;
+  opacity: 1; transition: opacity 280ms var(--ease);
+}
+.stage-img.is-entering { opacity: 0; }
+.stage-monogram { font-size: 64px; }
+.stage-mood {
+  position: absolute; left: var(--s2); bottom: var(--s2);
+  padding: 2px 10px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(6px); border: 1px solid var(--line-strong);
+  font-family: var(--mono); font-size: 11px; color: var(--ink); text-transform: capitalize;
+}
+.stage-meta { display: grid; gap: 6px; min-width: 0; }
+.stage-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+.stage-name { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; color: var(--ink); line-height: var(--lh-tight); }
+.stage-bond {
+  font-family: var(--mono); font-size: 11px; padding: 1px 8px; border-radius: var(--r-pill);
+  background: var(--accent-soft); color: var(--ink); border: 1px solid var(--line);
+}
+.stage-scene {
+  font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-sm);
+  color: var(--muted); line-height: 1.5;
+}
+@media (max-width: 900px) {
+  :root[data-chat-stage="on"] .chat-layout,
+  :root[data-chat-stage="on"][data-chat-sidebar="hidden"] .chat-layout {
+    grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr);
+  }
+  :root[data-chat-stage="on"] .chat-stage {
+    order: -1; flex-direction: row; align-items: center; gap: var(--s3);
+    padding: var(--s2) var(--s6) var(--s2) var(--s3);
+    border-left: 0; border-bottom: 1px solid var(--line-strong); overflow: visible;
+  }
+  :root[data-chat-stage="on"] .stage-portrait-wrap { width: 56px; height: 56px; aspect-ratio: 1; }
+  :root[data-chat-stage="on"] .stage-mood { display: none; }
+  :root[data-chat-stage="on"] .stage-monogram { font-size: 24px; }
+  :root[data-chat-stage="on"] .stage-meta { gap: 2px; flex: 1; }
+  :root[data-chat-stage="on"] .stage-name { font-size: var(--t-md); }
+  :root[data-chat-stage="on"] .stage-scene {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  :root[data-chat-stage="on"] .stage-close {
+    top: 50%; right: var(--s2); transform: translateY(-50%);
+    border-color: transparent; background: transparent; backdrop-filter: none;
+  }
+}
+:root[data-chat-read="on"] .chat-stage { display: none !important; }
+:root[data-chat-read="on"] .chat-layout { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+
+/* Tactile Turning Point Story Cards */
+.fate-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.fate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.fate-grid.is-all {
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  max-height: 44svh; overflow-y: auto; padding: 2px;
+}
+.fate-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s2);
+  padding: var(--s4) var(--s3); border-radius: var(--r-md);
+  background-color: var(--surface); background-image: var(--paper-grain);
+  border: 1px solid var(--line-strong); color: var(--ink); cursor: pointer;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .fate-card:hover { transform: translateY(-2px); border-color: var(--ink); box-shadow: var(--shadow-1); }
+}
+.fate-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fate-card.is-selected {
+  background-color: var(--accent-soft); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-1);
+}
+.fate-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.fate-card.is-selected .fate-top { color: var(--ink); }
+.fate-sigil {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--bg); border: 1px solid var(--line-strong); color: var(--accent); margin: 4px 0;
+}
+.fate-sigil svg { width: 22px; height: 22px; }
+.fate-title { font-family: var(--font-display); font-size: var(--t-md); font-weight: 400; color: var(--ink); line-height: var(--lh-tight); }
+.fate-blurb { font-size: var(--t-xs); color: var(--muted); line-height: 1.45; }
+.fate-card.is-selected .fate-blurb { color: var(--ink); }
+.fate-preview {
+  padding: var(--s3) var(--s4); border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.fate-preview-k {
+  display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+.fate-preview p { font-size: var(--t-ui); color: var(--ink); line-height: 1.5; margin: 0; }
+@media (max-width: 640px) {
+  .fate-grid { grid-template-columns: 1fr; }
+  .fate-grid:not(.is-all) .fate-card { flex-direction: row; text-align: left; align-items: center; flex-wrap: wrap; padding: var(--s3); }
+  .fate-grid:not(.is-all) .fate-top { order: 0; }
+  .fate-grid:not(.is-all) .fate-sigil { width: 36px; height: 36px; margin: 0; }
+}
+
+
 
 

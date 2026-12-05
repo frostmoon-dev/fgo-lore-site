@@ -1,38 +1,61 @@
 import {
   bots, chats, lore, personas, getConnections, getLorebooks, saveLorebooks, newLorebook, seriesGroups,
-  getMeta, setMeta, exportAll, markBackedUp,
+  getMeta, setMeta, exportAll, markBackedUp, getSettings, bondPoints,
 } from "../store.js";
 import { whatsNewCardHTML, showWhatsNew, APP_VERSION } from "../help.js";
 import { importCardFile, importChubLink } from "../card.js";
 import { $, $$, esc, icon, avatarHTML, toast, timeAgo, download, openDialog } from "../ui.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
-import { previewHTML } from "../markdown.js";
+import { previewHTML, renderMarkdown } from "../markdown.js";
 import { epigraph } from "../looks.js";
 
+function sceneWhisperOf(chat) {
+  const txt = chat?.scene?.text ?? "";
+  if (!txt) return "";
+  const pick = (label) => {
+    const m = txt.match(new RegExp(`^\\s*${label}\\s*:\\s*(.+)$`, "im"));
+    const v = m ? m[1].trim() : "";
+    return !v || /^(unknown|none|n\/a|-|—|\?)$/i.test(v) ? "" : v;
+  };
+  return [pick("Location"), pick("Time"), pick("Mood")].filter(Boolean).slice(0, 2).join(" · ");
+}
+
 export async function render(main) {
-  const [allBots, allChats, conns, persona] = await Promise.all([
-    bots.all(), chats.all(), getConnections(), personas.active(),
+  const [allBots, allChats, conns, persona, settings] = await Promise.all([
+    bots.all(), chats.all(), getConnections(), personas.active(), getSettings(),
   ]);
   const byId = new Map(allBots.map((b) => [b.id, b]));
-  const recent = allChats.filter((c) => byId.has(c.botId) && c.messages.length > 1)
-    .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
+  const recent = allChats.filter((c) => byId.has(c.botId) && c.messages.length > 0)
+    .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
+  const heroChat = recent[0] ?? null;
+  const heroBot = heroChat ? byId.get(heroChat.botId) : null;
+  const otherRecent = recent.slice(1);
+
+  // Gather recent journal notes left by characters across stories.
+  const letters = allChats
+    .filter((c) => byId.has(c.botId) && c.journal?.length)
+    .flatMap((c) => {
+      const b = byId.get(c.botId);
+      return c.journal.map((e, idx) => ({ id: `${c.id}:${idx}`, bot: b, chat: c, text: e.text, at: e.at ?? c.updatedAt }));
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 3);
+
   const tags = [...new Set(allBots.flatMap((b) => b.tags))].sort((a, b) => a.localeCompare(b));
-  // Series: one per bot (the fandom or world), shown as its own filter and as
-  // headings on the list. Only offered once some bot has one.
+  // Series: one per character (the fandom or world), shown as its own filter and as
+  // headings on the list. Only offered once some character has one.
   const NONE = "\u0000none";
   const allGroups = seriesGroups(allBots);
   const hasSeries = allGroups.some((g) => g.key);
   const seriesKeyOf = (b) => (b.series ?? "").trim().toLowerCase();
 
   const steps = [
-    { done: conns.length > 0, text: "Connect an API or proxy", href: "#/connection" },
-    { done: !!persona?.name, text: "Choose who you are", href: "#/personas" },
-    { done: allChats.length > 0, text: "Start a chat", href: allBots[0] ? `#/chat/${allBots[0].id}` : "#/bot/new" },
+    { done: conns.length > 0, text: "Connect an AI provider or proxy", href: "#/connection" },
+    { done: !!persona?.name, text: "Choose your persona", href: "#/personas" },
+    { done: allChats.length > 0, text: "Begin your first story", href: allBots[0] ? `#/chat/${allBots[0].id}` : "#/bot/new" },
   ];
   const next = steps.find((s) => !s.done);
 
-  // Chats live only in this browser. After a week without a backup (once
-  // there is something worth keeping), the home page says so.
   const meta = await getMeta();
   const messageCount = allChats.reduce((n, c) => n + c.messages.length, 0);
   const week = 7 * 86400000;
@@ -40,18 +63,51 @@ export async function render(main) {
     (!meta.lastBackupAt || Date.now() - meta.lastBackupAt > week);
   const newsCard = await whatsNewCardHTML();
 
+  const heroHTML = (() => {
+    if (!heroChat || !heroBot) return "";
+    const lastMsg = heroChat.messages.at(-1);
+    const excerpt = lastMsg
+      ? previewHTML(applyMacros(stripBond(currentText(lastMsg)), { char: heroBot.name, user: persona?.name || "You" }), 210, { quotes: true })
+      : "An open page waiting for the first word.";
+    const whisper = sceneWhisperOf(heroChat);
+    const bondOn = settings.bond?.enabled !== false && heroBot.bondEnabled !== false;
+    const bondNow = bondOn ? bondPoints(heroChat, heroBot, Number(settings.bond?.start ?? 20)).at(-1)?.label : "";
+    const metaBits = [
+      heroChat.title,
+      `${heroChat.messages.length} entr${heroChat.messages.length === 1 ? "y" : "ies"}`,
+      bondNow ? `Bond: ${bondNow}` : "",
+      timeAgo(heroChat.updatedAt),
+    ].filter(Boolean);
+    return `
+      <section class="card sanctuary-hero" aria-labelledby="continue-title">
+        <a class="sanctuary-hero-pic" href="#/chat/${heroBot.id}/${heroChat.id}" aria-label="Continue story with ${esc(heroBot.name)}">
+          ${avatarHTML(heroBot.avatar, heroBot.name, 112)}
+        </a>
+        <div class="sanctuary-hero-body">
+          <span class="sanctuary-kicker">Continue where you left off</span>
+          <h2 class="sanctuary-hero-title" id="continue-title">${esc(heroBot.name)}</h2>
+          <p class="sanctuary-hero-meta">${esc(metaBits.join(" · "))}</p>
+          ${whisper ? `<p class="sanctuary-whisper">${icon("map")}<span>${esc(whisper)}</span></p>` : ""}
+          <p class="sanctuary-excerpt">${excerpt}</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#/chat/${heroBot.id}/${heroChat.id}">Step back in →</a>
+            <a class="btn" href="#/scrapbook/${heroBot.id}">Dossier</a>
+          </div>
+        </div>
+      </section>`;
+  })();
+
   main.innerHTML = `
     <div class="wrap page">
       <div class="page-head">
         <div>
-          <h1>Your bots</h1>
+          <h1>Sanctuary</h1>
           ${(() => { const e = epigraph(); return e ? `<p class="epigraph">“${esc(e.text)}”<span>${esc(e.who)}</span></p>` : ""; })()}
-          <p class="lead">Write characters, give them faces and a world, then talk to them through your own
-            API key or proxy. Everything stays in this browser.</p>
+          <p class="lead">Step into a story, craft living characters, and keep your worlds close on every device.</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import" aria-haspopup="dialog">Import</button>
-          <a class="btn btn-primary" href="#/bot/new">New bot</a>
+          <a class="btn btn-primary" href="#/bot/new">New character</a>
         </div>
       </div>
 
@@ -59,9 +115,9 @@ export async function render(main) {
         <section class="notice-card warn" id="backup-card" aria-labelledby="backup-title">
           <span class="notice-icon" aria-hidden="true">${icon("shield")}</span>
           <div class="grow">
-            <h2 class="card-title" id="backup-title">Back up your chats</h2>
-            <p class="hint">${meta.lastBackupAt ? `Your last backup was ${timeAgo(meta.lastBackupAt)}.` : "You have not downloaded a backup yet."}
-              Your ${messageCount.toLocaleString()} messages live only in this browser; clearing site data or losing this device would lose them.</p>
+            <h2 class="card-title" id="backup-title">Back up your stories</h2>
+            <p class="hint">${meta.lastBackupAt ? `Your last backup was ${timeAgo(meta.lastBackupAt)}.` : "You have not downloaded a local backup yet."}
+              Download a JSON copy or sign in to sync your ${messageCount.toLocaleString()} entries automatically.</p>
           </div>
           <div class="actions">
             <button class="btn btn-sm btn-primary" type="button" id="backup-now">Download backup</button>
@@ -69,9 +125,10 @@ export async function render(main) {
           </div>
         </section>` : ""}
       ${newsCard}
+      ${heroHTML}
       ${next ? `
         <section class="card" aria-labelledby="setup-title">
-          <h2 class="card-title" id="setup-title">Finish setting up</h2>
+          <h2 class="card-title" id="setup-title">Prepare your desk</h2>
           <ol class="setup-steps">
             ${steps.map((s, i) => `<li class="${s.done ? "is-done" : ""}">
               <span class="step-mark" aria-hidden="true">${s.done ? icon("check") : i + 1}</span>
@@ -82,22 +139,39 @@ export async function render(main) {
           </ol>
         </section>` : ""}
 
-      ${recent.length ? `
+      ${letters.length ? `
+        <section class="section" aria-labelledby="letters-title">
+          <h2 class="sub" id="letters-title">Notes left while you were away</h2>
+          <div class="letters-grid" id="letters-grid">
+            ${letters.map((l) => `
+              <button type="button" class="letter-card" data-letter="${esc(l.id)}">
+                <span class="letter-head">
+                  <span class="letter-seal" aria-hidden="true">✦</span>
+                  <strong class="letter-from">${esc(l.bot.name)}</strong>
+                  <span class="letter-time">${timeAgo(l.at)}</span>
+                </span>
+                <span class="letter-snippet">${previewHTML(applyMacros(l.text, { char: l.bot.name, user: persona?.name || "You" }), 140, { quotes: true })}</span>
+                <span class="letter-foot">From “${esc(l.chat.title)}” · Read note →</span>
+              </button>`).join("")}
+          </div>
+        </section>` : ""}
+
+      ${otherRecent.length ? `
         <section class="section" aria-labelledby="recent-title">
-          <h2 class="sub" id="recent-title">Recent chats</h2>
+          <h2 class="sub" id="recent-title">Other open stories</h2>
           <ul class="list" id="recent-list">
-            ${recent.map((c) => {
+            ${otherRecent.map((c) => {
               const b = byId.get(c.botId);
               return `<li class="list-item">
-                <a class="avatar-link" href="#/bot/${b.id}" aria-label="Edit ${esc(b.name)}" title="Edit ${esc(b.name)}">${avatarHTML(b.avatar, b.name, 40)}</a>
+                <a class="avatar-link" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s dossier" title="Open ${esc(b.name)}'s dossier">${avatarHTML(b.avatar, b.name, 40)}</a>
                 <div class="grow">
-                  <div class="title">${esc(b.name)}</div>
+                  <div class="title">${esc(b.name)} <span class="sub">· ${esc(c.title)}</span></div>
                   <div class="sub">${previewHTML(applyMacros(stripBond(currentText(c.messages.at(-1))), { char: b.name, user: persona?.name || "You" }))}</div>
                 </div>
                 <span class="sub">${timeAgo(c.updatedAt)}</span>
                 <div class="actions">
-                  <a class="btn btn-sm" href="#/chat/${b.id}/${c.id}">Open<span class="sr-only"> chat with ${esc(b.name)}</span></a>
-                  <button class="icon-btn" type="button" data-del-chat="${c.id}" aria-label="Delete chat with ${esc(b.name)}: ${esc(c.title)}" title="Delete chat">${icon("trash")}</button>
+                  <a class="btn btn-sm" href="#/chat/${b.id}/${c.id}">Open<span class="sr-only"> story with ${esc(b.name)}</span></a>
+                  <button class="icon-btn" type="button" data-del-chat="${c.id}" aria-label="Delete story with ${esc(b.name)}: ${esc(c.title)}" title="Delete story">${icon("trash")}</button>
                 </div>
               </li>`;
             }).join("")}
@@ -105,20 +179,20 @@ export async function render(main) {
         </section>` : ""}
 
       <section class="section" aria-labelledby="bots-title">
-        <h2 class="sub" id="bots-title">All bots</h2>
+        <h2 class="sub" id="bots-title">Your characters</h2>
         <div class="toolbar">
-          <label class="search"><span class="sr-only">Search bots</span>
-            <input type="search" id="q" placeholder="Search bots" autocomplete="off"></label>
-          <label class="sr-only" for="sort">Sort bots</label>
+          <label class="search"><span class="sr-only">Search characters</span>
+            <input type="search" id="q" placeholder="Search characters" autocomplete="off"></label>
+          <label class="sr-only" for="sort">Sort characters</label>
           <select id="sort" class="w-auto">
             <option value="updatedAt">Recently edited</option>
-            <option value="lastChatAt">Recently chatted</option>
+            <option value="lastChatAt">Recently visited</option>
             <option value="name">Name A to Z</option>
           </select>
         </div>
-        ${hasSeries ? `<div class="chips series-filter" role="group" aria-label="Filter by series">
+        ${hasSeries ? `<div class="chips series-filter" role="group" aria-label="Filter by world or series">
           <button type="button" class="chip" data-series="" aria-pressed="true">All <span class="n">${allBots.length}</span></button>
-          ${allGroups.map((g) => `<button type="button" class="chip" data-series="${esc(g.key || NONE)}" aria-pressed="false">${esc(g.name || "No series")} <span class="n">${g.bots.length}</span></button>`).join("")}
+          ${allGroups.map((g) => `<button type="button" class="chip" data-series="${esc(g.key || NONE)}" aria-pressed="false">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></button>`).join("")}
         </div>` : ""}
         ${tags.length ? `<div class="chips tag-filter" role="group" aria-label="Filter by tag">
           ${tags.map((t) => `<button type="button" class="chip" aria-pressed="false" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}
@@ -127,6 +201,34 @@ export async function render(main) {
         <p class="sr-only" id="grid-status" aria-live="polite"></p>
       </section>
     </div>`;
+
+  // Letters modal: read the full diary note left by a character and jump back into that story.
+  $("#letters-grid", main)?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-letter]");
+    if (!btn) return;
+    const letter = letters.find((l) => l.id === btn.dataset.letter);
+    if (!letter) return;
+    const dlg = openDialog(`
+      <div class="dialog-body letter-dialog">
+        <div class="letter-dialog-head">
+          ${avatarHTML(letter.bot.avatar, letter.bot.name, 48)}
+          <div>
+            <h2>A note from ${esc(letter.bot.name)}</h2>
+            <p class="hint">In “${esc(letter.chat.title)}” · ${timeAgo(letter.at)}</p>
+          </div>
+        </div>
+        <div class="prose letter-dialog-body">${renderMarkdown(applyMacros(letter.text, { char: letter.bot.name, user: persona?.name || "You" }), { quotes: true })}</div>
+        <div class="dialog-actions">
+          <button class="btn btn-ghost" type="button" id="ltr-close">Close</button>
+          <a class="btn" href="#/scrapbook/${letter.bot.id}" id="ltr-dossier">Open dossier</a>
+          <a class="btn btn-primary" href="#/chat/${letter.bot.id}/${letter.chat.id}" id="ltr-go">Step into story →</a>
+        </div>
+      </div>
+    `);
+    $("#ltr-close", dlg).addEventListener("click", () => dlg.close());
+    $("#ltr-dossier", dlg).addEventListener("click", () => dlg.close());
+    $("#ltr-go", dlg).addEventListener("click", () => dlg.close());
+  });
 
   const grid = $("#grid", main);
   const q = $("#q", main);
@@ -154,11 +256,13 @@ export async function render(main) {
     list.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)); // favourites first, order kept within each group
 
     if (!allBots.length) {
-      grid.innerHTML = `<div class="empty span-all"><h3>No bots yet</h3>
-        <p>Write your first bot, or import a character card in PNG or JSON form from another site.</p>
-        <div class="actions"><a class="btn btn-primary" href="#/bot/new">New bot</a></div></div>`;
+      grid.innerHTML = `<div class="empty span-all">
+        <img class="spirit-cat" src="logo.png?v=9" alt="" width="112" height="112" aria-hidden="true">
+        <h3>A quiet desk</h3>
+        <p>Write your first character, or import a character card in PNG or JSON form to begin a story.</p>
+        <div class="actions"><a class="btn btn-primary" href="#/bot/new">New character</a></div></div>`;
     } else if (!list.length) {
-      grid.innerHTML = `<p class="hint span-all">No bots match. <button class="link-btn" type="button" id="clear">Clear filters</button></p>`;
+      grid.innerHTML = `<p class="hint span-all">No characters match. <button class="link-btn" type="button" id="clear">Clear filters</button></p>`;
       $("#clear", grid).addEventListener("click", () => {
         q.value = ""; activeTags.clear(); activeSeries = "";
         $$("[data-tag]", main).forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -166,7 +270,7 @@ export async function render(main) {
         q.focus();
       });
     } else {
-      // Showing every series: a heading over each one, so a large library scans by fandom.
+      // Showing every series: a heading over each one, so a large library scans by world.
       // Favourites keep their place at the front, as a section of their own.
       const favs = list.filter((b) => b.favorite);
       let groups = !activeSeries && hasSeries ? seriesGroups(list.filter((b) => !b.favorite)) : [{ key: "", name: "", bots: list }];
@@ -175,30 +279,30 @@ export async function render(main) {
       const heads = groups.length > 1;
       const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
-        ? `<h3 class="series-head span-all">${esc(g.name || "No series")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
+        ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
         <article class="bot-card${b.favorite ? " is-favorite" : ""}">
           <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
           <div class="bot-card-body">
             <${cardH} class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></${cardH}>
             <p class="bot-card-tagline">${esc(b.tagline || b.description.slice(0, 120) || "No description yet.")}</p>
             <div class="bot-card-meta">
-              <span class="when">${b.lastChatAt ? timeAgo(b.lastChatAt) : "Never chatted"}</span>
+              <span class="when">${b.lastChatAt ? timeAgo(b.lastChatAt) : "Unopened"}</span>
               <span class="bot-card-actions">
                 <button class="icon-btn fav-btn${b.favorite ? " is-on" : ""}" type="button" data-fav="${b.id}" aria-pressed="${b.favorite ? "true" : "false"}"
                   aria-label="${b.favorite ? `Remove ${esc(b.name)} from favourites` : `Add ${esc(b.name)} to favourites`}" title="${b.favorite ? "Favourite" : "Add to favourites"}">${icon("star")}</button>
-                <a class="icon-btn" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s scrapbook" title="Scrapbook">${icon("book")}</a>
+                <a class="icon-btn" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s dossier and keepsakes" title="Dossier">${icon("book")}</a>
                 <a class="icon-btn" href="#/bot/${b.id}" aria-label="Edit ${esc(b.name)}" title="Edit">${icon("edit")}</a>
               </span>
             </div>
           </div>
         </article>`).join("")).join("") +
-        // Under series headings it would look like part of the last series; New bot is at the top anyway.
-        (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New bot</a>`);
+        // Under series headings it would look like part of the last series; New character is at the top anyway.
+        (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
     }
-    if (announce) $("#grid-status", main).textContent = `${list.length} of ${allBots.length} bots shown`;
+    if (announce) $("#grid-status", main).textContent = `${list.length} of ${allBots.length} characters shown`;
   }
 
-  // Recent chats: delete straight away, with Undo.
+  // Other open stories: delete straight away, with Undo.
   $("#recent-list", main)?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-del-chat]");
     if (!btn) return;
@@ -210,7 +314,7 @@ export async function render(main) {
     row.remove();
     if (!$("#recent-list li", main)) { $("#recent-list", main).closest("section").remove(); q.focus(); }
     else next?.querySelector("[data-del-chat]")?.focus();
-    toast(`Deleted “${gone.title}” with ${byId.get(gone.botId)?.name ?? "a bot"}.`, "info", {
+    toast(`Deleted “${gone.title}” with ${byId.get(gone.botId)?.name ?? "a character"}.`, "info", {
       action: "Undo", timeout: 8000,
       onAction: async () => { await chats.restore(gone); window.dispatchEvent(new HashChangeEvent("hashchange")); },
     });

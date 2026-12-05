@@ -27,6 +27,8 @@ try {
   if (chatSidebar) root.dataset.chatSidebar = chatSidebar;
   const chatRead = localStorage.getItem("chatRead");
   if (chatRead) root.dataset.chatRead = chatRead;
+  const chatStage = localStorage.getItem("chatStage");
+  if (chatStage) root.dataset.chatStage = chatStage;
   const corners = localStorage.getItem("corners");
   if (corners) root.dataset.corners = corners;
   const season = localStorage.getItem("horrorSeason");
