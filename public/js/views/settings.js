@@ -67,7 +67,7 @@ export async function render(main) {
       <div class="card studio-bar" aria-labelledby="studio-title">
         <div>
           <h2 class="card-title" id="studio-title" style="margin:0">Workshop &amp; engine</h2>
-          <p class="hint" style="margin-top:4px">Configure your AI provider, API keys, and system prompt presets.</p>
+          <p class="hint" style="margin-top:4px">Model providers, API keys, and prompt presets.</p>
         </div>
         <div class="actions">
           <a class="btn" href="#/connection">API Connection</a>

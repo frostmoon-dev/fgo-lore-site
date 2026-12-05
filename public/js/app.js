@@ -88,7 +88,6 @@ async function route() {
 
   if (!match) {
     main.innerHTML = `<div class="wrap page"><div class="empty">
-      <img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true">
       <h1>Page not found</h1>
       <p>There is nothing at this address.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to Sanctuary</a></div></div></div>`;
     main.focus({ preventScroll: true });

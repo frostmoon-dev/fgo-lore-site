@@ -50,7 +50,7 @@ export async function render(main) {
   const seriesKeyOf = (b) => (b.series ?? "").trim().toLowerCase();
 
   const steps = [
-    { done: conns.length > 0, text: "Connect an AI provider or proxy", href: "#/connection" },
+    { done: conns.length > 0, text: "Connect a model provider", href: "#/connection" },
     { done: !!persona?.name, text: "Choose your persona", href: "#/personas" },
     { done: allChats.length > 0, text: "Begin your first story", href: allBots[0] ? `#/chat/${allBots[0].id}` : "#/bot/new" },
   ];
@@ -90,7 +90,7 @@ export async function render(main) {
           ${whisper ? `<p class="sanctuary-whisper">${icon("map")}<span>${esc(whisper)}</span></p>` : ""}
           <p class="sanctuary-excerpt">${excerpt}</p>
           <div class="actions">
-            <a class="btn btn-primary" href="#/chat/${heroBot.id}/${heroChat.id}">Step back in →</a>
+            <a class="btn btn-primary" href="#/chat/${heroBot.id}/${heroChat.id}">Step back in</a>
             <a class="btn" href="#/scrapbook/${heroBot.id}">Dossier</a>
           </div>
         </div>
@@ -103,7 +103,7 @@ export async function render(main) {
         <div>
           <h1>Sanctuary</h1>
           ${(() => { const e = epigraph(); return e ? `<p class="epigraph">“${esc(e.text)}”<span>${esc(e.who)}</span></p>` : ""; })()}
-          <p class="lead">Step into a story, craft living characters, and keep your worlds close on every device.</p>
+          <p class="lead">Your characters, open stories, and worlds.</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import" aria-haspopup="dialog">Import</button>
@@ -146,12 +146,11 @@ export async function render(main) {
             ${letters.map((l) => `
               <button type="button" class="letter-card" data-letter="${esc(l.id)}">
                 <span class="letter-head">
-                  <span class="letter-seal" aria-hidden="true">✦</span>
                   <strong class="letter-from">${esc(l.bot.name)}</strong>
                   <span class="letter-time">${timeAgo(l.at)}</span>
                 </span>
                 <span class="letter-snippet">${previewHTML(applyMacros(l.text, { char: l.bot.name, user: persona?.name || "You" }), 140, { quotes: true })}</span>
-                <span class="letter-foot">From “${esc(l.chat.title)}” · Read note →</span>
+                <span class="letter-foot">From “${esc(l.chat.title)}”</span>
               </button>`).join("")}
           </div>
         </section>` : ""}
@@ -257,7 +256,6 @@ export async function render(main) {
 
     if (!allBots.length) {
       grid.innerHTML = `<div class="empty span-all">
-        <img class="spirit-cat" src="logo.png?v=9" alt="" width="112" height="112" aria-hidden="true">
         <h3>A quiet desk</h3>
         <p>Write your first character, or import a character card in PNG or JSON form to begin a story.</p>
         <div class="actions"><a class="btn btn-primary" href="#/bot/new">New character</a></div></div>`;
