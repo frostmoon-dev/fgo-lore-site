@@ -42,7 +42,7 @@ function bytes(n) {
 
 export async function render(main) {
   const settings = await getSettings();
-  const themePref = readPref("theme", "system");
+  const themePref = readPref("theme", "dark");
   const contentPref = settings.content.adult ? settings.content.level : "off";
   const textPref = readPref("textSize", "md");
   const chatTextPref = readPref("chatTextSize", "md");

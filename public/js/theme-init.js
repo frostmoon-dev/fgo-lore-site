@@ -2,11 +2,11 @@
 const root = document.documentElement;
 try {
   const t = localStorage.getItem("theme");
-  const dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = t ? t === "dark" : true;
   root.dataset.theme = dark ? "dark" : "light";
   const text = localStorage.getItem("textSize");
   const chatText = localStorage.getItem("chatTextSize");
-  // Paper (muslin, sand, sage, deep maroon) is the default (:root).
+  // Dark Magic Academia (obsidian, espresso, ivory, antique brass) is the default (:root).
   const palette = localStorage.getItem("palette") ?? "paper";
   if (palette !== "paper") root.dataset.palette = palette;
   if (text) root.dataset.text = text;
