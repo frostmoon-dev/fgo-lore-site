@@ -32,6 +32,8 @@ import {
 } from "../chat/utils.js";
 import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
+import { openTurningPointDeck } from "../chat/cards.js";
+import { stageHTML, createStageController } from "../chat/stage.js";
 
 export { parseRoll, rollDice };
 
@@ -136,6 +138,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const bondTarget = () => everyone().find(bondOnFor) ?? null;
 
   const readOn = () => document.documentElement.dataset.chatRead === "on";
+  const stageOn = () => document.documentElement.dataset.chatStage === "on";
 
   // A bot's picture always opens its editor.
   const botAvatar = (b, size, extra = "") =>
@@ -149,7 +152,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <div class="chat-sidebar-bot">
             ${botAvatar(bot, 48)}
             <div class="grow"><div class="name">${esc(bot.name)}</div>
-              <a href="#/bot/${bot.id}" class="link-btn">Edit bot</a> · <a href="#/scrapbook/${bot.id}" class="link-btn">Scrapbook</a></div>
+              <a href="#/bot/${bot.id}" class="link-btn">Edit</a> · <a href="#/scrapbook/${bot.id}" class="link-btn">Dossier</a></div>
             <button class="icon-btn sidebar-close" type="button" id="close-sidebar" aria-label="Close chat list" title="Close">${icon("x")}</button>
           </div>
           <button class="btn btn-primary" type="button" id="new-chat">New chat</button>
@@ -176,6 +179,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <button class="icon-btn tool-btn hide-narrow" type="button" id="scene" aria-label="Scene tracker" title="Scene tracker">${icon("map")}<span class="tool-label">Scene</span></button>
           <button class="icon-btn tool-btn hide-narrow" type="button" id="cast" aria-label="Characters in this chat" title="Characters in this chat">${icon("users")}<span class="tool-label">Characters</span></button>
           <button class="icon-btn" type="button" id="sound-toggle" aria-label="Mute ambient sound" title="Ambient sound" hidden>${icon("volume")}</button>
+          <button class="icon-btn${stageOn() ? " is-on" : ""}" type="button" id="stage-toggle" aria-pressed="${stageOn() ? "true" : "false"}" aria-label="Character stage: live portrait beside the story (Alt+V)" title="Character stage (Alt+V)">${icon("stage")}</button>
           <button class="icon-btn" type="button" id="read-enter" aria-pressed="${readOn() ? "true" : "false"}" aria-label="Read mode: only the story and the message box (Alt+B)" title="Read mode (Alt+B)">${icon("scroll")}</button>
           <button class="icon-btn" type="button" id="more" aria-label="More chat actions" aria-haspopup="menu" aria-expanded="false" title="More">${icon("dots")}</button>
         </div>
@@ -271,6 +275,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           </div>
         </form>
       </section>
+      ${stageHTML()}
     </div>`;
 
   const log = $("#log", main);
@@ -418,6 +423,36 @@ export async function render(main, [botId, chatId, jumpTo]) {
   }
   $("#read-enter", main).addEventListener("click", toggleRead);
   $("#read-exit", main).addEventListener("click", toggleRead);
+
+  // Optional Visual Novel Stage: live portrait beside the story. Remembered on this device.
+  const stage = createStageController({ root: main, onClose: () => { if (stageOn()) toggleStage(); } });
+  function paintStage() {
+    if (gone()) return;
+    const lastIdx = chat.messages.findLastIndex((m) => m.role === "assistant");
+    const last = lastIdx >= 0 ? chat.messages[lastIdx] : null;
+    const speaker = (last ? speakerOf(last) : null) ?? bot;
+    const mood = (last ? meta0(last).mood : null) || (speaker.expressions?.neutral ? "neutral" : "");
+    const bondLabel = bondOnFor(speaker) ? `${bondFor(speaker).label} · ${bondFor(speaker).value}` : "";
+    const whisper = [sceneLine("Location"), sceneLine("Time"), sceneLine("Mood")].filter(Boolean).join(" · ")
+      || speaker.tagline || "";
+    stage.update({ speaker, mood, bondLabel, sceneWhisper: whisper });
+  }
+  function toggleStage() {
+    const on = !stageOn();
+    try { on ? localStorage.setItem("chatStage", "on") : localStorage.removeItem("chatStage"); } catch { /* private mode */ }
+    keepPlace(() => {
+      if (on) document.documentElement.dataset.chatStage = "on";
+      else delete document.documentElement.dataset.chatStage;
+      const btn = $("#stage-toggle", main);
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(on));
+        btn.classList.toggle("is-on", on);
+      }
+      paintStage();
+    });
+  }
+  $("#stage-toggle", main).addEventListener("click", toggleStage);
+
   scrim.addEventListener("click", () => setSidebar(false, true));
   sidebar.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); setSidebar(false, true); } });
 
@@ -627,6 +662,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     strip.title = mood ? `Mood: ${mood}. Open the scene tracker.` : "Open the scene tracker.";
     paintBackground(); // the place may have its own background
     paintAmbience(); // auto atmosphere follows the scene too
+    paintStage();
   }
 
   // How long the chat had been quiet before the message now being answered
@@ -923,7 +959,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const latest = Math.max(0, chat.messages.length - PAGE);
     shownFrom = expanded ? Math.min(shownFrom, latest) : latest;
     if (!chat.messages.length && !pendingError) {
-      logInner.innerHTML = `<div class="empty"><h2>A quiet room</h2>
+      logInner.innerHTML = `<div class="empty"><img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true"><h2>A quiet room</h2>
         <p>${esc(bot.name)} has no opening line. Say something to begin.</p></div>`;
     } else {
       logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i)).join("") + (pendingError ? `
@@ -935,6 +971,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     opened = true;
     paintBond();
+    paintStage();
     const box = $("#edit-box", logInner);
     if (box) {
       autosize(box);
@@ -2457,9 +2494,30 @@ export async function render(main, [botId, chatId, jumpTo]) {
       input.focus();
     }
   }
+  function openCards() {
+    openTurningPointDeck({
+      formatPrompt: (p) => applyMacros(p, namesFor(bot)),
+      onUse: (card) => {
+        const prompt = applyMacros(card.prompt, namesFor(bot));
+        setDirecting(true);
+        directInput.value = prompt;
+        directInput.focus();
+        directInput.setSelectionRange(directInput.value.length, directInput.value.length);
+        toast(`“${card.title}” placed in Direction — edit it or press Send.`);
+      },
+      onSendNow: (card) => {
+        if (busy) { toast("Wait for the current reply to finish first."); return; }
+        const prompt = applyMacros(card.prompt, namesFor(bot));
+        toast(`Weaving “${card.title}” into the scene…`);
+        generate("new", { note: prompt });
+      },
+    });
+  }
+
   $("#composer-more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
     // On a phone the Ideas button lives here, to leave room for typing.
     ...(narrow.matches ? [{ label: "Ideas for what to say", hint: "Three options for your next move · Alt+S", onSelect: showIdeas }] : []),
+    { label: "Draw a Turning Point card", hint: "Tactile story sparks & plot twists · /card", onSelect: openCards },
     { label: directBar.hidden ? "Direct the next reply" : "Remove the direction", hint: "A hidden note for the next reply only · Alt+D", onSelect: () => setDirecting(directBar.hidden) },
     { label: "Move the plot", hint: "What happens next, from threads already in the story", onSelect: () => surprise("plot") },
     { label: "A lighter moment", hint: "Humour, warmth or comfort that still moves things on", onSelect: () => surprise("light") },
@@ -2620,7 +2678,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     hideDraftBar();
     closeIdeas();
-    // Slash commands for story immersion: /chat, /story, /chapter, /skip, /narrate, /roll.
+    // Slash commands for story immersion: /card, /chat, /story, /chapter, /skip, /narrate, /roll.
+    if (/^\/(card|cards|fate)\s*$/i.test(text)) {
+      input.value = ""; clearDraft(chat.id); fitInput();
+      openCards();
+      return;
+    }
     if (/^\/(chat|dialogue)\s*$/i.test(text)) {
       input.value = ""; clearDraft(chat.id); fitInput();
       await setChatMode(true);
@@ -2716,6 +2779,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   // ---------- Slash-command autocomplete ----------
   const SLASH_COMMANDS = [
+    { cmd: "/card", insert: "/card", hint: "Draw a Turning Point story card for a plot spark" },
     { cmd: "/chat", insert: "/chat", hint: "Switch to dialogue-only chat mode inside this scene" },
     { cmd: "/story", insert: "/story", hint: "Switch back to narrative story mode" },
     { cmd: "/chapter", insert: "/chapter ", hint: "New chapter break — /chapter Title | Subtitle" },
@@ -2792,6 +2856,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (e.key === "Escape" && busy) controller?.abort();
     if (e.key === "Escape" && drafting) drafting.abort();
     if (e.altKey && e.code === "KeyB" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleRead(); }
+    if (e.altKey && e.code === "KeyV" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleStage(); }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f" && !document.querySelector("dialog[open]")) {
       e.preventDefault();
       chatFind.open();
@@ -3425,6 +3490,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       { label: "Characters in this chat", hint: group() ? `${everyone().length} in the scene` : "Add bots for a group scene", onSelect: openCast },
     ] : []),
     { heading: "Story" },
+    { label: "Turning Point cards", hint: "Draw a tactile story spark or twist · /card", onSelect: openCards },
+    { label: stageOn() ? "Character stage: on" : "Character stage: off", hint: "Live portrait beside the story · Alt+V", onSelect: toggleStage },
     { label: "Find in this chat", hint: "Search messages in this thread (Ctrl+F)", onSelect: () => chatFind.open() },
     { label: `Chapters (${chapterBreaks().length})`, hint: "Jump to any chapter break or time skip", onSelect: openChaptersList },
     { label: `Pinned moments (${chat.messages.filter((m) => m.pinned).length})`, hint: "Always remembered by the model", onSelect: openPinned },
@@ -3480,6 +3547,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const c = (title, run, keywords = "", hint = "") => ({ group: "This chat", title, run, keywords, hint });
     return [
       c("New chat", () => $("#new-chat", main).click(), "start fresh"),
+      c("Draw a Turning Point card", openCards, "fate tarot deck twist spark prompt card", "/card"),
+      c(stageOn() ? "Hide character stage" : "Show character stage", toggleStage, "visual novel portrait sprite stage side", "Alt+V"),
       c("Find in this chat", () => chatFind.open(), "search filter jump message", "Ctrl+F"),
       c("Memory", openMemory, "summary remember"),
       c("Scene tracker", openScene, "where location"),

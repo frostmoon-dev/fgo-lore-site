@@ -195,7 +195,7 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     attributeFilter: [
       "data-theme", "data-palette", "data-season", "data-chat-font",
       "data-chat-layout", "data-chat-narration", "data-chat-text",
-      "data-chat-pic", "data-chat-actions", "data-chat-read", "data-chat-sidebar",
+      "data-chat-pic", "data-chat-actions", "data-chat-read", "data-chat-sidebar", "data-chat-stage",
     ],
   });
 

@@ -29,29 +29,29 @@ function setPalette(value) {
   const radio = document.querySelector(`input[name="palette"][value="${value}"]`);
   if (radio) radio.checked = true;
 }
-const GROUP_ORDER = ["This chat", "Go to", "Bots", "Series", "Settings", "Help"];
+const GROUP_ORDER = ["This chat", "Go to", "Characters", "Series", "Settings", "Help"];
 
 async function baseCommands() {
   const allBots = await bots.all();
   const dark = document.documentElement.dataset.theme === "dark";
   const set = (title, section, keywords = "") => ({ group: "Settings", title, keywords, run: () => goToSettings(section) });
   return [
-    { group: "Go to", title: "Bots", hint: "Home", keywords: "home library", run: go("#/") },
-    { group: "Go to", title: "New bot", keywords: "create character make", run: go("#/bot/new") },
-    { group: "Go to", title: "Search all chats", keywords: "find message", run: go("#/search") },
+    { group: "Go to", title: "Sanctuary", hint: "Home & characters", keywords: "home library bots characters desk letters", run: go("#/") },
+    { group: "Go to", title: "New character", keywords: "create bot character make", run: go("#/bot/new") },
+    { group: "Go to", title: "Search all stories", keywords: "find message chats", run: go("#/search") },
     { group: "Go to", title: "Personas", keywords: "who you are me", run: go("#/personas") },
-    { group: "Go to", title: "Prompt", keywords: "main prompt preset generation temperature", run: go("#/prompt") },
-    { group: "Go to", title: "Lore", keywords: "lorebook world", run: go("#/lore") },
-    { group: "Go to", title: "Connection", keywords: "api key proxy model", run: go("#/connection") },
+    { group: "Go to", title: "Worlds (Lorebooks)", keywords: "lore lorebook world entries", run: go("#/lore") },
+    { group: "Go to", title: "Prompt Craft", hint: "Workshop", keywords: "main prompt preset generation temperature workshop", run: go("#/prompt") },
+    { group: "Go to", title: "API Connection", hint: "Workshop", keywords: "connection api key proxy model workshop", run: go("#/connection") },
     { group: "Go to", title: "Settings", run: go("#/settings") },
-    { group: "Bots", title: "Import a bot", keywords: "card png json chub character download paste definition", run: () => {
+    { group: "Characters", title: "Import a character", keywords: "bot card png json chub character download paste definition", run: () => {
       const open = () => document.getElementById("import")?.click();
       if (location.hash.replace(/^#\/?/, "") === "") open();
       else { location.hash = "#/"; setTimeout(function wait(n = 0) { if (document.getElementById("import")) open(); else if (n < 40) setTimeout(() => wait(n + 1), 50); }, 50); }
     } },
-    { group: "Bots", title: "Paste a definition from another site", keywords: "import janitor text copy", run: go("#/bot/new?paste") },
+    { group: "Characters", title: "Paste a definition from another site", keywords: "import janitor text copy", run: go("#/bot/new?paste") },
     ...seriesGroups(allBots).filter((g) => g.key).map((g) => ({
-      group: "Series", title: `Show ${g.name} bots`, keywords: "series fandom filter category", hint: `${g.bots.length}`,
+      group: "Series", title: `Show ${g.name} characters`, keywords: "series fandom filter category bots", hint: `${g.bots.length}`,
       run: () => {
         try { localStorage.setItem("botSeries", g.key); } catch { /* private mode */ }
         if (location.hash.replace(/^#\/?/, "") === "") window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -59,9 +59,9 @@ async function baseCommands() {
       },
     })),
     ...allBots.flatMap((b) => [
-      { group: "Bots", title: `Chat with ${b.name || "Unnamed"}`, keywords: `${b.tags.join(" ")} talk open`, run: go(`#/chat/${b.id}`) },
-      { group: "Bots", title: `Edit ${b.name || "Unnamed"}`, keywords: "bot editor definition expressions", run: go(`#/bot/${b.id}`) },
-      { group: "Bots", title: `${b.name || "Unnamed"}'s scrapbook`, keywords: "memories pinned liked journal chapters thoughts bond keepsakes", run: go(`#/scrapbook/${b.id}`) },
+      { group: "Characters", title: `Step into story with ${b.name || "Unnamed"}`, keywords: `${b.tags.join(" ")} talk open chat bot`, run: go(`#/chat/${b.id}`) },
+      { group: "Characters", title: `Edit ${b.name || "Unnamed"}`, keywords: "bot editor definition expressions character", run: go(`#/bot/${b.id}`) },
+      { group: "Characters", title: `${b.name || "Unnamed"}'s dossier`, keywords: "scrapbook memories pinned liked journal chapters thoughts bond keepsakes timelines branches", run: go(`#/scrapbook/${b.id}`) },
     ]),
     set("Appearance and text size", "appearance", "theme font size larger smaller"),
     { group: "Settings", title: dark ? "Switch to light theme" : "Switch to dark theme", keywords: "theme mode colours", run: () => document.getElementById("theme-toggle")?.click() },

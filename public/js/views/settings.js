@@ -64,6 +64,17 @@ export async function render(main) {
         <button type="button" class="chip" data-jump="data">Data</button>
       </nav>
 
+      <div class="card studio-bar" aria-labelledby="studio-title">
+        <div>
+          <h2 class="card-title" id="studio-title" style="margin:0">Workshop &amp; engine</h2>
+          <p class="hint" style="margin-top:4px">Configure your AI provider, API keys, and system prompt presets.</p>
+        </div>
+        <div class="actions">
+          <a class="btn" href="#/connection">API Connection</a>
+          <a class="btn" href="#/prompt">Prompt Craft</a>
+        </div>
+      </div>
+
       <div class="card" id="set-appearance">
         <h2 class="card-title">Appearance</h2>
         <p class="lead">Saved in this browser and applied straight away.</p>

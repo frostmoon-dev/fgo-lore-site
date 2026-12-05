@@ -16,9 +16,9 @@ const routes = [
   [/^\/chat\/([^/?]+)(?:\/([^/?]+))?(?:\?m=([^/?]+))?$/, "home", () => import("./views/chat.js")],
   [/^\/search(?:\?q=(.*))?$/, "search", () => import("./views/search.js")],
   [/^\/personas$/, "personas", () => import("./views/personas.js")],
-  [/^\/prompt$/, "prompt", () => import("./views/prompt.js")],
+  [/^\/prompt$/, "settings", () => import("./views/prompt.js")],
   [/^\/lore(?:\/([^/]+))?$/, "lore", () => import("./views/lore.js")],
-  [/^\/connection$/, "connection", () => import("./views/connection.js")],
+  [/^\/connection$/, "settings", () => import("./views/connection.js")],
   [/^\/settings$/, "settings", () => import("./views/settings.js")],
   [/^\/account(?:\?.*)?$/, "account", () => import("./views/account.js")],
   [/^\/scrapbook\/([^/]+)$/, "home", () => import("./views/scrapbook.js")],
@@ -27,6 +27,7 @@ const routes = [
 // Where the Back button goes when there is no earlier page in this visit.
 const parents = [
   [/^\/lore\/.+/, "#/lore"],
+  [/^\/(?:prompt|connection)$/, "#/settings"],
   [/./, "#/"],
 ];
 const parentOf = (path) => parents.find(([re]) => re.test(path))[1];
@@ -86,8 +87,10 @@ async function route() {
   document.body.classList.remove("in-chat");
 
   if (!match) {
-    main.innerHTML = `<div class="wrap page"><div class="empty"><h1>Page not found</h1>
-      <p>There is nothing at this address.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to bots</a></div></div></div>`;
+    main.innerHTML = `<div class="wrap page"><div class="empty">
+      <img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true">
+      <h1>Page not found</h1>
+      <p>There is nothing at this address.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to Sanctuary</a></div></div></div>`;
     main.focus({ preventScroll: true });
     announceRoute("Page not found");
     return;
