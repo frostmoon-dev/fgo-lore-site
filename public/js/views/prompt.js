@@ -26,9 +26,13 @@ export async function render(main) {
 
   main.innerHTML = `
     <div class="wrap page">
-      <h1>The prompt</h1>
-      <p class="lead">What every bot is told before your chat. Changes save as you type.
-        A bot's own <em>System prompt override</em> (in its Advanced settings) replaces the main prompt for that bot.</p>
+      <div class="page-head">
+        <div>
+          <h1>Prompt Craft</h1>
+          <p class="lead">What every character is told before your story begins. Changes save as you type.
+            A character's own <em>System prompt override</em> (in Advanced settings) replaces the main prompt for that character.</p>
+        </div>
+      </div>
 
       <div class="card">
         <div class="form-row form-row-end">

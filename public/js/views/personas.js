@@ -8,10 +8,12 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Personas</h1>
-          <p class="lead">Who you are in a chat. Bots see your persona's name wherever <code>{{user}}</code> appears, and its description tells them about you.
-            Pick a default here, or switch per chat from the message box.</p>
+          <p class="lead">Who you are inside a story. Characters see your persona's name wherever <code>{{user}}</code> appears, and its description tells them about you.
+            Pick a default here, or switch per story from the message box.</p>
         </div>
-        <button class="btn btn-primary" type="button" id="add">New persona</button>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="add">New persona</button>
+        </div>
       </div>
       <ul class="list" id="list"></ul>
     </div>`;
@@ -24,14 +26,14 @@ export async function render(main) {
         ${avatarHTML(p.avatar, p.name, 56)}
         <div class="grow">
           <div class="title">${esc(p.name || "Unnamed")} ${p.id === activeId ? '<span class="chip">Default</span>' : ""}</div>
-          <div class="sub">${esc(p.description || "No description. Bots will only know your name.")}</div>
+          <div class="sub">${esc(p.description || "No description. Characters will only know your name.")}</div>
         </div>
         <div class="actions">
           ${p.id === activeId ? "" : `<button class="btn btn-sm" type="button" data-act="default" aria-label="Make ${esc(p.name || "Unnamed")} default">Make default</button>`}
           <button class="icon-btn" type="button" data-act="edit" aria-label="Edit ${esc(p.name || "Unnamed")}" title="Edit">${icon("edit")}</button>
           <button class="icon-btn" type="button" data-act="delete" aria-label="Delete ${esc(p.name || "Unnamed")}" title="${list.length === 1 ? "Keep at least one persona" : "Delete"}" ${list.length === 1 ? "disabled" : ""}>${icon("trash")}</button>
         </div>
-      </li>`).join("") : `<li class="empty"><h2>Nobody yet</h2><p>Make a persona so bots know who they are talking to.</p></li>`;
+      </li>`).join("") : `<li class="empty"><h2>Nobody yet</h2><p>Make a persona so characters know who they are speaking with.</p></li>`;
   }
 
   function edit(existing) {
@@ -48,7 +50,7 @@ export async function render(main) {
         <div class="field">
           <label for="p-desc">Description <span class="count" id="p-count"></span></label>
           <textarea id="p-desc" aria-describedby="p-desc-hint" placeholder="Appearance, personality, background, how others see you…">${esc(p.description)}</textarea>
-          <p class="hint" id="p-desc-hint">Sent to the bot with every message. Keep it to what matters in scenes.</p>
+          <p class="hint" id="p-desc-hint">Sent with every message. Keep it to what matters in scenes.</p>
         </div>
         <div class="dialog-actions">
           <button class="btn btn-ghost" type="button" id="p-cancel">Cancel</button>

@@ -49,8 +49,12 @@ export async function render(main) {
 
   main.innerHTML = `
     <div class="wrap page">
-      <h1>Settings</h1>
-      <p class="lead">How the site looks and behaves, and your data.</p>
+      <div class="page-head">
+        <div>
+          <h1>Settings</h1>
+          <p class="lead">How the study looks, behaves, and keeps your data.</p>
+        </div>
+      </div>
       <nav class="settings-jump" aria-label="Settings sections">
         <button type="button" class="chip" data-jump="appearance">Appearance</button>
         <button type="button" class="chip" data-jump="content">Content</button>

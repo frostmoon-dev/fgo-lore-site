@@ -74,13 +74,11 @@ export async function render(main) {
   }
 
   function paintSignedOut(st) {
+    const unconfigured = st.ready && !st.configured;
     const providerBtns = (st.providers?.length ? st.providers : ["google"])
       .filter((p) => PROVIDER_META[p])
       .map((p) => {
         const meta = PROVIDER_META[p];
-        if (!st.configured) {
-          return `<button class="btn oauth-btn" type="button" disabled aria-disabled="true">${meta.icon}<span>${esc(meta.label)}</span></button>`;
-        }
         return `<a class="btn oauth-btn" href="/api/auth?action=login&amp;provider=${encodeURIComponent(p)}&amp;next=/account">${meta.icon}<span>${esc(meta.label)}</span></a>`;
       })
       .join("");
@@ -88,33 +86,39 @@ export async function render(main) {
     main.innerHTML = `<div class="wrap page auth-page">
       <section class="card auth-card" aria-labelledby="auth-heading">
         ${logoHTML()}
-        <h1 id="auth-heading" class="auth-title">Sign in to MoonPaper</h1>
-        <p class="auth-lead">Keep your characters, personas, stories, and worlds synced across every device.</p>
+        <h1 id="auth-heading" class="auth-title">${unconfigured ? "Local Sanctuary" : "Sign in to MoonPaper"}</h1>
+        <p class="auth-lead">${unconfigured
+          ? "Cloud sync isn't enabled on this deployment yet. Your characters, stories, and worlds stay safely in this browser."
+          : "Keep your characters, personas, stories, and worlds synced across every device."}</p>
 
         ${authError ? `<div class="note bad" role="alert">${esc(authError)}</div>` : ""}
         ${st.error && !authError ? `<div class="note bad" role="alert">${esc(st.error)}</div>` : ""}
 
-        <div class="auth-actions">
-          ${providerBtns}
-        </div>
-
-        ${st.ready && !st.configured ? `
-          <div class="note auth-setup" role="status">
-            <strong>Cloud sync needs Supabase env vars.</strong>
-            <ol class="auth-steps">
-              <li>Run <code>supabase/schema.sql</code> in your Supabase SQL Editor.</li>
-              <li>Enable <strong>Google</strong> under Supabase <em>Authentication → Providers</em> and add <code>${esc(location.origin)}/api/auth?action=callback</code> to <em>Redirect URLs</em>.</li>
-              <li>Add <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, and <code>AUTH_SECRET</code> in Vercel Environment Variables, then redeploy.</li>
-            </ol>
+        ${unconfigured ? `
+          <div class="auth-actions">
+            <a class="btn btn-primary auth-local-cta" href="#/">Return to Sanctuary</a>
           </div>
-        ` : ""}
-
-        <div class="auth-divider" aria-hidden="true"><span>or</span></div>
-        <p class="auth-guest">
-          Prefer to keep everything on this device?
-          <a href="#/">Continue locally without an account</a>
-        </p>
-        <p class="hint auth-fine">Your existing local characters (${counts.bots}), stories (${counts.chats}), and personas (${counts.personas}) merge automatically the first time you sign in.</p>
+          <details class="more auth-setup-details">
+            <summary>Self-host cloud sync setup</summary>
+            <div class="auth-setup" role="status">
+              <ol class="auth-steps">
+                <li>Run <code>supabase/schema.sql</code> in your Supabase SQL Editor.</li>
+                <li>Enable <strong>Google</strong> under Supabase <em>Authentication → Providers</em> and add <code>${esc(location.origin)}/api/auth?action=callback</code> to <em>Redirect URLs</em>.</li>
+                <li>Add <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, and <code>AUTH_SECRET</code> in Vercel Environment Variables, then redeploy.</li>
+              </ol>
+            </div>
+          </details>
+        ` : `
+          <div class="auth-actions">
+            ${providerBtns}
+          </div>
+          <div class="auth-divider" aria-hidden="true"><span>or</span></div>
+          <p class="auth-guest">
+            Prefer to keep everything on this device?
+            <a href="#/">Continue locally without an account</a>
+          </p>
+        `}
+        <p class="hint auth-fine">Your local library currently holds ${counts.bots} characters, ${counts.chats} stories, and ${counts.personas} personas.</p>
       </section>
     </div>`;
   }
