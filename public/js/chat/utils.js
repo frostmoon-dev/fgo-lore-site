@@ -172,7 +172,7 @@ export function buildStoryHTML({ title, botName, userName, messages, nameOf, tex
   const body = messages.map((m) => {
     if (m.role === "chapter") {
       return `<section class="chapter">
-        <div class="rule"><span></span><i>✦</i><span></span></div>
+        <div class="rule"><span></span><i>· · ·</i><span></span></div>
         <h2>${esc(m.title || "Chapter")}</h2>
         ${m.subtitle ? `<p class="sub">${esc(m.subtitle)}</p>` : ""}
       </section>`;

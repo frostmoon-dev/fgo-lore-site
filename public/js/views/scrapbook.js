@@ -15,7 +15,6 @@ export async function render(main, [id]) {
   const bot = await bots.get(id);
   if (!bot) {
     main.innerHTML = `<div class="wrap page"><div class="empty">
-      <img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true">
       <h1>Not found</h1>
       <p>That character may have been deleted.</p><div class="actions"><a class="btn btn-primary" href="#/">Back to Sanctuary</a></div></div></div>`;
     return;
@@ -99,13 +98,12 @@ export async function render(main, [id]) {
           </div>
         </div>
         <div class="actions">
-          <a class="btn btn-primary" href="${latestChat ? `#/chat/${bot.id}/${latestChat.id}` : `#/chat/${bot.id}`}">${latestChat ? "Step into story →" : "Begin story →"}</a>
+          <a class="btn btn-primary" href="${latestChat ? `#/chat/${bot.id}/${latestChat.id}` : `#/chat/${bot.id}`}">${latestChat ? "Step into story" : "Begin story"}</a>
           <a class="btn" href="#/bot/${bot.id}">Edit definition</a>
         </div>
       </div>
       ${!list.length ? `
         <div class="card empty">
-          <img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true">
           <h2>An untouched dossier</h2>
           <p>Your timelines, branches, bond chart, pinned quotes, and ${esc(bot.name)}'s private journal entries will gather here as your story unfolds.</p>
           <div class="actions"><a class="btn btn-primary" href="#/chat/${bot.id}">Begin first story</a></div>

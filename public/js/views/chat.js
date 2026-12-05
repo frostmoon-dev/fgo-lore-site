@@ -767,7 +767,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     // Chapter break / time skip divider.
     if (m.role === "chapter") {
       return `<div class="story-chapter${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" role="region" aria-label="${esc(m.title || "Chapter break")}"${arriving ? ` style="${arriving}"` : ""}>
-        <div class="chapter-rule" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <div class="chapter-rule" aria-hidden="true"><span></span><i>· · ·</i><span></span></div>
         <div class="chapter-inner">
           <div class="chapter-title">${esc(applyMacros(m.title || "New chapter", namesFor(bot)))}</div>
           ${m.subtitle ? `<p class="chapter-sub">${esc(applyMacros(m.subtitle, namesFor(bot)))}</p>` : ""}
@@ -959,7 +959,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const latest = Math.max(0, chat.messages.length - PAGE);
     shownFrom = expanded ? Math.min(shownFrom, latest) : latest;
     if (!chat.messages.length && !pendingError) {
-      logInner.innerHTML = `<div class="empty"><img class="spirit-cat" src="logo.png?v=9" alt="" width="96" height="96" aria-hidden="true"><h2>A quiet room</h2>
+      logInner.innerHTML = `<div class="empty"><h2>A quiet room</h2>
         <p>${esc(bot.name)} has no opening line. Say something to begin.</p></div>`;
     } else {
       logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i)).join("") + (pendingError ? `
@@ -2517,7 +2517,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   $("#composer-more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
     // On a phone the Ideas button lives here, to leave room for typing.
     ...(narrow.matches ? [{ label: "Ideas for what to say", hint: "Three options for your next move · Alt+S", onSelect: showIdeas }] : []),
-    { label: "Draw a Turning Point card", hint: "Tactile story sparks & plot twists · /card", onSelect: openCards },
+    { label: "Draw a Turning Point card", hint: "Draw a story prompt or twist · /card", onSelect: openCards },
     { label: directBar.hidden ? "Direct the next reply" : "Remove the direction", hint: "A hidden note for the next reply only · Alt+D", onSelect: () => setDirecting(directBar.hidden) },
     { label: "Move the plot", hint: "What happens next, from threads already in the story", onSelect: () => surprise("plot") },
     { label: "A lighter moment", hint: "Humour, warmth or comfort that still moves things on", onSelect: () => surprise("light") },
@@ -3490,7 +3490,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       { label: "Characters in this chat", hint: group() ? `${everyone().length} in the scene` : "Add bots for a group scene", onSelect: openCast },
     ] : []),
     { heading: "Story" },
-    { label: "Turning Point cards", hint: "Draw a tactile story spark or twist · /card", onSelect: openCards },
+    { label: "Turning Point cards", hint: "Draw a story prompt or twist · /card", onSelect: openCards },
     { label: stageOn() ? "Character stage: on" : "Character stage: off", hint: "Live portrait beside the story · Alt+V", onSelect: toggleStage },
     { label: "Find in this chat", hint: "Search messages in this thread (Ctrl+F)", onSelect: () => chatFind.open() },
     { label: `Chapters (${chapterBreaks().length})`, hint: "Jump to any chapter break or time skip", onSelect: openChaptersList },
