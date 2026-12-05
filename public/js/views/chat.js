@@ -1514,7 +1514,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     restorePlace(place);
     if (!silent) {
       toast(on
-        ? `Chat mode on. ${bot.name} replies in dialogue only inside this scene — switch back to Story anytime.`
+        ? `Chat mode on. ${bot.name} replies in dialogue only inside this scene. Switch back to Story anytime.`
         : "Story mode on. Replies include full narration and plot prose again.");
     }
   }
@@ -2503,7 +2503,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         directInput.value = prompt;
         directInput.focus();
         directInput.setSelectionRange(directInput.value.length, directInput.value.length);
-        toast(`“${card.title}” placed in Direction — edit it or press Send.`);
+        toast(`“${card.title}” placed in Direction. Edit it or press Send.`);
       },
       onSendNow: (card) => {
         if (busy) { toast("Wait for the current reply to finish first."); return; }

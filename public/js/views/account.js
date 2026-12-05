@@ -40,7 +40,12 @@ function syncBadge(st) {
 
 function logoHTML() {
   return `<div class="auth-logo" aria-hidden="true">
-    <img class="auth-logo-img" src="logo.png?v=9" alt="" width="136" height="136">
+    <svg class="auth-logo-mark" viewBox="0 0 32 32" fill="none" width="56" height="56">
+      <circle cx="16" cy="16" r="13.5" stroke="currentColor" stroke-width="1.2"/>
+      <path d="M18.6 8.3a5.4 5.4 0 1 0 4.2 8.2 4.35 4.35 0 0 1-4.2-8.2Z" fill="currentColor"/>
+      <path d="M9.6 22.3c2.2-.9 4.4-.9 6.4.4 2-1.3 4.2-1.3 6.4-.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M16 18.7v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
   </div>`;
 }
 
@@ -54,7 +59,7 @@ export async function render(main) {
     history.replaceState(history.state, "", "#/account");
   }
   if (justSignedIn) {
-    toast("Signed in — syncing your MoonPaper library.", "ok");
+    toast("Signed in. Syncing your MoonPaper library.", "ok");
   }
 
   let counts = { bots: 0, chats: 0, personas: 0, lore: 0 };
@@ -89,7 +94,7 @@ export async function render(main) {
       <section class="card auth-card" aria-labelledby="auth-heading">
         ${logoHTML()}
         <h1 id="auth-heading" class="auth-title">Sign in to MoonPaper</h1>
-        <p class="auth-lead">Keep your bots, personas, chats, and lore synced across every device with a single account.</p>
+        <p class="auth-lead">Keep your characters, personas, stories, and worlds synced across every device.</p>
 
         ${authError ? `<div class="note bad" role="alert">${esc(authError)}</div>` : ""}
         ${st.error && !authError ? `<div class="note bad" role="alert">${esc(st.error)}</div>` : ""}
@@ -114,7 +119,7 @@ export async function render(main) {
           Prefer to keep everything on this device?
           <a href="#/">Continue locally without an account</a>
         </p>
-        <p class="hint auth-fine">Your existing local bots (${counts.bots}), chats (${counts.chats}), and personas (${counts.personas}) merge automatically the first time you sign in.</p>
+        <p class="hint auth-fine">Your existing local characters (${counts.bots}), stories (${counts.chats}), and personas (${counts.personas}) merge automatically the first time you sign in.</p>
       </section>
     </div>`;
   }
@@ -172,7 +177,7 @@ export async function render(main) {
           <input type="checkbox" id="sync-keys" ${st.syncKeys ? "checked" : ""}>
           <span>Sync API keys to your account
             <small>${st.keyEncryption
-              ? "Your server has AUTH_SECRET enabled — synced API keys are encrypted at rest with AES-256-GCM."
+              ? "AUTH_SECRET is active on this server. Synced API keys are encrypted at rest with AES-256-GCM."
               : "Off by default so API keys stay only on this device. Set AUTH_SECRET on your server to encrypt synced keys at rest."}</small>
           </span>
         </label>

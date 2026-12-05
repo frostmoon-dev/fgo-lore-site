@@ -126,7 +126,11 @@ export async function render(main) {
         </section>` : ""}
       ${newsCard}
       ${heroHTML}
-      ${next ? `
+      ${next ? (heroHTML && steps.filter((s) => !s.done).length === 1 ? `
+        <div class="setup-ribbon" role="region" aria-label="Next setup step">
+          <span class="grow">${esc(next.text)}</span>
+          <a class="btn btn-sm" href="${next.href}">Set up</a>
+        </div>` : `
         <section class="card" aria-labelledby="setup-title">
           <h2 class="card-title" id="setup-title">Prepare your desk</h2>
           <ol class="setup-steps">
@@ -137,7 +141,7 @@ export async function render(main) {
               ${s === next ? `<a class="btn btn-sm btn-primary" href="${s.href}">Continue</a>` : ""}
             </li>`).join("")}
           </ol>
-        </section>` : ""}
+        </section>`) : ""}
 
       ${letters.length ? `
         <section class="section" aria-labelledby="letters-title">

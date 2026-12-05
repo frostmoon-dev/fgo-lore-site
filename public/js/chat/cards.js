@@ -25,7 +25,7 @@ export const TURNING_CARDS = [
     title: "A Sudden Storm",
     mood: "Atmosphere",
     blurb: "Rain, wind, or nightfall closes in around the scene.",
-    prompt: "The weather or environment shifts abruptly—a sudden downpour, rising gale, flickering lights, or heavy snow—forcing {{char}} and {{user}} to take shelter together.",
+    prompt: "The weather or environment shifts abruptly, with a sudden downpour, rising gale, flickering lights, or heavy snow that forces {{char}} and {{user}} to take shelter together.",
   },
   {
     id: "debt",
@@ -49,7 +49,7 @@ export const TURNING_CARDS = [
     title: "A Whispered Detail",
     mood: "Mystery",
     blurb: "A half-heard rumor or stray object changes the room.",
-    prompt: "A small physical detail—an overlooked letter, a familiar emblem, or a half-heard rumor nearby—quietly shifts what this scene is really about.",
+    prompt: "A small detail such as an overlooked letter, a familiar emblem, or a half-heard rumor nearby quietly shifts what this scene is really about.",
   },
   {
     id: "tide",
@@ -65,7 +65,7 @@ export const TURNING_CARDS = [
     title: "Skip to Twilight",
     mood: "Pacing",
     blurb: "Hours glide past into a quieter, lantern-lit hour.",
-    prompt: "Advance the scene smoothly to a later, quieter hour—dusk, midnight, or early dawn—with the conversation picking up in the softer atmosphere.",
+    prompt: "Advance the scene smoothly to a later, quieter hour such as dusk, midnight, or early dawn, picking up the conversation in the softer atmosphere.",
   },
   {
     id: "kindness",
@@ -73,7 +73,7 @@ export const TURNING_CARDS = [
     title: "A Small Kindness",
     mood: "Bond",
     blurb: "An uncharacteristic, tender gesture speaks louder than words.",
-    prompt: "{{char}} offers a small, understated gesture of care—fixing a cloak, pouring tea, shielding {{user}}—that reveals more affection than they would admit aloud.",
+    prompt: "{{char}} offers a small, understated gesture of care, such as fixing a cloak, pouring tea, or shielding {{user}}, revealing more affection than they would admit aloud.",
   },
   {
     id: "keepsake",
@@ -81,7 +81,7 @@ export const TURNING_CARDS = [
     title: "A Hidden Keepsake",
     mood: "Discovery",
     blurb: "An unfamiliar room, heirloom, or forgotten token appears.",
-    prompt: "Bring an intriguing keepsake, locked box, or quiet forgotten room into the scene—something with personal meaning to {{char}}.",
+    prompt: "Bring an intriguing keepsake, locked box, or quiet forgotten room into the scene with personal meaning to {{char}}.",
   },
   {
     id: "spark",

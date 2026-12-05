@@ -50,7 +50,7 @@ export const PALETTES = [
   { key: "sakura", label: "Sakura", about: "Blush and plum.", swatch: ["#f7eff1", "#4a1f35", "#b0306a"], dark: ["#170f13", "#f6e9ee", "#f39abf"] },
   { key: "ember", label: "Ember", about: "Charcoal and crimson.", swatch: ["#f2efee", "#2a1d1b", "#b3261e"], dark: ["#141010", "#f3ecea", "#ff8a7a"] },
   { key: "mono", label: "Mono", about: "Black and white, nothing else.", swatch: ["#f4f4f4", "#111111", "#111111"], dark: ["#0d0d0d", "#f0f0f0", "#f0f0f0"] },
-  { key: "frostmoon", label: "Frostmoon", about: "Midnight indigo, winter silver and moonlight, crafted for quiet late-night reading.",
+  { key: "frostmoon", label: "Frostmoon", about: "Midnight indigo, winter silver, and moonlight for quiet late-night reading.",
     swatch: ["#edf1f7", "#1f2b48", "#3f4aa6"], dark: ["#0a0e17", "#d9e6ff", "#8cb8ff"],
     fonts: {
       chat: { stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,wght@0,400;0,600;1,400") },
