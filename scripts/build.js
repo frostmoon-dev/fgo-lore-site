@@ -22,6 +22,7 @@ const bots = loadEntries("bots").map(({ id, title, meta, content }) => ({
   greeting: meta.greeting ?? "",
   altGreetings: list(meta.alternate_greetings),
   examples: meta.examples ?? "",
+  character_voice_anchor: list(meta.character_voice_anchor).slice(0, 3),
   model: meta.model ?? "",
   gen: Object.fromEntries(GEN_KEYS.filter((k) => meta[k] !== undefined).map((k) => [k, Number(meta[k])])),
 }));

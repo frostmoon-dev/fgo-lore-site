@@ -1,6 +1,7 @@
 // Pure chat helpers: numbering, dice rolls, draft auto-save, branch trees,
 // and printable HTML story export.
 import { uid, now } from "../store.js";
+import { defaultSessionMemory } from "../memory.js";
 import { esc } from "../ui.js";
 import { renderMarkdown } from "../markdown.js";
 
@@ -62,14 +63,15 @@ export const rollText = (r) => {
   return `*rolls ${r.expr}${r.label ? ` to ${r.label}` : ""}: **${r.total}**${parts}*`;
 };
 
-export function newChat(bot, personaId, existing = []) {
+export function newChat(bot, personaId, existing = [], settings = null) {
   const openings = [bot.greeting, ...(bot.altGreetings ?? [])].filter((g) => g?.trim());
   return {
     id: uid(), botId: bot.id, personaId,
     title: nextChatTitle(existing),
     bondStart: null, // null follows the default in Settings
     castIds: [],     // other bots in a group scene
-    memory: null,    // { text, upTo, updatedAt, auto }
+    memory: null,    // legacy layered memory { text, upTo, updatedAt, auto }
+    session_memory: defaultSessionMemory(settings),
     messages: openings.length
       ? [{ id: uid(), role: "assistant", botId: bot.id, swipes: openings, swipeIndex: 0, meta: openings.map(() => ({ greeting: true })), at: now() }]
       : [],

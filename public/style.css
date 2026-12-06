@@ -2332,10 +2332,82 @@ html { -webkit-tap-highlight-color: transparent; }
   .mode-switch button::before { content: ""; position: absolute; inset: -8px 0; }
 }
 
-/* Memory dialog: facts, story and chapters, newest chapter first. */
-.memory-status { font-size: var(--t-sm); color: var(--ink); padding: var(--s3) var(--s4); background: var(--fill); border-radius: var(--r-md); }
-.memory-status:empty { display: none; }
-.memory-dialog textarea { min-height: 96px; }
+/* Memory dialog: Anti-Drift Engine (State Ledger, Voice Anchor, Scene Director) + classic chapters. */
+.memory-status,
+.ad-status-bar {
+  font-size: var(--t-sm);
+  color: var(--ink);
+  padding: var(--s3) var(--s4);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  line-height: 1.45;
+}
+.memory-status:empty,
+.ad-status-bar:empty { display: none; }
+.ad-controls {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.ad-section {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.ad-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.ad-section-head h3 {
+  font-size: var(--t-md);
+  font-weight: 600;
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.ad-token-badge {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.ad-token-badge.is-warn {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.ad-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.ad-ledger-grid textarea { min-height: 68px; }
+.ad-voice-box {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+.ad-voice-editor {
+  padding: var(--s3) var(--s4);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+@media (max-width: 640px) {
+  .ad-ledger-grid { grid-template-columns: 1fr; }
+}
+.memory-dialog textarea { min-height: 76px; }
 .chapters { display: grid; gap: var(--s2); }
 .chapters .chapter { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .chapters .chapter:first-child { border-top: 0; padding-top: 0; }

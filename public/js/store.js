@@ -32,8 +32,17 @@ export const DEFAULT_SETTINGS = {
   },
   lore: { scanDepth: 4, maxEntries: 4 },
   bond: { enabled: true, start: 20 },
-  // Chat memory: a running summary, refreshed after this many new messages.
-  memory: { enabled: true, every: 20 },
+  // Chat memory: Anti-Drift Engine (sliding window + State Ledger + Voice Anchor + optional Director)
+  // plus legacy layered chapters when antiDrift is disabled.
+  memory: {
+    enabled: true,
+    every: 20,
+    antiDrift: true,
+    director: false,
+    windowSize: 10,
+    syncEvery: 6,
+    utilityModel: "",
+  },
   // Check each reply against the bot's definition (costs a second request).
   check: { auto: false },
   // Languages: "mine" is what messages are translated into for reading;
@@ -237,6 +246,7 @@ export function newBot(partial = {}) {
     series: "", // the fandom or world it belongs to, e.g. "Fate/Grand Order"; groups bots on the home page
     description: "", personality: "", scenario: "",
     greeting: "", altGreetings: [], examples: "",
+    character_voice_anchor: [],
     systemPrompt: "", postHistory: "", creatorNotes: "",
     model: "", gen: {}, builtin: false,
     lorebookIds: [], background: null, bondEnabled: true,
@@ -490,6 +500,17 @@ export async function seed() {
       if (changed) await db.put("bots", next);
     }
     await db.setKV("fgoAssetsSeededV1", true);
+  }
+  // One-time non-destructive backfill of bundled peak-voice anchors for built-in bots.
+  if (!(await db.getKV("voiceAnchorSeededV1", false))) {
+    for (const b of library.bots ?? []) {
+      if (!b.character_voice_anchor?.length) continue;
+      const stored = await db.get("bots", `builtin-${b.id}`);
+      if (stored && (!Array.isArray(stored.character_voice_anchor) || !stored.character_voice_anchor.length)) {
+        await db.put("bots", { ...stored, character_voice_anchor: [...b.character_voice_anchor] });
+      }
+    }
+    await db.setKV("voiceAnchorSeededV1", true);
   }
   for (const e of library.lore ?? []) {
     const id = `builtin-${e.id}`;

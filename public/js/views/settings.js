@@ -250,14 +250,31 @@ export async function render(main) {
       </div>
 
       <div class="card" id="set-memory">
-        <h2 class="card-title">Memory</h2>
-        <p class="lead">Long chats are remembered in layers: the newest messages word for word, older ones as short chapters, the oldest folded into a story so far, and lasting facts in their own list. Each reply sends far fewer tokens than the whole chat, and old moments come back when they are mentioned again. Read and edit it all from the book button in a chat.</p>
+        <h2 class="card-title">Memory &amp; Anti-Drift Engine</h2>
+        <p class="lead">Prevents voice drift and repetitive clichés in long roleplays by decoupling factual state from character voice: a compact sliding window of recent messages, Depth 3 Voice Anchor, Depth 2 XML State Ledger (&lt; 320 tokens), and an optional transient Depth 0 Scene Director.</p>
         <div class="form-grid">
-          <label class="check"><input type="checkbox" id="mem-enabled" ${settings.memory.enabled ? "checked" : ""}>
-            <span>Update memory automatically<small>Uses one extra request per chapter, and one now and then to fold old chapters.</small></span></label>
+          <label class="check"><input type="checkbox" id="mem-antidrift" ${settings.memory.antiDrift !== false ? "checked" : ""}>
+            <span>Anti-Drift Memory Engine (default for new chats)<small>Uses sliding window + Depth 3 Voice Anchor + Depth 2 XML State Ledger instead of bulky prose summaries.</small></span></label>
           ${sliderHTML({
-            id: "mem-every", label: "Messages per chapter", min: 6, max: 60, step: 2,
-            value: settings.memory.every, hint: "Smaller chapters keep more detail but cost more requests.",
+            id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 16, step: 1,
+            value: settings.memory.windowSize ?? 10, hint: "Recommended: 8–10 messages. Configurable per chat in the Memory dialog.",
+          })}
+          ${sliderHTML({
+            id: "mem-sync-every", label: "Sync State Ledger every N replies", min: 3, max: 12, step: 1,
+            value: settings.memory.syncEvery ?? 6, hint: "Default: 6 assistant replies. Runs non-blocking in the background.",
+          })}
+          <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
+            <span>Transient Scene Director on by default<small>Runs a lightweight ~120-token pre-pass before replies for 4 tactical cues (Depth 0), then discards it without saving.</small></span></label>
+          <div class="field">
+            <label for="mem-utility-model">Fast utility model <span class="count">optional</span></label>
+            <input type="text" id="mem-utility-model" value="${esc(settings.memory.utilityModel ?? "")}" placeholder="e.g. google/gemini-2.5-flash, gpt-4o-mini (leave empty to use active model)" autocomplete="off" spellcheck="false">
+            <p class="hint">Used for background State Ledger syncs and Scene Director pre-passes so your main model stays fast and affordable.</p>
+          </div>
+          <label class="check"><input type="checkbox" id="mem-enabled" ${settings.memory.enabled ? "checked" : ""}>
+            <span>Update memory automatically<small>Runs background State Ledger syncs (or classic chapters when Anti-Drift is off).</small></span></label>
+          ${sliderHTML({
+            id: "mem-every", label: "Messages per classic chapter", min: 6, max: 60, step: 2,
+            value: settings.memory.every, hint: "Used only when Anti-Drift is turned off for a chat.",
           })}
         </div>
       </div>
@@ -525,10 +542,30 @@ export async function render(main) {
   });
   const saveDim = debounce(() => saveSettings({ backgroundDim: Number($("#dim", main).value) }), 300);
   wireSlider(main, "dim", saveDim);
-  $("#mem-enabled", main).addEventListener("change", (e) => saveSettings({ memory: { ...settings.memory, enabled: e.target.checked } }).then((next) => { settings.memory = next.memory; toast("Saved.", "ok"); }));
-  const saveEvery = debounce(async () => {
+  const saveMemPatch = async (patch, silent = false) => {
+    settings.memory = (await saveSettings({ memory: { ...settings.memory, ...patch } })).memory;
+    if (!silent) toast("Saved.", "ok");
+  };
+  $("#mem-antidrift", main).addEventListener("change", (e) => saveMemPatch({ antiDrift: e.target.checked }));
+  $("#mem-director", main).addEventListener("change", (e) => saveMemPatch({ director: e.target.checked }));
+  const saveWindow = debounce(() => {
+    const windowSize = Math.min(16, Math.max(6, Number($("#mem-window", main).value) || 10));
+    saveMemPatch({ windowSize }, true);
+  }, 300);
+  wireSlider(main, "mem-window", saveWindow);
+  const saveSyncEvery = debounce(() => {
+    const syncEvery = Math.min(12, Math.max(3, Number($("#mem-sync-every", main).value) || 6));
+    saveMemPatch({ syncEvery }, true);
+  }, 300);
+  wireSlider(main, "mem-sync-every", saveSyncEvery);
+  const saveUtilityModel = debounce(() => {
+    saveMemPatch({ utilityModel: $("#mem-utility-model", main).value.trim() });
+  }, 500);
+  $("#mem-utility-model", main).addEventListener("input", saveUtilityModel);
+  $("#mem-enabled", main).addEventListener("change", (e) => saveMemPatch({ enabled: e.target.checked }));
+  const saveEvery = debounce(() => {
     const every = Math.min(60, Math.max(6, Number($("#mem-every", main).value) || 20));
-    settings.memory = (await saveSettings({ memory: { ...settings.memory, every } })).memory;
+    saveMemPatch({ every }, true);
   }, 300);
   wireSlider(main, "mem-every", saveEvery);
   const saveLangs = debounce(async () => {

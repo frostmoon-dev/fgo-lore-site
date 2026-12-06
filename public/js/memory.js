@@ -202,15 +202,439 @@ export const reasoningTokens = (usage) => usage?.completion_tokens_details?.reas
 // Chapters past the cut go; facts go back to how they stood after the last
 // chapter that stays; a story that folded in removed chapters is cleared so
 // the next update rebuilds it from the chapters that remain.
+// Also clamps Anti-Drift session_memory.last_synced_message_index when rewinding.
 export function trimMemory(chat, upTo) {
   const all = chat.chapters ?? [];
   const live = all.filter((c) => c.to <= upTo);
   const mem = chat.memory ? { ...chat.memory } : null;
-  const changed = live.length !== all.length || (mem?.upTo ?? 0) > upTo;
-  if (!mem || !changed) return { chapters: live, memory: mem, changed };
+  const legacyChanged = live.length !== all.length || (mem?.upTo ?? 0) > upTo;
+  const sm = chat.session_memory ? structuredClone(chat.session_memory) : null;
+  const sessionMemoryStale = !!(sm && (sm.last_synced_message_index ?? 0) > upTo);
+  if (sessionMemoryStale) sm.last_synced_message_index = Math.max(0, upTo);
+  const changed = legacyChanged || sessionMemoryStale;
+  if (!mem || !legacyChanged) return { chapters: live, memory: mem, session_memory: sm, changed, sessionMemoryStale };
   const folded = Math.min(mem.folded ?? 0, all.length);
   if (folded > live.length) { mem.text = ""; mem.folded = 0; }
   if ((mem.upTo ?? 0) > upTo) { mem.text = ""; mem.upTo = 0; mem.folded = 0; }
   mem.facts = live.at(-1)?.factsAfter ?? (live.length ? mem.facts ?? "" : "");
-  return { chapters: live, memory: mem, changed };
+  return { chapters: live, memory: mem, session_memory: sm, changed, sessionMemoryStale };
 }
+
+// ==========================================================================
+// Long-Chat Anti-Drift Memory Engine
+// Decouples factual state (Depth 2 XML Ledger), character voice (Depth 3
+// Voice Anchor), sliding raw history (8–10 msgs), and transient tactical
+// blocking (Depth 0 Scene Director, never persisted).
+// ==========================================================================
+
+export const DEFAULT_SLIDING_WINDOW = 10;
+export const MIN_SLIDING_WINDOW = 6;
+export const MAX_SLIDING_WINDOW = 16;
+export const DEFAULT_LEDGER_SYNC_EVERY = 6;
+export const MAX_WORLD_STATE_TOKENS = 320;
+const MAX_WORLD_STATE_CHARS = (MAX_WORLD_STATE_TOKENS - 1) * 4; // strict < 320 tokens
+
+export const clampWindowSize = (n) => {
+  const v = Math.round(Number(n));
+  if (!Number.isFinite(v)) return DEFAULT_SLIDING_WINDOW;
+  return Math.max(MIN_SLIDING_WINDOW, Math.min(MAX_SLIDING_WINDOW, v));
+};
+
+export function defaultWorldState() {
+  return {
+    era_and_place: "",
+    physical_state: "",
+    knowledge_and_secrets: "",
+    active_friction: "",
+    banned_tics: [],
+  };
+}
+
+export function defaultSessionMemory(settings = null) {
+  return {
+    anti_drift_enabled: settings?.memory?.antiDrift !== false,
+    director_enabled: !!settings?.memory?.director,
+    sliding_window_size: clampWindowSize(settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW),
+    last_synced_message_index: 0,
+    arc_history: "",
+    world_state: defaultWorldState(),
+  };
+}
+
+export function parseBannedTics(raw) {
+  const items = Array.isArray(raw)
+    ? raw
+    : String(raw ?? "")
+      .replace(/<\/?tic>/gi, "\n")
+      .split(/[\n;,]+/);
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const clean = String(item ?? "")
+      .replace(/^[-*•\d.)\s]+/, "")
+      .replace(/^["'“”]+|["'“”]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 48);
+    if (!clean || clean.length < 2) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+export function normalizeSessionMemory(raw, settings = null) {
+  const base = defaultSessionMemory(settings);
+  if (!raw || typeof raw !== "object") return base;
+  const ws = raw.world_state && typeof raw.world_state === "object" ? raw.world_state : {};
+  const str = (v, max = 320) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  return {
+    anti_drift_enabled: typeof raw.anti_drift_enabled === "boolean" ? raw.anti_drift_enabled : base.anti_drift_enabled,
+    director_enabled: typeof raw.director_enabled === "boolean" ? raw.director_enabled : base.director_enabled,
+    sliding_window_size: clampWindowSize(raw.sliding_window_size ?? base.sliding_window_size),
+    last_synced_message_index: Math.max(0, Math.floor(Number(raw.last_synced_message_index) || 0)),
+    arc_history: str(raw.arc_history, 360),
+    world_state: {
+      era_and_place: str(ws.era_and_place, 220),
+      physical_state: str(ws.physical_state, 260),
+      knowledge_and_secrets: str(ws.knowledge_and_secrets, 280),
+      active_friction: str(ws.active_friction, 260),
+      banned_tics: parseBannedTics(ws.banned_tics),
+    },
+    ...(raw.updatedAt ? { updatedAt: raw.updatedAt } : {}),
+  };
+}
+
+export function hasWorldState(sm) {
+  if (!sm) return false;
+  const ws = sm.world_state ?? {};
+  return !!(
+    sm.arc_history?.trim() ||
+    ws.era_and_place?.trim() ||
+    ws.physical_state?.trim() ||
+    ws.knowledge_and_secrets?.trim() ||
+    ws.active_friction?.trim() ||
+    (Array.isArray(ws.banned_tics) && ws.banned_tics.length)
+  );
+}
+
+// Counts non-greeting assistant replies starting at `fromIndex`.
+export function countAssistantRepliesSince(chat, fromIndex = 0) {
+  const msgs = chat?.messages ?? [];
+  const start = Math.max(0, Math.min(msgs.length, Math.floor(Number(fromIndex) || 0)));
+  let count = 0;
+  for (let i = start; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (m?.role !== "assistant") continue;
+    const si = m.swipeIndex ?? 0;
+    if (m.meta?.[si]?.greeting) continue;
+    const text = (m.swipes ? m.swipes[si] : m.content) ?? "";
+    if (String(text).trim()) count++;
+  }
+  return count;
+}
+
+export function shouldSyncStateLedger(chat, { syncEvery = DEFAULT_LEDGER_SYNC_EVERY } = {}) {
+  const sm = chat?.session_memory;
+  if (!sm?.anti_drift_enabled) return false;
+  const every = Math.max(2, Math.min(20, Math.floor(Number(syncEvery) || DEFAULT_LEDGER_SYNC_EVERY)));
+  return countAssistantRepliesSince(chat, sm.last_synced_message_index ?? 0) >= every;
+}
+
+// ---------- Voice Anchor (Depth 3) ----------
+
+export function normalizeVoiceAnchor(lines) {
+  if (!Array.isArray(lines)) return [];
+  return lines
+    .map((l) => String(l ?? "").replace(/\s+/g, " ").trim().slice(0, 260))
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
+// Extracts up to 3 high-signal lines of character voice from manual pins
+// (`bot.character_voice_anchor`), falling back to `bot.examples` (`mes_example`)
+// and finally `bot.greeting` / `bot.altGreetings` so every character has a
+// crisp Depth 3 voice anchor out of the box.
+export function extractVoiceAnchor(bot, { includeFallback = true } = {}) {
+  const pinned = normalizeVoiceAnchor(bot?.character_voice_anchor);
+  if (pinned.length) return { lines: pinned, source: "pinned" };
+
+  const charName = String(bot?.name ?? "").trim();
+  const candidates = [];
+
+  const pushCandidates = (raw, sourceTag) => {
+    const cleaned = String(raw ?? "").replace(/\r\n?/g, "\n").trim();
+    if (!cleaned) return;
+    // Split into lines / distinct beats while keeping *action* and "dialogue" intact.
+    const pieces = cleaned.split(/\n+/).flatMap((line) => {
+      const t = line.trim();
+      if (!t || t.length < 18) return [];
+      if (t.length <= 230) return [t];
+      // Split long paragraphs into 1–2 sentence beats.
+      const sents = t.match(/[^.!?…]+[.!?…]["”'’*)]*/g) ?? [t];
+      const out = [];
+      for (let i = 0; i < sents.length; i++) {
+        const s = sents[i].trim();
+        if (s.length >= 22) out.push(s.slice(0, 230));
+      }
+      return out;
+    });
+    for (const p of pieces) {
+      const hasQuote = /["“”']/.test(p);
+      const hasAction = /\*[^*]{4,}\*/.test(p);
+      let score = 0;
+      if (p.length >= 36 && p.length <= 190) score += 3;
+      else if (p.length >= 22 && p.length <= 230) score += 1;
+      if (hasQuote) score += 2;
+      if (hasAction) score += 1.5;
+      if (/[—–…!?]/.test(p)) score += 1;
+      // Penalize generic greetings or meta labels.
+      if (/^(hello|hi|hey|greetings)[,!. ]*$/i.test(p.replace(/["'“”]/g, "").trim())) score -= 4;
+      if (/^<START>$/i.test(p)) score -= 10;
+      candidates.push({ text: p, score, hasQuote, hasAction, source: sourceTag });
+    }
+  };
+
+  // 1. Parse `mes_example` (`bot.examples`) for {{char}} lines.
+  const examples = String(bot?.examples ?? "").replace(/\r\n?/g, "\n");
+  if (examples.trim()) {
+    const escapedName = charName ? charName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+    const charRe = new RegExp(`^(?:\\{\\{char\\}\\}|char${escapedName ? `|${escapedName}` : ""})\\s*:\\s*(.*)$`, "i");
+    const userRe = /^(?:\{\{user\}\}|user)\s*:/i;
+    let inChar = false;
+    let buf = [];
+    const flush = () => {
+      if (buf.length) { pushCandidates(buf.join("\n"), "examples"); buf = []; }
+    };
+    for (const rawLine of examples.split("\n")) {
+      const line = rawLine.trim();
+      if (!line || /^<START>$/i.test(line)) { flush(); inChar = false; continue; }
+      const cm = charRe.exec(line);
+      if (cm) { flush(); inChar = true; if (cm[1].trim()) buf.push(cm[1].trim()); continue; }
+      if (userRe.test(line)) { flush(); inChar = false; continue; }
+      if (inChar) buf.push(line);
+    }
+    flush();
+  }
+
+  // 2. Fallback to greeting / altGreetings if examples gave fewer than 3 lines.
+  if (candidates.length < 3 && includeFallback) {
+    const greetings = [bot?.greeting, ...(bot?.altGreetings ?? [])].filter((g) => String(g ?? "").trim());
+    for (const g of greetings) pushCandidates(g, "greeting");
+  }
+
+  if (!candidates.length) return { lines: [], source: "none" };
+
+  // Deduplicate and pick 3 diverse high-signal beats:
+  // prefer at least one dialogue beat and one physical/action beat if available.
+  const unique = [];
+  const seen = new Set();
+  for (const c of candidates.sort((a, b) => b.score - a.score)) {
+    const key = c.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(c);
+  }
+  const picked = [];
+  const take = (pred) => {
+    const idx = unique.findIndex((c) => !picked.includes(c) && pred(c));
+    if (idx >= 0) picked.push(unique[idx]);
+  };
+  take((c) => c.hasQuote && !c.hasAction);
+  take((c) => c.hasAction);
+  take((c) => c.hasQuote);
+  for (const c of unique) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(c)) picked.push(c);
+  }
+  const lines = normalizeVoiceAnchor(picked.map((c) => c.text));
+  const source = picked.some((c) => c.source === "examples") ? "examples" : "greeting";
+  return { lines, source };
+}
+
+const xmlSafe = (s) => String(s ?? "").replace(/<\/?(?:voice_anchor|world_state|director_note|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "").trim();
+
+export function formatVoiceAnchorXML(lines, names = {}, { applyMacrosFn } = {}) {
+  const clean = normalizeVoiceAnchor(lines);
+  if (!clean.length) return "";
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const charAttr = String(names.char || "character").replace(/["<>]/g, "");
+  return [
+    `<voice_anchor character="${charAttr}">`,
+    `<rule>Match this exact cadence, sentence rhythm, and restraint. Mirror the voice without copying these lines verbatim.</rule>`,
+    ...clean.map((l) => `<line>${apply(l)}</line>`),
+    `</voice_anchor>`,
+  ].join("\n");
+}
+
+// ---------- Living State Ledger XML (< 320 tokens) ----------
+
+const clipClean = (s, max) => {
+  const t = String(s ?? "").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, Math.max(1, max - 1)).trimEnd()}…` : t;
+};
+
+export function formatWorldStateXML(sessionMemory, names = {}, { applyMacrosFn } = {}) {
+  if (!hasWorldState(sessionMemory)) return "";
+  const ws = sessionMemory.world_state ?? {};
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+
+  const fields = [
+    { tag: "era_and_place", text: apply(ws.era_and_place), max: 160 },
+    { tag: "physical_state", text: apply(ws.physical_state), max: 210 },
+    { tag: "knowledge_and_secrets", text: apply(ws.knowledge_and_secrets), max: 220 },
+    { tag: "active_friction", text: apply(ws.active_friction), max: 210 },
+    { tag: "banned_tics", text: parseBannedTics(ws.banned_tics).map(apply).join("; "), max: 190 },
+    { tag: "arc_history", text: apply(sessionMemory.arc_history), max: 210 },
+  ].filter((f) => f.text);
+
+  if (!fields.length) return "";
+  for (const f of fields) f.text = clipClean(f.text, f.max);
+
+  const render = () => [
+    `<world_state>`,
+    ...fields.map((f) => `<${f.tag}>${f.text}</${f.tag}>`),
+    `</world_state>`,
+  ].join("\n");
+
+  let xml = render();
+  // Strictly enforce < 320 tokens (1272 chars @ 4 chars/token) by trimming the longest fields.
+  let guard = 0;
+  while (xml.length > MAX_WORLD_STATE_CHARS && guard++ < 12) {
+    const excess = xml.length - MAX_WORLD_STATE_CHARS;
+    const longest = fields.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+    if (longest.text.length <= 40) break;
+    const cut = Math.min(longest.text.length - 36, Math.max(24, Math.ceil(excess * 0.65)));
+    longest.text = clipClean(longest.text, longest.text.length - cut);
+    xml = render();
+  }
+  return xml;
+}
+
+export function estimateWorldStateTokens(sessionMemory, names = {}, opts = {}) {
+  const xml = formatWorldStateXML(sessionMemory, names, opts);
+  return xml ? Math.ceil(xml.length / 4) : 0;
+}
+
+// Parses a utility-model State Ledger response (XML preferred, JSON fallback).
+export function parseStateLedgerResponse(text, previous = defaultSessionMemory()) {
+  const src = String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim();
+  const prev = normalizeSessionMemory(previous);
+  const readTag = (tag) => {
+    const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(src);
+    return m ? m[1].replace(/\s+/g, " ").trim() : null;
+  };
+
+  const era = readTag("era_and_place");
+  const phys = readTag("physical_state");
+  const know = readTag("knowledge_and_secrets");
+  const fric = readTag("active_friction");
+  const ticsTag = readTag("banned_tics");
+  const arc = readTag("arc_history");
+
+  const anyXml = [era, phys, know, fric, ticsTag, arc].some((v) => v !== null);
+  if (anyXml) {
+    const next = normalizeSessionMemory({
+      ...prev,
+      arc_history: arc !== null ? arc : prev.arc_history,
+      world_state: {
+        era_and_place: era !== null ? era : prev.world_state.era_and_place,
+        physical_state: phys !== null ? phys : prev.world_state.physical_state,
+        knowledge_and_secrets: know !== null ? know : prev.world_state.knowledge_and_secrets,
+        active_friction: fric !== null ? fric : prev.world_state.active_friction,
+        banned_tics: ticsTag !== null ? parseBannedTics(ticsTag) : prev.world_state.banned_tics,
+      },
+    });
+    return next;
+  }
+
+  // Fallback: try JSON shape.
+  const a = src.indexOf("{");
+  const b = src.lastIndexOf("}");
+  if (a !== -1 && b > a) {
+    try {
+      const obj = JSON.parse(src.slice(a, b + 1));
+      const ws = obj.world_state && typeof obj.world_state === "object" ? obj.world_state : obj;
+      return normalizeSessionMemory({
+        ...prev,
+        arc_history: typeof obj.arc_history === "string" ? obj.arc_history : prev.arc_history,
+        world_state: {
+          era_and_place: typeof ws.era_and_place === "string" ? ws.era_and_place : prev.world_state.era_and_place,
+          physical_state: typeof ws.physical_state === "string" ? ws.physical_state : prev.world_state.physical_state,
+          knowledge_and_secrets: typeof ws.knowledge_and_secrets === "string" ? ws.knowledge_and_secrets : prev.world_state.knowledge_and_secrets,
+          active_friction: typeof ws.active_friction === "string" ? ws.active_friction : prev.world_state.active_friction,
+          banned_tics: ws.banned_tics !== undefined ? parseBannedTics(ws.banned_tics) : prev.world_state.banned_tics,
+        },
+      });
+    } catch { /* fall through */ }
+  }
+
+  throw new Error("The utility model did not return a valid <world_state> ledger.");
+}
+
+// ---------- Transient Scene Director (Depth 0, never persisted) ----------
+
+export function parseDirectorNote(text) {
+  const src = String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim();
+  if (!src) return null;
+  const readTag = (tag) => {
+    const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(src);
+    return m ? clipClean(m[1], 160) : "";
+  };
+  let note = {
+    goal: readTag("goal"),
+    hidden: readTag("hidden"),
+    blocking: readTag("blocking"),
+    fresh_detail: readTag("fresh_detail"),
+  };
+  if (note.goal || note.hidden || note.blocking || note.fresh_detail) return note;
+
+  // Try JSON fallback.
+  const a = src.indexOf("{");
+  const b = src.lastIndexOf("}");
+  if (a !== -1 && b > a) {
+    try {
+      const obj = JSON.parse(src.slice(a, b + 1));
+      note = {
+        goal: clipClean(obj.goal ?? obj.immediate_goal ?? "", 160),
+        hidden: clipClean(obj.hidden ?? obj.hidden_info ?? "", 160),
+        blocking: clipClean(obj.blocking ?? obj.physical_blocking ?? "", 160),
+        fresh_detail: clipClean(obj.fresh_detail ?? obj.detail ?? "", 160),
+      };
+      if (note.goal || note.hidden || note.blocking || note.fresh_detail) return note;
+    } catch { /* try labelled lines */ }
+  }
+
+  // Try plain labelled lines ("Goal: ...", "Hidden: ...", "Blocking: ...", "Fresh detail: ...").
+  const line = (re) => clipClean(re.exec(src)?.[1] ?? "", 160);
+  note = {
+    goal: line(/^\s*(?:1\.\s*)?(?:immediate\s+)?goal\s*[:\-]\s*(.+)$/im),
+    hidden: line(/^\s*(?:2\.\s*)?(?:hidden(?:\s+info)?|subtext)\s*[:\-]\s*(.+)$/im),
+    blocking: line(/^\s*(?:3\.\s*)?(?:physical\s+)?blocking\s*[:\-]\s*(.+)$/im),
+    fresh_detail: line(/^\s*(?:4\.\s*)?fresh(?:\s+detail)?\s*[:\-]\s*(.+)$/im),
+  };
+  return (note.goal || note.hidden || note.blocking || note.fresh_detail) ? note : null;
+}
+
+export function formatDirectorNoteXML(note, names = {}, { applyMacrosFn } = {}) {
+  if (!note) return "";
+  const parsed = typeof note === "string" ? parseDirectorNote(note) : note;
+  if (!parsed) return "";
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const rows = [
+    ["goal", apply(parsed.goal)],
+    ["hidden", apply(parsed.hidden)],
+    ["blocking", apply(parsed.blocking)],
+    ["fresh_detail", apply(parsed.fresh_detail)],
+  ].filter(([, v]) => v);
+  if (!rows.length) return "";
+  return [
+    `<director_note>`,
+    ...rows.map(([k, v]) => `<${k}>${clipClean(v, 160)}</${k}>`),
+    `</director_note>`,
+  ].join("\n");
+}
+
