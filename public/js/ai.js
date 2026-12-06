@@ -6,7 +6,7 @@ import { getActiveConnection, getSettings } from "./store.js";
 import { chatCompletion } from "./api.js";
 import {
   currentText, stripBond, applyMacros, contentLevel, contentRule,
-  buildAntiDriftContextSlice, DASH_HYGIENE_RULE, sanitizeDashes,
+  buildAntiDriftContextSlice, DASH_HYGIENE_RULE, CONTINUE_GROUNDING_RULE, sanitizeDashes,
 } from "./prompt.js";
 import {
   formatWorldStateXML, parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
@@ -133,7 +133,9 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     "<banned_tics>Up to 8 semicolon-separated overused phrases, verbal crutches, or repeated physical gestures/tics seen in recent replies (e.g. narrows eyes; smirks; sighs softly).</banned_tics>\n" +
     "<arc_history>1 to 2 terse sentences of major completed turning points from earlier arcs only.</arc_history>\n" +
     "</world_state>\n" +
-    "Drop outdated details that are resolved. Carry forward facts that still matter. Never invent events that did not occur.";
+    "Drop outdated details that are resolved. If the latest messages describe a time skip, year change, or move to a new location, " +
+    "IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> with the new timeline and location, move completed earlier-era beats into <arc_history>, " +
+    "and drop all NPCs or props from the old location that are not present in the new scene. Never invent events that did not occur.";
   const user = [
     prevXml ? `Previous ledger:\n${prevXml}` : "Previous ledger: (empty)",
     detectedTics.length ? `Locally detected repetitive habits to fold into <banned_tics> if relevant:\n- ${detectedTics.join("\n- ")}` : "",
@@ -583,6 +585,7 @@ export function buildSurprisePrompt({
     `Do not decide what ${resolvedNames.user} does, says or feels. Answer with one or two short sentences describing what happens, written as an instruction, ` +
     'for example "Time skips to the next morning, when the letter he has been avoiding arrives." No preamble.',
     antiDriftOn ? PLOT_GROUNDING_RULE : "",
+    antiDriftOn ? CONTINUE_GROUNDING_RULE : "",
     eraMissing ? "Because <era_and_place> is empty, treat the last 3 messages below as the sole source of truth for the current time, year, and physical location." : "",
     antiDriftOn && slice.bannedTics.length ? `Avoid reusing these stale tics or gestures: ${slice.bannedTics.join("; ")}.` : "",
     DASH_HYGIENE_RULE,
