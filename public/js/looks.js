@@ -7,7 +7,7 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Niconne, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
+// Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
   { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
@@ -31,8 +31,9 @@ export const CHAT_FONTS = [
 export const SITE_FONTS = CHAT_FONTS.filter((f) => ["sourcesans", "publicsans", "alegreyasans", "karla", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
-  { key: "niconne", label: "Niconne (calligraphic script)", stack: `"Niconne", "Piazzolla", ${SERIF}` },
+  { key: "marcellus", label: "Marcellus (classical flared serif)", stack: `"Marcellus", "Piazzolla", ${SERIF}` },
   { key: "piazzolla", label: "Piazzolla (literary press serif)", stack: `"Piazzolla", ${SERIF}` },
+  { key: "instrument", label: "Instrument Serif (tall editorial serif)", stack: `"Instrument Serif", ${SERIF}`, href: gf("Instrument+Serif:ital@0;1") },
   { key: "baskervville", label: "Baskervville (engraved print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
   { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
   { key: "alegreya", label: "Alegreya (calligraphic literary)", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
@@ -43,7 +44,8 @@ export const HEAD_FONTS = [
 
 // Graceful fallback for users who saved older font keys in localStorage.
 const LEGACY_FONT_KEY = {
-  cormorant: "piazzolla",
+  niconne: "marcellus",
+  cormorant: "marcellus",
   playfair: "bodoni",
   fraunces: "sourceserif",
   cinzel: "baskervville",
@@ -128,9 +130,9 @@ export function epigraph() {
 // every slot at once; individual controls remain editable underneath.
 export const EDITIONS = [
   {
-    key: "atelier", label: "Dark Academia", pair: "Niconne · Newsreader",
+    key: "atelier", label: "Dark Academia", pair: "Marcellus · Newsreader",
     about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
-    palette: "paper", headFont: "niconne", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
+    palette: "paper", headFont: "marcellus", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
   },
   {
     key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
@@ -172,7 +174,7 @@ export const EDITIONS = [
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "niconne", corners: "sharp", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "marcellus", corners: "sharp", accent: "", horrorSeason: "murder" };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 
 export function getLook(key) {
