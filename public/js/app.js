@@ -194,7 +194,7 @@ function paintAccount(st = getSyncState()) {
   if (!el) return;
   if (!st.user) {
     el.classList.remove("is-signed-in");
-    el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Sign in</span>`;
+    el.innerHTML = `<img class="custom-ico account-ico" src="assets/icons/key.webp" alt="" width="18" height="18" aria-hidden="true"><span class="account-label">Sign in</span>`;
     el.setAttribute("aria-label", "Sign in to sync across devices");
     el.title = "Sign in to sync across devices";
     if (foot) foot.textContent = "Your characters, stories, and keys stay in this browser.";

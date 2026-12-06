@@ -4065,3 +4065,54 @@ dialog {
   .archive-portrait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ==========================================================================
+   Bespoke Illustrated Icons (Transparent WebP: Sun/Moon, Loupe, Key, Landmarks)
+   ========================================================================== */
+.custom-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+  flex: none;
+  pointer-events: none;
+  transition: transform 180ms var(--ease), filter 180ms var(--ease);
+}
+.custom-ico-theme {
+  width: 24px;
+  height: 24px;
+}
+.header-account .account-ico.custom-ico {
+  width: 19px;
+  height: 19px;
+}
+.icon-btn .custom-ico,
+.composer-tool .custom-ico {
+  width: 21px;
+  height: 21px;
+}
+.scene-strip .custom-ico,
+.hero-scene .custom-ico {
+  width: 16px;
+  height: 16px;
+}
+/* Crisp hover lift & gentle celestial turn on the theme toggle */
+@media (hover: hover) {
+  .theme-toggle:hover .custom-ico-theme {
+    transform: rotate(12deg) scale(1.08);
+  }
+  .icon-btn:hover .custom-ico,
+  .palette-btn:hover .custom-ico,
+  .header-account:hover .custom-ico {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle:hover .custom-ico-theme,
+  .icon-btn:hover .custom-ico,
+  .palette-btn:hover .custom-ico,
+  .header-account:hover .custom-ico {
+    transform: none;
+  }
+}
+
+
