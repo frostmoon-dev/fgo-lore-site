@@ -3306,6 +3306,399 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   .fate-grid { grid-template-columns: 1fr; }
 }
 
+/* ==========================================================================
+   Neo-Brutalist 3D Interactive Shadow Layer
+   - Crisp 0px-blur hard-offset shadows harmonized with Dark Magic Academia
+     (burnished antique-brass slabs on obsidian; espresso-ink slabs on parchment)
+     and automatically adapted for every custom palette.
+   - Responsive depth steps down cleanly on mobile (<= 600px) with zero overflow.
+   - Interactive physics: hover lifts up-left while extending the 3D extrusion;
+     pointer-tracked 3D tilt shifts the directional shadow dynamically;
+     :active slams the control down flush into its shadow (0px offset).
+   - Chat reading prose (#chat-log / .msg-body) stays calm and distraction-free.
+   ========================================================================== */
+:root {
+  --b-sm: 2px;
+  --b-md: 4px;
+  --b-lg: 6px;
+  --b-lift: 2px;
+  --brutal-border: #2e241d;
+  --brutal-edge: #2a2019;
+  --brutal-edge-strong: #1a130f;
+  --brutal-accent: #7a5924;
+  --brutal-danger: #5c1922;
+}
+:root[data-theme="dark"] {
+  --brutal-border: rgba(196, 162, 101, .44);
+  --brutal-edge: #473822;
+  --brutal-edge-strong: #7d6235;
+  --brutal-accent: #6e5529;
+  --brutal-danger: #471720;
+}
+:root[data-palette] {
+  --brutal-border: color-mix(in srgb, var(--ink) 72%, var(--bg));
+  --brutal-edge: color-mix(in srgb, var(--ink) 86%, var(--bg));
+  --brutal-edge-strong: var(--ink);
+  --brutal-accent: var(--accent);
+}
+:root[data-palette][data-theme="dark"] {
+  --brutal-border: color-mix(in srgb, var(--accent) 46%, var(--line-strong));
+  --brutal-edge: color-mix(in srgb, var(--accent) 34%, var(--bg-desk));
+  --brutal-edge-strong: color-mix(in srgb, var(--accent) 62%, var(--bg-desk));
+  --brutal-accent: color-mix(in srgb, var(--accent) 52%, var(--bg-desk));
+}
+@media (max-width: 600px) {
+  :root {
+    --b-sm: 2px;
+    --b-md: 3px;
+    --b-lg: 4px;
+    --b-lift: 1px;
+  }
+}
 
+/* ---------- Buttons: heavy 3D neo-brutalist mechanical keys ---------- */
+.btn {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge);
+  transition:
+    transform 110ms var(--ease),
+    box-shadow 110ms var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.btn-sm {
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate(calc(-1 * var(--b-lift)), calc(-1 * var(--b-lift)));
+    border-color: var(--accent);
+    box-shadow: calc(var(--b-md) + var(--b-lift)) calc(var(--b-md) + var(--b-lift)) 0 var(--brutal-edge-strong);
+  }
+  .btn-sm:hover:not(:disabled):not([aria-disabled="true"]) {
+    box-shadow: calc(var(--b-sm) + var(--b-lift)) calc(var(--b-sm) + var(--b-lift)) 0 var(--brutal-edge-strong);
+  }
+}
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(var(--b-md), var(--b-md)) !important;
+  box-shadow: 0 0 0 var(--brutal-edge) !important;
+}
+.btn-sm:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(var(--b-sm), var(--b-sm)) !important;
+  box-shadow: 0 0 0 var(--brutal-edge) !important;
+}
 
+.btn-primary {
+  border: 1.5px solid color-mix(in srgb, var(--primary) 45%, #000000);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-accent);
+}
+.btn-primary.btn-sm {
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-accent);
+}
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--primary-hover) 55%, #000000);
+    transform: translate(calc(-1 * var(--b-lift)), calc(-1 * var(--b-lift)));
+    box-shadow: calc(var(--b-md) + var(--b-lift)) calc(var(--b-md) + var(--b-lift)) 0 var(--brutal-edge-strong);
+  }
+  .btn-primary.btn-sm:hover:not(:disabled):not([aria-disabled="true"]) {
+    box-shadow: calc(var(--b-sm) + var(--b-lift)) calc(var(--b-sm) + var(--b-lift)) 0 var(--brutal-edge-strong);
+  }
+}
+.btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(var(--b-md), var(--b-md)) !important;
+  box-shadow: 0 0 0 var(--brutal-accent) !important;
+}
+.btn-danger:hover:not(:disabled) {
+  box-shadow: calc(var(--b-md) + var(--b-lift)) calc(var(--b-md) + var(--b-lift)) 0 var(--brutal-danger);
+}
+.btn-quiet {
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .btn-quiet:hover:not(:disabled) { transform: none; box-shadow: none; }
+}
+.btn-quiet:active:not(:disabled) { transform: none !important; box-shadow: none !important; }
+.btn:disabled, .btn[aria-disabled="true"] {
+  box-shadow: none;
+  transform: none;
+}
 
+/* Header utility controls & active nav tab */
+.header-account,
+.palette-btn {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .header-account:hover,
+  .palette-btn:hover {
+    transform: translate(-1px, -1px);
+    border-color: var(--accent);
+    box-shadow: calc(var(--b-sm) + 1px) calc(var(--b-sm) + 1px) 0 var(--brutal-edge-strong);
+  }
+}
+.header-account:active,
+.palette-btn:active {
+  transform: translate(var(--b-sm), var(--b-sm));
+  box-shadow: 0 0 0 var(--brutal-edge);
+}
+.main-nav a[aria-current="page"] {
+  border: 1px solid var(--brutal-border);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+}
+.main-nav a[aria-current="page"]::after { display: none; }
+
+/* ---------- Featured Open Dossier, Cards, Folios & Modals ---------- */
+.sanctuary-hero {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow:
+    inset 0 0 0 5px var(--surface),
+    inset 0 0 0 6px var(--line),
+    var(--b-lg) var(--b-lg) 0 var(--brutal-edge-strong);
+  will-change: transform, box-shadow;
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color var(--dur) var(--ease);
+}
+.card,
+.auth-card,
+.lore-layout,
+.empty:not(.empty-plain) {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-lg) var(--b-lg) 0 var(--brutal-edge);
+}
+.auth-card {
+  will-change: transform, box-shadow;
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color var(--dur) var(--ease);
+}
+.setup-ribbon,
+.list-item,
+.notice-card,
+.note {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge);
+}
+#recent-list .list-item {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+dialog,
+.menu,
+.slash-menu,
+.toast {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-lg) var(--b-lg) 0 var(--brutal-edge-strong);
+}
+.toast {
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge-strong);
+}
+.toast.error {
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-danger);
+}
+
+/* ---------- Interactive 3D Cards (Character Cards, Editions, Swatches, Turning Point Cards) ---------- */
+.bot-card,
+.edition-card,
+.swatch,
+.fate-card {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge);
+  will-change: transform, box-shadow;
+  transition:
+    transform 140ms var(--ease),
+    box-shadow 140ms var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+.edition-card.is-active,
+.swatch:has(input:checked),
+.fate-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge-strong);
+}
+@media (hover: hover) {
+  .bot-card:hover,
+  .edition-card:hover,
+  .swatch:hover,
+  .fate-card:hover {
+    border-color: var(--accent);
+    transform: translate(calc(-1 * var(--b-lift)), calc(-1 * var(--b-lift)));
+    box-shadow: calc(var(--b-md) + var(--b-lift)) calc(var(--b-md) + var(--b-lift)) 0 var(--brutal-edge-strong);
+  }
+  .sanctuary-hero:hover {
+    border-color: var(--accent);
+  }
+  /* Live pointer-tracked 3D perspective tilt + directional hard shadow (driven by brutal-3d.js). */
+  .bot-card.is-tilting,
+  .edition-card.is-tilting,
+  .swatch.is-tilting,
+  .fate-card.is-tilting {
+    transition: transform 60ms linear, box-shadow 60ms linear, border-color var(--dur) var(--ease);
+    transform: perspective(900px) translate3d(-2px, -2px, 0) rotateX(var(--b3d-rx, 0deg)) rotateY(var(--b3d-ry, 0deg));
+    box-shadow: var(--b3d-sx, 6px) var(--b3d-sy, 6px) 0 var(--brutal-edge-strong);
+  }
+  .sanctuary-hero.is-tilting {
+    transition: transform 80ms linear, box-shadow 80ms linear, border-color var(--dur) var(--ease);
+    transform: perspective(1200px) translate3d(-1px, -1px, 0) rotateX(var(--b3d-rx, 0deg)) rotateY(var(--b3d-ry, 0deg));
+    box-shadow:
+      inset 0 0 0 5px var(--surface),
+      inset 0 0 0 6px var(--line),
+      var(--b3d-sx, 7px) var(--b3d-sy, 7px) 0 var(--brutal-edge-strong);
+  }
+  .auth-card.is-tilting {
+    transition: transform 80ms linear, box-shadow 80ms linear, border-color var(--dur) var(--ease);
+    transform: perspective(1100px) translate3d(-1px, -1px, 0) rotateX(var(--b3d-rx, 0deg)) rotateY(var(--b3d-ry, 0deg));
+    box-shadow: var(--b3d-sx, 7px) var(--b3d-sy, 7px) 0 var(--brutal-edge-strong);
+  }
+}
+.bot-card:active,
+.edition-card:active,
+.swatch:active,
+.fate-card:active {
+  transform: translate(var(--b-md), var(--b-md)) !important;
+  box-shadow: 0 0 0 var(--brutal-edge) !important;
+}
+
+/* ---------- Chips, Segmented Controls, Form Inputs & Checkboxes ---------- */
+button.chip {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+  transition: transform 100ms var(--ease), box-shadow 100ms var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+button.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge-strong);
+}
+@media (hover: hover) {
+  button.chip:hover {
+    transform: translate(-1px, -1px);
+    border-color: var(--accent);
+    box-shadow: calc(var(--b-sm) + 1px) calc(var(--b-sm) + 1px) 0 var(--brutal-edge-strong);
+  }
+}
+button.chip:active {
+  transform: translate(var(--b-sm), var(--b-sm)) !important;
+  box-shadow: 0 0 0 var(--brutal-edge) !important;
+}
+
+.segmented {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+}
+.segmented input:checked + span {
+  box-shadow: 1.5px 1.5px 0 color-mix(in srgb, var(--primary) 45%, #000000);
+}
+
+input[type="text"],
+input[type="url"],
+input[type="password"],
+input[type="search"],
+input[type="number"],
+select,
+textarea {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: 3px 3px 0 var(--brutal-edge);
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--brutal-edge-strong);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: 2px 2px 0 var(--brutal-edge);
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: color-mix(in srgb, var(--accent) 55%, #000000);
+  box-shadow: 2px 2px 0 var(--brutal-accent);
+}
+
+/* ---------- Chat Controls (3D tactile chrome around a calm reading canvas) ---------- */
+.composer-box {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge);
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease), border-color var(--dur) var(--ease);
+}
+.composer-box:focus-within {
+  border-color: var(--accent);
+  transform: translate(-1px, -1px);
+  box-shadow: calc(var(--b-md) + 1px) calc(var(--b-md) + 1px) 0 var(--brutal-edge-strong);
+}
+.composer-box textarea,
+.composer-box textarea:focus-visible,
+.direct-bar input[type="text"],
+.direct-bar input[type="text"]:focus-visible,
+.palette #pal-input,
+.palette #pal-input:focus-visible,
+.chat-topbar .title-input,
+.chat-topbar .title-input:focus-visible {
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+.direct-bar {
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge-strong);
+}
+.send-btn {
+  border: 1.5px solid color-mix(in srgb, var(--primary) 45%, #000000);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-accent);
+  transition: transform 100ms var(--ease), box-shadow 100ms var(--ease), background-color var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .send-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: calc(var(--b-sm) + 1px) calc(var(--b-sm) + 1px) 0 var(--brutal-edge-strong);
+  }
+}
+.send-btn:active:not(:disabled) {
+  transform: translate(var(--b-sm), var(--b-sm)) !important;
+  box-shadow: 0 0 0 var(--brutal-accent) !important;
+}
+.send-btn:disabled { box-shadow: none; transform: none; }
+
+.chat-list li.is-active {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+}
+.stage-portrait-wrap {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge-strong);
+}
+.save-bar,
+.save-pill {
+  border: 1.5px solid var(--brutal-border);
+  box-shadow: var(--b-md) var(--b-md) 0 var(--brutal-edge-strong);
+}
+
+/* Keep mobile horizontal scrolling rows clear of clipped 3D shadows */
+@media (max-width: 700px) {
+  .series-filter { padding-bottom: 8px; }
+  .settings-jump { padding-bottom: 10px; }
+}
+
+/* Respect reduced motion: preserve crisp 3D neo-brutalist shadows, disable movement */
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover, .btn:active,
+  .bot-card:hover, .bot-card.is-tilting, .bot-card:active,
+  .sanctuary-hero.is-tilting, .auth-card.is-tilting,
+  .edition-card:hover, .edition-card.is-tilting, .edition-card:active,
+  .swatch:hover, .swatch.is-tilting, .swatch:active,
+  .fate-card:hover, .fate-card.is-tilting, .fate-card:active,
+  button.chip:hover, button.chip:active,
+  .header-account:hover, .header-account:active,
+  .palette-btn:hover, .palette-btn:active,
+  .composer-box:focus-within,
+  .send-btn:hover, .send-btn:active,
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    transform: none !important;
+  }
+}
