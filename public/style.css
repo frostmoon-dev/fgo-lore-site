@@ -3912,29 +3912,6 @@ input[type="radio"]:checked {
 }
 
 /* ==========================================================================
-   Torn-Paper Light & Dark Theme Toggle Icons
-   ========================================================================== */
-.custom-ico {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  display: block;
-  flex: none;
-  pointer-events: none;
-  transition: transform 180ms var(--ease);
-}
-@media (hover: hover) {
-  .theme-toggle:hover .custom-ico-theme {
-    transform: rotate(12deg) scale(1.08);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .theme-toggle:hover .custom-ico-theme {
-    transform: none;
-  }
-}
-
-/* ==========================================================================
    Celestial Editorial Accents (Honkai: Star Rail Linework, Theme-Tinted)
    Pure alpha masks tinted via var(--accent) so they stay 100% uniform across
    all 8 palettes and dark/light modes with zero clutter or muddy textures.
