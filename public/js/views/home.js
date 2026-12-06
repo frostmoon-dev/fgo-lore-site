@@ -81,7 +81,7 @@ export async function render(main) {
     return `
       <section class="card sanctuary-hero" aria-labelledby="continue-title">
         <a class="sanctuary-hero-pic" href="#/chat/${heroBot.id}/${heroChat.id}" aria-label="Continue story with ${esc(heroBot.name)}">
-          ${avatarHTML(heroBot.avatar, heroBot.name, 112)}
+          ${avatarHTML(heroBot.avatar, heroBot.name, 80)}
         </a>
         <div class="sanctuary-hero-body">
           <span class="sanctuary-kicker">Continue where you left off</span>
@@ -89,10 +89,10 @@ export async function render(main) {
           <p class="sanctuary-hero-meta">${esc(metaBits.join(" · "))}</p>
           ${whisper ? `<p class="sanctuary-whisper">${icon("map")}<span>${esc(whisper)}</span></p>` : ""}
           <p class="sanctuary-excerpt">${excerpt}</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="#/chat/${heroBot.id}/${heroChat.id}">Step back in</a>
-            <a class="btn" href="#/scrapbook/${heroBot.id}">Dossier</a>
-          </div>
+        </div>
+        <div class="actions sanctuary-hero-actions">
+          <a class="btn btn-primary" href="#/chat/${heroBot.id}/${heroChat.id}">Step back in</a>
+          <a class="btn" href="#/scrapbook/${heroBot.id}">Dossier</a>
         </div>
       </section>`;
   })();
