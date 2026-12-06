@@ -3702,3 +3702,366 @@ input[type="radio"]:checked {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   Tactile Surface Textures & FGO-Inspired Architectural Engraving
+   Re-forges FGO's diamond lattice, corner diamond cluster, faceted windows,
+   and micro-engraved ruling into MoonPaper's Dark Magic Academia materiality
+   (and adapts automatically to all 8 palettes + light/dark modes via masks).
+   ========================================================================== */
+:root {
+  --tex-lattice-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.9'%3E%3Cpath d='M48 6 90 48 48 90 6 48Z'/%3E%3Cpath d='M48 20 76 48 48 76 20 48Z' stroke-opacity='.45'/%3E%3Cpath d='M0 0 48 48 0 96M96 0 48 48 96 96' stroke-opacity='.35'/%3E%3C/g%3E%3Ccircle cx='48' cy='48' r='1.6' fill='%23000' fill-opacity='.65'/%3E%3C/svg%3E");
+  --tex-cluster-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 160'%3E%3Cg fill='%23000'%3E%3Cpath fill-opacity='.52' d='M202 60 250 108 202 156 154 108Z'/%3E%3Cpath fill-opacity='.78' d='M264 26 298 60 264 94 230 60Z'/%3E%3Cpath fill-opacity='.62' d='M294 100 322 128 294 156 266 128Z'/%3E%3Cpath fill-opacity='.36' d='M126 120 152 146 126 172 100 146Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2' stroke-opacity='.6'%3E%3Cpath d='M202 60 250 108 202 156 154 108Z'/%3E%3Cpath d='M264 26 298 60 264 94 230 60Z'/%3E%3C/g%3E%3C/svg%3E");
+  --tex-laid-rule: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 3.5%, transparent) 0 1px, transparent 1px 4px);
+}
+
+/* 1. Atmospheric Canvas Depth: woven bookcloth (dark) / laid cotton rag paper (light)
+   plus warm top-down candlelight & subtle peripheral vignette — never flat plastic. */
+:root:not([data-palette="horror"]) body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 8%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 56%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
+    url("assets/textures/parchment-light.webp");
+  background-size: auto, auto, auto, 512px 512px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, fixed, scroll;
+  background-blend-mode: normal, normal, normal, multiply;
+}
+:root[data-theme="dark"]:not([data-palette="horror"]) body {
+  background-image:
+    radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 66% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 14%, transparent) 0%, transparent 64%),
+    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 54%, rgba(0, 0, 0, .34) 100%),
+    url("assets/textures/bookcloth-dark.webp");
+  background-blend-mode: normal, normal, normal, soft-light;
+}
+
+/* 2. Theme-Adaptive Engraved Diamond Lattice across the study desk canvas.
+   Mask-tinted with var(--accent) so it harmonizes seamlessly with every palette. */
+:root:not([data-palette="horror"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--accent);
+  opacity: .065;
+  -webkit-mask-image: var(--tex-lattice-mask);
+  mask-image: var(--tex-lattice-mask);
+  -webkit-mask-size: 96px 96px;
+  mask-size: 96px 96px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+:root[data-theme="dark"]:not([data-palette="horror"]) body::before {
+  opacity: .058;
+}
+/* Keep chat reading canvas calm & distraction-free when inside a conversation. */
+:root:not([data-palette="horror"]) body.in-chat::before {
+  opacity: .02;
+}
+/* Ensure main content & login screen sit cleanly above the fixed desk lattice (.site-header already uses sticky z-index: 40). */
+main,
+.auth-screen {
+  position: relative;
+  z-index: 1;
+}
+
+/* 3. Top Masthead: subtle laid-paper ruling & corner diamond watermark. */
+.site-header {
+  isolation: isolate;
+  background-image: var(--tex-laid-rule);
+}
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 240px;
+  pointer-events: none;
+  z-index: -1;
+  background-color: var(--accent);
+  opacity: .075;
+  -webkit-mask-image: var(--tex-cluster-mask);
+  mask-image: var(--tex-cluster-mask);
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right bottom;
+  mask-position: right bottom;
+}
+
+/* 4. Faceted Architectural Surfaces + Corner Diamond Cluster on Focal Folios:
+   Open Dossier (.sanctuary-hero), Login Folio (.auth-card), Character Stage (.chat-stage),
+   and Modals (dialog). Uses isolation + z-index:-1 so text contrast stays untouched. */
+.sanctuary-hero,
+.auth-card,
+.chat-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sanctuary-hero::before,
+.auth-card::before,
+.chat-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    var(--tex-laid-rule),
+    url("assets/textures/faceted-parchment.webp");
+  background-size: auto, cover;
+  background-position: 0 0, center;
+  opacity: .42;
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .sanctuary-hero::before,
+:root[data-theme="dark"] .auth-card::before,
+:root[data-theme="dark"] .chat-stage::before {
+  background-image:
+    var(--tex-laid-rule),
+    url("assets/textures/faceted-obsidian.webp");
+  opacity: .56;
+  mix-blend-mode: soft-light;
+}
+.sanctuary-hero::after,
+.auth-card::after,
+.chat-stage::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: min(280px, 68%);
+  height: 140px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--accent);
+  opacity: .11;
+  -webkit-mask-image: var(--tex-cluster-mask);
+  mask-image: var(--tex-cluster-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right bottom;
+  mask-position: right bottom;
+}
+:root[data-theme="dark"] .sanctuary-hero::after,
+:root[data-theme="dark"] .auth-card::after,
+:root[data-theme="dark"] .chat-stage::after {
+  opacity: .12;
+}
+
+/* Tactile subtle laid-paper finish on standard Settings/Editor cards & Dialogs */
+.card,
+.lore-layout,
+dialog {
+  background-image:
+    radial-gradient(ellipse 90% 55% at 8% 0%, color-mix(in srgb, var(--accent) 5%, transparent) 0%, transparent 65%),
+    var(--tex-laid-rule);
+}
+
+/* Portrait framing for FGO character crops (keep crowns, ribbons & eyes well-framed) */
+.bot-card .portrait img,
+.sanctuary-hero .avatar img,
+.stage-portrait img,
+.avatar img {
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+/* ==========================================================================
+   FGO Archive Galleries (Scene Picker, Portrait Archive, Soundtrack Browser)
+   ========================================================================== */
+.archive-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.archive-dlg {
+  width: min(760px, 92vw);
+  max-width: 100%;
+}
+.archive-toolbar {
+  margin-top: var(--s3);
+}
+.archive-toolbar input[type="search"] {
+  width: 100%;
+}
+.archive-cats {
+  margin-top: var(--s3);
+  padding: 2px 2px 6px;
+}
+.archive-count {
+  margin: var(--s2) 0;
+  font-size: var(--t-xs);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--s3);
+  max-height: 48vh;
+  overflow-y: auto;
+  padding: 4px 6px 10px 2px;
+}
+.archive-tile,
+.archive-portrait-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--brutal-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+  cursor: pointer;
+  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease), border-color var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .archive-tile:hover,
+  .archive-portrait-tile:hover {
+    border-color: var(--accent);
+    transform: translate(-2px, -2px);
+    box-shadow: calc(var(--b-sm) + 2px) calc(var(--b-sm) + 2px) 0 var(--brutal-edge-strong);
+  }
+}
+.archive-tile.is-selected,
+.archive-portrait-tile.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge-strong);
+}
+.archive-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--fill);
+}
+.archive-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.archive-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 6px;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.archive-title {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s3);
+}
+.archive-portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: var(--s3);
+  max-height: 54vh;
+  overflow-y: auto;
+  padding: 4px 6px 10px 2px;
+  margin-top: var(--s3);
+}
+.archive-portrait-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--fill);
+}
+.archive-portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+.archive-track-list {
+  display: grid;
+  gap: var(--s2);
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 2px 6px 8px 2px;
+}
+.archive-track-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  border: 1.5px solid var(--brutal-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+}
+.archive-track-row.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.archive-track-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.archive-track-meta strong {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-track-meta small {
+  font-size: var(--t-xs);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-play {
+  flex: none;
+  min-width: 54px;
+}
+@media (max-width: 600px) {
+  .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .archive-portrait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

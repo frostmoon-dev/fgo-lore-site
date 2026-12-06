@@ -469,6 +469,28 @@ export async function seed() {
     const stored = b.series ? await db.get("bots", `builtin-${b.id}`) : null;
     if (stored && stored.series === undefined) await db.put("bots", { ...stored, series: b.series });
   }
+  // One-time non-destructive backfill of bundled FGO portraits, expressions,
+  // and scene backgrounds for returning visitors whose built-in bots still
+  // have empty media slots. Never overwrites user-uploaded media.
+  if (!(await db.getKV("fgoAssetsSeededV1", false))) {
+    for (const b of library.bots ?? []) {
+      const stored = await db.get("bots", `builtin-${b.id}`);
+      if (!stored) continue;
+      let changed = false;
+      const next = { ...stored };
+      if (!next.avatar && b.avatar) { next.avatar = b.avatar; changed = true; }
+      if (!next.background && b.background) { next.background = b.background; changed = true; }
+      if ((!next.expressions || !Object.keys(next.expressions).length) && b.expressions && Object.keys(b.expressions).length) {
+        next.expressions = { ...b.expressions }; changed = true;
+      }
+      if ((!next.backgrounds || !next.backgrounds.length) && b.backgrounds?.length) {
+        next.backgrounds = b.backgrounds.map((bg) => ({ ...bg })); changed = true;
+      }
+      if (!next.tagline && b.tagline) { next.tagline = b.tagline; changed = true; }
+      if (changed) await db.put("bots", next);
+    }
+    await db.setKV("fgoAssetsSeededV1", true);
+  }
   for (const e of library.lore ?? []) {
     const id = `builtin-${e.id}`;
     if (seeded.has(id)) continue;
