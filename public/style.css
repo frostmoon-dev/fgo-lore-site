@@ -1,15 +1,16 @@
 /* MoonPaper design system — Dark Magic Academia Edition.
    - Spacing: 4px base, used in steps of 4 and 8 only (--s1 … --s9).
-   - Type: Cormorant Garamond for display headings, Newsreader for reading prose,
-     Karla for UI chrome & small-caps metadata, Courier Prime for code/shortcuts.
+   - Type: Piazzolla (optical-size editorial press serif) for display headings,
+     Newsreader (optical-size book serif) for reading prose, Source Sans 3
+     (humanist UI sans) for controls & metadata, Courier Prime for indices/code.
    - Shape: architectural bookish geometry (4px–8px corners), circular brass-rimmed
-     avatars, realistic top-down candlelight depth, and subtle cotton-paper grain.
+     avatars, sky-lit top-down lighting, and subtle cotton-paper grain.
    - Colour: Warm Obsidian (#0E0C0B), Dark Espresso (#161311), Aged Ivory (#EAE1D0),
      Antique Brass (#C4A265), and Deep Oxblood (#7A2E3A), plus a warm daylight
      parchment counterpart and all optional palettes in Settings. */
 :root {
-  --font: "Karla", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Piazzolla", Georgia, "Times New Roman", serif;
   --chat-font: "Newsreader", Georgia, "Times New Roman", serif;
   --mono: "Courier Prime", ui-monospace, "SF Mono", Consolas, monospace;
 
@@ -24,10 +25,10 @@
   --t-ui: .875rem;    /* 14 */
   --t-base: .9375rem; /* 15 */
   --t-md: 1.0625rem;  /* 17 — generous book-prose size */
-  --t-lg: 1.25rem;    /* 20 — Cormorant optical balance */
+  --t-lg: 1.25rem;    /* 20 — Piazzolla optical balance */
   --t-xl: 1.625rem;   /* 26 */
   --t-2xl: 2.375rem;  /* 38 */
-  --lh-tight: 1.16;
+  --lh-tight: 1.15;
   --lh-ui: 1.5;
   --lh-read: 1.72;
 
@@ -559,8 +560,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Selected text in antique brass tint, not system blue. */
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--ink); }
 
-h1, h2, h3 { font-family: var(--font-display); font-weight: 500; line-height: var(--lh-tight); letter-spacing: -.01em; }
-h1 { font-size: clamp(2.4rem, 4vw, 3.125rem); font-weight: 500; letter-spacing: -.015em; }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: 500; line-height: var(--lh-tight);
+  letter-spacing: -.012em; font-optical-sizing: auto;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+h1 { font-size: clamp(2.3rem, 3.8vw, 3rem); font-weight: 400; letter-spacing: -.02em; }
 h2 { font-size: var(--t-xl); }
 h3 { font-size: var(--t-md); }
 small { font-size: var(--t-sm); }
@@ -588,7 +593,8 @@ small { font-size: var(--t-sm); }
 .header-inner { display: flex; align-items: center; gap: var(--s4); min-height: 66px; }
 .brand {
   display: inline-flex; align-items: center; gap: 10px;
-  font-family: var(--font-display); font-size: 1.45rem; font-weight: 500; letter-spacing: .01em;
+  font-family: var(--font-display); font-size: 1.375rem; font-weight: 500; letter-spacing: -.005em;
+  font-optical-sizing: auto;
   color: var(--ink); text-decoration: none; white-space: nowrap;
 }
 @media (hover: hover) { .brand:hover { color: var(--accent); } }
@@ -1375,7 +1381,7 @@ body.in-chat .site-footer { display: none; }
 .msg-head { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .msg-name { font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; color: var(--ink); }
 .msg-time { font-family: var(--font); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.msg-body { font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-md) * var(--chat-scale)); line-height: var(--lh-read); overflow-wrap: anywhere; }
+.msg-body { font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-md) * var(--chat-scale)); line-height: var(--lh-read); font-optical-sizing: auto; font-feature-settings: "kern" 1, "liga" 1, "calt" 1; overflow-wrap: anywhere; }
 /* Chat font (Chat look, or Settings → Appearance): system faces, nothing extra to load. */
 :root[data-chat-font="serif"] { --chat-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 :root[data-chat-font="plain"] { --chat-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
