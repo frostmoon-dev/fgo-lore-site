@@ -3,7 +3,8 @@ import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { estimateTokens } from "../prompt.js";
 import { SEASONS, paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
-import { draftBot, sortDefinition } from "../ai.js";
+import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
+import { extractVoiceAnchor, normalizeVoiceAnchor } from "../memory.js";
 import { openBackgroundGallery, openPortraitGallery } from "../fgo-assets.js";
 import {
   $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, cropImage,
@@ -58,6 +59,7 @@ export async function render(main, [id]) {
   bot.realTime ??= false;
   bot.thoughts ??= false;
   bot.trackerLines ??= [];
+  bot.character_voice_anchor = normalizeVoiceAnchor(bot.character_voice_anchor ?? []);
   bot.look = validLook(bot.look);
   bot.ambience = bot.ambience?.visual && VISUALS.some((v) => v.key === bot.ambience.visual) ? { visual: bot.ambience.visual } : null;
   bot.backgrounds ??= [];
@@ -184,6 +186,22 @@ export async function render(main, [id]) {
                   <textarea id="${f.key}" class="${f.rows ?? ""} ${f.mono ? "mono" : ""}" aria-describedby="${f.key}-hint">${esc(bot[f.key])}</textarea>
                   <p class="hint" id="${f.key}-hint">${f.hint}</p>
                 </div>`).join("")}
+
+              <div class="field ad-voice-editor">
+                <div class="field-head">
+                  <span class="field-label">Voice Anchor <span class="count">Anti-Drift · Depth 3</span></span>
+                  <div class="actions" style="gap:var(--s2)">
+                    <button type="button" class="btn btn-sm btn-quiet" id="va-extract-local">Auto-extract</button>
+                    <button type="button" class="btn btn-sm btn-quiet" id="va-extract-ai">Extract with AI</button>
+                  </div>
+                </div>
+                <p class="hint">Optional. Pin 3 peak lines of ${esc(bot.name || "this character")}'s exact cadence. Re-injected at Depth 3 on every turn so Turn 50 matches Turn 1. Leave empty to auto-extract from Example dialogue.</p>
+                <div class="form-grid" style="gap:var(--s2)">
+                  <input type="text" id="va-0" value="${esc(bot.character_voice_anchor[0] ?? "")}" placeholder="Line 1: Peak deflection or dismissal in their exact cadence" autocomplete="off">
+                  <input type="text" id="va-1" value="${esc(bot.character_voice_anchor[1] ?? "")}" placeholder="Line 2: *Grounded physical beat showing guarded pride or tension*" autocomplete="off">
+                  <input type="text" id="va-2" value="${esc(bot.character_voice_anchor[2] ?? "")}" placeholder="Line 3: Blunt, unpolished line showing how they speak under pressure" autocomplete="off">
+                </div>
+              </div>
 
               <div class="field">
                 <span class="field-label">Alternate first messages</span>
@@ -391,6 +409,42 @@ export async function render(main, [id]) {
     $(`#alt-${bot.altGreetings.length - 1}`, main).focus();
   });
 
+  // ---- Voice Anchor extraction ----
+  const fillVoiceAnchor = (lines) => {
+    [0, 1, 2].forEach((i) => { $(`#va-${i}`, main).value = lines[i] ?? ""; });
+    update();
+  };
+  $("#va-extract-local", main).addEventListener("click", () => {
+    collect();
+    const { lines, source } = extractVoiceAnchor({ ...bot, character_voice_anchor: [] });
+    if (!lines.length) {
+      toast("Add Example dialogue or a First message first, or use Extract with AI.", "error");
+      return;
+    }
+    fillVoiceAnchor(lines);
+    toast(`Extracted ${lines.length} voice line${lines.length === 1 ? "" : "s"} from ${source}. Save bot to keep.`, "ok");
+  });
+  $("#va-extract-ai", main).addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    collect();
+    b.classList.add("is-loading");
+    b.disabled = true;
+    try {
+      const lines = await extractVoiceAnchorAI({
+        bot,
+        model: String(settings.memory?.utilityModel ?? "").trim(),
+        names: { char: bot.name || "Character", user: "User" },
+      });
+      fillVoiceAnchor(lines);
+      toast(`Extracted ${lines.length} peak voice lines. Save bot to keep.`, "ok");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      b.classList.remove("is-loading");
+      b.disabled = false;
+    }
+  });
+
   // ---- Read form into bot ----
   function collect() {
     bot.name = val("#name").trim();
@@ -400,6 +454,7 @@ export async function render(main, [id]) {
     // "honkai: star rail" joins "Honkai: Star Rail" as it is already spelled.
     bot.series = seriesNames.find((n) => n.toLowerCase() === bot.series.toLowerCase()) ?? bot.series;
     for (const k of ["description", "greeting", "scenario", "examples", "personality", "systemPrompt", "postHistory", "creatorNotes"]) bot[k] = val(`#${k}`);
+    bot.character_voice_anchor = normalizeVoiceAnchor([val("#va-0"), val("#va-1"), val("#va-2")]);
     bot.model = val("#model").trim();
     bot.lorebookIds = $$("[data-book]", main).filter((c) => c.checked && !c.disabled).map((c) => c.dataset.book);
     bot.bondEnabled = $("#bond-on", main).checked;

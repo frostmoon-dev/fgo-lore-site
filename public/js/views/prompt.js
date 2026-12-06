@@ -3,6 +3,7 @@ import {
   DEFAULT_PRESET, DEFAULT_MAIN_PROMPT, DEFAULT_IMPERSONATE_PROMPT, uid,
 } from "../store.js";
 import { buildPrompt, generationParams, estimateTokens } from "../prompt.js";
+import { defaultSessionMemory } from "../memory.js";
 import {
   $, esc, icon, toast, confirmDialog, promptDialog, openDialog, debounce, autosize, sliderHTML, wireSlider,
 } from "../ui.js";
@@ -253,6 +254,7 @@ export async function render(main) {
     const p = buildPrompt({
       bot, persona, preset, settings: s, history, loreEntries: entries,
       bond: bondOn ? { value: start, ...bondTier(start, bot) } : null,
+      sessionMemory: defaultSessionMemory(s),
     });
     openDialog(`<div class="dialog-body">
       <h2>${esc(bot.name)}'s prompt</h2>

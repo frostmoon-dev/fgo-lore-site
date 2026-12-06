@@ -1,6 +1,10 @@
 // Turns a bot, persona, prompt preset, lore and chat history into the
 // messages array sent to the API.
 import { DEFAULT_IMPERSONATE_PROMPT, moodsOf } from "./store.js";
+import {
+  clampWindowSize, DEFAULT_SLIDING_WINDOW, extractVoiceAnchor,
+  formatVoiceAnchorXML, formatWorldStateXML, formatDirectorNoteXML,
+} from "./memory.js";
 
 // ---------- Mature content ----------
 // The site level applies unless the bot is set to stay safe for work.
@@ -381,6 +385,7 @@ export function buildPrompt({
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
   texting = false, noNarration = false, choices = false,
+  sessionMemory = null, voiceAnchor = null, directorNote = null,
 }) {
   const asUser = mode === "impersonate";
   if (asUser) bond = null;
@@ -392,11 +397,16 @@ export function buildPrompt({
     : !x.botId || x.botId === bot.id ? names.char
     : cast.find((c) => c.id === x.botId)?.name || "Someone");
 
-  // In a group scene, every line is labelled with its speaker, and other
-  // characters' lines reach this bot as user turns it can react to.
-  // Older messages are covered by the layered memory; only the recent part
-  // is sent word for word. The newest message is always kept.
-  const recentHistory = history.slice(Math.max(0, Math.min(windowStart, history.length - 1)));
+  const antiDrift = !!sessionMemory?.anti_drift_enabled;
+  const slidingSize = clampWindowSize(sessionMemory?.sliding_window_size ?? settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW);
+
+  // In Anti-Drift mode, strictly cap raw history to the last `sliding_window_size`
+  // messages (8–10 recommended) so factual state & voice live in compact XML blocks
+  // injected at Depth 3 / Depth 2 / Depth 0 instead of an ever-growing transcript.
+  const effectiveStart = antiDrift
+    ? Math.max(0, history.length - slidingSize)
+    : Math.max(0, Math.min(windowStart, history.length - 1));
+  const recentHistory = history.slice(effectiveStart);
   let hasStoryBeat = false;
   let clean = recentHistory
     .filter((x) => (x.role === "user" || x.role === "assistant" || x.role === "narrator" || x.role === "chapter") && !x.error)
@@ -488,11 +498,35 @@ export function buildPrompt({
     }
   }
   parts.push(contentRule(contentLevel(settings, bot)));
-  if (memory?.trim()) parts.push(`## Story so far (memory of earlier events)\n${m(memory)}`);
-  if (facts?.trim()) parts.push(`## Key facts (always true unless the story changes them)\n${m(facts)}`);
-  if (chapters.length) {
-    parts.push("## Recent chapters (what happened just before the messages below)\n\n" +
-      chapters.map((c, i) => `### Chapter ${i + 1}\n${m(c)}`).join("\n\n"));
+
+  // Build Anti-Drift depth-injected XML blocks when enabled.
+  const resolvedAnchorLines = antiDrift && !asUser
+    ? (Array.isArray(voiceAnchor) ? voiceAnchor : extractVoiceAnchor(bot).lines)
+      .map((l) => (dialogueOnly ? stripNarration(l, { unwrapQuotes: texting }) : l))
+      .filter((l) => String(l ?? "").trim())
+    : [];
+  const voiceAnchorXml = antiDrift && !asUser
+    ? formatVoiceAnchorXML(resolvedAnchorLines, names, { applyMacrosFn: applyMacros })
+    : "";
+  const worldStateXml = antiDrift
+    ? formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros })
+    : "";
+  const directorNoteXml = antiDrift && !asUser && directorNote
+    ? formatDirectorNoteXML(directorNote, names, { applyMacrosFn: applyMacros })
+    : "";
+
+  // When Anti-Drift is enabled, skip bulky prose summaries & chapters in the
+  // top system prompt so factual state stays decoupled from character voice.
+  if (!antiDrift) {
+    if (memory?.trim()) parts.push(`## Story so far (memory of earlier events)\n${m(memory)}`);
+    if (facts?.trim()) parts.push(`## Key facts (always true unless the story changes them)\n${m(facts)}`);
+    if (chapters.length) {
+      parts.push("## Recent chapters (what happened just before the messages below)\n\n" +
+        chapters.map((c, i) => `### Chapter ${i + 1}\n${m(c)}`).join("\n\n"));
+    }
+  } else if (!worldStateXml && facts?.trim()) {
+    // Carry over any legacy facts until the first State Ledger sync populates <world_state>.
+    parts.push(`## Key facts (always true unless the story changes them)\n${m(facts)}`);
   }
   const pinned = history.filter((x) => x.pinned && (x.role === "user" || x.role === "assistant" || x.role === "narrator")).slice(-10);
   if (pinned.length) {
@@ -576,10 +610,14 @@ export function buildPrompt({
   const afterChat = post;
   post = [...late, post].filter(Boolean).join("\n\n");
 
+  // Enforce sliding window cap in Anti-Drift mode before context-budget trimming.
+  if (antiDrift && clean.length > slidingSize) clean = clean.slice(-slidingSize);
+
   // If the recent part is still too long, drop its oldest messages in blocks
   // of TRIM_STEP rather than one per turn, so the front of the request stays
   // the same for several turns. Always keep the latest message.
-  const budget = settings.gen.contextTokens * 4 - system.length - post.length;
+  const injectedLen = voiceAnchorXml.length + worldStateXml.length + directorNoteXml.length;
+  const budget = settings.gen.contextTokens * 4 - system.length - post.length - injectedLen;
   const total = clean.reduce((n, x) => n + x.content.length, 0);
   let start = 0;
   let size = total;
@@ -593,16 +631,35 @@ export function buildPrompt({
   // Most APIs need at least one user turn; this lets a bot open the scene itself.
   if (!kept.length && asUser) kept.push({ role: "user", content: m("[The roleplay has not started yet.]") });
   if (!kept.length) kept.push({ role: "user", content: m("[Begin the roleplay. Write {{char}}'s opening message.]") });
-  const messages = [{ role: "system", content: system }, ...kept];
-  if (post) messages.push({ role: "system", content: post });
+
+  // Depth-based injection into the conversation window where LLM attention is strongest:
+  //   Depth 3 -> <voice_anchor> (3 messages from end)
+  //   Depth 2 -> <world_state>  (2 messages from end)
+  //   Depth 0 -> <director_note> (bottom of prompt, right before generation)
+  const conv = [...kept];
+  if (antiDrift) {
+    const baseLen = conv.length;
+    const idx3 = Math.max(0, baseLen - 3);
+    const idx2 = Math.max(0, baseLen - 2);
+    // Insert deeper-positioned index last (idx2 >= idx3), preserving order [Depth 3, Depth 2] when clamped to 0.
+    if (worldStateXml) conv.splice(idx2, 0, { role: "system", content: worldStateXml });
+    if (voiceAnchorXml) conv.splice(idx3, 0, { role: "system", content: voiceAnchorXml });
+  }
+
+  const messages = [{ role: "system", content: system }, ...conv];
+  const depth0 = [post, directorNoteXml].filter(Boolean).join("\n\n");
+  if (depth0) messages.push({ role: "system", content: depth0 });
 
   // Where the tokens go, one row per section, largest first.
   const section = (text, fallback) => ({ label: /^## ([^\n(]+)/.exec(text)?.[1].trim() ?? fallback, tokens: estimateTokens(text) });
   const breakdown = [
     ...parts.filter(Boolean).map((t, i) => section(t, i ? "Other" : "Instructions")),
+    ...(voiceAnchorXml ? [{ label: "Voice Anchor (Depth 3)", tokens: estimateTokens(voiceAnchorXml) }] : []),
+    ...(worldStateXml ? [{ label: "World State Ledger (Depth 2)", tokens: estimateTokens(worldStateXml) }] : []),
     ...late.map((t) => section(t, "Other")),
     ...(afterChat ? [{ label: "Instructions after the chat", tokens: estimateTokens(afterChat) }] : []),
-    { label: `Chat messages (${kept.length})`, tokens: estimateTokens(kept.map((x) => x.content).join("")) },
+    ...(directorNoteXml ? [{ label: "Scene Director (Depth 0)", tokens: estimateTokens(directorNoteXml) }] : []),
+    { label: antiDrift ? `Sliding window (${kept.length} msgs)` : `Chat messages (${kept.length})`, tokens: estimateTokens(kept.map((x) => x.content).join("")) },
   ].sort((a, b) => b.tokens - a.tokens);
 
   return {
@@ -610,8 +667,15 @@ export function buildPrompt({
     breakdown,
     loreUsed: matched.map((e) => e.title),
     dropped: clean.length - kept.length,
-    windowStart: Math.max(0, Math.min(windowStart, history.length - 1)),
+    windowStart: effectiveStart,
     tokens: estimateTokens(messages.map((x) => x.content).join("")),
+    antiDrift: {
+      enabled: antiDrift,
+      windowSize: slidingSize,
+      voiceAnchorTokens: estimateTokens(voiceAnchorXml),
+      worldStateTokens: estimateTokens(worldStateXml),
+      directorTokens: estimateTokens(directorNoteXml),
+    },
   };
 }
 

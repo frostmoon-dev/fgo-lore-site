@@ -5,6 +5,9 @@
 import { getActiveConnection, getSettings } from "./store.js";
 import { chatCompletion } from "./api.js";
 import { currentText, stripBond, applyMacros, contentLevel, contentRule } from "./prompt.js";
+import {
+  formatWorldStateXML, parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
+} from "./memory.js";
 
 // A reply cut off by the length limit is asked for once more with more room
 // (thinking models spend part of it before writing). If it is still cut and
@@ -102,6 +105,91 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
   const user = `Current facts:\n${facts?.trim() || "(none yet)"}\n\nNew messages:\n\n${lines}\n\n` +
     "Reply in this format:\nCHAPTER:\n- ...\nFACTS:\n- ...";
   return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 900, signal });
+}
+
+// ---------- Anti-Drift Memory Engine ----------
+
+// Living State Ledger: overwrites a compact XML state block (< 320 tokens)
+// capturing factual state + overused tics without prose summaries that dilute voice.
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], signal }) {
+  const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
+  const system =
+    `You maintain the factual State Ledger for a long roleplay between ${names.user} and ${names.char}. ` +
+    "Overwrite the compact XML state block below using ONLY concrete, telegraphic facts — NO prose storytelling, NO commentary, NO markdown fences. " +
+    "Total output MUST stay under 240 words (< 300 tokens). Reply with ONLY this XML structure:\n" +
+    "<world_state>\n" +
+    "<era_and_place>Current location, time, atmosphere, who is physically present.</era_and_place>\n" +
+    "<physical_state>Injuries, fatigue, clothing/appearance changes, items held or damaged.</physical_state>\n" +
+    "<knowledge_and_secrets>Facts established, promises, secrets and who knows or hides them.</knowledge_and_secrets>\n" +
+    "<active_friction>Immediate stakes, unresolved conflict, tension or unspoken leverage right now.</active_friction>\n" +
+    "<banned_tics>Up to 8 semicolon-separated overused phrases, verbal crutches, or repeated physical gestures/tics seen in recent replies (e.g. narrows eyes; smirks; sighs softly).</banned_tics>\n" +
+    "<arc_history>1–2 terse sentences of major completed turning points from earlier arcs only.</arc_history>\n" +
+    "</world_state>\n" +
+    "Drop outdated details that are resolved. Carry forward facts that still matter. Never invent events that did not occur.";
+  const user = [
+    prevXml ? `Previous ledger:\n${prevXml}` : "Previous ledger: (empty)",
+    detectedTics.length ? `Locally detected repetitive habits to fold into <banned_tics> if relevant:\n- ${detectedTics.join("\n- ")}` : "",
+    `Recent messages to sync:\n\n${clip(lines, 12000)}`,
+  ].filter(Boolean).join("\n\n");
+  const raw = await ask(
+    [{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: 420, temperature: 0.2, signal },
+  );
+  return parseStateLedgerResponse(raw, sessionMemory);
+}
+
+// Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues
+// injected at Depth 0 for the main reply ONLY and discarded immediately (never persisted).
+export async function runSceneDirector({ bot, model = "", names, sessionMemory, voiceAnchor = [], recentLines, userMessage = "", signal }) {
+  const stateXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
+  const banned = sessionMemory?.world_state?.banned_tics ?? [];
+  const system =
+    `You are a concise Scene Director preparing ${names.char}'s next reply to ${names.user}. ` +
+    "Do NOT write dialogue or prose. Output ONLY 4 ultra-brief tactical cues in this exact XML (under 110 words total):\n" +
+    "<director_note>\n" +
+    "<goal>Character's immediate unspoken objective in this turn (1 short phrase).</goal>\n" +
+    "<hidden>What they hold back, conceal, or refuse to admit aloud.</hidden>\n" +
+    "<blocking>One grounded physical movement, posture shift, or object interaction.</blocking>\n" +
+    "<fresh_detail>One concrete sensory detail or fresh beat that strictly avoids any banned tics.</fresh_detail>\n" +
+    "</director_note>";
+  const user = [
+    stateXml ? `Current state:\n${stateXml}` : "",
+    banned.length ? `Banned tics to strictly avoid: ${banned.join("; ")}` : "",
+    voiceAnchor.length ? `Character voice cadence reference:\n${voiceAnchor.map((l) => `- ${applyMacros(l, names)}`).join("\n")}` : "",
+    recentLines ? `Recent turns:\n${clip(recentLines, 3200)}` : "",
+    userMessage ? `Latest input from ${names.user}:\n${clip(userMessage, 1000)}` : "",
+  ].filter(Boolean).join("\n\n");
+  const raw = await ask(
+    [{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: 160, temperature: 0.45, signal },
+  );
+  return parseDirectorNote(raw);
+}
+
+// Optional 1-click AI extraction of 3 peak Voice Anchor lines for the Character Editor.
+export async function extractVoiceAnchorAI({ bot, model = "", names, signal }) {
+  const system =
+    `Extract or distill exactly 3 short, high-signal Voice Anchor lines that lock in ${names.char}'s authentic cadence for long roleplays. ` +
+    "Return JSON only: an array of 3 strings:\n" +
+    '1. Peak deflection, dismissal, or signature verbal cadence in {{char}}\'s exact voice.\n' +
+    '2. A grounded physical beat in *asterisks* showing guarded pride, mannerism, or tension without speeches.\n' +
+    '3. A blunt, unpolished line showing how {{char}} speaks under pressure.\n' +
+    "Keep each line under 200 characters. Prefer exact lines from the example dialogue when strong; otherwise write faithful lines matching the definition. Keep {{user}} macro if used.";
+  const source = [
+    bot.examples?.trim() && `Example dialogue:\n${clip(bot.examples, 4000)}`,
+    bot.greeting?.trim() && `Opening greeting:\n${clip(bot.greeting, 1200)}`,
+    bot.description?.trim() && `Character definition:\n${clip(bot.description, 3000)}`,
+    bot.personality?.trim() && `Personality:\n${clip(bot.personality, 800)}`,
+  ].filter(Boolean).join("\n\n");
+  if (!source) throw new Error("Add a definition or example dialogue first.");
+  const list = parseJSON(await ask(
+    [{ role: "system", content: system }, { role: "user", content: source }],
+    { bot, model, maxTokens: 360, temperature: 0.35, signal },
+  ));
+  if (!Array.isArray(list)) throw new Error("The model did not return 3 voice lines.");
+  const clean = normalizeVoiceAnchor(list);
+  if (!clean.length) throw new Error("Could not extract any voice lines.");
+  return clean;
 }
 
 // ---------- Lore suggestions ----------
