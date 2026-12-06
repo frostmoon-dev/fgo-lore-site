@@ -3934,4 +3934,96 @@ input[type="radio"]:checked {
   }
 }
 
+/* ==========================================================================
+   Celestial Editorial Accents (Honkai: Star Rail Linework, Theme-Tinted)
+   Pure alpha masks tinted via var(--accent) so they stay 100% uniform across
+   all 8 palettes and dark/light modes with zero clutter or muddy textures.
+   ========================================================================== */
+.page-head::after {
+  content: "";
+  width: 152px;
+  height: 16px;
+  bottom: -8px;
+  padding: 0;
+  background-color: var(--accent);
+  opacity: .55;
+  -webkit-mask-image: url("assets/hsr/divider.webp");
+  mask-image: url("assets/hsr/divider.webp");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+:root[data-theme="dark"] .page-head::after {
+  opacity: .48;
+}
+/* Quiet centered celestial crest watermark on focal folios & archival empty states */
+.sanctuary-hero,
+.auth-card,
+.empty:not(.empty-plain) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sanctuary-hero::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 240px;
+  height: 240px;
+  transform: translateY(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--accent);
+  opacity: .14;
+  -webkit-mask-image: url("assets/hsr/crest.webp");
+  mask-image: url("assets/hsr/crest.webp");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+:root[data-theme="dark"] .sanctuary-hero::after {
+  opacity: .16;
+}
+.auth-card::before,
+.empty:not(.empty-plain)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(320px, 78%);
+  height: min(320px, 78%);
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--accent);
+  opacity: .11;
+  -webkit-mask-image: url("assets/hsr/crest.webp");
+  mask-image: url("assets/hsr/crest.webp");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+:root[data-theme="dark"] .auth-card::before,
+:root[data-theme="dark"] .empty:not(.empty-plain)::before {
+  opacity: .13;
+}
+@media (max-width: 600px) {
+  .sanctuary-hero::after {
+    right: -28px;
+    width: 190px;
+    height: 190px;
+    opacity: .11;
+  }
+}
+
+
 
