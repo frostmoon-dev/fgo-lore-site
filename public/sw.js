@@ -2,9 +2,11 @@
 // everything except talking to the model. Network first, so an update is
 // picked up on the next visit; the cache is only the fallback when offline.
 // API calls and other sites are never cached.
-const CACHE = "moonpaper-v22";
+const CACHE = "moonpaper-v23";
 const SHELL = [
-  "/", "/index.html", "/style.css?v=22", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
+  "/", "/index.html", "/style.css?v=23", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
+  "/assets/icons/sun.webp", "/assets/icons/moon.webp", "/assets/icons/loupe.webp", "/assets/icons/key.webp",
+  "/assets/icons/quill.webp", "/assets/icons/lantern.webp", "/assets/icons/compass.webp", "/assets/icons/stage.webp",
   "/assets/textures/bookcloth-dark.webp", "/assets/textures/parchment-light.webp", "/assets/textures/faceted-obsidian.webp", "/assets/textures/faceted-parchment.webp",
   "/js/app.js", "/js/theme-init.js", "/js/store.js", "/js/db.js", "/js/sync.js", "/js/ui.js", "/js/api.js", "/js/prompt.js",
   "/js/markdown.js", "/js/card.js", "/js/ai.js", "/js/chart.js", "/js/memory.js", "/js/install.js", "/js/palette.js", "/js/help.js", "/js/looks.js", "/js/ambience.js", "/js/brutal-3d.js", "/js/fgo-assets.js",
