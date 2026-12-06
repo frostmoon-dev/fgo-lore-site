@@ -42,17 +42,7 @@ const P = {
   stage: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.8"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
 };
 
-const CUSTOM_ICONS = {
-  quill: "assets/icons/quill.webp",
-  bulb: "assets/icons/lantern.webp",
-  map: "assets/icons/compass.webp",
-  stage: "assets/icons/stage.webp",
-};
-
 export function icon(name, cls = "") {
-  if (CUSTOM_ICONS[name]) {
-    return `<img class="custom-ico ${cls}" src="${CUSTOM_ICONS[name]}" alt="" width="20" height="20" decoding="async" aria-hidden="true">`;
-  }
   return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] ?? ""}</svg>`;
 }
 

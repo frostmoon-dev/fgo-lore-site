@@ -2101,14 +2101,17 @@ input[type="search"]::-webkit-search-cancel-button {
 /* ---------- First-glance clarity ---------- */
 /* Header tools carry a word, not just an icon, where there is room. */
 .tool-label { display: none; }
+.chat-topbar .icon-btn { width: 30px; height: 30px; }
+.chat-topbar .icon-btn svg { width: 16px; height: 16px; }
 @media (min-width: 1180px) {
-  .chat-topbar .tool-btn { width: auto; gap: var(--s2); padding: 0 var(--s3); }
-  .chat-topbar .tool-btn .tool-label { display: inline; font-size: var(--t-sm); }
-  .chat-topbar .tool-btn.has-dot::after { top: 6px; right: 4px; }
+  .chat-topbar .tool-btn { width: auto; height: 28px; gap: 5px; padding: 0 8px; border-radius: var(--r-sm); }
+  .chat-topbar .tool-btn svg { width: 15px; height: 15px; }
+  .chat-topbar .tool-btn .tool-label { display: inline; font-size: var(--t-xs); font-weight: 500; letter-spacing: .01em; }
+  .chat-topbar .tool-btn.has-dot::after { top: 4px; right: 3px; width: 5px; height: 5px; }
 }
 /* Which model answers, always in view. */
 .model-chip {
-  display: inline-flex; align-items: center; gap: var(--s1); max-width: 220px; height: 36px; padding: 0 var(--s2) 0 var(--s3);
+  display: inline-flex; align-items: center; gap: var(--s1); max-width: 220px; height: 30px; padding: 0 var(--s2) 0 var(--s3);
   border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: none; color: var(--muted);
   font-size: var(--t-sm); cursor: pointer; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
@@ -3704,42 +3707,43 @@ input[type="radio"]:checked {
 }
 
 /* ==========================================================================
-   Tactile Surface Textures & FGO-Inspired Architectural Engraving
-   Re-forges FGO's diamond lattice, corner diamond cluster, faceted windows,
-   and micro-engraved ruling into MoonPaper's Dark Magic Academia materiality
-   (and adapts automatically to all 8 palettes + light/dark modes via masks).
+   Authentic Handmade Cotton-Rag Paper Textures
+   Uses seamless handmade dyed obsidian cotton-rag paper (dark mode) and
+   matching warm archival laid cotton parchment (light mode), softly blended
+   so every MoonPaper palette feels physical and tactile with zero AI tells.
    ========================================================================== */
 :root {
   --tex-lattice-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.9'%3E%3Cpath d='M48 6 90 48 48 90 6 48Z'/%3E%3Cpath d='M48 20 76 48 48 76 20 48Z' stroke-opacity='.45'/%3E%3Cpath d='M0 0 48 48 0 96M96 0 48 48 96 96' stroke-opacity='.35'/%3E%3C/g%3E%3Ccircle cx='48' cy='48' r='1.6' fill='%23000' fill-opacity='.65'/%3E%3C/svg%3E");
   --tex-cluster-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 160'%3E%3Cg fill='%23000'%3E%3Cpath fill-opacity='.52' d='M202 60 250 108 202 156 154 108Z'/%3E%3Cpath fill-opacity='.78' d='M264 26 298 60 264 94 230 60Z'/%3E%3Cpath fill-opacity='.62' d='M294 100 322 128 294 156 266 128Z'/%3E%3Cpath fill-opacity='.36' d='M126 120 152 146 126 172 100 146Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2' stroke-opacity='.6'%3E%3Cpath d='M202 60 250 108 202 156 154 108Z'/%3E%3Cpath d='M264 26 298 60 264 94 230 60Z'/%3E%3C/g%3E%3C/svg%3E");
-  --tex-laid-rule: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 3.5%, transparent) 0 1px, transparent 1px 4px);
+  --tex-laid-rule: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 2.5%, transparent) 0 1px, transparent 1px 4px);
 }
 
-/* 1. Atmospheric Canvas Depth: woven bookcloth (dark) / laid cotton rag paper (light)
-   plus warm top-down candlelight & subtle peripheral vignette — never flat plastic. */
+/* 1. Atmospheric Canvas Depth: seamless handmade obsidian cotton-rag paper (dark)
+   & warm laid archival cotton parchment (light) with gentle top-left candlelight. */
 :root:not([data-palette="horror"]) body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 65% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 8%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 56%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
-    url("assets/textures/parchment-light.webp");
-  background-size: auto, auto, auto, 512px 512px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  background-attachment: fixed, fixed, fixed, scroll;
-  background-blend-mode: normal, normal, normal, multiply;
+    radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 58%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
+    url("assets/textures/parchment-rag.webp");
+  background-size: auto, auto, 768px 768px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, scroll;
+  background-blend-mode: normal, normal, multiply;
 }
 :root[data-theme="dark"]:not([data-palette="horror"]) body {
   background-image:
-    radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 66% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 14%, transparent) 0%, transparent 64%),
-    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 54%, rgba(0, 0, 0, .34) 100%),
-    url("assets/textures/bookcloth-dark.webp");
+    radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 66% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 12%, transparent) 0%, transparent 64%),
+    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 56%, rgba(0, 0, 0, .32) 100%),
+    url("assets/textures/obsidian-rag.webp");
+  background-size: auto, auto, auto, 768px 768px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, fixed, scroll;
   background-blend-mode: normal, normal, normal, soft-light;
 }
 
-/* 2. Theme-Adaptive Engraved Diamond Lattice across the study desk canvas.
-   Mask-tinted with var(--accent) so it harmonizes seamlessly with every palette. */
+/* 2. Whisper-quiet engraved diamond lattice over the rag paper desk. */
 :root:not([data-palette="horror"]) body::before {
   content: "";
   position: fixed;
@@ -3747,7 +3751,7 @@ input[type="radio"]:checked {
   z-index: 0;
   pointer-events: none;
   background-color: var(--accent);
-  opacity: .065;
+  opacity: .035;
   -webkit-mask-image: var(--tex-lattice-mask);
   mask-image: var(--tex-lattice-mask);
   -webkit-mask-size: 96px 96px;
@@ -3756,11 +3760,11 @@ input[type="radio"]:checked {
   mask-repeat: repeat;
 }
 :root[data-theme="dark"]:not([data-palette="horror"]) body::before {
-  opacity: .058;
+  opacity: .032;
 }
 /* Keep chat reading canvas calm & distraction-free when inside a conversation. */
 :root:not([data-palette="horror"]) body.in-chat::before {
-  opacity: .02;
+  opacity: .012;
 }
 /* Ensure main content & login screen sit cleanly above the fixed desk lattice (.site-header already uses sticky z-index: 40). */
 main,
@@ -3769,7 +3773,7 @@ main,
   z-index: 1;
 }
 
-/* 3. Top Masthead: subtle laid-paper ruling & corner diamond watermark. */
+/* 3. Top Masthead: subtle laid-paper ruling & quiet corner diamond watermark. */
 .site-header {
   isolation: isolate;
   background-image: var(--tex-laid-rule);
@@ -3782,7 +3786,7 @@ main,
   pointer-events: none;
   z-index: -1;
   background-color: var(--accent);
-  opacity: .075;
+  opacity: .055;
   -webkit-mask-image: var(--tex-cluster-mask);
   mask-image: var(--tex-cluster-mask);
   -webkit-mask-size: auto 100%;
@@ -3793,9 +3797,8 @@ main,
   mask-position: right bottom;
 }
 
-/* 4. Faceted Architectural Surfaces + Corner Diamond Cluster on Focal Folios:
-   Open Dossier (.sanctuary-hero), Login Folio (.auth-card), Character Stage (.chat-stage),
-   and Modals (dialog). Uses isolation + z-index:-1 so text contrast stays untouched. */
+/* 4. Authentic Handmade Rag Paper Surface + Quiet Brass Corner Watermark on Focal Folios:
+   Open Dossier (.sanctuary-hero), Login Folio (.auth-card), Character Stage (.chat-stage). */
 .sanctuary-hero,
 .auth-card,
 .chat-stage {
@@ -3814,9 +3817,9 @@ main,
   border-radius: inherit;
   background-image:
     var(--tex-laid-rule),
-    url("assets/textures/faceted-parchment.webp");
-  background-size: auto, cover;
-  background-position: 0 0, center;
+    url("assets/textures/parchment-rag.webp");
+  background-size: auto, 640px 640px;
+  background-repeat: repeat, repeat;
   opacity: .42;
   mix-blend-mode: multiply;
 }
@@ -3825,8 +3828,9 @@ main,
 :root[data-theme="dark"] .chat-stage::before {
   background-image:
     var(--tex-laid-rule),
-    url("assets/textures/faceted-obsidian.webp");
-  opacity: .56;
+    url("assets/textures/obsidian-rag.webp");
+  background-size: auto, 640px 640px;
+  opacity: .52;
   mix-blend-mode: soft-light;
 }
 .sanctuary-hero::after,
@@ -3836,12 +3840,12 @@ main,
   position: absolute;
   right: -6px;
   bottom: -6px;
-  width: min(280px, 68%);
-  height: 140px;
+  width: min(260px, 64%);
+  height: 130px;
   z-index: -1;
   pointer-events: none;
   background-color: var(--accent);
-  opacity: .11;
+  opacity: .085;
   -webkit-mask-image: var(--tex-cluster-mask);
   mask-image: var(--tex-cluster-mask);
   -webkit-mask-size: contain;
@@ -3854,7 +3858,7 @@ main,
 :root[data-theme="dark"] .sanctuary-hero::after,
 :root[data-theme="dark"] .auth-card::after,
 :root[data-theme="dark"] .chat-stage::after {
-  opacity: .12;
+  opacity: .095;
 }
 
 /* Tactile subtle laid-paper finish on standard Settings/Editor cards & Dialogs */
@@ -3862,7 +3866,7 @@ main,
 .lore-layout,
 dialog {
   background-image:
-    radial-gradient(ellipse 90% 55% at 8% 0%, color-mix(in srgb, var(--accent) 5%, transparent) 0%, transparent 65%),
+    radial-gradient(ellipse 90% 55% at 8% 0%, color-mix(in srgb, var(--accent) 4.5%, transparent) 0%, transparent 65%),
     var(--tex-laid-rule);
 }
 
@@ -4066,51 +4070,24 @@ dialog {
 }
 
 /* ==========================================================================
-   Bespoke Illustrated Icons (Transparent WebP: Sun/Moon, Loupe, Key, Landmarks)
+   Torn-Paper Light & Dark Theme Toggle Icons
    ========================================================================== */
 .custom-ico {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   display: block;
   flex: none;
   pointer-events: none;
-  transition: transform 180ms var(--ease), filter 180ms var(--ease);
+  transition: transform 180ms var(--ease);
 }
-.custom-ico-theme {
-  width: 24px;
-  height: 24px;
-}
-.header-account .account-ico.custom-ico {
-  width: 19px;
-  height: 19px;
-}
-.icon-btn .custom-ico,
-.composer-tool .custom-ico {
-  width: 21px;
-  height: 21px;
-}
-.scene-strip .custom-ico,
-.hero-scene .custom-ico {
-  width: 16px;
-  height: 16px;
-}
-/* Crisp hover lift & gentle celestial turn on the theme toggle */
 @media (hover: hover) {
   .theme-toggle:hover .custom-ico-theme {
     transform: rotate(12deg) scale(1.08);
   }
-  .icon-btn:hover .custom-ico,
-  .palette-btn:hover .custom-ico,
-  .header-account:hover .custom-ico {
-    transform: scale(1.07);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .theme-toggle:hover .custom-ico-theme,
-  .icon-btn:hover .custom-ico,
-  .palette-btn:hover .custom-ico,
-  .header-account:hover .custom-ico {
+  .theme-toggle:hover .custom-ico-theme {
     transform: none;
   }
 }
