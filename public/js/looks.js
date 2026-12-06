@@ -7,38 +7,51 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Karla, Newsreader, Cormorant Garamond, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
+// Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
+  { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
+  { key: "literata", label: "Novel Serif (Literata)", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500") },
+  { key: "garamond", label: "Archival Print (EB Garamond)", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400..600;1,400") },
   { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}`, href: gf("Vollkorn:ital,wght@0,400..600;1,400..500") },
+  { key: "spectral", label: "Editorial Serif (Spectral)", group: "Serif", stack: `"Spectral", ${SERIF}`, href: gf("Spectral:ital,wght@0,400..600;1,400") },
+  { key: "crimson", label: "Old-Style Book (Crimson Pro)", group: "Serif", stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400..600;1,400") },
+  { key: "alegreya", label: "Calligraphic Fiction (Alegreya)", group: "Serif", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
   { key: "serif", label: "Classic (your system's)", group: "Serif", stack: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ${SERIF}` },
-  { key: "literata", label: "Literata", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,wght@0,400;0,600;1,400") },
-  { key: "lora", label: "Lora", group: "Serif", stack: `"Lora", ${SERIF}`, href: gf("Lora:ital,wght@0,400;0,600;1,400") },
-  { key: "garamond", label: "Garamond", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400;0,600;1,400") },
-  { key: "crimson", label: "Crimson", group: "Serif", stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400;0,600;1,400") },
-  { key: "spectral", label: "Spectral", group: "Serif", stack: `"Spectral", ${SERIF}`, href: gf("Spectral:ital,wght@0,400;0,600;1,400") },
-  { key: "merriweather", label: "Merriweather", group: "Serif", stack: `"Merriweather", ${SERIF}`, href: gf("Merriweather:ital,wght@0,400;0,700;1,400") },
-  { key: "karla", label: "Editorial (Karla)", group: "Sans serif", stack: `"Karla", ${SANS}` },
-  { key: "rounded", label: "Rounded (Nunito)", group: "Sans serif", stack: `"Nunito", ${SANS}`, href: gf("Nunito:ital,wght@0,400..700;1,400..700") },
-  { key: "inter", label: "Modern (Inter)", group: "Sans serif", stack: `"Inter", ${SANS}`, href: gf("Inter:ital,wght@0,400;0,500;0,600;0,700;1,400") },
-  { key: "quicksand", label: "Soft (Quicksand)", group: "Sans serif", stack: `"Quicksand", ${SANS}`, href: gf("Quicksand:wght@400;500;600;700") },
+  { key: "sourcesans", label: "Humanist UI (Source Sans 3)", group: "Sans serif", stack: `"Source Sans 3", ${SANS}` },
+  { key: "publicsans", label: "Clean Grotesque (Public Sans)", group: "Sans serif", stack: `"Public Sans", ${SANS}`, href: gf("Public+Sans:ital,wght@0,400..700;1,400..600") },
+  { key: "alegreyasans", label: "Warm Humanist (Alegreya Sans)", group: "Sans serif", stack: `"Alegreya Sans", ${SANS}`, href: gf("Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400") },
+  { key: "karla", label: "Editorial Sans (Karla)", group: "Sans serif", stack: `"Karla", ${SANS}`, href: gf("Karla:ital,wght@0,400..700;1,400") },
   { key: "clear", label: "Clear (Atkinson Hyperlegible)", group: "Sans serif", stack: `"Atkinson Hyperlegible Next", ${SANS}` },
   { key: "plain", label: "Plain (your system's)", group: "Sans serif", stack: `${SANS}, Roboto` },
-  { key: "typewriter", label: "Typewriter (Courier Prime)", group: "Other", stack: '"Courier Prime", "Courier New", monospace' },
+  { key: "typewriter", label: "Manuscript (Courier Prime)", group: "Other", stack: '"Courier Prime", "Courier New", monospace' },
   { key: "hand", label: "Handwritten (Patrick Hand)", group: "Other", stack: `"Patrick Hand", ${SANS}`, href: gf("Patrick+Hand") },
 ];
 
-export const SITE_FONTS = CHAT_FONTS.filter((f) => ["karla", "rounded", "inter", "quicksand", "clear", "plain"].includes(f.key));
+export const SITE_FONTS = CHAT_FONTS.filter((f) => ["sourcesans", "publicsans", "alegreyasans", "karla", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
-  { key: "cormorant", label: "Cormorant Garamond (literary serif)", stack: `"Cormorant Garamond", ${SERIF}` },
-  { key: "baskervville", label: "Baskervville (print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
-  { key: "fraunces", label: "Fraunces (soft serif)", stack: `"Fraunces", ${SERIF}`, href: gf("Fraunces:opsz,wght,SOFT@9..144,500..600,100") },
-  { key: "cinzel", label: "Cinzel (carved capitals)", stack: `"Cinzel", ${SERIF}`, href: gf("Cinzel:wght@500;600") },
-  { key: "playfair", label: "Playfair (high contrast)", stack: `"Playfair Display", ${SERIF}`, href: gf("Playfair+Display:wght@500;600") },
-  { key: "lora", label: "Lora (bookish)", stack: `"Lora", ${SERIF}`, href: gf("Lora:wght@500;600") },
+  { key: "piazzolla", label: "Piazzolla (literary press serif)", stack: `"Piazzolla", ${SERIF}` },
+  { key: "baskervville", label: "Baskervville (engraved print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
+  { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
+  { key: "alegreya", label: "Alegreya (calligraphic literary)", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
+  { key: "bodoni", label: "Bodoni Moda (high-contrast Didone)", stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
+  { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
+
+// Graceful fallback for users who saved older font keys in localStorage.
+const LEGACY_FONT_KEY = {
+  cormorant: "piazzolla",
+  playfair: "bodoni",
+  fraunces: "sourceserif",
+  cinzel: "baskervville",
+  lora: "alegreya",
+  merriweather: "sourceserif",
+  inter: "sourcesans",
+  rounded: "sourcesans",
+  quicksand: "alegreyasans",
+};
 
 // swatch: background, primary and accent, light theme then dark.
 export const PALETTES = [
@@ -54,14 +67,14 @@ export const PALETTES = [
   { key: "frostmoon", label: "Frostmoon", about: "Midnight indigo, winter silver, and moonlight for quiet late-night reading.",
     swatch: ["#edf1f7", "#1f2b48", "#3f4aa6"], dark: ["#0a0e17", "#d9e6ff", "#8cb8ff"],
     fonts: {
-      chat: { stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,wght@0,400;0,600;1,400") },
-      head: { stack: `"Cormorant Garamond", ${SERIF}`, href: gf("Cormorant+Garamond:wght@500;600") },
+      chat: { stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500") },
+      head: { stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
     } },
   { key: "sith", label: "Baobhan Sith", about: "After Fairy Knight Tristan (FGO): porcelain and black velvet, crimson-rose heels, lace-trimmed cards and thorny elegance.",
     swatch: ["#f3ecee", "#4c2233", "#943556"], dark: ["#161114", "#efe6ea", "#e295b0"],
     fonts: {
-      chat: { stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400;0,600;1,400") },
-      head: { stack: `"Cormorant Garamond", ${SERIF}`, href: gf("Cormorant+Garamond:ital,wght@0,500;0,600;1,500") },
+      chat: { stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400..600;1,400") },
+      head: { stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
     } },
   // A whole look rather than colours alone: its fonts replace the defaults
   // (a font picked in Settings still wins), and style.css adds the borders,
@@ -114,55 +127,62 @@ export function epigraph() {
 // every slot at once; individual controls remain editable underneath.
 export const EDITIONS = [
   {
-    key: "atelier", label: "Dark Academia", pair: "Cormorant · Newsreader",
+    key: "atelier", label: "Dark Academia", pair: "Piazzolla · Newsreader",
     about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
-    palette: "paper", headFont: "cormorant", chatFont: "newsreader", siteFont: "karla", corners: "sharp",
+    palette: "paper", headFont: "piazzolla", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
   },
   {
     key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
     about: "Raw cream cotton folio by day, espresso linen umber by night, accented in slate mist.",
-    palette: "coloratura", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+    palette: "coloratura", headFont: "baskervville", chatFont: "vollkorn", siteFont: "sourcesans", corners: "sharp",
   },
   {
-    key: "kyoto", label: "Kyoto Linen", pair: "Cormorant · Spectral",
-    about: "Unbleached kraft oat and coastal slate dusk paired with delicate French Renaissance serifs.",
-    palette: "oat", headFont: "cormorant", chatFont: "spectral", siteFont: "karla", corners: "sharp",
+    key: "kyoto", label: "Kyoto Linen", pair: "Piazzolla · Spectral",
+    about: "Unbleached kraft oat and coastal slate dusk paired with refined editorial serifs.",
+    palette: "oat", headFont: "piazzolla", chatFont: "spectral", siteFont: "publicsans", corners: "sharp",
   },
   {
-    key: "aldine", label: "Aldine Classic", pair: "Playfair · Garamond",
-    about: "Moss green and antique gold hardcover styling with high-contrast titles and classic Garamond prose.",
-    palette: "avalon", headFont: "playfair", chatFont: "garamond", siteFont: "inter", corners: "sharp",
+    key: "aldine", label: "Aldine Classic", pair: "Source Serif · Garamond",
+    about: "Moss green and antique gold hardcover styling with transitional titles and archival Garamond prose.",
+    palette: "avalon", headFont: "sourceserif", chatFont: "garamond", siteFont: "sourcesans", corners: "sharp",
   },
   {
-    key: "frostmoon", label: "Frostmoon Nocturne", pair: "Cormorant · Literata",
+    key: "frostmoon", label: "Frostmoon Nocturne", pair: "Petrona · Literata",
     about: "Midnight indigo and winter silver with Literata's open letterforms, built for late-night reading.",
-    palette: "frostmoon", headFont: "cormorant", chatFont: "literata", siteFont: "inter", corners: "sharp",
+    palette: "frostmoon", headFont: "petrona", chatFont: "literata", siteFont: "publicsans", corners: "sharp",
   },
   {
-    key: "velvet", label: "Velvet Thorn", pair: "Cormorant · Crimson",
-    about: "Porcelain and matte aubergine velvet with tea-rose accents and romantic old-style serifs.",
-    palette: "sith", headFont: "cormorant", chatFont: "crimson", siteFont: "karla", corners: "sharp",
+    key: "velvet", label: "Velvet Thorn", pair: "Bodoni · Crimson",
+    about: "Porcelain and matte aubergine velvet with tea-rose accents and dramatic Didone headlines.",
+    palette: "sith", headFont: "bodoni", chatFont: "crimson", siteFont: "alegreyasans", corners: "sharp",
   },
   {
     key: "outpost", label: "Outpost 3 Dossier", pair: "Aubrey · IM Fell",
     about: "Fallout ash, charred umber and antique brass with typewritten case-file labels and antique print.",
-    palette: "horror", season: "apocalypse", headFont: "baskervville", chatFont: "vollkorn", siteFont: "karla", corners: "sharp",
+    palette: "horror", season: "apocalypse", headFont: "baskervville", chatFont: "vollkorn", siteFont: "sourcesans", corners: "sharp",
     swatch: ["#e7e1d6", "#4a3728", "#7a541b"], dark: ["#141210", "#e8e0d3", "#d4ad6e"],
   },
   {
-    key: "daylight", label: "Clear Daylight", pair: "Fraunces · Atkinson",
+    key: "daylight", label: "Clear Daylight", pair: "Source Serif · Atkinson",
     about: "Calm slate paper with Braille Institute's Atkinson Hyperlegible for effortless, low-strain reading.",
-    palette: "chaldea", headFont: "fraunces", chatFont: "clear", siteFont: "clear", corners: "soft",
+    palette: "chaldea", headFont: "sourceserif", chatFont: "clear", siteFont: "clear", corners: "soft",
   },
 ];
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "karla", headFont: "cormorant", corners: "sharp", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "piazzolla", corners: "sharp", accent: "", horrorSeason: "murder" };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 
 export function getLook(key) {
-  try { return localStorage.getItem(key) ?? DEFAULTS[key]; } catch { return DEFAULTS[key]; }
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return DEFAULTS[key];
+    if ((key === "chatFont" || key === "siteFont" || key === "headFont") && LEGACY_FONT_KEY[raw]) {
+      return LEGACY_FONT_KEY[raw];
+    }
+    return raw;
+  } catch { return DEFAULTS[key]; }
 }
 
 export function setLook(key, value) {
@@ -253,9 +273,9 @@ export function applyLooks() {
   const head = own?.head && getLook("headFont") === DEFAULTS.headFont ? { key: "theme", ...own.head } : pick(HEAD_FONTS, "headFont");
 
   const vars = {};
-  if (site.key !== "karla") vars["--font"] = site.stack;
-  if (chat.key !== "vollkorn") vars["--chat-font"] = chat.stack;
-  if (head.key !== "baskervville") vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
+  if (site.key !== DEFAULTS.siteFont) vars["--font"] = site.stack;
+  if (chat.key !== DEFAULTS.chatFont) vars["--chat-font"] = chat.stack;
+  if (head.key !== DEFAULTS.headFont) vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
   // Your own accent belongs to your colours, not to a bot's.
   const accent = botLook ? "" : getLook("accent");
   if (isHex(accent)) Object.assign(vars, accentVars(accent));
@@ -263,7 +283,7 @@ export function applyLooks() {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
-  if (chat.key === "vollkorn" || chat.key === "theme") delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
+  if (chat.key === DEFAULTS.chatFont || chat.key === "theme") delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
   const corners = getLook("corners");
   if (corners === "sharp") delete root.dataset.corners; else root.dataset.corners = corners;
   const season = palette === "horror" ? botLook?.season ?? getLook("horrorSeason") : "murder";

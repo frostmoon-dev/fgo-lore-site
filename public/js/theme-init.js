@@ -42,5 +42,5 @@ try {
     document.head.append(l);
   }
 } catch {
-  root.dataset.theme = "light";
+  root.dataset.theme = "dark";
 }
