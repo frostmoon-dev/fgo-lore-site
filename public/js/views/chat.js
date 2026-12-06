@@ -19,7 +19,7 @@ import {
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, estimateWorldStateTokens, parseBannedTics,
-  clampWindowSize, DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
+  clampWindowSize, detectTimeSkip, DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
 } from "../memory.js";
 import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape, createMusicPlayer } from "../ambience.js";
@@ -1128,7 +1128,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   });
 
   // ---------- Generation ----------
-  async function generate(kind = "new", { note = "", speaker: chosen = null, keepDirection = true } = {}) {
+  async function generate(kind = "new", { note = "", speaker: chosen = null, keepDirection = true, continuation = false } = {}) {
     if (busy) return;
     const conn = await getActiveConnection();
     if (!conn) {
@@ -1234,6 +1234,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       bot: speaker, persona: persona(), preset, settings: freshSettings, loreEntries, history: hist,
       bond: withBond ? beforeBond : null,
       ...memoryArgs(hist, freshSettings), directorNote,
+      continuation: continuation || kind === "continue",
       scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", note: fullNote, cast: group() ? others(speaker) : [],
       texting: textingOn, noNarration: noNarrationOn, choices: !!chat.choices,
       liked: likedFor(speaker, target.id), repetition: varied,
@@ -2889,6 +2890,23 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // ---------- Story chapters & narrator beats ----------
   const chapterBreaks = () => chat.messages.filter((m) => m.role === "chapter");
 
+  // Immediately syncs <world_state> on Turn 1 of a new era when a user/narrator message
+  // or chapter break introduces a time skip, year change, or location jump instead of waiting 6 replies.
+  async function maybeSyncOnTimeSkip(text, { force = false, awaitSync = true } = {}) {
+    try {
+      const freshSettings = await getSettings();
+      if (freshSettings.memory?.enabled === false) return false;
+      const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
+      chat.session_memory = sm;
+      if (!sm.anti_drift_enabled) return false;
+      if (!force && !detectTimeSkip(text, sm.world_state?.era_and_place ?? "")) return false;
+      const run = syncLedger({ quiet: true, force: true, s: freshSettings });
+      return awaitSync ? await run : true;
+    } catch {
+      return false;
+    }
+  }
+
   function openChapterDialog(existing = null) {
     if (busy) return;
     const count = chapterBreaks().length + 1;
@@ -2924,7 +2942,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
         }
         chat.messages.push({ id: uid(), role: "chapter", title, subtitle, at: now() });
         await persist(); paintLog();
-        if ($("#ch-reply", dlg)?.checked) generate("new");
+        const shouldReply = !!$("#ch-reply", dlg)?.checked;
+        await maybeSyncOnTimeSkip(`${title} ${subtitle}`, { force: true, awaitSync: shouldReply });
+        if (shouldReply) generate("new");
       },
     });
     const field = $("#ch-title", dlg);
@@ -2954,7 +2974,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
         if (!content) return;
         chat.messages.push({ id: uid(), role: "narrator", content, at: now() });
         await persist(); paintLog();
-        if ($("#nar-reply", dlg).checked) generate("new");
+        const shouldReply = !!$("#nar-reply", dlg).checked;
+        await maybeSyncOnTimeSkip(content, { awaitSync: shouldReply });
+        if (shouldReply) generate("new");
       },
     });
     const ta = $("#nar-text", dlg);
@@ -3013,10 +3035,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (busy) { controller?.abort(); return; }
     const text = input.value.trim();
     if (!text) {
-      // Empty send: answer your last message, or in a group, let the next
-      // character carry the scene on.
+      // Empty send: continue the scene from the current room & <world_state> only.
       const lastRole = chat.messages.at(-1)?.role;
-      if (lastRole === "user" || lastRole === "narrator" || lastRole === "chapter" || group() || direction()) generate("new");
+      if (lastRole === "user" || lastRole === "narrator" || lastRole === "chapter" || group() || direction()) generate("new", { continuation: true });
       else input.focus();
       return;
     }
@@ -3049,6 +3070,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const subtitle = isSkip ? (more.length ? more.join(" · ") : first) : more.join(" · ");
       chat.messages.push({ id: uid(), role: "chapter", title, subtitle, at: now() });
       await persist(); paintLog();
+      maybeSyncOnTimeSkip(`${title} ${subtitle}`, { force: true, awaitSync: false });
       toast(isSkip ? "Time skip added. Press Send (empty) to let the bot open the scene, or write yours." : "Chapter break added.");
       return;
     }
@@ -3059,6 +3081,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!rest) { openNarratorDialog(); return; }
       chat.messages.push({ id: uid(), role: "narrator", content: rest, at: now() });
       await persist(); paintLog();
+      await maybeSyncOnTimeSkip(rest, { awaitSync: true });
       generate("new");
       return;
     }
@@ -3071,6 +3094,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     clearDraft(chat.id);
     fitInput();
     await persist();
+    paintLog();
+    if (!roll) await maybeSyncOnTimeSkip(text, { awaitSync: true });
     generate("new");
   }
 

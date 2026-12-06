@@ -483,8 +483,42 @@ export function sanitizeDashes(text) {
     .replace(/[ \t]{2,}/g, " ");
 }
 
+// Explicit override rule injected inside <world_state> whenever era_and_place is populated,
+// ensuring the active timeline supersedes any default character card scenario/NPCs.
+export const WORLD_STATE_OVERRIDE_RULE =
+  "The <era_and_place> and <knowledge_and_secrets> in <world_state> supersede the character card's default scenario and setting. Never introduce NPCs, locations, or plot threads from the card's original scenario if the chat has moved to a different timeline or location.";
+
+// Strict grounding rule for Continue / empty-input generation and Move the plot.
+export const CONTINUE_GROUNDING_RULE =
+  "Advance the beat using ONLY characters and props already present in <world_state> and the last 4 messages. Never invent door knocks, phone calls, or arrivals from off-screen character card NPCs.";
+
+// Detects major time skips, year changes, or location jumps in user/narrator messages
+// so the State Ledger syncs on Turn 1 of a new era instead of waiting 6 replies.
+export function detectTimeSkip(text, currentEra = "") {
+  const s = String(text ?? "").trim();
+  if (!s) return false;
+  if (/\b(?:time\s*[- ]?\s*skip|time\s*jump|flash\s*forward|flashback|fast\s*forward|skip\s+(?:ahead|forward)|scene\s+change|cut\s+to)\b/i.test(s)) {
+    return true;
+  }
+  if (/\b(?:(?:a\s+few|several|many|some|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+)?(?:hours?|days?|weeks?|months?|years?|decades?|centuries)\s+(?:later|earlier|ago|before|after)\b/i.test(s)) {
+    return true;
+  }
+  if (/\b(?:the\s+)?next\s+(?:morning|day|evening|night|week|month|year|summer|winter|autumn|spring)\b/i.test(s)) {
+    return true;
+  }
+  // Explicit 4-digit year (1800-2099) that differs from any year already tracked in era_and_place.
+  const eraYears = new Set(String(currentEra ?? "").match(/\b(1[89]\d{2}|20\d{2})\b/g) ?? []);
+  const msgYears = s.match(/\b(1[89]\d{2}|20\d{2})\b/g) ?? [];
+  if (msgYears.some((y) => !eraYears.has(y))) return true;
+  // Explicit location transition to a named place/year (e.g. "Back in Los Angeles", "moved to Tokyo").
+  if (/\b(?:[Bb]ack\s+in|[Mm]eanwhile\s+in|[Rr]elocat(?:ed|es|ing)\s+to|[Mm]oved\s+to|[Aa]rrives?\s+in|[Nn]ow\s+in)\s+[A-Z0-9]/.test(s)) {
+    return true;
+  }
+  return false;
+}
+
 const xmlSafe = (s) => sanitizeDashes(String(s ?? ""))
-  .replace(/<\/?(?:voice_anchor|world_state|director_note|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "")
+  .replace(/<\/?(?:voice_anchor|world_state|director_note|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "")
   .trim();
 
 export function formatVoiceAnchorXML(lines, names = {}, { applyMacrosFn } = {}) {
@@ -512,32 +546,36 @@ export function formatWorldStateXML(sessionMemory, names = {}, { applyMacrosFn }
   const ws = sessionMemory.world_state ?? {};
   const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
 
+  const eraText = apply(ws.era_and_place);
   const fields = [
-    { tag: "era_and_place", text: apply(ws.era_and_place), max: 160 },
-    { tag: "physical_state", text: apply(ws.physical_state), max: 210 },
-    { tag: "knowledge_and_secrets", text: apply(ws.knowledge_and_secrets), max: 220 },
-    { tag: "active_friction", text: apply(ws.active_friction), max: 210 },
-    { tag: "banned_tics", text: parseBannedTics(ws.banned_tics).map(apply).join("; "), max: 190 },
-    { tag: "arc_history", text: apply(sessionMemory.arc_history), max: 210 },
+    { tag: "era_and_place", text: eraText, max: 150 },
+    { tag: "physical_state", text: apply(ws.physical_state), max: 180 },
+    { tag: "knowledge_and_secrets", text: apply(ws.knowledge_and_secrets), max: 190 },
+    { tag: "active_friction", text: apply(ws.active_friction), max: 180 },
+    { tag: "banned_tics", text: parseBannedTics(ws.banned_tics).map(apply).join("; "), max: 170 },
+    { tag: "arc_history", text: apply(sessionMemory.arc_history), max: 180 },
   ].filter((f) => f.text);
 
   if (!fields.length) return "";
   for (const f of fields) f.text = clipClean(f.text, f.max);
 
+  const overrideLine = eraText ? `<override_rule>${WORLD_STATE_OVERRIDE_RULE}</override_rule>` : "";
+
   const render = () => [
     `<world_state>`,
+    ...(overrideLine ? [overrideLine] : []),
     ...fields.map((f) => `<${f.tag}>${f.text}</${f.tag}>`),
     `</world_state>`,
   ].join("\n");
 
   let xml = render();
-  // Strictly enforce < 320 tokens (1272 chars @ 4 chars/token) by trimming the longest fields.
+  // Strictly enforce < 320 tokens (1276 chars @ 4 chars/token) while keeping <override_rule> intact.
   let guard = 0;
-  while (xml.length > MAX_WORLD_STATE_CHARS && guard++ < 12) {
+  while (xml.length > MAX_WORLD_STATE_CHARS && guard++ < 16) {
     const excess = xml.length - MAX_WORLD_STATE_CHARS;
     const longest = fields.reduce((a, b) => (b.text.length > a.text.length ? b : a));
-    if (longest.text.length <= 40) break;
-    const cut = Math.min(longest.text.length - 36, Math.max(24, Math.ceil(excess * 0.65)));
+    if (longest.text.length <= 36) break;
+    const cut = Math.min(longest.text.length - 32, Math.max(20, Math.ceil(excess * 0.65)));
     longest.text = clipClean(longest.text, longest.text.length - cut);
     xml = render();
   }

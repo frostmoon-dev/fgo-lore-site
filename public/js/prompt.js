@@ -4,9 +4,9 @@ import { DEFAULT_IMPERSONATE_PROMPT, moodsOf } from "./store.js";
 import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatDirectorNoteXML,
-  DASH_HYGIENE_RULE, sanitizeDashes,
+  DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip,
 } from "./memory.js";
-export { DASH_HYGIENE_RULE, sanitizeDashes };
+export { DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip };
 
 // ---------- Mature content ----------
 // The site level applies unless the bot is set to stay safe for work.
@@ -517,7 +517,7 @@ export function buildPrompt({
   bot, persona, preset, settings, history, loreEntries = [], bond = null,
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
-  texting = false, noNarration = false, choices = false,
+  texting = false, noNarration = false, choices = false, continuation = false,
   sessionMemory = null, voiceAnchor = null, directorNote = null,
 }) {
   const asUser = mode === "impersonate";
@@ -670,6 +670,9 @@ export function buildPrompt({
       "(for example one bold, one careful, one that changes direction). Never mention them in the story."].join("\n\n");
   }
   post = [post, avoidRule(settings), DASH_HYGIENE_RULE].filter(Boolean).join("\n\n");
+  if (antiDrift && continuation && !asUser) {
+    post = [post, CONTINUE_GROUNDING_RULE].join("\n\n");
+  }
   if (antiDrift && bannedTics.length) {
     post = [post, `Do not repeat these overused phrases or stale gestures from recent turns: ${bannedTics.join("; ")}.`].join("\n\n");
   }
