@@ -7,7 +7,7 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
+// Niconne, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
   { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
@@ -31,6 +31,7 @@ export const CHAT_FONTS = [
 export const SITE_FONTS = CHAT_FONTS.filter((f) => ["sourcesans", "publicsans", "alegreyasans", "karla", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
+  { key: "niconne", label: "Niconne (calligraphic script)", stack: `"Niconne", "Piazzolla", ${SERIF}` },
   { key: "piazzolla", label: "Piazzolla (literary press serif)", stack: `"Piazzolla", ${SERIF}` },
   { key: "baskervville", label: "Baskervville (engraved print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
   { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
@@ -127,9 +128,9 @@ export function epigraph() {
 // every slot at once; individual controls remain editable underneath.
 export const EDITIONS = [
   {
-    key: "atelier", label: "Dark Academia", pair: "Piazzolla · Newsreader",
+    key: "atelier", label: "Dark Academia", pair: "Niconne · Newsreader",
     about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
-    palette: "paper", headFont: "piazzolla", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
+    palette: "paper", headFont: "niconne", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
   },
   {
     key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
@@ -171,7 +172,7 @@ export const EDITIONS = [
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "piazzolla", corners: "sharp", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "niconne", corners: "sharp", accent: "", horrorSeason: "murder" };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 
 export function getLook(key) {
