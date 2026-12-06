@@ -2,9 +2,11 @@
 // messages array sent to the API.
 import { DEFAULT_IMPERSONATE_PROMPT, moodsOf } from "./store.js";
 import {
-  clampWindowSize, DEFAULT_SLIDING_WINDOW, extractVoiceAnchor,
+  clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatDirectorNoteXML,
+  DASH_HYGIENE_RULE, sanitizeDashes,
 } from "./memory.js";
+export { DASH_HYGIENE_RULE, sanitizeDashes };
 
 // ---------- Mature content ----------
 // The site level applies unless the bot is set to stay safe for work.
@@ -195,7 +197,7 @@ export function matchLore(entries, text, maxEntries) {
 }
 
 export function currentText(msg) {
-  if (msg?.role === "chapter") return [msg.title, msg.subtitle].filter(Boolean).join(" — ");
+  if (msg?.role === "chapter") return [msg.title, msg.subtitle].filter(Boolean).join(" - ");
   return msg.swipes ? msg.swipes[msg.swipeIndex ?? 0] ?? "" : msg.content ?? "";
 }
 
@@ -380,52 +382,69 @@ export function cleanImpersonation(text, userName) {
 // scene is the tracked state of the scene right now. authorNote is a lasting
 // instruction for this chat. liked holds replies the person liked, as style examples. Pinned messages in
 // history are always included, even after they fall out of the context.
-export function buildPrompt({
-  bot, persona, preset, settings, history, loreEntries = [], bond = null,
-  mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
-  facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
-  texting = false, noNarration = false, choices = false,
-  sessionMemory = null, voiceAnchor = null, directorNote = null,
-}) {
+// Centralized Anti-Drift context slicer shared by main replies, Regenerate/Swipe,
+// Continue/Extend, "Write my reply" (impersonate), "Move the plot", Reply Ideas,
+// Recap, Journal, Character Check, and Scene helpers so every AI entry point uses
+// identical sliding-window slicing, Depth 3 <voice_anchor>, Depth 2 <world_state>,
+// and 4-message lorebook matching.
+export function buildAntiDriftContextSlice(chat, bot, {
+  settings = null,
+  persona = null,
+  loreEntries = [],
+  cast = [],
+  history = null,
+  sessionMemory = null,
+  windowStart = 0,
+  windowSize = null,
+  loreScanDepth = null,
+  mode = "reply",
+  dialogueOnly = false,
+  texting = false,
+  voiceAnchor = null,
+} = {}) {
   const asUser = mode === "impersonate";
-  if (asUser) bond = null;
-  const dialogueOnly = texting || noNarration;
-  const names = { char: bot.name || "Character", user: persona?.name || "User" };
+  const sourceHistory = Array.isArray(history) ? history : (chat?.messages ?? []);
+  const rawSm = sessionMemory !== null && sessionMemory !== undefined
+    ? sessionMemory
+    : (chat?.session_memory ?? null);
+  const sm = rawSm ? normalizeSessionMemory(rawSm, settings) : null;
+  const antiDrift = !!sm?.anti_drift_enabled;
+  const hasActiveEra = !!(sm?.world_state?.era_and_place?.trim());
+  const eraMissing = antiDrift && !hasActiveEra;
+
+  const slidingSize = windowSize != null
+    ? Math.max(1, Math.floor(Number(windowSize)))
+    : clampWindowSize(sm?.sliding_window_size ?? settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW);
+
+  const effectiveStart = antiDrift
+    ? Math.max(0, sourceHistory.length - slidingSize)
+    : Math.max(0, Math.min(windowStart, Math.max(0, sourceHistory.length - 1)));
+  const recentMessages = sourceHistory.slice(effectiveStart);
+
+  const names = { char: bot?.name || "Character", user: persona?.name || "User" };
   const m = (t) => applyMacros(t, names).trim();
   const group = cast.length > 0;
   const nameOf = (x) => (x.role === "user" ? names.user
-    : !x.botId || x.botId === bot.id ? names.char
+    : !x.botId || x.botId === bot?.id ? names.char
     : cast.find((c) => c.id === x.botId)?.name || "Someone");
 
-  const antiDrift = !!sessionMemory?.anti_drift_enabled;
-  const slidingSize = clampWindowSize(sessionMemory?.sliding_window_size ?? settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW);
-
-  // In Anti-Drift mode, strictly cap raw history to the last `sliding_window_size`
-  // messages (8–10 recommended) so factual state & voice live in compact XML blocks
-  // injected at Depth 3 / Depth 2 / Depth 0 instead of an ever-growing transcript.
-  const effectiveStart = antiDrift
-    ? Math.max(0, history.length - slidingSize)
-    : Math.max(0, Math.min(windowStart, history.length - 1));
-  const recentHistory = history.slice(effectiveStart);
   let hasStoryBeat = false;
-  let clean = recentHistory
+  let clean = recentMessages
     .filter((x) => (x.role === "user" || x.role === "assistant" || x.role === "narrator" || x.role === "chapter") && !x.error)
     .map((x) => {
       if (x.role === "chapter") {
         hasStoryBeat = true;
-        const head = [x.title, x.subtitle].filter(Boolean).join(" — ");
-        return { role: "user", content: head ? `[Scene break — ${m(head)}]` : "[Scene break]" };
+        const head = [x.title, x.subtitle].filter(Boolean).join(" - ");
+        return { role: "user", content: head ? `[Scene break: ${m(head)}]` : "[Scene break]" };
       }
       if (x.role === "narrator") {
         hasStoryBeat = true;
         const text = m(stripBond(currentText(x)));
         if (!text) return { role: "user", content: "" };
         return { role: "user", content: dialogueOnly
-          ? `[Scene context — not spoken by ${names.user}]: ${text}`
-          : `[Narrator / World event — not spoken or done by ${names.user}]: ${text}` };
+          ? `[Scene context, not spoken by ${names.user}]: ${text}`
+          : `[Narrator / World event, not spoken or done by ${names.user}]: ${text}` };
       }
-      // A message that answers an earlier one says which, the same way every
-      // turn, so the cached part of the prompt does not change.
       const bodyText = dialogueOnly
         ? stripNarration(currentText(x), { unwrapQuotes: texting })
         : stripBond(currentText(x));
@@ -439,6 +458,7 @@ export function buildPrompt({
       return { role: own ? "assistant" : "user", content: own ? content : `${nameOf(x)}: ${content}` };
     })
     .filter((x) => x.content.trim());
+
   if (group || hasStoryBeat) {
     clean = clean.reduce((out, x) => {
       const last = out.at(-1);
@@ -448,11 +468,73 @@ export function buildPrompt({
     }, []);
   }
 
-  const scan = clean.slice(-settings.lore.scanDepth).map((x) => x.content).join("\n");
-  const matched = matchLore(loreEntries, scan, settings.lore.maxEntries);
+  // In Anti-Drift mode, strictly cap lorebook keyword scanning to the last 4 messages
+  // so terms from earlier timelines never trigger stale world lore.
+  const requestedDepth = Number(loreScanDepth ?? settings?.lore?.scanDepth ?? 4) || 4;
+  const effectiveLoreDepth = antiDrift ? Math.min(4, Math.max(1, requestedDepth)) : Math.max(1, requestedDepth);
+  const maxLoreEntries = Number(settings?.lore?.maxEntries ?? 4);
+  const scan = clean.slice(-effectiveLoreDepth).map((x) => x.content).join("\n");
+  const matchedLore = matchLore(loreEntries, scan, maxLoreEntries);
+  const constantLore = matchedLore.filter((e) => e.constant);
+  const triggeredLore = matchedLore.filter((e) => !e.constant);
 
-  const constantLore = matched.filter((e) => e.constant);
-  const triggeredLore = matched.filter((e) => !e.constant);
+  const resolvedAnchorLines = antiDrift && !asUser
+    ? (Array.isArray(voiceAnchor) ? voiceAnchor : extractVoiceAnchor(bot).lines)
+      .map((l) => (dialogueOnly ? stripNarration(l, { unwrapQuotes: texting }) : l))
+      .filter((l) => String(l ?? "").trim())
+    : [];
+  const voiceAnchorXml = antiDrift && !asUser
+    ? formatVoiceAnchorXML(resolvedAnchorLines, names, { applyMacrosFn: applyMacros })
+    : "";
+  const worldStateXml = antiDrift
+    ? formatWorldStateXML(sm, names, { applyMacrosFn: applyMacros })
+    : "";
+  const bannedTics = antiDrift ? (sm?.world_state?.banned_tics ?? []) : [];
+
+  return {
+    antiDrift,
+    sessionMemory: sm,
+    slidingSize,
+    effectiveStart,
+    hasActiveEra,
+    eraMissing,
+    names,
+    group,
+    nameOf,
+    recentMessages,
+    clean,
+    matchedLore,
+    constantLore,
+    triggeredLore,
+    voiceAnchorLines: resolvedAnchorLines,
+    voiceAnchorXml,
+    worldStateXml,
+    bannedTics,
+  };
+}
+
+export function buildPrompt({
+  bot, persona, preset, settings, history, loreEntries = [], bond = null,
+  mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
+  facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
+  texting = false, noNarration = false, choices = false,
+  sessionMemory = null, voiceAnchor = null, directorNote = null,
+}) {
+  const asUser = mode === "impersonate";
+  if (asUser) bond = null;
+  const dialogueOnly = texting || noNarration;
+  const slice = buildAntiDriftContextSlice(
+    { messages: history, session_memory: sessionMemory },
+    bot,
+    { settings, persona, loreEntries, cast, history, sessionMemory, windowStart, mode, dialogueOnly, texting, voiceAnchor },
+  );
+  const {
+    antiDrift, slidingSize, effectiveStart, hasActiveEra, names, group, nameOf,
+    matchedLore: matched, constantLore, triggeredLore,
+    voiceAnchorXml, worldStateXml, bannedTics,
+  } = slice;
+  let { clean } = slice;
+  const m = (t) => applyMacros(t, names).trim();
 
   // Stable first, changing last. The system message holds what rarely changes
   // (instructions, characters, persona, examples, memory); the recent chat
@@ -463,9 +545,9 @@ export function buildPrompt({
     ? m(preset.impersonate?.trim() || DEFAULT_IMPERSONATE_PROMPT)
     : m(override(bot.systemPrompt, preset.main));
   if (texting) {
-    mainInst += `\n\nIMPORTANT: This conversation is currently in Chat (dialogue-only) mode. Stay right inside the current scene, location, and story continuity — do NOT move the characters apart onto phones unless the scene itself is already about texting. Write ONLY ${asUser ? names.user : names.char}'s direct spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap lines in quotation marks — even if the character definition or earlier story turns included narration.`;
+    mainInst += `\n\nIMPORTANT: This conversation is currently in Chat (dialogue-only) mode. Stay right inside the current scene, location, and story continuity. Do NOT move the characters apart onto phones unless the scene itself is already about texting. Write ONLY ${asUser ? names.user : names.char}'s direct spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap lines in quotation marks, even if the character definition or earlier story turns included narration.`;
   } else if (noNarration) {
-    mainInst += `\n\nIMPORTANT: Narration is turned off. Stay right inside the current scene and write ONLY ${asUser ? names.user : names.char}'s spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks* — even if the character definition or opening greeting used roleplay narration.`;
+    mainInst += `\n\nIMPORTANT: Narration is turned off. Stay right inside the current scene and write ONLY ${asUser ? names.user : names.char}'s spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, even if the character definition or opening greeting used roleplay narration.`;
   }
   const parts = [mainInst];
   const about = [bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n");
@@ -474,7 +556,10 @@ export function buildPrompt({
     parts.push("## Others in the scene\n" + cast.map((c) =>
       `### ${c.name}\n${m(clip([c.description, c.personality && `Personality: ${c.personality}`].filter(Boolean).join("\n\n"), 1600))}`).join("\n\n"));
   }
-  if (preset.includeScenario !== false && bot.scenario?.trim()) parts.push(`## Scenario\n${m(bot.scenario)}`);
+  // Prevent default card scenario era/location bleed once Anti-Drift tracks an active setting
+  // or the chat has advanced beyond the opening sliding window.
+  const allowCardScenario = preset.includeScenario !== false && bot.scenario?.trim() && !(antiDrift && (hasActiveEra || history.length > slidingSize));
+  if (allowCardScenario) parts.push(`## Scenario\n${m(bot.scenario)}`);
   // Impersonation always needs the persona: it is who the model is writing as.
   if ((asUser || preset.includePersona !== false) && persona?.description?.trim()) parts.push(`## ${names.user}\n${m(persona.description)}`);
   if (constantLore.length) {
@@ -499,24 +584,12 @@ export function buildPrompt({
   }
   parts.push(contentRule(contentLevel(settings, bot)));
 
-  // Build Anti-Drift depth-injected XML blocks when enabled.
-  const resolvedAnchorLines = antiDrift && !asUser
-    ? (Array.isArray(voiceAnchor) ? voiceAnchor : extractVoiceAnchor(bot).lines)
-      .map((l) => (dialogueOnly ? stripNarration(l, { unwrapQuotes: texting }) : l))
-      .filter((l) => String(l ?? "").trim())
-    : [];
-  const voiceAnchorXml = antiDrift && !asUser
-    ? formatVoiceAnchorXML(resolvedAnchorLines, names, { applyMacrosFn: applyMacros })
-    : "";
-  const worldStateXml = antiDrift
-    ? formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros })
-    : "";
   const directorNoteXml = antiDrift && !asUser && directorNote
     ? formatDirectorNoteXML(directorNote, names, { applyMacrosFn: applyMacros })
     : "";
 
-  // When Anti-Drift is enabled, skip bulky prose summaries & chapters in the
-  // top system prompt so factual state stays decoupled from character voice.
+  // When Anti-Drift is enabled, never inject legacy prose summaries, chapters, or facts
+  // into the top system prompt so factual state stays strictly in Depth 2 <world_state>.
   if (!antiDrift) {
     if (memory?.trim()) parts.push(`## Story so far (memory of earlier events)\n${m(memory)}`);
     if (facts?.trim()) parts.push(`## Key facts (always true unless the story changes them)\n${m(facts)}`);
@@ -524,9 +597,6 @@ export function buildPrompt({
       parts.push("## Recent chapters (what happened just before the messages below)\n\n" +
         chapters.map((c, i) => `### Chapter ${i + 1}\n${m(c)}`).join("\n\n"));
     }
-  } else if (!worldStateXml && facts?.trim()) {
-    // Carry over any legacy facts until the first State Ledger sync populates <world_state>.
-    parts.push(`## Key facts (always true unless the story changes them)\n${m(facts)}`);
   }
   const pinned = history.filter((x) => x.pinned && (x.role === "user" || x.role === "assistant" || x.role === "narrator")).slice(-10);
   if (pinned.length) {
@@ -541,7 +611,7 @@ export function buildPrompt({
   const system = parts.filter(Boolean).join("\n\n");
 
   const late = [];
-  if (scene?.trim()) late.push(`## The scene right now (keep these details consistent)\n${m(scene)}`);
+  if (scene?.trim() && !(antiDrift && hasActiveEra)) late.push(`## The scene right now (keep these details consistent)\n${m(scene)}`);
   if (triggeredLore.length) {
     late.push("## Lore that matters now (use when relevant, never recite)\n\n" +
       triggeredLore.map((e) => `### ${e.title}\n${m(e.content)}`).join("\n\n"));
@@ -565,21 +635,21 @@ export function buildPrompt({
     post = [post, `This is a group scene. Write only ${names.char}'s next reply. Do not write lines or actions for ${names.user} ` +
       `or for ${cast.map((c) => c.name).join(", ")}. Do not start with a name label.`].filter(Boolean).join("\n\n");
   }
-  // Chat (dialogue-only) mode or Narration: Hide — stay in the current scene,
+  // Chat (dialogue-only) mode or Narration: Hide: stay in the current scene,
   // pure spoken conversation without narration or *actions*.
   if (texting) {
     post = [post, asUser
       ? `Chat mode (dialogue only): stay inside the current scene and write ONLY what ${names.user} says directly to ${names.char}. ` +
-        "Do NOT write any narration, physical actions, stage directions, or text in *asterisks*, and do not use quotation marks. Keep it natural and conversational — one to three short spoken lines, each in its own paragraph when it fits."
-      : `Chat mode (dialogue only): stay right inside the current scene, setting, and continuity — do NOT move ${names.char} and ${names.user} apart onto phones unless the scene itself is already over text. ` +
+        "Do NOT write any narration, physical actions, stage directions, or text in *asterisks*, and do not use quotation marks. Keep it natural and conversational: one to three short spoken lines, each in its own paragraph when it fits."
+      : `Chat mode (dialogue only): stay right inside the current scene, setting, and continuity. Do NOT move ${names.char} and ${names.user} apart onto phones unless the scene itself is already over text. ` +
         `Write ONLY what ${names.char} says directly to ${names.user} in this moment. ` +
-        "Do NOT write any narration, scene descriptions, physical actions, stage directions, or text in *asterisks*, and do not wrap spoken lines in quotation marks — even if earlier turns or the opening greeting used narration. " +
+        "Do NOT write any narration, scene descriptions, physical actions, stage directions, or text in *asterisks*, and do not wrap spoken lines in quotation marks, even if earlier turns or the opening greeting used narration. " +
         `Keep the back-and-forth natural and immersive in ${names.char}'s own voice; you may split a reply into 1 to 3 short spoken beats, each in its own paragraph.`,
     ].filter(Boolean).join("\n\n");
   } else if (noNarration) {
     post = [post, asUser
       ? `Write ONLY ${names.user}'s spoken dialogue inside the current scene. Do NOT write any narration, physical actions, stage directions, or text in *asterisks*.`
-      : `Dialogue only: stay inside the current scene and write ONLY what ${names.char} says aloud to ${names.user}. Do NOT write any narration, scene descriptions, physical actions, or text in *asterisks* — even if the opening greeting used narration.`,
+      : `Dialogue only: stay inside the current scene and write ONLY what ${names.char} says aloud to ${names.user}. Do NOT write any narration, scene descriptions, physical actions, or text in *asterisks*, even if the opening greeting used narration.`,
     ].filter(Boolean).join("\n\n");
   }
   // A lasting instruction for this chat (the author's note), sent with every request.
@@ -599,7 +669,10 @@ export function buildPrompt({
       "as <choices>first | second | third</choices>. Each under 12 words, in " + `${names.user}'s voice, clearly different from each other ` +
       "(for example one bold, one careful, one that changes direction). Never mention them in the story."].join("\n\n");
   }
-  post = [post, avoidRule(settings)].filter(Boolean).join("\n\n");
+  post = [post, avoidRule(settings), DASH_HYGIENE_RULE].filter(Boolean).join("\n\n");
+  if (antiDrift && bannedTics.length) {
+    post = [post, `Do not repeat these overused phrases or stale gestures from recent turns: ${bannedTics.join("; ")}.`].join("\n\n");
+  }
   if (!asUser && repetition.length) post = [post, `Vary your writing. In ${names.char}'s recent replies:\n${repetition.map((h) => `- ${h}`).join("\n")}`].join("\n\n");
   if (note?.trim()) post = [post, `For this reply only: ${m(note)}`].filter(Boolean).join("\n\n");
   if (bond) {
