@@ -4,6 +4,7 @@ import { estimateTokens } from "../prompt.js";
 import { SEASONS, paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
 import { draftBot, sortDefinition } from "../ai.js";
+import { openBackgroundGallery, openPortraitGallery } from "../fgo-assets.js";
 import {
   $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, cropImage,
   download, slug, parseTags, autosize, sliderHTML, wireSlider,
@@ -129,6 +130,9 @@ export async function render(main, [id]) {
             <p class="lead">How the bot appears in your library and in chat.</p>
             <div class="form-grid">
               <div id="avatar">${imagePickerHTML("avatar-file", { label: "Upload picture" })}</div>
+              <div class="archive-btn-row">
+                <button type="button" class="btn btn-sm" id="avatar-archive">FGO portrait archive (12)</button>
+              </div>
               <div class="form-row">
                 <div class="field">
                   <label for="name">Name <span class="count">required</span></label>
@@ -201,13 +205,17 @@ export async function render(main, [id]) {
                   hint: "Shown behind this bot's chats, dimmed so the text stays readable. Leave empty to use the one in Settings.",
                   cls: "bg-edit",
                 })}</div>
+                <div class="archive-btn-row">
+                  <button type="button" class="btn btn-sm" id="bot-bg-archive">Browse scene archive (261)</button>
+                </div>
               </div>
               <div class="field">
                 <span class="field-label">Backgrounds for places</span>
                 <p class="hint">Optional. Tag each with the places or times it suits (throne room, forest, night). When the scene tracker's
                   location or time names a tag, the chat fades to that background; otherwise the one above shows. Up to ${MAX_BACKGROUNDS}.</p>
                 <div class="place-bgs" id="place-bgs"></div>
-                <div><label class="btn btn-sm" for="place-bg-file">Add a background</label>
+                <div class="archive-btn-row"><label class="btn btn-sm" for="place-bg-file">Add a background</label>
+                  <button type="button" class="btn btn-sm" id="place-bg-archive">Add from scene archive</button>
                   <input type="file" id="place-bg-file" accept="image/*" class="sr-only"></div>
               </div>
               <fieldset class="field">
@@ -515,13 +523,36 @@ export async function render(main, [id]) {
     toast(`${labelOf(k)} removed. Save the bot to keep the change.`);
   });
   paintExpressions();
-  imagePicker($("#background", main), {
+  const paintBotBg = imagePicker($("#background", main), {
     get: () => bot.background,
     set: (v) => { bot.background = v; update(); },
     crop: { aspect: 16 / 9, outW: 1600, outH: 900, quality: 0.82, title: "Crop the chat background" },
     preview: (url) => (url
       ? `<span class="bg-thumb"><img src="${esc(url)}" alt=""></span>`
       : `<span class="bg-thumb is-empty">No background</span>`),
+  });
+  $("#avatar-archive", main).addEventListener("click", () => {
+    openPortraitGallery({
+      currentUrl: bot.avatar ?? "",
+      onSelect: ({ url, name }) => {
+        bot.avatar = url;
+        paintAvatar?.();
+        update();
+        toast(`Portrait set to ${name}. Save to keep.`, "ok");
+      },
+    });
+  });
+  $("#bot-bg-archive", main).addEventListener("click", () => {
+    openBackgroundGallery({
+      currentUrl: bot.background ?? "",
+      title: `Scene for ${bot.name || "this character"}`,
+      onSelect: ({ url, label }) => {
+        bot.background = url;
+        paintBotBg?.();
+        update();
+        toast(`Scene set to ${label}. Save to keep.`, "ok");
+      },
+    });
   });
   // ---- Backgrounds for places ----
   function paintPlaceBgs() {
@@ -532,8 +563,24 @@ export async function render(main, [id]) {
           <input type="text" id="bg-tags-${i}" data-bg-tags="${i}" value="${esc(b.tags ?? "")}" placeholder="throne room, castle, night" autocomplete="off"></div>
         <button class="icon-btn" type="button" data-bg-drop="${i}" aria-label="Take out background ${i + 1}" title="Take out">${icon("x")}</button>
       </div>`).join("");
-    $('label[for="place-bg-file"]', main).hidden = bot.backgrounds.length >= MAX_BACKGROUNDS;
+    const atMax = bot.backgrounds.length >= MAX_BACKGROUNDS;
+    $('label[for="place-bg-file"]', main).hidden = atMax;
+    const archBtn = $("#place-bg-archive", main);
+    if (archBtn) archBtn.hidden = atMax;
   }
+  $("#place-bg-archive", main).addEventListener("click", () => {
+    if (bot.backgrounds.length >= MAX_BACKGROUNDS) return;
+    openBackgroundGallery({
+      title: "Add scene for places",
+      onSelect: ({ url, label }) => {
+        collect();
+        const autoTags = label.toLowerCase().replace(/[^a-z0-9\s]+/g, " ").trim().split(/\s+/).filter((w) => w.length > 2).slice(0, 4).join(", ");
+        bot.backgrounds.push({ id: crypto.randomUUID(), url, tags: autoTags });
+        paintPlaceBgs(); update();
+        $(`#bg-tags-${bot.backgrounds.length - 1}`, main)?.focus();
+      },
+    });
+  });
   $("#place-bg-file", main).addEventListener("change", async (e) => {
     const file = e.target.files[0];
     e.target.value = "";

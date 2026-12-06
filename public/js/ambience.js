@@ -418,3 +418,105 @@ export function createSoundscape() {
     },
   };
 }
+
+// ---------- Streaming BGM player (FGO Archive tracks via CDN) ----------
+export function readMusicVolume() {
+  try {
+    const v = Number(localStorage.getItem("chatMusicVol"));
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.28;
+  } catch {
+    return 0.28;
+  }
+}
+
+export function saveMusicVolume(v) {
+  const clamped = Math.max(0, Math.min(1, Number(v) || 0));
+  try { localStorage.setItem("chatMusicVol", String(clamped)); } catch { /* private mode */ }
+  return clamped;
+}
+
+export function createMusicPlayer() {
+  let audio = null;
+  let currentTrack = null;
+  let volume = readMusicVolume();
+  let fadeTimer = 0;
+
+  function clearFade() {
+    if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = 0; }
+  }
+
+  function fadeTo(el, target, ms = 420, onDone) {
+    clearFade();
+    if (!el) { onDone?.(); return; }
+    const start = el.volume;
+    const steps = Math.max(1, Math.round(ms / 30));
+    let n = 0;
+    fadeTimer = setInterval(() => {
+      n += 1;
+      const t = Math.min(1, n / steps);
+      el.volume = Math.max(0, Math.min(1, start + (target - start) * t));
+      if (t >= 1) {
+        clearFade();
+        onDone?.();
+      }
+    }, 30);
+  }
+
+  function stop() {
+    clearFade();
+    currentTrack = null;
+    if (!audio) return;
+    const old = audio;
+    audio = null;
+    fadeTo(old, 0, 260, () => {
+      try { old.pause(); } catch {}
+      old.src = "";
+    });
+  }
+
+  function play(track) {
+    if (!track?.url) { stop(); return; }
+    if (currentTrack?.url === track.url && audio && !audio.paused) return;
+    const prev = audio;
+    if (prev) {
+      try { prev.pause(); } catch {}
+      prev.src = "";
+    }
+    clearFade();
+    currentTrack = track;
+    const el = new Audio();
+    el.crossOrigin = "anonymous";
+    el.loop = true;
+    el.preload = "auto";
+    el.volume = 0;
+    el.src = track.url;
+    audio = el;
+    el.play().then(() => {
+      if (audio === el) fadeTo(el, volume, 480);
+    }).catch(() => {
+      // Browser blocked autoplay before user gesture; stays quiet until clicked.
+    });
+  }
+
+  return {
+    get track() { return currentTrack; },
+    get volume() { return volume; },
+    play,
+    stop,
+    setVolume(v) {
+      volume = saveMusicVolume(v);
+      clearFade();
+      if (audio) audio.volume = volume;
+    },
+    destroy() {
+      clearFade();
+      currentTrack = null;
+      if (audio) {
+        try { audio.pause(); } catch {}
+        audio.src = "";
+        audio = null;
+      }
+    },
+  };
+}
+
