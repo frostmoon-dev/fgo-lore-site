@@ -455,13 +455,43 @@ export function extractVoiceAnchor(bot, { includeFallback = true } = {}) {
   return { lines, source };
 }
 
-const xmlSafe = (s) => String(s ?? "").replace(/<\/?(?:voice_anchor|world_state|director_note|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "").trim();
+// Global prose hygiene rule: forbids em-dashes and en-dashes without priming the model with the glyphs.
+export const DASH_HYGIENE_RULE =
+  "Punctuation rule: Never use em-dashes or en-dashes. Use commas, periods, colons, semicolons, or parentheses instead.";
+
+// Post-processing sanitizer that removes every Unicode em-dash (\u2014) and en-dash (\u2013)
+// cleanly while preserving line breaks, quotes, markdown emphasis, and numeric ranges.
+export function sanitizeDashes(text) {
+  const s = String(text ?? "");
+  if (!/[\u2013\u2014]/.test(s)) return s;
+  return s
+    // 1. Numeric/date ranges: "2015–2016" or "1–4" -> "2015-2016", "1-4"
+    .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1-$2")
+    // 2. Cutoff/interrupted dialogue before closing quote, asterisk, or line end -> "..."
+    .replace(/[\u2013\u2014]+(?=["”'’*)]|\s*$)/gm, "...")
+    // 3. Leading dash at start of line or right after opening quote -> remove cleanly
+    .replace(/(^|\n)([ \t"“*]*?)[\u2013\u2014]+\s*/g, "$1$2")
+    // 4. Dash immediately after terminal punctuation -> single space
+    .replace(/([.!?…])\s*[\u2013\u2014]+\s*/g, "$1 ")
+    // 5. Dash immediately after comma/colon/semicolon -> single space
+    .replace(/([,:;])\s*[\u2013\u2014]+\s*/g, "$1 ")
+    // 6. Spaced or inline dash between clauses/words -> ", "
+    .replace(/[ \t]*[\u2013\u2014]+[ \t]*/g, ", ")
+    // 7. Tidy accidental double punctuation or horizontal spaces without touching newlines
+    .replace(/,[ \t]*,/g, ",")
+    .replace(/\.[ \t]*,/g, ".")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
+const xmlSafe = (s) => sanitizeDashes(String(s ?? ""))
+  .replace(/<\/?(?:voice_anchor|world_state|director_note|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "")
+  .trim();
 
 export function formatVoiceAnchorXML(lines, names = {}, { applyMacrosFn } = {}) {
   const clean = normalizeVoiceAnchor(lines);
   if (!clean.length) return "";
   const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
-  const charAttr = String(names.char || "character").replace(/["<>]/g, "");
+  const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
   return [
     `<voice_anchor character="${charAttr}">`,
     `<rule>Match this exact cadence, sentence rhythm, and restraint. Mirror the voice without copying these lines verbatim.</rule>`,
@@ -521,11 +551,11 @@ export function estimateWorldStateTokens(sessionMemory, names = {}, opts = {}) {
 
 // Parses a utility-model State Ledger response (XML preferred, JSON fallback).
 export function parseStateLedgerResponse(text, previous = defaultSessionMemory()) {
-  const src = String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim();
+  const src = sanitizeDashes(String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim());
   const prev = normalizeSessionMemory(previous);
   const readTag = (tag) => {
     const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(src);
-    return m ? m[1].replace(/\s+/g, " ").trim() : null;
+    return m ? sanitizeDashes(m[1]).replace(/\s+/g, " ").trim() : null;
   };
 
   const era = readTag("era_and_place");
@@ -578,7 +608,7 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
 // ---------- Transient Scene Director (Depth 0, never persisted) ----------
 
 export function parseDirectorNote(text) {
-  const src = String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim();
+  const src = sanitizeDashes(String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim());
   if (!src) return null;
   const readTag = (tag) => {
     const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(src);
@@ -637,4 +667,3 @@ export function formatDirectorNoteXML(note, names = {}, { applyMacrosFn } = {}) 
     `</director_note>`,
   ].join("\n");
 }
-

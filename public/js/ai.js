@@ -4,7 +4,10 @@
 // returns plain data. None of them streams.
 import { getActiveConnection, getSettings } from "./store.js";
 import { chatCompletion } from "./api.js";
-import { currentText, stripBond, applyMacros, contentLevel, contentRule } from "./prompt.js";
+import {
+  currentText, stripBond, applyMacros, contentLevel, contentRule,
+  buildAntiDriftContextSlice, DASH_HYGIENE_RULE, sanitizeDashes,
+} from "./prompt.js";
 import {
   formatWorldStateXML, parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
 } from "./memory.js";
@@ -12,11 +15,12 @@ import {
 // A reply cut off by the length limit is asked for once more with more room
 // (thinking models spend part of it before writing). If it is still cut and
 // the task is prose, it ends at the last whole sentence instead of mid-word.
-export async function ask(messages, { bot, model = "", maxTokens = 800, temperature = 0.4, signal, prose = false } = {}) {
-  let res = await askOnce(messages, { bot, model, maxTokens, temperature, signal });
-  if (res.finishReason === "length") res = await askOnce(messages, { bot, model, maxTokens: Math.min(8000, Math.ceil(maxTokens * 2.5)), temperature, signal });
+export async function ask(messages, { bot, model = "", maxTokens = 800, temperature = 0.4, signal, prose = false, keepDashes = false } = {}) {
+  let res = await askOnce(messages, { bot, model, maxTokens, temperature, signal, keepDashes });
+  if (res.finishReason === "length") res = await askOnce(messages, { bot, model, maxTokens: Math.min(8000, Math.ceil(maxTokens * 2.5)), temperature, signal, keepDashes });
   let text = String(res.content ?? "").trim();
   if (prose && res.finishReason === "length") text = toLastSentence(text);
+  if (!keepDashes) text = sanitizeDashes(text);
   return text;
 }
 
@@ -28,13 +32,17 @@ export function toLastSentence(text) {
   return end > text.length / 3 ? text.slice(0, end).trim() : text;
 }
 
-async function askOnce(messages, { bot, model = "", maxTokens, temperature, signal }) {
+async function askOnce(messages, { bot, model = "", maxTokens, temperature, signal, keepDashes = false }) {
   const [conn, settings] = await Promise.all([getActiveConnection(), getSettings()]);
   if (!conn) throw new Error("Set up an API connection first, on the Connection page.");
-  // Every task follows the same content level as the chat itself, so a
-  // summary, idea or translation neither censors nor adds what the chat allows.
-  const rule = contentRule(contentLevel(settings, bot));
-  if (rule && messages[0]?.role === "system") messages = [{ ...messages[0], content: `${messages[0].content}\n\n${rule}` }, ...messages.slice(1)];
+  // Every task follows the same content level and prose hygiene (no em/en-dashes) as the chat.
+  const extras = [
+    contentRule(contentLevel(settings, bot)),
+    !keepDashes && messages[0]?.role === "system" && !String(messages[0].content).includes(DASH_HYGIENE_RULE) ? DASH_HYGIENE_RULE : "",
+  ].filter(Boolean);
+  if (extras.length && messages[0]?.role === "system") {
+    messages = [{ ...messages[0], content: `${messages[0].content}\n\n${extras.join("\n\n")}` }, ...messages.slice(1)];
+  }
   const res = await chatCompletion(conn, {
     model: model || bot?.model || conn.model || undefined,
     messages, stream: false, max_tokens: maxTokens, temperature,
@@ -115,7 +123,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const system =
     `You maintain the factual State Ledger for a long roleplay between ${names.user} and ${names.char}. ` +
-    "Overwrite the compact XML state block below using ONLY concrete, telegraphic facts — NO prose storytelling, NO commentary, NO markdown fences. " +
+    "Overwrite the compact XML state block below using ONLY concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
     "Total output MUST stay under 240 words (< 300 tokens). Reply with ONLY this XML structure:\n" +
     "<world_state>\n" +
     "<era_and_place>Current location, time, atmosphere, who is physically present.</era_and_place>\n" +
@@ -123,7 +131,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     "<knowledge_and_secrets>Facts established, promises, secrets and who knows or hides them.</knowledge_and_secrets>\n" +
     "<active_friction>Immediate stakes, unresolved conflict, tension or unspoken leverage right now.</active_friction>\n" +
     "<banned_tics>Up to 8 semicolon-separated overused phrases, verbal crutches, or repeated physical gestures/tics seen in recent replies (e.g. narrows eyes; smirks; sighs softly).</banned_tics>\n" +
-    "<arc_history>1–2 terse sentences of major completed turning points from earlier arcs only.</arc_history>\n" +
+    "<arc_history>1 to 2 terse sentences of major completed turning points from earlier arcs only.</arc_history>\n" +
     "</world_state>\n" +
     "Drop outdated details that are resolved. Carry forward facts that still matter. Never invent events that did not occur.";
   const user = [
@@ -293,7 +301,7 @@ export async function sortDefinition({ text, signal }) {
     '"personality" (only a separate trait list); "scenario" (the situation the chat starts in); ' +
     '"greeting" (the first message, in the character\'s voice); "examples" (example dialogue).';
   const maxTokens = Math.min(16000, Math.ceil(String(text).length / 3) + 600);
-  const d = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: text }], { maxTokens, temperature: 0, signal }));
+  const d = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: text }], { maxTokens, temperature: 0, signal, keepDashes: true }));
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("The model did not return the fields.");
   const out = Object.fromEntries(FIELDS.map((k) => [k, typeof d[k] === "string" ? d[k].trim() : ""]));
   // A field is reworded when its start or end is not in the pasted text.
@@ -307,17 +315,23 @@ export async function sortDefinition({ text, signal }) {
 
 // ---------- Character check ----------
 
-export async function checkCharacter({ bot, model = "", names, reply, context, signal }) {
+export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", signal }) {
   const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
   const system =
     `You are an editor checking whether a roleplay reply stays true to ${names.char}. ` +
-    "Compare the reply with the character definition and the recent context. Flag only real breaks: out-of-character behaviour or voice, " +
+    "Compare the reply with the character definition, active world state, and the recent context. Flag only real breaks: out-of-character behaviour or voice, " +
     `contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences. ` +
     'Answer with JSON only: {"ok": true or false, "issues": [short strings, at most 4], "fix": "one sentence on how to fix it, or empty"}.';
-  const user = `Character definition:\n${clip(definition, 6000)}\n\nRecent context:\n${clip(context, 3000)}\n\nReply to check:\n${reply}`;
+  const user = [
+    `Character definition:\n${clip(definition, 6000)}`,
+    voiceAnchorXml && `Voice Anchor (target cadence):\n${voiceAnchorXml}`,
+    worldStateXml && `Current state ledger:\n${worldStateXml}`,
+    `Recent context:\n${clip(context, 3000)}`,
+    `Reply to check:\n${reply}`,
+  ].filter(Boolean).join("\n\n");
   const out = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 400, temperature: 0.2, signal }));
-  const issues = (Array.isArray(out?.issues) ? out.issues : []).map(String).filter(Boolean).slice(0, 4);
-  return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? out.fix : "" };
+  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter(Boolean).slice(0, 4);
+  return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
 }
 
 // ---------- Phrases to avoid ----------
@@ -335,20 +349,58 @@ export async function rewriteAvoiding({ bot, model = "", text, phrases, signal }
 
 // ---------- Reply suggestions ----------
 
-export async function suggestReplies({ bot, model = "", names, persona, lines, signal }) {
-  const system =
-    `You help ${names.user} decide what to do next in a roleplay with ${names.char}. ` +
-    `Offer three clearly different options for ${names.user}'s next message: for example one bold, one careful, one that changes direction. ` +
-    `Each must fit ${names.user}'s personality and react to ${names.char}'s latest message. Never write ${names.char}'s words. ` +
+export function buildSuggestRepliesPrompt({
+  bot, names, persona = "", lines = "", chat = null, personaObj = null,
+  settings = null, sessionMemory = null, nameOf = null,
+}) {
+  const slice = chat || sessionMemory
+    ? buildAntiDriftContextSlice(chat ?? { messages: [] }, bot, {
+        settings,
+        persona: personaObj ?? { name: names?.user || "User", description: persona },
+        sessionMemory,
+        mode: "suggest",
+      })
+    : null;
+  const antiDrift = !!slice?.antiDrift;
+  const resolvedNames = slice?.names ?? names;
+  const personaText = (persona || personaObj?.description || "").trim();
+  const recentLines = antiDrift && chat
+    ? transcript(slice.recentMessages, nameOf ?? slice.nameOf, resolvedNames)
+    : lines;
+  const banned = slice?.bannedTics ?? [];
+  const system = [
+    `You help ${resolvedNames.user} decide what to do next in a roleplay with ${resolvedNames.char}. ` +
+    `Offer three clearly different options for ${resolvedNames.user}'s next message: for example one bold, one careful, one that changes direction. ` +
+    `Each must fit ${resolvedNames.user}'s personality and react strictly to ${resolvedNames.char}'s latest message in the current physical room and timeline. Never write ${resolvedNames.char}'s words. ` +
     'Answer with JSON only: an array of 3 objects with "label" (2 to 5 words, an action, e.g. "Call her bluff") and ' +
-    `"text" (the full message in ${names.user}'s voice, 1 to 3 sentences, actions in *asterisks*).`;
-  const user = `${persona?.trim() ? `About ${names.user}:\n${persona.trim()}\n\n` : ""}Recent chat:\n\n${lines}`;
-  const list = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 600, temperature: 0.9, signal }));
+    `"text" (the full message in ${resolvedNames.user}'s voice, 1 to 3 sentences, actions in *asterisks*).`,
+    antiDrift && banned.length
+      ? `Avoid repeating these overused phrases or stale gestures from recent turns: ${banned.join("; ")}.`
+      : "",
+    DASH_HYGIENE_RULE,
+  ].filter(Boolean).join("\n\n");
+  const user = [
+    personaText && `<persona name="${resolvedNames.user}">\n${personaText}\n</persona>`,
+    antiDrift && slice.worldStateXml ? slice.worldStateXml : "",
+    `Recent chat:\n\n${recentLines}`,
+  ].filter(Boolean).join("\n\n");
+  return { messages: [{ role: "system", content: system }, { role: "user", content: user }], slice };
+}
+
+export async function suggestReplies({
+  bot, model = "", names, persona = "", lines = "", chat = null, personaObj = null,
+  settings = null, sessionMemory = null, nameOf = null, signal,
+}) {
+  const { messages } = buildSuggestRepliesPrompt({ bot, names, persona, lines, chat, personaObj, settings, sessionMemory, nameOf });
+  const list = parseJSON(await ask(messages, { bot, model, maxTokens: 600, temperature: 0.9, signal }));
   if (!Array.isArray(list)) throw new Error("The model did not return a list of options.");
   return list
     .filter((o) => o && typeof o.text === "string" && o.text.trim())
     .slice(0, 3)
-    .map((o) => ({ label: clip(String(o.label || o.text).trim(), 40), text: o.text.trim() }));
+    .map((o) => ({
+      label: clip(sanitizeDashes(String(o.label || o.text).trim()), 40),
+      text: sanitizeDashes(o.text.trim()),
+    }));
 }
 
 // ---------- Translation ----------
@@ -363,25 +415,35 @@ export async function translate({ text, to, bot, model = "", signal }) {
 // ---------- Scene tracker ----------
 
 // extra: more lines this bot tracks, such as Sanity or Inventory.
-export async function updateScene({ bot, model = "", names, previous, lines, extra = [], signal }) {
+export async function updateScene({ bot, model = "", names, previous, lines, worldStateXml = "", extra = [], signal }) {
   const labels = ["Location", "Time", "Present", "Mood", "Appearance", "Holding", ...extra].map((l) => `"${l}:"`).join(", ");
   const system =
     `You track the current state of a roleplay scene between ${names.user} and ${names.char}. ` +
-    "From the previous state and the latest messages, write the state as it is now. Use exactly these lines, " +
+    "From the active state and the latest messages, write the state as it is now. Use exactly these lines, " +
     `each starting with its label: ${labels}. ` +
     "Keep each line short. Carry details forward unless the messages change them. Write unknown if nothing is known. No other text.";
-  const user = `${previous?.trim() ? `Previous state:\n${previous.trim()}\n\n` : ""}Latest messages:\n\n${lines}`;
+  const user = [
+    worldStateXml && `Active state ledger:\n${worldStateXml}`,
+    previous?.trim() && `Previous state:\n${previous.trim()}`,
+    `Latest messages:\n\n${lines}`,
+  ].filter(Boolean).join("\n\n");
   return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 300 + extra.length * 40, temperature: 0.2, signal });
 }
 
 // ---------- Recap ----------
 
-export async function recap({ bot, model = "", names, memory, lines, signal }) {
+export async function recap({ bot, model = "", names, memory = "", worldStateXml = "", lines, signal }) {
   const system =
     `Write a short "previously on" recap of a roleplay between ${names.user} and ${names.char}, to help ${names.user} pick the story back up. ` +
     `Two to four sentences of plain prose, past tense, ending with where things stand right now. Refer to ${names.user} as "you". No headings, no lists.`;
-  const user = `${memory?.trim() ? `Summary of earlier events:\n${memory.trim()}\n\n` : ""}Most recent messages, for reference only (do not continue them):\n<chat>\n${lines}\n</chat>\n\n` +
-    `Now write the recap: two to four sentences, past tense, addressing ${names.user} as "you". Do not continue the scene.`;
+  const stateBlock = worldStateXml?.trim()
+    ? `Active state ledger:\n${worldStateXml.trim()}`
+    : (memory?.trim() ? `Summary of earlier events:\n${memory.trim()}` : "");
+  const user = [
+    stateBlock,
+    `Most recent messages, for reference only (do not continue them):\n<chat>\n${lines}\n</chat>`,
+    `Now write the recap: two to four sentences, past tense, addressing ${names.user} as "you". Do not continue the scene.`,
+  ].filter(Boolean).join("\n\n");
   return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.5, signal, prose: true });
 }
 
@@ -400,12 +462,16 @@ export async function storyFrom({ bot, model = "", names, lines, pov, signal }) 
 
 // ---------- Chat names ----------
 
-export async function nameChat({ bot, model = "", names, lines, signal }) {
+export async function nameChat({ bot, model = "", names, lines, worldStateXml = "", signal }) {
   const system =
     `Suggest a title for this roleplay chat between ${names.user} and ${names.char}, like a chapter title: ` +
     "2 to 6 words, specific to what happened, no quotes, no trailing punctuation. Answer with the title only.";
-  const out = await ask([{ role: "system", content: system }, { role: "user", content: clip(lines, 8000) }], { bot, model, maxTokens: 30, temperature: 0.8, signal });
-  return out.split("\n")[0].replace(/^["'“”#\s]+|["'“”.\s]+$/g, "").slice(0, 60);
+  const user = [
+    worldStateXml && `Current state ledger:\n${worldStateXml}`,
+    clip(lines, 8000),
+  ].filter(Boolean).join("\n\n");
+  const out = await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 30, temperature: 0.8, signal });
+  return sanitizeDashes(out.split("\n")[0].replace(/^["'“”#\s]+|["'“”.\s]+$/g, "")).slice(0, 60);
 }
 
 // ---------- Journal ----------
@@ -420,13 +486,14 @@ export function looksLikeDiary(text) {
   return firstPerson >= 3;
 }
 
-export async function journalEntry({ bot, model = "", names, previous, lines, signal }) {
+export async function journalEntry({ bot, model = "", names, previous, lines, worldStateXml = "", voiceAnchorXml = "", signal }) {
   // Without knowing who the character is, models lose track of whose diary
   // it is and write as the user. So: the definition, and plain roles.
   const who = applyMacros([bot?.personality, bot?.description].filter((t) => t?.trim()).join("\n\n"), names).slice(0, 1800);
   const system =
     `You are ${names.char}, writing in your own private journal after time spent with ${names.user}. ` +
     (who ? `Who you are, so the entry sounds like you:\n<character>\n${who}\n</character>\n\n` : "") +
+    (voiceAnchorXml ? `${voiceAnchorXml}\n\n` : "") +
     `In the journal, "I" is always ${names.char}. ${names.user} is the other person: write about ${names.user} by name, never as "I". ` +
     `In the chat, lines starting "${names.char}:" are what you said and did; lines starting "${names.user}:" are what ${names.user} said and did. ` +
     `Write one entry in first person, in ${names.char}'s own voice, personality and way of speaking: what happened, ` +
@@ -434,8 +501,12 @@ export async function journalEntry({ bot, model = "", names, previous, lines, si
     "80 to 160 words. No date line, no heading, no sign-off. Stay consistent with your earlier entries.";
   const ask1 = `Now write today's journal entry as ${names.char} ("I" = ${names.char}, not ${names.user}), looking back on what happened, ` +
     `80 to 160 words. Do not continue the scene, do not write dialogue or actions, and do not narrate in the third person.`;
-  const user = (reminder) => `${previous?.trim() ? `Your last journal entry:\n${previous.trim()}\n\n` : ""}` +
-    `The chat since then, for reference only (do not continue it):\n<chat>\n${lines}\n</chat>\n\n${reminder}`;
+  const user = (reminder) => [
+    previous?.trim() && `Your last journal entry:\n${previous.trim()}`,
+    worldStateXml && `Current state ledger:\n${worldStateXml}`,
+    `The chat since then, for reference only (do not continue it):\n<chat>\n${lines}\n</chat>`,
+    reminder,
+  ].filter(Boolean).join("\n\n");
   const opts = { bot, model, maxTokens: 400, temperature: 0.8, signal, prose: true };
   let text = await ask([{ role: "system", content: system }, { role: "user", content: user(ask1) }], opts);
   if (looksLikeDiary(text)) return text;
@@ -444,7 +515,7 @@ export async function journalEntry({ bot, model = "", names, previous, lines, si
   throw new Error("This model kept continuing the story instead of writing a journal entry. Try another model, or turn journals off in Settings.");
 }
 
-// ---------- Surprise ----------
+// ---------- Surprise ("Move the plot") ----------
 
 // Ideas for where the story goes next. "plot" grows the next step out of
 // what is already in the story; "light" and "tension" are moods asked for
@@ -475,23 +546,85 @@ const STORY_MOVES = {
   },
 };
 
-export async function surpriseEvent({ bot, model = "", names, lines, scene, facts = "", note = "", avoid = [], kind = "plot", level = "off", signal }) {
+export const PLOT_GROUNDING_RULE =
+  "Base the next plot beat strictly on the immediate physical room, year, and emotional state in the last 4 messages and <world_state>. " +
+  "Never pull characters, locations, or plot threads from earlier timelines or default card scenarios unless already active in the current scene.";
+
+export function buildSurprisePrompt({
+  bot, names, lines = "", scene = "", facts = "", note = "", avoid = [], kind = "plot", level = "off",
+  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null,
+}) {
   if (kind === "heat" && level === "off") throw new Error("Mature content is off for this chat. Turn it on in Settings → Mature content.");
+  const rawSm = sessionMemory ?? chat?.session_memory ?? null;
+  const antiDriftOn = !!rawSm?.anti_drift_enabled;
+  const eraMissing = antiDriftOn && !(rawSm?.world_state?.era_and_place?.trim());
+  const slice = antiDriftOn
+    ? buildAntiDriftContextSlice(chat ?? { messages: [] }, bot, {
+        settings,
+        persona: persona ?? { name: names?.user || "User" },
+        loreEntries,
+        sessionMemory: rawSm,
+        // If era_and_place is empty, use strictly the last 3 messages as the sole source of truth for time & place;
+        // otherwise use the last 4 messages (within the 4-6 range) + <world_state> + 4-message matched lore only.
+        windowSize: eraMissing ? 3 : 4,
+        loreScanDepth: eraMissing ? 3 : 4,
+        mode: "plot",
+      })
+    : null;
+
+  const resolvedNames = slice?.names ?? names;
   const move = kind === "heat"
-    ? `${STORY_MOVES.heat[level] ?? STORY_MOVES.heat.mature} Both characters are adults. It sets up the moment; ${names.user} stays free to respond however they choose.`
+    ? `${STORY_MOVES.heat[level] ?? STORY_MOVES.heat.mature} Both characters are adults. It sets up the moment; ${resolvedNames.user} stays free to respond however they choose.`
     : STORY_MOVES[kind] ?? STORY_MOVES.plot;
-  const system =
-    `You help steer a roleplay between ${names.user} and ${names.char}. ${move} ` +
+
+  const system = [
+    `You help steer a roleplay between ${resolvedNames.user} and ${resolvedNames.char}. ${move} ` +
     "It must fit the characters, the setting and the current scene, and leave room for both characters to react. " +
-    `Do not decide what ${names.user} does, says or feels. Answer with one or two short sentences describing what happens, written as an instruction, ` +
-    'for example "Time skips to the next morning, when the letter he has been avoiding arrives." No preamble.';
-  const user = [
-    note.trim() && `The author's note for this story (respect it, especially its pacing):\n${note.trim()}`,
-    facts.trim() && `Key facts so far:\n${facts.trim()}`,
-    scene?.trim() && `The scene right now:\n${scene.trim()}`,
-    avoid.length && `Already suggested and turned down; suggest something clearly different:\n${avoid.map((a) => `- ${a}`).join("\n")}`,
-    `Recent chat:\n\n${lines}`,
+    `Do not decide what ${resolvedNames.user} does, says or feels. Answer with one or two short sentences describing what happens, written as an instruction, ` +
+    'for example "Time skips to the next morning, when the letter he has been avoiding arrives." No preamble.',
+    antiDriftOn ? PLOT_GROUNDING_RULE : "",
+    eraMissing ? "Because <era_and_place> is empty, treat the last 3 messages below as the sole source of truth for the current time, year, and physical location." : "",
+    antiDriftOn && slice.bannedTics.length ? `Avoid reusing these stale tics or gestures: ${slice.bannedTics.join("; ")}.` : "",
+    DASH_HYGIENE_RULE,
   ].filter(Boolean).join("\n\n");
-  const out = await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 160, temperature: 0.95, signal });
-  return out.replace(/^["“]|["”]$/g, "").trim();
+
+  let user;
+  if (antiDriftOn) {
+    const recentLines = chat
+      ? transcript(slice.recentMessages, nameOf ?? slice.nameOf, resolvedNames)
+      : lines;
+    // Only lorebook entries keyword-matched against the last 4 (or 3) messages; omit legacy summaries, facts, scene tracker, and default card scenario.
+    const matchedLoreText = slice.triggeredLore.length
+      ? "Relevant lore matched to the immediate scene:\n" + slice.triggeredLore.map((e) => `- ${e.title}: ${applyMacros(e.content, resolvedNames).trim()}`).join("\n")
+      : "";
+    user = [
+      note.trim() && `The author's note for this story (respect it, especially its pacing):\n${note.trim()}`,
+      slice.worldStateXml || "",
+      matchedLoreText,
+      avoid.length && `Already suggested and turned down; suggest something clearly different:\n${avoid.map((a) => `- ${a}`).join("\n")}`,
+      `Immediate recent messages (last ${eraMissing ? 3 : 4} turns):\n\n${recentLines}`,
+    ].filter(Boolean).join("\n\n");
+  } else {
+    user = [
+      note.trim() && `The author's note for this story (respect it, especially its pacing):\n${note.trim()}`,
+      facts.trim() && `Key facts so far:\n${facts.trim()}`,
+      scene?.trim() && `The scene right now:\n${scene.trim()}`,
+      avoid.length && `Already suggested and turned down; suggest something clearly different:\n${avoid.map((a) => `- ${a}`).join("\n")}`,
+      `Recent chat:\n\n${lines}`,
+    ].filter(Boolean).join("\n\n");
+  }
+
+  return { messages: [{ role: "system", content: system }, { role: "user", content: user }], slice, eraMissing };
+}
+
+export async function surpriseEvent({
+  bot, model = "", names, lines = "", scene = "", facts = "", note = "", avoid = [], kind = "plot", level = "off",
+  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null, signal,
+}) {
+  const { messages } = buildSurprisePrompt({
+    bot, names, lines, scene, facts, note, avoid, kind, level,
+    chat, persona, settings, loreEntries, sessionMemory, nameOf,
+  });
+  const out = await ask(messages, { bot, model, maxTokens: 160, temperature: 0.95, signal });
+  return sanitizeDashes(out.replace(/^["“]|["”]$/g, "").trim());
 }

@@ -6,8 +6,8 @@ import {
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
 import {
-  buildPrompt, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
-  readThought, readChoices, clockNote,
+  buildPrompt, buildAntiDriftContextSlice, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
+  readThought, readChoices, clockNote, sanitizeDashes,
   avoidedIn, markAvoided, repetitionHints,
 } from "../prompt.js";
 import {
@@ -1094,13 +1094,22 @@ export async function render(main, [botId, chatId, jumpTo]) {
     setActivity("surprise", "Thinking of what happens next…");
     $("#direct-reroll", main).classList.add("is-loading");
     try {
+      const [freshSettings, loreEntries] = await Promise.all([getSettings(), loreForBot(bot)]);
+      const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
+      chat.session_memory = sm;
+      if (sm.anti_drift_enabled && !sm.world_state?.era_and_place?.trim() && chat.messages.length >= 2) {
+        // Non-blocking background sync to populate <world_state> while last 3 messages anchor this beat.
+        syncLedger({ quiet: true, force: true, s: freshSettings });
+      }
       const text = await surpriseEvent({
-        bot, model: chat.model, names: namesFor(), scene: chat.scene?.text ?? "", kind: storyKind, avoid: turnedDown, level: contentLevel(settings, bot),
+        bot, model: chat.model, names: namesFor(),
+        chat, persona: persona(), settings: freshSettings, loreEntries, sessionMemory: sm, nameOf,
+        scene: chat.scene?.text ?? "", kind: storyKind, avoid: turnedDown, level: contentLevel(freshSettings, bot),
         note: chat.authorNote ?? "", facts: memoryContext(chat).facts ?? "",
         lines: transcript(chat.messages.slice(-10), nameOf, namesFor()),
       });
       if (!text) throw new Error("No idea came back. Try again.");
-      directInput.value = text;
+      directInput.value = sanitizeDashes(text);
       input.focus();
     } catch (err) {
       toast(err.message, "error");
@@ -1254,7 +1263,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     let ok = false;
 
     try {
-      const cleanLive = (raw) => (noNarrationOn ? stripReplyNarration(raw, { unwrapQuotes: textingOn }) : raw);
+      const cleanLive = (raw) => sanitizeDashes(noNarrationOn ? stripReplyNarration(raw, { unwrapQuotes: textingOn }) : raw);
       const ask = (b) => chatCompletion(conn, b, {
         signal: controller.signal, cache: true, purpose: "reply",
         onRetry: ({ attempt, max }) => setActivity("reply", `The model is busy. Trying again (${attempt} of ${max})…`),
@@ -1288,14 +1297,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
         const stripped = stripNarration(parsed.text, { unwrapQuotes: textingOn });
         if (stripped) parsed.text = stripped;
       }
+      parsed.text = sanitizeDashes(parsed.text);
       // Kept beside the reply, not in it, so it is never sent back as history.
-      const thought = speaker.thoughts ? readThought(res.content) : "";
-      const options = chat.choices ? readChoices(res.content) : [];
+      const thought = speaker.thoughts ? sanitizeDashes(readThought(res.content)) : "";
+      const options = chat.choices ? readChoices(res.content).map(sanitizeDashes) : [];
       // In a group scene models sometimes label their own line.
-      if (group()) parsed.text = cleanImpersonation(parsed.text, speaker.name);
+      if (group()) parsed.text = sanitizeDashes(cleanImpersonation(parsed.text, speaker.name));
       if (kind === "continue") {
         const before = target.meta[si] ?? {};
-        target.swipes[si] = join(parsed.text);
+        target.swipes[si] = sanitizeDashes(join(parsed.text));
         target.meta[si] = {
           ...before, finish: res.finishReason, model: body.model,
           usage: sumUsage(before.usage, res.usage),
@@ -1340,7 +1350,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ok = true;
     } catch (err) {
       const aborted = err.name === "AbortError";
-      const partial = stripBond(target.swipes[si] ?? "").trim();
+      const partial = sanitizeDashes(stripBond(target.swipes[si] ?? "").trim());
       if (kind === "continue") {
         // Keep whatever was added before the stop; the reply was never empty.
         if (partial) target.swipes[si] = partial;
@@ -1372,7 +1382,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (ok) {
       if (freshSettings.check?.auto) runCheck(target, { quiet: true });
       if (chat.scene?.auto) refreshScene({ quiet: true });
-      maybeRemember(freshSettings);
+      maybeRemember(freshSettings, { kind });
     }
   }
 
@@ -1502,8 +1512,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
   }
 
-  function maybeRemember(s) {
-    if (s.memory?.enabled === false) return;
+  function maybeRemember(s, { kind = "new" } = {}) {
+    if (kind !== "new" || s.memory?.enabled === false) return;
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     if (sm.anti_drift_enabled) {
@@ -1735,10 +1745,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     setActivity(`check-${m.id}`, "Checking character…");
     paintLog({ scroll: false });
     try {
+      const slice = buildAntiDriftContextSlice(chat, speaker, {
+        settings, persona: persona(), history: chat.messages.slice(0, i), mode: "helper",
+      });
       const result = await checkCharacter({
         bot: speaker, model: chat.model, names: namesFor(speaker),
         reply: applyMacros(stripBond(currentText(m)), namesFor(speaker)),
         context: transcript(chat.messages.slice(Math.max(0, i - 4), i), nameOf, namesFor(speaker)),
+        worldStateXml: slice.worldStateXml,
+        voiceAnchorXml: slice.voiceAnchorXml,
       });
       m.meta[si] = { ...m.meta[si], check: { ...result, at: now() } };
       await persist();
@@ -2067,9 +2082,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (chat.messages.length - from < 2) { if (!quiet) toast("Not much has happened since the last entry."); return false; }
     setActivity("journal", `${bot.name} is writing in their journal…`);
     try {
+      const slice = buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" });
+      const journalMsgs = slice.antiDrift
+        ? chat.messages.slice(Math.max(from, chat.messages.length - Math.max(slice.slidingSize, 12)))
+        : chat.messages.slice(Math.max(from, chat.messages.length - 40));
       const text = await journalEntry({
         bot, model: chat.model, names: namesFor(), previous: chat.journal.at(-1)?.text ?? "",
-        lines: transcript(chat.messages.slice(Math.max(from, chat.messages.length - 40)), nameOf, namesFor()),
+        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml,
+        lines: transcript(journalMsgs, nameOf, namesFor()),
       });
       if (!text) throw new Error("The model sent back an empty entry.");
       chat.journal.push({ id: uid(), at: now(), text, upTo: chat.messages.length });
@@ -2088,9 +2108,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
   async function journalInBackground() {
     try {
       const upTo = chat.messages.length;
+      const slice = buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" });
+      const journalMsgs = slice.antiDrift
+        ? chat.messages.slice(Math.max(journalFrom(), upTo - Math.max(slice.slidingSize, 12)))
+        : chat.messages.slice(Math.max(journalFrom(), upTo - 40));
       const text = await journalEntry({
         bot, model: chat.model, names: namesFor(), previous: chat.journal.at(-1)?.text ?? "",
-        lines: transcript(chat.messages.slice(Math.max(journalFrom(), upTo - 40)), nameOf, namesFor()),
+        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml,
+        lines: transcript(journalMsgs, nameOf, namesFor()),
       });
       const fresh = text && await chats.get(chat.id);
       if (!fresh) return;
@@ -2225,9 +2250,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     setActivity("scene", "Updating the scene…");
     paintHeader();
     try {
+      const slice = buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" });
+      const sceneMsgs = slice.antiDrift
+        ? slice.recentMessages.slice(chat.scene?.text ? -4 : -slice.slidingSize)
+        : chat.messages.slice(chat.scene?.text ? -2 : -12);
       const text = await updateScene({
-        bot, model: chat.model, names: namesFor(), previous: chat.scene?.text ?? "", extra: bot.trackerLines ?? [],
-        lines: transcript(chat.messages.slice(chat.scene?.text ? -2 : -12), nameOf, namesFor()),
+        bot, model: chat.model, names: namesFor(), previous: chat.scene?.text ?? "",
+        worldStateXml: slice.worldStateXml, extra: bot.trackerLines ?? [],
+        lines: transcript(sceneMsgs, nameOf, namesFor()),
       });
       if (!text) throw new Error("The model sent back an empty scene.");
       chat.scene = { auto: chat.scene?.auto ?? false, text, updatedAt: now() };
@@ -2681,7 +2711,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const prompt = buildPrompt({
       bot: partner, persona: persona(), preset, settings: freshSettings, loreEntries,
       history: hist, mode: "impersonate", hint,
-      ...memoryArgs(hist), scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", cast: group() ? others(partner) : [],
+      ...memoryArgs(hist, freshSettings), scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", cast: group() ? others(partner) : [],
       texting: isTextingMode(), noNarration: isNoNarration(),
     });
     const body = {
@@ -2702,13 +2732,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const res = await chatCompletion(conn, body, {
         signal: drafting.signal, cache: true, purpose: "reply",
         onRetry: ({ attempt, max }) => showDraftBar(`The model is busy. Trying again (${attempt} of ${max})…`, { tools: false }),
-        onDelta: (r) => { input.value = cleanImpersonation(r.content, who); fitInput(); },
+        onDelta: (r) => { input.value = sanitizeDashes(cleanImpersonation(r.content, who)); fitInput(); },
       });
-      text = cleanImpersonation(res.content, who);
+      text = sanitizeDashes(cleanImpersonation(res.content, who));
       if (!text) throw new Error("The model sent back an empty draft. Try again, or check the model on the Connection page.");
       window.dispatchEvent(new CustomEvent("api-status", { detail: true }));
     } catch (err) {
-      text = input.value.trim();
+      text = sanitizeDashes(input.value.trim());
       if (err.name !== "AbortError") {
         toast(err.message, "error");
         window.dispatchEvent(new CustomEvent("api-status", { detail: false }));
@@ -2749,8 +2779,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const last = chat.messages.findLast((m) => m.role === "assistant");
     const partner = last ? speakerOf(last) : bot;
     try {
+      const freshSettings = await getSettings();
+      const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
+      chat.session_memory = sm;
       ideas = await suggestReplies({
-        bot: partner, model: chat.model, names: namesFor(partner), persona: persona()?.description ?? "",
+        bot: partner, model: chat.model, names: namesFor(partner),
+        persona: persona()?.description ?? "", personaObj: persona(),
+        chat, settings: freshSettings, sessionMemory: sm, nameOf,
         lines: transcript(chat.messages.slice(-8), nameOf, namesFor(partner)), signal: ideasBusy.signal,
       });
       if (!ideas.length) throw new Error("No ideas came back. Try again.");
@@ -3798,7 +3833,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const b = e.currentTarget;
       b.classList.add("is-loading"); b.setAttribute("aria-busy", "true");
       try {
-        const name = await nameChat({ bot, model: chat.model, names: namesFor(), lines: transcript(chat.messages.slice(-40), nameOf, namesFor()) });
+        const slice = buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" });
+        const name = await nameChat({
+          bot, model: chat.model, names: namesFor(), worldStateXml: slice.worldStateXml,
+          lines: transcript(slice.antiDrift ? slice.recentMessages : chat.messages.slice(-40), nameOf, namesFor()),
+        });
         if (!name) throw new Error("No name came back.");
         field.value = name;
         field.focus(); field.select();
