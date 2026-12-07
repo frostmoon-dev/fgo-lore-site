@@ -199,30 +199,126 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     ],
   });
 
+  // iOS Safari keeps 100dvh at full screen height while the virtual keyboard
+  // slides over the bottom of the page. Track visualViewport so body.in-chat
+  // shrinks and pins cleanly inside the visible area above the keyboard.
+  const rootStyle = document.documentElement.style;
+  let vvRaf = 0;
+  const kbTimers = new Set();
+  let baselineH = Math.max(window.visualViewport?.height || 0, window.innerHeight);
+  let lastOrientW = window.innerWidth;
+
+  function clearViewportVars() {
+    rootStyle.removeProperty("--vvh");
+    rootStyle.removeProperty("--vvt");
+    document.body.classList.remove("kb-open");
+  }
+
+  function isFieldFocused() {
+    const ae = document.activeElement;
+    return !!(ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT" || ae.isContentEditable));
+  }
+
+  function syncVisualViewport() {
+    if (isGone()) return;
+    const vv = window.visualViewport;
+    if (!vv || (vv.scale ?? 1) > 1.02) return;
+    if (Math.abs(window.innerWidth - lastOrientW) > 80) {
+      lastOrientW = window.innerWidth;
+      baselineH = Math.max(vv.height, window.innerHeight);
+    }
+    if (vv.height > baselineH) baselineH = vv.height;
+
+    const isMobile = window.innerWidth <= 900 || matchMedia("(pointer: coarse)").matches;
+    const overlayInset = window.innerHeight - vv.height;
+    const shrinkInset = baselineH - vv.height;
+    const kbOpen = isMobile && (overlayInset > 110 || (isFieldFocused() && shrinkInset > 110));
+
+    if (kbOpen) {
+      const h = Math.max(240, Math.round(vv.height));
+      const t = Math.max(0, Math.round(vv.offsetTop));
+      rootStyle.setProperty("--vvh", `${h}px`);
+      rootStyle.setProperty("--vvt", `${t}px`);
+      document.body.classList.add("kb-open");
+    } else {
+      clearViewportVars();
+    }
+  }
+
+  const scheduleVisualViewport = () => {
+    if (vvRaf) return;
+    vvRaf = requestAnimationFrame(() => {
+      vvRaf = 0;
+      syncVisualViewport();
+    });
+  };
+
+  const queueKbCheck = (delay) => {
+    const id = setTimeout(() => {
+      kbTimers.delete(id);
+      syncVisualViewport();
+      if (!document.body.classList.contains("kb-open")) settlePage();
+    }, delay);
+    kbTimers.add(id);
+  };
+
+  const onFocusIn = (e) => {
+    if (isGone()) return;
+    const t = e.target;
+    if (!(t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable))) return;
+    scheduleVisualViewport();
+    queueKbCheck(120);
+    queueKbCheck(320);
+    if (pinnedToBottom || nearBottom()) scheduleRestore({ delay: 180 });
+  };
+  const onFocusOut = () => {
+    if (isGone()) return;
+    queueKbCheck(80);
+    queueKbCheck(280);
+  };
+
   const onViewportShift = () => {
     if (isGone()) return;
     if ((window.visualViewport?.scale ?? 1) > 1.02) return;
-    settlePage();
+    syncVisualViewport();
+    if (!document.body.classList.contains("kb-open")) settlePage();
     scheduleRestore({ delay: 180 });
+  };
+  const onOrientation = () => {
+    if (isGone()) return;
+    lastOrientW = window.innerWidth;
+    baselineH = Math.max(window.visualViewport?.height || 0, window.innerHeight);
+    onViewportShift();
   };
   const onVisibilityChange = () => {
     if (!isGone() && document.visibilityState === "visible") onViewportShift();
   };
   const onPageShow = () => { if (!isGone()) onViewportShift(); };
-  window.addEventListener("orientationchange", onViewportShift);
-  window.screen?.orientation?.addEventListener?.("change", onViewportShift);
+  window.addEventListener("orientationchange", onOrientation);
+  window.screen?.orientation?.addEventListener?.("change", onOrientation);
   window.visualViewport?.addEventListener?.("resize", onViewportShift);
+  window.visualViewport?.addEventListener?.("scroll", scheduleVisualViewport);
+  document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("focusout", onFocusOut);
   document.addEventListener("visibilitychange", onVisibilityChange);
   window.addEventListener("pageshow", onPageShow);
+  syncVisualViewport();
 
   function cleanup() {
     cancelSettle();
     if (restoringRaf) { cancelAnimationFrame(restoringRaf); restoringRaf = 0; }
+    if (vvRaf) { cancelAnimationFrame(vvRaf); vvRaf = 0; }
+    kbTimers.forEach((id) => clearTimeout(id));
+    kbTimers.clear();
+    clearViewportVars();
     ro?.disconnect();
     attrObserver.disconnect();
-    window.removeEventListener("orientationchange", onViewportShift);
-    window.screen?.orientation?.removeEventListener?.("change", onViewportShift);
+    window.removeEventListener("orientationchange", onOrientation);
+    window.screen?.orientation?.removeEventListener?.("change", onOrientation);
     window.visualViewport?.removeEventListener?.("resize", onViewportShift);
+    window.visualViewport?.removeEventListener?.("scroll", scheduleVisualViewport);
+    document.removeEventListener("focusin", onFocusIn);
+    document.removeEventListener("focusout", onFocusOut);
     document.removeEventListener("visibilitychange", onVisibilityChange);
     window.removeEventListener("pageshow", onPageShow);
   }
