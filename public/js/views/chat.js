@@ -343,7 +343,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
   });
   const chatMain = $(".chat-main", main);
-  const mobileDrawer = matchMedia("(max-width: 900px)");
+  const mobileDrawer = matchMedia("(max-width: 860px)");
   const syncDrawerInert = () => {
     const open = sidebar.classList.contains("is-open");
     if (mobileDrawer.matches) {
@@ -915,7 +915,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (meta.lore?.length) {
       // Entries can share a title ("{{user}} relationship" five times): one chip each, with a count, macros filled in.
       const counts = meta.lore.reduce((c, t) => c.set(t, (c.get(t) ?? 0) + 1), new Map());
-      info.push([...counts].map(([t, n]) => `<span class="chip" title="Lore used">${esc(applyMacros(t, namesFor(speaker ?? bot)))}${n > 1 ? ` ×${n}` : ""}</span>`).join(""));
+      for (const [t, n] of counts) {
+        info.push(`<span class="chip" title="Lore used">${esc(applyMacros(t, namesFor(speaker ?? bot)))}${n > 1 ? ` ×${n}` : ""}</span>`);
+      }
     }
     if (meta.usage) {
       const cached = cachedTokens(meta.usage);
@@ -979,7 +981,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
               aria-label="${m.pinned ? "Unpin" : "Pin this moment so it is always remembered"}" title="${m.pinned ? "Unpin" : "Pin"}">${icon("pin")}</button>
             <button class="icon-btn" type="button" data-action="msg-menu" aria-label="More message actions" aria-haspopup="menu" aria-expanded="false" title="More" ${streaming ? "disabled" : ""}>${icon("dots")}</button>
           </span>
-          ${info.length ? `<span class="msg-meta">${info.join(" · ")}</span>` : ""}
+          ${info.length ? `<span class="msg-meta">${info.join("")}</span>` : ""}
         </div>
       </div>
     </article>${milestone}`;
