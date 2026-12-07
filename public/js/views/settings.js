@@ -65,7 +65,7 @@ export async function render(main) {
       <nav class="settings-jump ux-tabbar" role="tablist" aria-label="Settings categories">
         <button type="button" class="chip" role="tab" data-tab="appearance" aria-selected="true" aria-pressed="true">Appearance</button>
         <button type="button" class="chip" role="tab" data-tab="chat" aria-selected="false" aria-pressed="false">Chat &amp; Memory</button>
-        <button type="button" class="chip" role="tab" data-tab="story" aria-selected="false" aria-pressed="false">Content &amp; Languages</button>
+        <button type="button" class="chip" role="tab" data-tab="story" aria-selected="false" aria-pressed="false">Content &amp; Lang</button>
         <button type="button" class="chip" role="tab" data-tab="usage" aria-selected="false" aria-pressed="false">Usage</button>
         <button type="button" class="chip" role="tab" data-tab="data" aria-selected="false" aria-pressed="false">Data &amp; App</button>
       </nav>
