@@ -4650,37 +4650,159 @@ dialog {
 }
 
 /* ==========================================================================
-   UX Laws Compliance & Ergonomics (v39 — preserves FGO gilded/parchment theme)
+   UX Laws Compliance, Symmetry & Ergonomics (v40 — preserves FGO theme)
    ========================================================================== */
 
-/* 1. Global Header: one model indicator in chat (Hick's & Jakob's Law) */
+/* 1. Global Header: one model indicator in chat & symmetrical masthead controls */
 body.in-chat .header-status { display: none !important; }
 .nav-pair[hidden] { display: none !important; }
 
-/* 2. Fitts's Law: generous, reliable target sizes across desktop & mobile */
+@media (min-width: 1000px) {
+  .header-account,
+  .palette-btn,
+  .icon-toggle { height: 36px; }
+}
+@media (max-width: 999px) {
+  .palette-btn { width: 38px; height: 38px; padding: 0; gap: 0; }
+}
+
+/* 2. Fitts's Law & Composer Symmetry */
 .chat-topbar .icon-btn { width: 34px; height: 34px; }
 @media (min-width: 1181px) {
   .chat-topbar .tool-btn { width: auto; height: 34px; padding: 0 10px; gap: 6px; }
 }
 .chat-topbar .model-chip { min-height: 34px; }
 .mode-switch button { min-height: 30px; padding: 0 11px; }
-.composer-box #send { margin-left: 6px; }
+@media (min-width: 601px) {
+  .composer-box #send { margin-left: 6px; }
+}
+@media (max-width: 600px) {
+  .composer-box #send { margin-left: auto; }
+}
 .bot-card-actions { gap: 6px; }
 .home-story-acts { gap: 8px; }
 
+/* 3. Balanced Page Header & Divider Clearance */
+.page-head {
+  padding-bottom: var(--s6);
+  margin-bottom: var(--s7);
+}
+@media (max-width: 600px) {
+  .page-head {
+    padding-bottom: var(--s5);
+    margin-bottom: var(--s6);
+    gap: var(--s3);
+  }
+  .page-head > .actions {
+    margin-top: var(--s1);
+    gap: var(--s3);
+    width: 100%;
+  }
+  .page-head .actions .btn { flex: 1 1 0; }
+  .preset-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+  }
+  .preset-actions .btn { flex: 1; height: 38px; width: auto; }
+  .preset-actions .icon-btn {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+  }
+}
+
+/* 4. Base Settings Tabbar + Mobile Masthead, Symmetric 4-Column Nav & Mobile Settings Tabs */
+.settings-jump {
+  background-color: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  padding: var(--s3) 0;
+  margin: 0 0 var(--s5);
+}
 @media (max-width: 700px) {
-  .nav-pair .icon-btn { width: 40px; height: 40px; }
-  .icon-toggle { width: 40px; height: 40px; }
-  .main-nav a { min-height: 40px; display: inline-flex; align-items: center; }
+  .header-inner {
+    padding-block: 10px 4px;
+    gap: 8px;
+  }
+  body.in-chat .header-inner { padding-bottom: 10px; }
+  .nav-pair {
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .nav-pair .icon-btn,
+  .palette-btn,
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    gap: 0;
+    border: 1.5px solid var(--brutal-border);
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+    color: var(--ink);
+  }
+  .header-account {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .header-account.is-signed-in {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1.5px solid var(--brutal-border);
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
+  }
+  .header-account.is-signed-in .account-pic,
+  .header-account.is-signed-in .account-pic img,
+  .header-account.is-signed-in .account-monogram { width: 30px; height: 30px; }
+
+  .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+    margin: 2px 0 0;
+    padding: 0 0 8px;
+  }
+  .main-nav ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .main-nav a {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
   .settings-jump {
-    position: sticky;
-    top: 56px;
-    z-index: 14;
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    padding: var(--s2) 0;
-    margin-bottom: var(--s4);
+    position: static;
+    margin: 0 0 var(--s5);
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 @media (pointer: coarse) {
@@ -4689,12 +4811,12 @@ body.in-chat .header-status { display: none !important; }
   .mode-switch button { min-height: 36px; }
 }
 
-/* 3. Clean unified tabbars & Sanctuary disclosures (Hick's & Miller's Law) */
+/* 5. Clean unified tabbars & Sanctuary disclosures (Hick's, Miller's & Symmetry) */
 .ux-tabbar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
-  margin-bottom: var(--s4);
+  margin: 0 0 var(--s5);
 }
 .ux-tabbar .chip { gap: 6px; }
 .ux-tabbar .chip .n { margin-left: 2px; }
@@ -4709,6 +4831,16 @@ body.in-chat .header-status { display: none !important; }
   color: inherit;
   opacity: 0.85;
 }
+@media (max-width: 640px) {
+  .ux-tabbar .chip {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+    min-height: 38px;
+    padding-inline: var(--s3);
+  }
+}
+
 .home-disclosure {
   padding: var(--s3) var(--s4);
   background: var(--surface);
@@ -4720,7 +4852,36 @@ body.in-chat .header-status { display: none !important; }
   color: var(--ink);
 }
 
-/* 4. Full-row clickable Search & Personas targets (Fitts's Law) */
+/* 6. View-specific alignment & symmetry polish */
+.toolbar #tags-toggle {
+  height: 40px;
+  padding-inline: var(--s3);
+}
+@media (max-width: 520px) {
+  .sanctuary-hero .actions {
+    width: 100%;
+    gap: var(--s3);
+  }
+  .sanctuary-hero .actions .btn { flex: 1 1 0; }
+}
+.book-bar .form-row-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2) var(--s3);
+}
+.book-bar .field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.book-bar .actions { flex: none; }
+.book-bar #book-more {
+  height: 40px;
+  padding-inline: var(--s3);
+}
+.form-grid > .archive-btn-row { margin-top: calc(var(--s2) * -1); }
+
+/* 7. Full-row clickable Search & Personas targets (Fitts's Law) */
 .search-hit {
   position: relative;
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
@@ -4768,7 +4929,7 @@ body.in-chat .header-status { display: none !important; }
   white-space: normal;
 }
 
-/* 5. Quiet message telemetry (Readability & Cognitive Load) */
+/* 8. Quiet message telemetry (Readability & Cognitive Load) */
 .msg-tech {
   display: inline-flex;
   align-items: center;
@@ -4797,7 +4958,7 @@ body.in-chat .header-status { display: none !important; }
   margin-left: var(--s1);
 }
 
-/* 6. Dossier / Scrapbook meta rows & ungathered disclosure */
+/* 9. Dossier / Scrapbook meta rows & ungathered disclosure */
 .scrap-meta-row {
   display: flex;
   align-items: center;
@@ -4805,8 +4966,10 @@ body.in-chat .header-status { display: none !important; }
   gap: var(--s2);
   flex-wrap: wrap;
   margin-top: var(--s2);
+  padding-top: var(--s2);
 }
 .scrap-meta-row .scrap-meta { margin-top: 0; }
+.scrap-meta-row .btn { margin-left: auto; }
 .scrap-more { margin-top: var(--s3); }
 .scrap-ungathered {
   padding: var(--s3) var(--s4);
@@ -4822,7 +4985,7 @@ body.in-chat .header-status { display: none !important; }
   font-size: var(--t-sm);
 }
 
-/* 7. Mobile sticky save bar for Character Editor (Fitts's Law) */
+/* 10. Mobile sticky save bar for Character Editor (Fitts's Law) */
 .mobile-editor-save { display: none; }
 @media (max-width: 900px) {
   .mobile-editor-save {
