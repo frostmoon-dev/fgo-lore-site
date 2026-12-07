@@ -1277,17 +1277,22 @@ body.in-chat main { min-height: 0; display: flex; }
 body.in-chat .site-footer { display: none; }
 .chat-layout { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: 272px minmax(0, 1fr); }
 .chat-sidebar {
-  display: flex; flex-direction: column; min-height: 0;
+  display: flex; flex-direction: column; min-height: 0; max-height: 100%; overflow: hidden;
   background-color: var(--bg);
   border-right: 1px solid var(--line);
 }
-.chat-sidebar-head { padding: var(--s4); display: grid; gap: var(--s4); border-bottom: 1px solid var(--line); }
+.chat-sidebar-head { flex: none; padding: var(--s4); display: grid; gap: var(--s4); border-bottom: 1px solid var(--line); }
 .chat-sidebar-bot { display: flex; align-items: center; gap: var(--s3); }
 .chat-sidebar-bot .avatar { --size: 48px; }
 .chat-sidebar-bot .grow { min-width: 0; }
 .chat-sidebar-bot .name { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rows line up with the New chat button above them (16px in from each side). */
-.chat-list { list-style: none; flex: 1; overflow-y: auto; padding: var(--s3) var(--s4); display: grid; align-content: start; gap: 4px; }
+.chat-list {
+  list-style: none; flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  padding: var(--s3) var(--s4); display: grid; align-content: start; gap: 4px;
+}
 .chat-list li { border-radius: var(--r-md); border: 1px solid transparent; }
 @media (hover: hover) { .chat-list li:hover { background: var(--fill); } }
 .chat-list li.is-active { background: var(--surface); border-color: var(--line); box-shadow: var(--card-shine, none), var(--shadow-1); }
@@ -1566,7 +1571,12 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 
 @media (max-width: 860px) {
   .chat-layout { grid-template-columns: 1fr; }
-  .chat-sidebar { position: fixed; inset: 0 auto 0 0; width: min(304px, 86vw); z-index: 60; transform: translateX(-100%); transition: transform 200ms var(--ease); }
+  .chat-sidebar {
+    position: fixed; inset: 0 auto 0 0; width: min(304px, 86vw);
+    height: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+    z-index: 60; transform: translateX(-100%); transition: transform 200ms var(--ease);
+  }
   .chat-sidebar.is-open { transform: none; box-shadow: var(--shadow-2); }
   .only-mobile { display: inline-flex; }
   .only-desktop { display: none; }
@@ -2295,7 +2305,8 @@ html { -webkit-tap-highlight-color: transparent; }
   .series-filter button.chip::before { inset: -4px -2px; }
   .suggest-chip::before { content: ""; position: absolute; inset: -6px -2px; }
   .reply-quote::before { content: ""; position: absolute; inset: -6px 0; }
-  .palette-btn { border-width: 4px 5px; margin: -4px -5px; }
+  .palette-btn { position: relative; }
+  .palette-btn::before { content: ""; position: absolute; inset: -5px; }
   .brand { --hit: 9px; margin-inline: 0; border-inline-width: 0; }
   /* The chat name sits in a clipped box, so its extra area goes below, over the subtitle. */
   .title-edit { border-width: 0 0 12px; margin: 0 0 -12px calc(-1 * var(--s2)); }
@@ -2319,8 +2330,8 @@ html { -webkit-tap-highlight-color: transparent; }
   /* Drawn larger: these keep their own border, so they cannot grow unseen. */
   .btn, input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select { height: 44px; }
   .choice-btn { height: auto; min-height: 44px; }
-  /* Drawn 36px; a clear 4px border makes the tap area 44px without moving anything. */
-  .composer-foot select { height: 44px; border: 4px solid transparent; margin-block: -4px; background-clip: padding-box; background-position: calc(100% - 10px) center; box-shadow: inset 0 0 0 1px var(--line-strong); }
+  /* Keep persona select crisp on touch devices without a double white halo. */
+  .composer-foot select { height: 36px; background-position: calc(100% - 10px) center; }
   .btn-sm { height: 32px; }
   /* Segments: a little taller, and each one takes taps over the frame's padding. */
   .segmented span { height: 36px; }
@@ -2959,7 +2970,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
 .field-head label { font-size: var(--t-ui); font-weight: 500; }
 .sidebar-close { display: none; margin-left: auto; }
-@media (max-width: 900px) { .sidebar-close { display: inline-flex; } }
+@media (max-width: 860px) { .sidebar-close { display: inline-flex; } }
 .card-title:focus { outline: none; }
 .card-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-sm); }
 
@@ -3318,7 +3329,10 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   :root[data-chat-stage="on"] .chat-stage {
     order: -1; flex-direction: row; align-items: center; gap: var(--s3);
     padding: var(--s2) var(--s6) var(--s2) var(--s3);
-    border-left: 0; border-bottom: 1px solid var(--line); overflow: visible;
+    border-left: 0; border-bottom: 1px solid var(--line); overflow: hidden;
+  }
+  :root[data-chat-stage="on"] .chat-stage::after {
+    width: 140px; height: 100%; right: -4px; bottom: 0; opacity: .075;
   }
   :root[data-chat-stage="on"] .stage-portrait-wrap { width: 56px; height: 56px; aspect-ratio: 1; border-radius: 50%; }
   :root[data-chat-stage="on"] .stage-mood { display: none; }
@@ -3331,6 +3345,10 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   :root[data-chat-stage="on"] .stage-close {
     top: 50%; right: var(--s2); transform: translateY(-50%);
     border-color: transparent; background: transparent; backdrop-filter: none;
+    color: var(--muted);
+  }
+  @media (hover: hover) {
+    :root[data-chat-stage="on"] .stage-close:hover { color: var(--ink); }
   }
 }
 :root[data-chat-read="on"] .chat-stage { display: none !important; }
@@ -3527,6 +3545,14 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   transform: translate(var(--b-sm), var(--b-sm));
   box-shadow: 0 0 0 var(--brutal-edge);
 }
+@media (max-width: 720px) {
+  .header-account.is-signed-in {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .header-account.is-signed-in:active { transform: none; box-shadow: none; }
+}
 .main-nav a[aria-current="page"] {
   border: 1px solid var(--brutal-border);
   box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
@@ -3714,15 +3740,17 @@ input[type="radio"]:checked {
   transform: translate(-1px, -1px);
   box-shadow: calc(var(--b-md) + 1px) calc(var(--b-md) + 1px) 0 var(--brutal-edge-strong);
 }
-.composer-box textarea,
-.composer-box textarea:focus-visible,
-.direct-bar input[type="text"],
-.direct-bar input[type="text"]:focus-visible,
-.palette #pal-input,
-.palette #pal-input:focus-visible,
-.chat-topbar .title-input,
-.chat-topbar .title-input:focus-visible {
+:root .composer-box textarea,
+:root[data-theme] .composer-box textarea,
+:root[data-theme] .composer-box textarea:focus-visible,
+:root[data-theme] .direct-bar input[type="text"],
+:root[data-theme] .direct-bar input[type="text"]:focus-visible,
+:root[data-theme] .palette #pal-input,
+:root[data-theme] .palette #pal-input:focus-visible,
+:root[data-theme] .chat-topbar .title-input,
+:root[data-theme] .chat-topbar .title-input:focus-visible {
   border: 0;
+  background: transparent;
   box-shadow: none;
   transform: none;
 }
@@ -3799,6 +3827,7 @@ input[type="radio"]:checked {
 /* 1. Atmospheric Canvas Depth: woven bookcloth (dark) / laid cotton rag paper (light)
    plus warm top-down candlelight & subtle peripheral vignette — never flat plastic. */
 :root:not([data-palette="horror"]) body {
+  isolation: isolate;
   background-color: var(--bg);
   background-image:
     radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
@@ -3820,12 +3849,14 @@ input[type="radio"]:checked {
 }
 
 /* 2. Theme-Adaptive Engraved Diamond Lattice across the study desk canvas.
-   Mask-tinted with var(--accent) so it harmonizes seamlessly with every palette. */
+   Mask-tinted with var(--accent) so it harmonizes seamlessly with every palette.
+   Uses z-index: -1 inside body's isolated stacking context so main creates no
+   stacking context and fixed chat drawers/scrims float cleanly above .site-header. */
 :root:not([data-palette="horror"]) body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background-color: var(--accent);
   opacity: .065;
@@ -3842,12 +3873,6 @@ input[type="radio"]:checked {
 /* Keep chat reading canvas calm & distraction-free when inside a conversation. */
 :root:not([data-palette="horror"]) body.in-chat::before {
   opacity: .02;
-}
-/* Ensure main content & login screen sit cleanly above the fixed desk lattice (.site-header already uses sticky z-index: 40). */
-main,
-.auth-screen {
-  position: relative;
-  z-index: 1;
 }
 
 /* 3. Top Masthead: subtle laid-paper ruling & corner diamond watermark. */
