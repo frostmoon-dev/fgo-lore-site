@@ -198,7 +198,16 @@ export async function render(main) {
       img.replaceWith(Object.assign(document.createElement("span"), { className: "monogram", textContent: initial }));
     });
 
-    $("#btn-toggle-edit", host)?.addEventListener("click", () => {
+    $("#btn-toggle-edit", host)?.addEventListener("click", async () => {
+      if (editing && !profilesEqual(draft, savedProfile)) {
+        const discard = await confirmDialog({
+          title: "Discard unsaved profile changes?",
+          body: "Your edits haven't been saved yet.",
+          confirm: "Discard changes",
+          danger: true,
+        });
+        if (!discard) return;
+      }
       editing = !editing;
       if (!editing) draft = cloneProfile(savedProfile);
       paint();
@@ -280,7 +289,6 @@ export async function render(main) {
 
   function editorSectionHTML(st) {
     if (!editing) return "";
-    const savedLooksCount = settings.appearance?.savedLooks?.length ?? 0;
     const bioLen = (draft.bio || "").length;
     const favSet = new Set(draft.favoriteBotIds || []);
     return `
@@ -351,39 +359,48 @@ export async function render(main) {
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="field">
-              <label for="prof-sanctuary">Sanctuary heading</label>
-              <input type="text" id="prof-sanctuary" maxlength="44"
-                value="${esc(draft.sanctuaryTitle)}" placeholder="Sanctuary">
-              <p class="hint">Personalize the main title on your home page (leave blank for “Sanctuary”).</p>
-            </div>
-            <div class="field" style="justify-content:center">
-              <label class="check" style="margin-top:var(--s4)">
-                <input type="checkbox" id="prof-show-bio" ${draft.showBioOnHome ? "checked" : ""}>
-                <span>Show my bio on Sanctuary<small>Replaces the default subtitle under your Sanctuary heading.</small></span>
-              </label>
-            </div>
-          </div>
-
-          ${allBots.length ? `
-            <fieldset class="field">
-              <legend class="field-label">Pinned favorite characters <span class="count" id="prof-fav-count">${favSet.size}/4</span></legend>
-              <div class="profile-fav-picker" id="prof-fav-picker">
-                ${allBots.slice(0, 24).map((b) => `
-                  <button type="button" class="chip profile-fav-opt${favSet.has(b.id) ? " is-picked" : ""}" data-fav-bot="${esc(b.id)}" aria-pressed="${favSet.has(b.id)}">
-                    ${avatarHTML(b.avatar, b.name, 20)}
-                    <span>${esc(b.name || "Unnamed")}</span>
-                  </button>`).join("")}
+          <details class="more" ${(draft.sanctuaryTitle || draft.showBioOnHome || favSet.size) ? "open" : ""}>
+            <summary>Sanctuary display &amp; pinned favorites <span class="count" id="prof-fav-count">${favSet.size}/4</span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              <div class="form-row">
+                <div class="field">
+                  <label for="prof-sanctuary">Sanctuary heading</label>
+                  <input type="text" id="prof-sanctuary" maxlength="44"
+                    value="${esc(draft.sanctuaryTitle)}" placeholder="Sanctuary">
+                  <p class="hint">Personalize the main title on your home page (leave blank for “Sanctuary”).</p>
+                </div>
+                <div class="field" style="justify-content:center">
+                  <label class="check" style="margin-top:var(--s4)">
+                    <input type="checkbox" id="prof-show-bio" ${draft.showBioOnHome ? "checked" : ""}>
+                    <span>Show my bio on Sanctuary<small>Replaces the default subtitle under your Sanctuary heading.</small></span>
+                  </label>
+                </div>
               </div>
-              <p class="hint">Showcase up to 4 favorite characters on your profile card for quick access.</p>
-            </fieldset>` : ""}
+
+              ${allBots.length ? `
+                <fieldset class="field">
+                  <legend class="field-label">Pinned favorite characters</legend>
+                  ${allBots.length > 8 ? `<label class="sr-only" for="prof-fav-q">Filter characters</label>
+                    <input type="search" id="prof-fav-q" placeholder="Filter characters…" autocomplete="off" style="margin-bottom:var(--s2)">` : ""}
+                  <div class="profile-fav-picker" id="prof-fav-picker">
+                    ${allBots.map((b) => `
+                      <button type="button" class="chip profile-fav-opt${favSet.has(b.id) ? " is-picked" : ""}" data-fav-bot="${esc(b.id)}" data-fav-name="${esc((b.name || "").toLowerCase())}" aria-pressed="${favSet.has(b.id)}">
+                        ${avatarHTML(b.avatar, b.name, 20)}
+                        <span>${esc(b.name || "Unnamed")}</span>
+                      </button>`).join("")}
+                  </div>
+                  <p class="hint">Showcase up to 4 favorite characters on your profile card for quick access.</p>
+                </fieldset>` : ""}
+            </div>
+          </details>
         </div>
 
-        <div class="actions profile-editor-foot">
-          <button class="btn btn-primary" type="submit" id="prof-save">Save profile</button>
-          <button class="btn" type="button" id="prof-cancel">Cancel</button>
-          <button class="btn btn-quiet" type="button" id="prof-reset" style="margin-left:auto">Reset to defaults</button>
+        <div class="save-bar profile-editor-foot">
+          <button class="btn btn-sm btn-quiet" type="button" id="prof-reset">Reset to defaults</button>
+          <div class="actions">
+            <button class="btn" type="button" id="prof-cancel">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="prof-save">Save profile</button>
+          </div>
         </div>
       </form>`;
   }
@@ -410,7 +427,7 @@ export async function render(main) {
             <p class="hint" style="margin-top:4px">Current look: <strong>${esc(lookSummary())}</strong>${savedLooksCount ? ` · ${savedLooksCount} saved look${savedLooksCount === 1 ? "" : "s"}` : ""}</p>
           </div>
           <div class="actions">
-            <a class="btn btn-primary" href="#/settings">Customize look</a>
+            <a class="btn" href="#/settings">Customize look</a>
             <a class="btn" href="#/personas">Personas</a>
           </div>
         </div>
@@ -507,6 +524,13 @@ export async function render(main) {
         });
       });
 
+      $("#prof-fav-q", form)?.addEventListener("input", (e) => {
+        const term = e.target.value.trim().toLowerCase();
+        $$("[data-fav-bot]", form).forEach((b) => {
+          b.hidden = !!term && !(b.dataset.favName || "").includes(term);
+        });
+      });
+
       $("#prof-fav-picker", form)?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-fav-bot]");
         if (!btn) return;
@@ -525,7 +549,16 @@ export async function render(main) {
         markDirty();
       });
 
-      $("#prof-cancel", form).addEventListener("click", () => {
+      $("#prof-cancel", form).addEventListener("click", async () => {
+        if (!profilesEqual(draft, savedProfile)) {
+          const discard = await confirmDialog({
+            title: "Discard unsaved profile changes?",
+            body: "Your edits haven't been saved yet.",
+            confirm: "Discard changes",
+            danger: true,
+          });
+          if (!discard) return;
+        }
         draft = cloneProfile(savedProfile);
         editing = false;
         paint();
@@ -581,22 +614,24 @@ export async function render(main) {
 
     $("#btn-sign-out", main)?.addEventListener("click", async () => {
       const choice = await new Promise((resolve) => {
-        const dlg = openDialog({
-          title: "Sign out of MoonPaper?",
-          body: `<p>Your synced library stays safely in your account. Choose what to do with the local copy on this browser:</p>`,
-          foot: `
-            <button class="btn" type="button" data-out="cancel">Cancel</button>
-            <button class="btn" type="button" data-out="keep">Sign out (keep local copy)</button>
-            <button class="btn btn-danger" type="button" data-out="clear">Sign out &amp; clear browser</button>
-          `,
-          onClose: () => resolve("cancel"),
-        });
+        let settled = false;
+        const finish = (val) => { if (!settled) { settled = true; resolve(val); } };
+        const dlg = openDialog(`
+          <div class="dialog-body">
+            <h2>Sign out of MoonPaper?</h2>
+            <p class="hint">Your synced library stays safely in your account. Choose what to do with the local copy on this browser:</p>
+            <div class="dialog-actions">
+              <button class="btn btn-ghost" type="button" data-out="cancel">Cancel</button>
+              <button class="btn" type="button" data-out="keep">Keep local copy</button>
+              <button class="btn btn-danger" type="button" data-out="clear">Sign out &amp; clear browser</button>
+            </div>
+          </div>`, { onClose: () => finish("cancel") });
         dlg.addEventListener("click", (ev) => {
           const btn = ev.target.closest("[data-out]");
           if (!btn) return;
           const val = btn.dataset.out;
+          finish(val);
           dlg.close();
-          resolve(val);
         });
       });
       if (choice === "cancel") return;

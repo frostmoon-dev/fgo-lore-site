@@ -1,6 +1,7 @@
 import { personas, newPersona, getSettings, saveSettings } from "../store.js";
 import { estimateTokens } from "../prompt.js";
-import { $, esc, icon, avatarHTML, imagePicker, imagePickerHTML, openDialog, confirmDialog, toast, autosize } from "../ui.js";
+import { openPortraitGallery } from "../fgo-assets.js";
+import { $, esc, icon, avatarHTML, imagePicker, imagePickerHTML, openDialog, openMenu, confirmDialog, toast, autosize } from "../ui.js";
 
 export async function render(main) {
   main.innerHTML = `
@@ -21,19 +22,27 @@ export async function render(main) {
   async function paint() {
     const [list, settings] = await Promise.all([personas.all(), getSettings()]);
     const activeId = list.find((p) => p.id === settings.personaId)?.id ?? list[0]?.id;
-    $("#list", main).innerHTML = list.length ? list.map((p) => `
-      <li class="list-item ${p.id === activeId ? "is-active" : ""}" data-id="${p.id}">
-        ${avatarHTML(p.avatar, p.name, 56)}
-        <div class="grow">
-          <div class="title">${esc(p.name || "Unnamed")} ${p.id === activeId ? '<span class="chip">Default</span>' : ""}</div>
-          <div class="sub">${esc(p.description || "No description. Characters will only know your name.")}</div>
-        </div>
+    $("#list", main).innerHTML = list.length ? list.map((p) => {
+      const tok = estimateTokens(p.description || "");
+      return `
+      <li class="list-item persona-item ${p.id === activeId ? "is-active" : ""}" data-id="${p.id}">
+        <button type="button" class="persona-row-btn" data-act="edit" aria-label="Edit ${esc(p.name || "Unnamed")}">
+          ${avatarHTML(p.avatar, p.name, 56)}
+          <div class="grow">
+            <div class="title">${esc(p.name || "Unnamed")} ${p.id === activeId ? '<span class="chip">Default</span>' : ""}${tok ? ` <span class="count">~${tok} tok</span>` : ""}</div>
+            <div class="sub sub-clamp">${esc(p.description || "No description. Characters will only know your name.")}</div>
+          </div>
+        </button>
         <div class="actions">
           ${p.id === activeId ? "" : `<button class="btn btn-sm" type="button" data-act="default" aria-label="Make ${esc(p.name || "Unnamed")} default">Make default</button>`}
-          <button class="icon-btn" type="button" data-act="edit" aria-label="Edit ${esc(p.name || "Unnamed")}" title="Edit">${icon("edit")}</button>
-          <button class="icon-btn" type="button" data-act="delete" aria-label="Delete ${esc(p.name || "Unnamed")}" title="${list.length === 1 ? "Keep at least one persona" : "Delete"}" ${list.length === 1 ? "disabled" : ""}>${icon("trash")}</button>
+          <button class="icon-btn" type="button" data-act="more" aria-label="Actions for ${esc(p.name || "Unnamed")}" aria-haspopup="menu" aria-expanded="false" title="More">${icon("dots")}</button>
         </div>
-      </li>`).join("") : `<li class="empty"><h2>Nobody yet</h2><p>Make a persona so characters know who they are speaking with.</p></li>`;
+      </li>`;
+    }).join("") : `<li class="empty">
+      <h2>Nobody yet</h2>
+      <p>Make a persona so characters know who they are speaking with.</p>
+      <div class="actions"><button class="btn btn-primary" type="button" data-act="new">New persona</button></div>
+    </li>`;
   }
 
   function edit(existing) {
@@ -42,6 +51,9 @@ export async function render(main) {
       <form method="dialog" class="dialog-body" id="p-form" novalidate>
         <h2>${existing ? "Edit persona" : "New persona"}</h2>
         <div id="pav">${imagePickerHTML("persona-file", { label: "Upload picture" })}</div>
+        <div class="archive-btn-row">
+          <button type="button" class="btn btn-sm" id="p-archive">FGO portrait archive (12)</button>
+        </div>
         <div class="field">
           <label for="p-name">Name</label>
           <input type="text" id="p-name" value="${esc(p.name)}" required autocomplete="off" aria-describedby="p-name-err">
@@ -61,11 +73,18 @@ export async function render(main) {
     const desc = $("#p-desc", dlg);
     const err = $("#p-name-err", dlg);
     const count = () => { $("#p-count", dlg).textContent = `~${estimateTokens(desc.value)} tokens`; };
-    imagePicker($("#pav", dlg), {
+    const paintPic = imagePicker($("#pav", dlg), {
       get: () => p.avatar,
       set: (v) => { p.avatar = v; },
       name: () => name.value,
       crop: { round: true, title: "Crop your picture" },
+    });
+    $("#p-archive", dlg).addEventListener("click", () => {
+      openPortraitGallery({
+        currentUrl: p.avatar || "",
+        title: "Choose a persona portrait",
+        onSelect: ({ url }) => { p.avatar = url; paintPic?.(); },
+      });
     });
     autosize(desc);
     desc.addEventListener("input", count);
@@ -93,12 +112,25 @@ export async function render(main) {
     });
   }
 
+  async function deletePersona(p) {
+    const ok = await confirmDialog({ title: `Delete ${p.name}?`, body: "Stories that used this persona will fall back to your default one.", confirm: "Delete persona", danger: true });
+    if (!ok) return;
+    await personas.remove(p.id);
+    const settings = await getSettings();
+    if (settings.personaId === p.id) await saveSettings({ personaId: (await personas.all())[0]?.id ?? null });
+    await paint();
+    ($("#list [data-act='edit']", main) ?? $("#add", main))?.focus();
+  }
+
   $("#add", main).addEventListener("click", () => edit(null));
   $("#list", main).addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
+    if (btn.dataset.act === "new") { edit(null); return; }
     const id = btn.closest("[data-id]").dataset.id;
-    const p = await personas.get(id);
+    const [p, list, settings] = await Promise.all([personas.get(id), personas.all(), getSettings()]);
+    if (!p) return;
+    const activeId = list.find((x) => x.id === settings.personaId)?.id ?? list[0]?.id;
     if (btn.dataset.act === "edit") edit(p);
     if (btn.dataset.act === "default") {
       await saveSettings({ personaId: id });
@@ -106,14 +138,26 @@ export async function render(main) {
       await paint();
       $(`[data-id="${CSS.escape(id)}"] [data-act="edit"]`, main)?.focus();
     }
-    if (btn.dataset.act === "delete") {
-      const ok = await confirmDialog({ title: `Delete ${p.name}?`, body: "Chats that used this persona will fall back to your default one.", confirm: "Delete persona", danger: true });
-      if (!ok) return;
-      await personas.remove(id);
-      const settings = await getSettings();
-      if (settings.personaId === id) await saveSettings({ personaId: (await personas.all())[0]?.id ?? null });
-      await paint();
-      ($("#list [data-act='edit']", main) ?? $("#add", main))?.focus();
+    if (btn.dataset.act === "more") {
+      openMenu(btn, [
+        { label: "Edit persona", onSelect: () => edit(p) },
+        ...(p.id !== activeId ? [{
+          label: "Make default",
+          onSelect: async () => {
+            await saveSettings({ personaId: id });
+            toast(`Now speaking as ${p.name} by default.`, "ok");
+            await paint();
+          },
+        }] : []),
+        "-",
+        {
+          label: "Delete persona",
+          hint: list.length === 1 ? "Keep at least one persona" : undefined,
+          danger: true,
+          disabled: list.length === 1,
+          onSelect: () => deletePersona(p),
+        },
+      ], { align: "end" });
     }
   });
 

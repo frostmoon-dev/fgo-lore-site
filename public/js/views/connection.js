@@ -1,6 +1,6 @@
 import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS } from "../store.js";
 import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf } from "../api.js";
-import { $, esc, icon, confirmDialog, debounce } from "../ui.js";
+import { $, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
 
 export async function render(main) {
   let list = await getConnections();
@@ -14,13 +14,9 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Connection</h1>
-          <p class="lead">Works with any OpenAI-compatible API or reverse proxy: OpenAI, OpenRouter, DeepSeek, community proxies,
-            local servers, and more. Save as many connections as you like and switch between them.</p>
+          <p class="lead">Connect any OpenAI-compatible API, reverse proxy, or local server. Save multiple connections and switch anytime.</p>
         </div>
       </div>
-      <div class="note page-note">${icon("info")}
-        <span>Keys are saved only in this browser. In <strong>Relay</strong> mode each request passes through this site's server
-          to reach your proxy; the key is used for that request and never stored. Anyone using this browser profile can see saved keys.</span></div>
       <div id="conn-root"></div>
     </div>`;
   const root = $("#conn-root", main);
@@ -33,7 +29,7 @@ export async function render(main) {
   function paint() {
     if (!conn) {
       root.innerHTML = `<div class="empty"><h2>No connection yet</h2>
-        <p>Add the base URL and key from your provider or proxy.</p>
+        <p>Add the base URL and key from your provider or proxy. Keys stay stored only in this browser.</p>
         <div class="actions"><button class="btn btn-primary" type="button" id="c-add">Add connection</button>
         ${server.serverKey ? `<button class="btn" type="button" id="c-add-server">Use this site's key</button>` : ""}</div></div>`;
       $("#c-add", root).addEventListener("click", () => add());
@@ -41,23 +37,23 @@ export async function render(main) {
       return;
     }
     const provider = PROVIDERS.find((p) => p.id === conn.provider) ?? PROVIDERS[0];
+    const modeLabel = conn.mode === "direct" ? "Direct" : conn.mode === "server" ? "Site key" : "Relay";
+    const hasCustom = !!(conn.headers?.trim() || conn.extraBody?.trim());
+
     root.innerHTML = `
-      <div class="card">
-        <div class="form-row form-row-end">
+      <form class="card form-grid" id="c-form" novalidate autocomplete="off">
+        <div class="form-row form-row-end card-bar-head">
           <div class="field">
             <label for="c-pick">Active connection</label>
             <select id="c-pick">${list.map((c) => `<option value="${c.id}" ${c.id === conn.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
           </div>
           <div class="actions">
             <button class="btn btn-sm" type="button" id="c-new">New</button>
-            <button class="btn btn-sm" type="button" id="c-dup">Duplicate</button>
-            <button class="btn btn-sm btn-danger" type="button" id="c-del">Delete</button>
+            <button class="icon-btn" type="button" id="c-more" aria-label="Connection actions" aria-haspopup="menu" aria-expanded="false" title="Connection actions">${icon("dots")}</button>
           </div>
         </div>
-      </div>
 
-      <form class="card form-grid" id="c-form" novalidate autocomplete="off">
-        <div class="form-row">
+        <div class="form-row" style="padding-top:var(--s4);border-top:1px solid var(--line)">
           <div class="field">
             <label for="c-name">Name</label>
             <input type="text" id="c-name" value="${esc(conn.name)}">
@@ -68,21 +64,11 @@ export async function render(main) {
           </div>
         </div>
 
-        <fieldset class="field">
-          <legend class="field-label">How requests are sent</legend>
-          <label class="check"><input type="radio" name="mode" value="relay" ${conn.mode === "relay" ? "checked" : ""}>
-            <span>Relay (recommended)<small>Through this site's server. Works with any public proxy, no CORS errors.</small></span></label>
-          <label class="check"><input type="radio" name="mode" value="direct" ${conn.mode === "direct" ? "checked" : ""}>
-            <span>Direct from browser<small>The key never touches this site. The proxy must allow browser requests (CORS). Needed for localhost servers.</small></span></label>
-          ${server.serverKey || conn.mode === "server" ? `<label class="check"><input type="radio" name="mode" value="server" ${conn.mode === "server" ? "checked" : ""}>
-            <span>This site's key<small>Uses the key set by whoever runs this site${server.needsCode ? "; needs an access code" : ""}.</small></span></label>` : ""}
-        </fieldset>
-
         <div class="form-grid" id="own-key" ${conn.mode === "server" ? "hidden" : ""}>
           <div class="field">
             <label for="c-url">Base URL</label>
             <input type="url" id="c-url" class="mono" value="${esc(conn.baseUrl)}" placeholder="https://your-proxy.example/v1" spellcheck="false" aria-describedby="c-url-hint">
-            <p class="hint" id="c-url-hint">The part before <code>/chat/completions</code>. Pasting the full URL is fine; it gets trimmed.</p>
+            <p class="hint" id="c-url-hint">The part before <code>/chat/completions</code>. Pasting the full URL is fine; it trims automatically.</p>
           </div>
           <div class="field">
             <label for="c-key">API key</label>
@@ -90,7 +76,7 @@ export async function render(main) {
               <input type="password" id="c-key" class="mono" value="${esc(conn.apiKey)}" placeholder="sk-…" spellcheck="false" autocomplete="off">
               <button class="btn" type="button" id="c-show" aria-pressed="false" aria-label="Show key">${icon("eye")}</button>
             </div>
-            <p class="hint">Leave empty if your proxy doesn't need one.</p>
+            <p class="hint">Saved only in this browser (never stored on our server). Leave blank if your proxy needs no key.</p>
           </div>
         </div>
 
@@ -110,53 +96,60 @@ export async function render(main) {
         </div>
 
         <details class="more">
-          <summary>Extra headers</summary>
-          <div class="form-grid">
-            <div class="field">
-              <label for="c-headers">Headers sent with every request</label>
-              <textarea id="c-headers" class="mono" aria-describedby="c-headers-hint c-headers-err" placeholder="HTTP-Referer: https://my-site.example&#10;X-Title: MoonPaper" spellcheck="false">${esc(conn.headers)}</textarea>
-              <p class="hint" id="c-headers-hint">One <code>Name: value</code> per line, or a JSON object. Some proxies want a password header here.</p>
-              <p class="error-text" id="c-headers-err" role="alert" hidden></p>
-            </div>
+          <summary>Routing, thinking &amp; caching <span class="count" id="c-route-sum">${modeLabel}</span></summary>
+          <div class="form-grid" style="margin-top:var(--s3)">
+            <fieldset class="field">
+              <legend class="field-label">How requests are sent</legend>
+              <label class="check"><input type="radio" name="mode" value="relay" ${conn.mode === "relay" ? "checked" : ""}>
+                <span>Relay (recommended)<small>Passes through this site's relay to avoid browser CORS blocks. Keys are never stored.</small></span></label>
+              <label class="check"><input type="radio" name="mode" value="direct" ${conn.mode === "direct" ? "checked" : ""}>
+                <span>Direct from browser<small>Needed for localhost/Ollama or CORS-enabled proxies.</small></span></label>
+              ${server.serverKey || conn.mode === "server" ? `<label class="check"><input type="radio" name="mode" value="server" ${conn.mode === "server" ? "checked" : ""}>
+                <span>This site's key<small>Uses the server's configured key${server.needsCode ? " (requires access code)" : ""}.</small></span></label>` : ""}
+            </fieldset>
+
+            <fieldset class="field" id="c-think">
+              <legend class="field-label">Thinking / reasoning</legend>
+              <div class="form-row">
+                <div class="field"><label for="c-think-reply">Chat replies</label>
+                  <select id="c-think-reply">${THINK_LEVELS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
+                <div class="field"><label for="c-think-tasks">Background tasks</label>
+                  <select id="c-think-tasks">${THINK_LEVELS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
+              </div>
+              <p class="hint" id="c-think-hint"></p>
+            </fieldset>
+
+            <label class="check" id="c-cache-row"><input type="checkbox" id="c-cache" ${conn.cacheMarks === false ? "" : "checked"}>
+              <span>Mark prompts for caching on Claude models<small>Cuts repeated prompt cost on Claude models; automatically dropped if a proxy rejects cache marks.</small></span></label>
           </div>
         </details>
 
-        <fieldset class="field" id="c-think">
-          <legend class="field-label">Thinking</legend>
-          <div class="form-row">
-            <div class="field"><label for="c-think-reply">Chat replies</label>
-              <select id="c-think-reply">${THINK_LEVELS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
-            <div class="field"><label for="c-think-tasks">Background tasks</label>
-              <select id="c-think-tasks">${THINK_LEVELS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
-          </div>
-          <p class="hint" id="c-think-hint"></p>
-        </fieldset>
-
-        <label class="check"><input type="checkbox" id="c-cache" ${conn.cacheMarks === false ? "" : "checked"}>
-          <span>Mark prompts for caching on Claude models<small>Claude only reuses a repeated prompt when it is marked. With this on,
-            the unchanged front of each chat request costs about a tenth on later turns (a first write costs a quarter more).
-            Other models cache on their own. Turn off if a proxy rejects it; MoonPaper also drops the marks by itself when they cause an error.</small></span></label>
-
-        <details class="more" ${conn.extraBody?.trim() ? "open" : ""}>
-          <summary>Extra request fields</summary>
-          <div class="form-grid">
+        <details class="more" ${hasCustom ? "open" : ""}>
+          <summary>Custom headers &amp; JSON fields${hasCustom ? ` <span class="count">configured</span>` : ""}</summary>
+          <div class="form-grid" style="margin-top:var(--s3)">
             <div class="field">
-              <label for="c-extra">Added to every request (JSON)</label>
+              <label for="c-headers">Extra headers</label>
+              <textarea id="c-headers" class="mono" aria-describedby="c-headers-hint c-headers-err" placeholder="HTTP-Referer: https://my-site.example&#10;X-Title: MoonPaper" spellcheck="false">${esc(conn.headers)}</textarea>
+              <p class="hint" id="c-headers-hint">One <code>Name: value</code> per line, or a JSON object.</p>
+              <p class="error-text" id="c-headers-err" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="c-extra">Extra request fields (JSON)</label>
               <textarea id="c-extra" class="mono" aria-describedby="c-extra-hint c-extra-err" placeholder='{"provider": {"order": ["moonshotai"], "allow_fallbacks": true}}' spellcheck="false">${esc(conn.extraBody ?? "")}</textarea>
-              <p class="hint" id="c-extra-hint">For options your provider documents, like OpenRouter's provider routing. MoonPaper's own settings (model, temperature, length) always win.</p>
+              <p class="hint" id="c-extra-hint">Provider-specific fields (like OpenRouter routing). Core settings always win.</p>
               <p class="error-text" id="c-extra-err" role="alert" hidden></p>
               <div class="actions" id="c-presets"></div>
             </div>
           </div>
         </details>
 
+        <div id="c-result" aria-live="polite"></div>
         <div class="save-bar">
           <span class="save-state" id="c-state" aria-live="polite"></span>
           <div class="actions">
             <button class="btn btn-primary" type="button" id="c-test">Test connection</button>
           </div>
         </div>
-        <div id="c-result" aria-live="polite"></div>
       </form>`;
     wire();
   }
@@ -172,26 +165,24 @@ export async function render(main) {
       ? `<button class="btn btn-sm" type="button" data-preset="moonshot">Keep Kimi on Moonshot's servers (cheaper with caching)</button>`
       : "";
   }
-  // What the two Thinking choices mean for this provider. The selects show
-  // the level in force, so a DeepSeek connection reads Off until changed.
-  // A level is only saved once you pick one; until then it follows the provider.
   function paintThinking() {
     $("#c-think-reply", root).value = thinkLevel(conn, conn.model, "reply");
     $("#c-think-tasks", root).value = thinkLevel(conn, conn.model, "task");
-    // DeepSeek's current model names, offered until the list is loaded.
     const list = $("#c-models", root);
     if (!list.children.length && providerOf(conn) === "deepseek") list.innerHTML = '<option value="deepseek-flash"><option value="deepseek-v4-pro">';
     const on = (v) => ["low", "high", "max"].includes(v);
     const reply = $("#c-think-reply", root).value;
     $("#c-think-hint", root).textContent = isDeepSeek(conn, conn.model)
-      ? `DeepSeek thinks before every answer unless told not to, and bills the thinking as output. Off is cheapest and fastest.${on(reply) ? " While thinking is on for replies, DeepSeek ignores your temperature, and the reply gets extra length for the thinking." : ""} Background tasks are summaries, the scene tracker, ideas, translations and the like.`
-      : "How much the model may reason before it answers, where the provider lets you choose. Reasoning is billed as output. Provider default sends nothing. Background tasks are summaries, the scene tracker, ideas, translations and the like.";
+      ? `DeepSeek reasons unless turned off (billed as output). Off is fastest.${on(reply) ? " While on, DeepSeek ignores temperature." : ""}`
+      : "Controls reasoning effort where supported (billed as output). Background tasks cover memory, scene tracking, and ideas.";
+    const modeLabel = conn.mode === "direct" ? "Direct" : conn.mode === "server" ? "Site key" : "Relay";
+    const sum = $("#c-route-sum", root);
+    if (sum) sum.textContent = modeLabel;
   }
   function wire() {
     const form = $("#c-form", root);
     paintPresets();
     paintThinking();
-    // "input" on the select itself runs before the form's handler saves.
     $("#c-think-reply", root).addEventListener("input", (e) => { conn.thinkReply = e.target.value; });
     $("#c-think-tasks", root).addEventListener("input", (e) => { conn.thinkTasks = e.target.value; });
     $("#c-presets", root).addEventListener("click", (e) => {
@@ -224,12 +215,14 @@ export async function render(main) {
       catch { err.hidden = false; err.textContent = "That JSON is not valid."; hel.setAttribute("aria-invalid", "true"); }
     };
     form.addEventListener("input", (e) => {
+      if (e.target.id === "c-pick") return;
       read();
       if (e.target.name === "mode") {
         $("#own-key", root).hidden = conn.mode === "server";
         $("#access-field", root).hidden = !(conn.mode === "server" && server.needsCode);
       }
       if (e.target.id === "c-name") $(`#c-pick option[value="${conn.id}"]`, root).textContent = conn.name;
+      $("#c-state", root) && ($("#c-state", root).textContent = "Saving…");
       persist();
     });
     $("#c-url", root).addEventListener("blur", (e) => {
@@ -242,7 +235,7 @@ export async function render(main) {
       if (p.baseUrl) $("#c-url", root).value = p.baseUrl;
       if (p.id === "ollama") $('input[value="direct"]', root).checked = true;
       if (conn.name === "New connection" || PROVIDERS.some((x) => x.name === conn.name)) $("#c-name", root).value = p.id === "custom" ? conn.name : p.name;
-      form.dispatchEvent(new Event("input")); // reads the form and saves
+      form.dispatchEvent(new Event("input"));
     });
     $("#c-show", root).addEventListener("click", (e) => {
       const input = $("#c-key", root);
@@ -269,7 +262,7 @@ export async function render(main) {
       } finally { btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
     });
     $("#c-test", root).addEventListener("click", async (e) => {
-      const btn = e.currentTarget; // read before any await; it's null afterwards
+      const btn = e.currentTarget;
       read();
       await saveConnections(list);
       $("#c-state", root).textContent = "Saved";
@@ -281,7 +274,7 @@ export async function render(main) {
         const res = await chatCompletion(conn, {
           messages: [{ role: "user", content: "Reply with exactly one word: ready" }],
           max_tokens: 20, stream: false,
-        }, { retries: 0, purpose: "task" }); // a test reports what happened, straight away
+        }, { retries: 0, purpose: "task" });
         const ms = Math.round(performance.now() - t0);
         out.innerHTML = `<div class="note">${icon("check")}<span><strong>It works.</strong> Replied in ${ms} ms: “${esc(res.content.trim().slice(0, 80) || "(empty)")}”</span></div>`;
         window.dispatchEvent(new CustomEvent("api-status", { detail: true }));
@@ -298,17 +291,27 @@ export async function render(main) {
       $("#c-pick", root)?.focus();
     });
     $("#c-new", root).addEventListener("click", () => add());
-    $("#c-dup", root).addEventListener("click", () => add({ ...structuredClone(conn), id: crypto.randomUUID(), name: `${conn.name} (copy)` }));
-    $("#c-del", root).addEventListener("click", async () => {
-      const ok = await confirmDialog({ title: `Delete “${conn.name}”?`, body: "Its saved key is removed from this browser.", confirm: "Delete connection", danger: true });
-      if (!ok) return;
-      list = list.filter((c) => c.id !== conn.id);
-      conn = list[0] ?? null;
-      await saveConnections(list);
-      await saveSettings({ connectionId: conn?.id ?? null });
-      paint();
-      ($("#c-pick", root) ?? $("button", root))?.focus();
-    });
+    $("#c-more", root).addEventListener("click", (e) => openMenu(e.currentTarget, [
+      {
+        label: "Duplicate connection",
+        onSelect: () => add({ ...structuredClone(conn), id: crypto.randomUUID(), name: `${conn.name} (copy)` }),
+      },
+      "-",
+      {
+        label: "Delete connection",
+        danger: true,
+        onSelect: async () => {
+          const ok = await confirmDialog({ title: `Delete “${conn.name}”?`, body: "Its saved key is removed from this browser.", confirm: "Delete connection", danger: true });
+          if (!ok) return;
+          list = list.filter((c) => c.id !== conn.id);
+          conn = list[0] ?? null;
+          await saveConnections(list);
+          await saveSettings({ connectionId: conn?.id ?? null });
+          paint();
+          ($("#c-pick", root) ?? $("button", root))?.focus();
+        },
+      },
+    ], { align: "end" }));
   }
 
   async function add(partial) {

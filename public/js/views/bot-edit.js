@@ -7,7 +7,7 @@ import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor } from "../memory.js";
 import { openBackgroundGallery, openPortraitGallery } from "../fgo-assets.js";
 import {
-  $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, cropImage,
+  $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, openMenu, cropImage,
   download, slug, parseTags, autosize, sliderHTML, wireSlider,
 } from "../ui.js";
 
@@ -73,6 +73,50 @@ export async function render(main, [id]) {
   let saved = JSON.stringify(bot);
   const isNew = !existing;
   const pasting = isNew && /\?paste$/.test(location.hash);
+  const exprCount = Object.values(bot.expressions).filter(Boolean).length;
+  const anchorCount = bot.character_voice_anchor.length;
+  const altCount = bot.altGreetings.length;
+
+  const quickStartHTML = `
+    <details class="more" id="idea-box" ${isNew && !pasting ? "open" : ""}>
+      <summary>Start from an idea</summary>
+      <div class="form-grid" style="margin-top:var(--s3)">
+        <p class="hint">Describe the character in a line or two. The model drafts the name, definition, scenario,
+          first message and example dialogue for you to edit. Nothing is saved until you press Save.</p>
+        <div class="field">
+          <label for="idea">Idea</label>
+          <textarea id="idea" placeholder="A tired knight who guards a cursed library and hates visitors"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="draft">Draft character</button>
+          <span class="hint" id="draft-state" aria-live="polite"></span>
+        </div>
+      </div>
+    </details>
+    <details class="more" id="paste-box" ${pasting ? "open" : ""}>
+      <summary>Paste a definition from another site</summary>
+      <div class="form-grid" style="margin-top:var(--s3)">
+        <p class="hint">For sites with no card download. Paste the character text you can see on its page;
+          labelled text splits as-is, otherwise the model sorts it into fields without rewriting.</p>
+        <div class="field">
+          <label for="paste">Character text</label>
+          <textarea id="paste" rows="6" placeholder="Name, description, scenario, first message, example dialogue…"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="paste-go">Sort into fields</button>
+          <span class="hint" id="paste-state" aria-live="polite"></span>
+        </div>
+      </div>
+    </details>
+    <details class="more" id="card-box">
+      <summary>Replace from a character card</summary>
+      <div class="form-grid" style="margin-top:var(--s3)">
+        <p class="hint">Overwrite selected fields from a PNG or JSON card. Existing stories, expressions, and backgrounds stay intact.</p>
+        <button type="button" class="drop-zone" id="card-drop">
+          ${icon("upload")}<span><strong>Choose a card file</strong><span class="drop-hint"> or drop it here</span></span>
+        </button>
+      </div>
+    </details>`;
 
   main.innerHTML = `
     <div class="wrap page">
@@ -83,53 +127,17 @@ export async function render(main, [id]) {
       </div>
       <form class="editor-layout" id="form" novalidate>
         <div class="form-grid">
-          <div class="card">
-            <details class="more" id="idea-box" ${isNew && !pasting ? "open" : ""}>
-              <summary>Start from an idea</summary>
-              <div class="form-grid">
-                <p class="hint">Describe the character in a line or two. The model drafts the name, definition, scenario,
-                  first message and example dialogue for you to edit. Nothing is saved until you press Save bot.</p>
-                <div class="field">
-                  <label for="idea">Idea</label>
-                  <textarea id="idea" placeholder="A tired knight who guards a cursed library and hates visitors"></textarea>
-                </div>
-                <div class="actions">
-                  <button class="btn btn-primary" type="button" id="draft">Draft the bot</button>
-                  <span class="hint" id="draft-state" aria-live="polite"></span>
-                </div>
-              </div>
-            </details>
-            <details class="more" id="paste-box" ${pasting ? "open" : ""}>
-              <summary>Paste a definition from another site</summary>
-              <div class="form-grid">
-                <p class="hint">For sites with no card download. Paste the character text you can see on its page.
-                  Labelled text (Scenario:, First message:) is split as it is; otherwise the model sorts it into fields,
-                  copying rather than rewriting. Nothing is saved until you press Save bot.</p>
-                <div class="field">
-                  <label for="paste">Character text</label>
-                  <textarea id="paste" rows="6" placeholder="Name, description, scenario, first message, example dialogue…"></textarea>
-                </div>
-                <div class="actions">
-                  <button class="btn btn-primary" type="button" id="paste-go">Sort into fields</button>
-                  <span class="hint" id="paste-state" aria-live="polite"></span>
-                </div>
-              </div>
-            </details>
-            <details class="more" id="card-box">
-              <summary>Replace from a character card</summary>
-              <div class="form-grid">
-                <p class="hint">Overwrite this bot with a PNG or JSON card, from Chub, SillyTavern or an export from here.
-                  You choose which parts to replace. Chats, expressions and the chat background stay as they are.
-                  Nothing is saved until you press Save bot.</p>
-                <button type="button" class="drop-zone" id="card-drop">
-                  ${icon("upload")}<span><strong>Choose a card file</strong><span class="drop-hint"> or drop it here</span></span>
-                </button>
-              </div>
-            </details>
-          </div>
+          ${isNew || pasting ? `<div class="card">${quickStartHTML}</div>` : `
+            <div class="card card-tight">
+              <details class="more" id="quickstart-wrap">
+                <summary>Import, paste, or draft with AI</summary>
+                <div class="form-grid" style="margin-top:var(--s3)">${quickStartHTML}</div>
+              </details>
+            </div>`}
+
           <div class="card">
             <h2 class="card-title">Identity</h2>
-            <p class="lead">How the bot appears in your library and in chat.</p>
+            <p class="lead">How the character appears in your Sanctuary and in chat.</p>
             <div class="form-grid">
               <div id="avatar">${imagePickerHTML("avatar-file", { label: "Upload picture" })}</div>
               <div class="archive-btn-row">
@@ -139,13 +147,13 @@ export async function render(main, [id]) {
                 <div class="field">
                   <label for="name">Name <span class="count">required</span></label>
                   <input type="text" id="name" value="${esc(bot.name)}" required autocomplete="off" aria-describedby="name-err">
-                  <p class="error-text" id="name-err" role="alert" hidden>Give the bot a name.</p>
+                  <p class="error-text" id="name-err" role="alert" hidden>Give the character a name.</p>
                 </div>
                 <div class="field">
                   <label for="series">Series</label>
                   <input type="text" id="series" value="${esc(bot.series)}" list="series-list" placeholder="Fate/Grand Order, Honkai: Star Rail…" autocomplete="off" aria-describedby="series-hint">
                   <datalist id="series-list">${seriesSuggestions.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-                  <p class="hint" id="series-hint">The fandom or world. Groups bots on the home page. Leave empty for an original character.</p>
+                  <p class="hint" id="series-hint">Groups characters on Sanctuary. Leave blank for an original character.</p>
                 </div>
               </div>
               <div class="field">
@@ -154,31 +162,14 @@ export async function render(main, [id]) {
               </div>
               <div class="field">
                 <label for="tagline">Tagline <span class="count" id="tagline-count"></span></label>
-                <input type="text" id="tagline" value="${esc(bot.tagline)}" maxlength="140" placeholder="One line shown on the bot's card" autocomplete="off">
+                <input type="text" id="tagline" value="${esc(bot.tagline)}" maxlength="140" placeholder="One line shown on the character's card" autocomplete="off">
               </div>
             </div>
           </div>
 
           <div class="card">
-            <h2 class="card-title">Expressions</h2>
-            <p class="lead">Optional. Upload a face for each mood, and chats show the one that matches each reply.
-              Leave any of them empty; the bot only uses the moods you fill in.</p>
-            <div class="expr-grid" id="expr-grid"></div>
-            <div class="expr-add">
-              <div class="field"><label for="mood-new">Add a mood</label>
-                <div class="input-group">
-                  <input type="text" id="mood-new" placeholder="e.g. devious" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="mood-hint">
-                  <button class="btn" type="button" id="mood-add">Add</button>
-                </div>
-                <p class="hint" id="mood-hint">One or two words. The bot picks from every mood that has a picture.</p>
-              </div>
-              <div class="chips" id="mood-suggest" role="group" aria-label="Suggested moods"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2 class="card-title">Character</h2>
-            <p class="lead">What the model is told about this bot.</p>
+            <h2 class="card-title">Character definition</h2>
+            <p class="lead">What the model is told about this character.</p>
             <div class="form-grid">
               ${TEXT_FIELDS.map((f) => `
                 <div class="field">
@@ -187,137 +178,172 @@ export async function render(main, [id]) {
                   <p class="hint" id="${f.key}-hint">${f.hint}</p>
                 </div>`).join("")}
 
-              <div class="field ad-voice-editor">
-                <div class="field-head">
-                  <span class="field-label">Voice Anchor <span class="count">Anti-Drift · Depth 3</span></span>
-                  <div class="actions" style="gap:var(--s2)">
-                    <button type="button" class="btn btn-sm btn-quiet" id="va-extract-local">Auto-extract</button>
-                    <button type="button" class="btn btn-sm btn-quiet" id="va-extract-ai">Extract with AI</button>
+              <details class="more" ${anchorCount ? "open" : ""}>
+                <summary>Voice Anchor <span class="count">${anchorCount ? `${anchorCount} pinned` : "auto from examples"}</span></summary>
+                <div class="field ad-voice-editor" style="margin-top:var(--s3)">
+                  <div class="field-head">
+                    <span class="field-label">3 signature voice lines</span>
+                    <div class="actions" style="gap:var(--s2)">
+                      <button type="button" class="btn btn-sm btn-quiet" id="va-extract-local">Auto-extract</button>
+                      <button type="button" class="btn btn-sm btn-quiet" id="va-extract-ai">Extract with AI</button>
+                    </div>
+                  </div>
+                  <p class="hint">Optional. Re-injected on every turn so Turn 50 matches Turn 1. Leave empty to auto-extract from Example dialogue.</p>
+                  <div class="form-grid" style="gap:var(--s2)">
+                    <input type="text" id="va-0" value="${esc(bot.character_voice_anchor[0] ?? "")}" placeholder="Line 1: Peak deflection or dismissal in their exact cadence" autocomplete="off">
+                    <input type="text" id="va-1" value="${esc(bot.character_voice_anchor[1] ?? "")}" placeholder="Line 2: *Grounded physical beat showing guarded pride or tension*" autocomplete="off">
+                    <input type="text" id="va-2" value="${esc(bot.character_voice_anchor[2] ?? "")}" placeholder="Line 3: Blunt, unpolished line showing how they speak under pressure" autocomplete="off">
                   </div>
                 </div>
-                <p class="hint">Optional. Pin 3 peak lines of ${esc(bot.name || "this character")}'s exact cadence. Re-injected at Depth 3 on every turn so Turn 50 matches Turn 1. Leave empty to auto-extract from Example dialogue.</p>
-                <div class="form-grid" style="gap:var(--s2)">
-                  <input type="text" id="va-0" value="${esc(bot.character_voice_anchor[0] ?? "")}" placeholder="Line 1: Peak deflection or dismissal in their exact cadence" autocomplete="off">
-                  <input type="text" id="va-1" value="${esc(bot.character_voice_anchor[1] ?? "")}" placeholder="Line 2: *Grounded physical beat showing guarded pride or tension*" autocomplete="off">
-                  <input type="text" id="va-2" value="${esc(bot.character_voice_anchor[2] ?? "")}" placeholder="Line 3: Blunt, unpolished line showing how they speak under pressure" autocomplete="off">
-                </div>
-              </div>
+              </details>
 
-              <div class="field">
-                <span class="field-label">Alternate first messages</span>
-                <p class="hint">Extra openings. When starting a chat you can switch between them.</p>
-                <div id="alts" class="form-grid" style="gap:var(--s3)"></div>
-                <div><button type="button" class="btn btn-sm" id="add-alt">Add another opening</button></div>
-              </div>
+              <details class="more" ${altCount ? "open" : ""}>
+                <summary>Alternate first messages <span class="count">${altCount ? `${altCount}` : "none"}</span></summary>
+                <div class="field" style="margin-top:var(--s3)">
+                  <p class="hint">Extra openings you can switch between when starting a new story.</p>
+                  <div id="alts" class="form-grid" style="gap:var(--s3)"></div>
+                  <div><button type="button" class="btn btn-sm" id="add-alt">Add another opening</button></div>
+                </div>
+              </details>
             </div>
           </div>
 
+          <div class="card card-tight">
+            <details class="more" ${exprCount ? "open" : ""}>
+              <summary>Expressions <span class="count">${exprCount ? `${exprCount} mood${exprCount === 1 ? "" : "s"} set` : "optional"}</span></summary>
+              <div class="form-grid" style="margin-top:var(--s3)">
+                <p class="hint">Upload a face for each mood, and chats display the one that matches each reply. Leave unused moods empty.</p>
+                <div class="expr-grid" id="expr-grid"></div>
+                <div class="expr-add">
+                  <div class="field"><label for="mood-new">Add a mood</label>
+                    <div class="input-group">
+                      <input type="text" id="mood-new" placeholder="e.g. devious" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="mood-hint">
+                      <button class="btn" type="button" id="mood-add">Add</button>
+                    </div>
+                    <p class="hint" id="mood-hint">One or two words. The character picks from every mood that has a picture.</p>
+                  </div>
+                  <div class="chips" id="mood-suggest" role="group" aria-label="Suggested moods"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
           <div class="card">
-            <h2 class="card-title">Scene</h2>
-            <p class="lead">The backdrop for chats with this bot, and the lore it can draw on.</p>
+            <h2 class="card-title">Scene &amp; worlds</h2>
+            <p class="lead">The backdrop and lorebooks available in stories with this character.</p>
             <div class="form-grid">
               <div class="field">
                 <span class="field-label">Chat background</span>
                 <div id="background">${imagePickerHTML("background-file", {
                   label: "Upload background",
-                  hint: "Shown behind this bot's chats, dimmed so the text stays readable. Leave empty to use the one in Settings.",
+                  hint: "Dimmed behind stories with this character. Leave empty to use the default in Settings.",
                   cls: "bg-edit",
                 })}</div>
                 <div class="archive-btn-row">
                   <button type="button" class="btn btn-sm" id="bot-bg-archive">Browse scene archive (261)</button>
                 </div>
               </div>
-              <div class="field">
-                <span class="field-label">Backgrounds for places</span>
-                <p class="hint">Optional. Tag each with the places or times it suits (throne room, forest, night). When the scene tracker's
-                  location or time names a tag, the chat fades to that background; otherwise the one above shows. Up to ${MAX_BACKGROUNDS}.</p>
-                <div class="place-bgs" id="place-bgs"></div>
-                <div class="archive-btn-row"><label class="btn btn-sm" for="place-bg-file">Add a background</label>
-                  <button type="button" class="btn btn-sm" id="place-bg-archive">Add from scene archive</button>
-                  <input type="file" id="place-bg-file" accept="image/*" class="sr-only"></div>
-              </div>
-              <fieldset class="field">
-                <legend class="field-label">Look</legend>
-                <p class="hint">Colours of this bot's own, used while you are in its chats. Your own colours come back when you leave.</p>
-                ${paletteSwatchesHTML("bot-palette", bot.look?.palette ?? "", { none: "Same as the site" })}
-                <div class="field" id="bot-season-field" hidden>
-                  <label for="bot-season">Horror Story season</label>
-                  <select id="bot-season">
-                    ${SEASONS.map((x) => `<option value="${x.key}" ${(bot.look?.season ?? "murder") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-                  </select>
-                </div>
-              </fieldset>
-              <div class="field">
-                <label for="bot-visual">Default atmosphere</label>
-                <select id="bot-visual">
-                  ${VISUALS.map((v) => `<option value="${v.key}" ${(bot.ambience?.visual ?? "off") === v.key ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
-                </select>
-                <p class="hint">Subtle weather or ambient particles behind this bot's chats (can be changed per chat in Chat look &amp; atmosphere).</p>
-              </div>
               <fieldset class="field">
                 <legend class="field-label">Lorebooks</legend>
-                <p class="hint">Which sets of lore this bot can draw on. <a href="#/lore">Manage lorebooks</a>.</p>
+                <p class="hint">World knowledge this character can draw on. <a href="#/lore">Manage worlds</a>.</p>
                 <div id="books">${books.map((bk) => `
                   <label class="check">
                     <input type="checkbox" data-book="${esc(bk.id)}" ${bk.global ? "checked disabled" : (bot.lorebookIds.includes(bk.id) ? "checked" : "")}>
-                    <span>${esc(bk.name)}${bk.global ? "<small>Used with every bot.</small>" : (bk.description ? `<small>${esc(bk.description)}</small>` : "")}</span>
+                    <span>${esc(bk.name)}${bk.global ? "<small>Used with every character.</small>" : (bk.description ? `<small>${esc(bk.description)}</small>` : "")}</span>
                   </label>`).join("")}</div>
               </fieldset>
-              <div class="field">
-                <label for="content-mode">Mature content</label>
-                <select id="content-mode" aria-describedby="content-mode-hint">
-                  <option value="site" ${bot.contentMode !== "safe" ? "selected" : ""}>Follow the site setting (${CONTENT_NAMES[settings.content?.adult ? settings.content.level : "off"] ?? "Off"})</option>
-                  <option value="safe" ${bot.contentMode === "safe" ? "selected" : ""}>Always safe for work</option>
-                </select>
-                <p class="hint" id="content-mode-hint">Set the site level in <a href="#/settings">Settings</a>. Safe for work keeps this bot's chats clean whatever the site allows.</p>
-              </div>
-              <label class="check"><input type="checkbox" id="real-time" ${bot.realTime ? "checked" : ""}>
-                <span>Knows the real time<small>Told your local time of day and how long you were away, so it can say “you're up late” or “three days, and not a word?”. For companions who live in your world, not for stories with a clock of their own. About 40 tokens a reply.</small></span></label>
-              <label class="check"><input type="checkbox" id="thoughts" ${bot.thoughts ? "checked" : ""}>
-                <span>Hidden thoughts<small>May add a private thought after a reply. You only see it if you tap “thought” under the message. A few extra tokens a reply; never sent back to the model.</small></span></label>
-              <div class="field">
-                <label for="tracker-lines">Extra scene tracker lines</label>
-                <input type="text" id="tracker-lines" value="${esc(bot.trackerLines.join(", "))}" placeholder="Sanity, Injuries, Inventory" autocomplete="off" aria-describedby="tracker-lines-hint">
-                <p class="hint" id="tracker-lines-hint">Things the scene tracker keeps for this bot besides place, time, mood and so on. Up to six, separated by commas.</p>
-              </div>
-              <label class="check"><input type="checkbox" id="bond-on" ${bot.bondEnabled === false ? "" : "checked"}>
-                <span>Track the bond with this bot<small>Shows a bond meter in the chat header and lets it shape how the bot treats you.</small></span></label>
-              <div class="bond-setup form-grid" id="bond-setup">
-                <div class="field">
-                  <label for="bond-kind">Kind of bond</label>
-                  <select id="bond-kind" aria-describedby="bond-kind-about">
-                    ${Object.entries(BOND_KINDS).map(([k, v]) => `<option value="${k}" ${bot.bondKind === k ? "selected" : ""}>${esc(v.name)}</option>`).join("")}
-                    <option value="custom" ${bot.bondKind === "custom" ? "selected" : ""}>Custom</option>
-                  </select>
-                  <p class="hint" id="bond-kind-about"></p>
-                </div>
-                <details class="more">
-                  <summary>The six levels</summary>
-                  <div class="bond-levels" id="bond-levels">
-                    ${BOND_POINTS.map((at, i) => `
-                      <div class="bond-level">
-                        <span class="bond-at" aria-hidden="true">${at}+</span>
-                        <div class="field">
-                          <label class="sr-only" for="bl-label-${i}">Name of level ${i + 1}, from ${at}</label>
-                          <input type="text" id="bl-label-${i}" data-level-label="${i}" autocomplete="off" maxlength="32">
-                          <label class="sr-only" for="bl-behavior-${i}">How the bot acts at level ${i + 1}</label>
-                          <textarea id="bl-behavior-${i}" data-level-behavior="${i}" rows="2"></textarea>
-                        </div>
-                      </div>`).join("")}
+
+              <details class="more" ${(bot.look?.palette || (bot.ambience?.visual && bot.ambience.visual !== "off") || bot.backgrounds.length) ? "open" : ""}>
+                <summary>Look, atmosphere &amp; place backgrounds <span class="count">${bot.backgrounds.length ? `${bot.backgrounds.length} places` : "optional"}</span></summary>
+                <div class="form-grid" style="margin-top:var(--s3)">
+                  <div class="field">
+                    <span class="field-label">Backgrounds for places</span>
+                    <p class="hint">Tag each with places or times (throne room, forest, night) so the chat fades to match. Up to ${MAX_BACKGROUNDS}.</p>
+                    <div class="place-bgs" id="place-bgs"></div>
+                    <div class="archive-btn-row"><label class="btn btn-sm" for="place-bg-file">Add a background</label>
+                      <button type="button" class="btn btn-sm" id="place-bg-archive">Add from scene archive</button>
+                      <input type="file" id="place-bg-file" accept="image/*" class="sr-only"></div>
                   </div>
-                  <p class="hint">What the bond is called at each point on the meter, and how the bot acts there. The bot is told the current level with every reply.
-                    Changing any of these makes this bot's bond Custom. Use <code>{{user}}</code> for you.</p>
-                </details>
-                <label class="check"><input type="checkbox" id="bond-milestones" ${bot.bondMilestones === false ? "" : "checked"}>
-                  <span>Mark level changes in the chat<small>Shows a divider when the bond changes level, and asks the next reply to show the change.</small></span></label>
-              </div>
+                  <fieldset class="field">
+                    <legend class="field-label">Character colour palette</legend>
+                    <p class="hint">Custom colours used while in this character's stories.</p>
+                    ${paletteSwatchesHTML("bot-palette", bot.look?.palette ?? "", { none: "Same as the site" })}
+                    <div class="field" id="bot-season-field" hidden>
+                      <label for="bot-season">Horror Story season</label>
+                      <select id="bot-season">
+                        ${SEASONS.map((x) => `<option value="${x.key}" ${(bot.look?.season ?? "murder") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
+                      </select>
+                    </div>
+                  </fieldset>
+                  <div class="field">
+                    <label for="bot-visual">Default atmosphere</label>
+                    <select id="bot-visual">
+                      ${VISUALS.map((v) => `<option value="${v.key}" ${(bot.ambience?.visual ?? "off") === v.key ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
+                    </select>
+                    <p class="hint">Subtle weather or ambient particles behind this character's stories.</p>
+                  </div>
+                </div>
+              </details>
+
+              <details class="more">
+                <summary>Story rules, tracker &amp; bond <span class="count">${bot.bondEnabled === false ? "bond off" : (BOND_KINDS[bot.bondKind]?.name || "custom bond")}</span></summary>
+                <div class="form-grid" style="margin-top:var(--s3)">
+                  <div class="field">
+                    <label for="content-mode">Mature content</label>
+                    <select id="content-mode" aria-describedby="content-mode-hint">
+                      <option value="site" ${bot.contentMode !== "safe" ? "selected" : ""}>Follow the site setting (${CONTENT_NAMES[settings.content?.adult ? settings.content.level : "off"] ?? "Off"})</option>
+                      <option value="safe" ${bot.contentMode === "safe" ? "selected" : ""}>Always safe for work</option>
+                    </select>
+                    <p class="hint" id="content-mode-hint">Set the site level in <a href="#/settings">Settings</a>.</p>
+                  </div>
+                  <label class="check"><input type="checkbox" id="real-time" ${bot.realTime ? "checked" : ""}>
+                    <span>Knows the real time<small>Told your local time of day and how long you were away (~40 tokens/reply).</small></span></label>
+                  <label class="check"><input type="checkbox" id="thoughts" ${bot.thoughts ? "checked" : ""}>
+                    <span>Hidden thoughts<small>May attach a private thought you can peek at under replies.</small></span></label>
+                  <div class="field">
+                    <label for="tracker-lines">Extra scene tracker lines</label>
+                    <input type="text" id="tracker-lines" value="${esc(bot.trackerLines.join(", "))}" placeholder="Sanity, Injuries, Inventory" autocomplete="off" aria-describedby="tracker-lines-hint">
+                    <p class="hint" id="tracker-lines-hint">Up to six custom scene tracker fields, separated by commas.</p>
+                  </div>
+                  <label class="check"><input type="checkbox" id="bond-on" ${bot.bondEnabled === false ? "" : "checked"}>
+                    <span>Track bond with this character<small>Shows a bond meter in chat and lets it shape how they treat you.</small></span></label>
+                  <div class="bond-setup form-grid" id="bond-setup">
+                    <div class="field">
+                      <label for="bond-kind">Kind of bond</label>
+                      <select id="bond-kind" aria-describedby="bond-kind-about">
+                        ${Object.entries(BOND_KINDS).map(([k, v]) => `<option value="${k}" ${bot.bondKind === k ? "selected" : ""}>${esc(v.name)}</option>`).join("")}
+                        <option value="custom" ${bot.bondKind === "custom" ? "selected" : ""}>Custom</option>
+                      </select>
+                      <p class="hint" id="bond-kind-about"></p>
+                    </div>
+                    <details class="more">
+                      <summary>The six levels</summary>
+                      <div class="bond-levels" id="bond-levels">
+                        ${BOND_POINTS.map((at, i) => `
+                          <div class="bond-level">
+                            <span class="bond-at" aria-hidden="true">${at}+</span>
+                            <div class="field">
+                              <label class="sr-only" for="bl-label-${i}">Name of level ${i + 1}, from ${at}</label>
+                              <input type="text" id="bl-label-${i}" data-level-label="${i}" autocomplete="off" maxlength="32">
+                              <label class="sr-only" for="bl-behavior-${i}">How the character acts at level ${i + 1}</label>
+                              <textarea id="bl-behavior-${i}" data-level-behavior="${i}" rows="2"></textarea>
+                            </div>
+                          </div>`).join("")}
+                      </div>
+                      <p class="hint">Changing any of these makes this character's bond Custom. Use <code>{{user}}</code> for you.</p>
+                    </details>
+                    <label class="check"><input type="checkbox" id="bond-milestones" ${bot.bondMilestones === false ? "" : "checked"}>
+                      <span>Mark level changes in the story<small>Shows a divider when the bond changes level.</small></span></label>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
 
-          <div class="card">
+          <div class="card card-tight">
             <details class="more">
-              <summary>Advanced</summary>
-              <div class="form-grid">
+              <summary>Advanced overrides <span class="count">Prompts, model, temperature</span></summary>
+              <div class="form-grid" style="margin-top:var(--s3)">
                 <div class="field">
                   <label for="personality">Personality summary</label>
                   <textarea id="personality" placeholder="Short trait list, e.g. cold, regal, secretly loyal">${esc(bot.personality)}</textarea>
@@ -325,12 +351,12 @@ export async function render(main, [id]) {
                 <div class="field">
                   <label for="systemPrompt">System prompt override</label>
                   <textarea id="systemPrompt" class="mono" placeholder="Leave empty to use the Prompt page's main prompt">${esc(bot.systemPrompt)}</textarea>
-                  <p class="hint">Replaces the main prompt for this bot only. Put <code>{{original}}</code> in it to include the main prompt as well.</p>
+                  <p class="hint">Replaces the main prompt for this character only. Put <code>{{original}}</code> in it to include the main prompt too.</p>
                 </div>
                 <div class="field">
                   <label for="postHistory">Post-history instructions override</label>
                   <textarea id="postHistory" class="mono" placeholder="Leave empty to use the Prompt page's setting">${esc(bot.postHistory)}</textarea>
-                  <p class="hint">Sent after the chat history, so the model gives it the most weight. <code>{{original}}</code> works here too.</p>
+                  <p class="hint">Sent after chat history. <code>{{original}}</code> works here too.</p>
                 </div>
                 <div class="field">
                   <label for="model">Model override</label>
@@ -362,16 +388,17 @@ export async function render(main, [id]) {
           </div>
           <div class="card card-tight">
             <div class="actions actions-col">
-              <button class="btn btn-primary" type="submit">Save bot</button>
+              <button class="btn btn-primary" type="submit">Save character</button>
               <p class="save-state save-under" id="save-state" aria-live="polite"></p>
-              ${isNew ? "" : `<a class="btn" href="#/chat/${bot.id}">Chat</a>`}
-              <button class="btn" type="button" id="export-png" ${isNew ? "disabled" : ""}>Export PNG card</button>
-              <button class="btn" type="button" id="export-json" ${isNew ? "disabled" : ""}>Export JSON</button>
-              ${isNew ? "" : `<button class="btn" type="button" id="duplicate">Duplicate</button>
-              <button class="btn btn-danger danger-apart" type="button" id="delete">Delete bot</button>`}
+              ${isNew ? "" : `<a class="btn" href="#/chat/${bot.id}">Open story</a>`}
+              ${isNew ? "" : `<button class="btn" type="button" id="bot-more-actions" aria-haspopup="menu" aria-expanded="false">More actions ▾</button>`}
             </div>
           </div>
         </aside>
+        <div class="mobile-editor-save" aria-label="Save actions">
+          <span class="save-state" id="save-state-mobile" aria-live="polite"></span>
+          <button class="btn btn-primary" type="submit">Save character</button>
+        </div>
       </form>
     </div>`;
 
@@ -497,9 +524,12 @@ export async function render(main, [id]) {
     for (const el of $$("[data-count]", main)) el.textContent = `~${estimateTokens(bot[el.dataset.count]).toLocaleString()} tokens`;
     $("#tagline-count", main).textContent = `${bot.tagline.length}/140`;
     const dirty = isDirty();
-    const state = $("#save-state", main);
-    state.classList.toggle("dirty", dirty);
-    state.textContent = dirty ? "Unsaved changes" : isNew ? "" : "All changes saved";
+    const stateText = dirty ? "Unsaved changes" : isNew ? "" : "All changes saved";
+    for (const el of [$("#save-state", main), $("#save-state-mobile", main)]) {
+      if (!el) continue;
+      el.classList.toggle("dirty", dirty);
+      el.textContent = stateText;
+    }
   }
   let deleted = false;
   // A card's lorebook waits here until Save bot, like every other change.
@@ -942,35 +972,52 @@ export async function render(main, [id]) {
   const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } };
   document.addEventListener("keydown", onKey);
 
-  // Everything the bot can actually draw on, so the card travels complete.
+  // Everything the character can draw on, so the card travels complete.
   const loreFor = () => loreForBot(bot);
-  $("#export-json", main)?.addEventListener("click", async () => {
-    download(`${slug(bot.name)}.json`, toCard(bot, await loreFor()));
-  });
-  $("#export-png", main)?.addEventListener("click", async () => {
-    try { download(`${slug(bot.name)}.png`, await cardPng(bot, await loreFor())); }
-    catch (err) { toast(`Could not make the PNG: ${err.message}`, "error"); }
-  });
-  $("#duplicate", main)?.addEventListener("click", async () => {
-    if (isDirty()) { toast("Save your changes first, then duplicate.", "error"); return; }
-    const copy = newBot({ ...structuredClone(bot), builtin: false, name: `${bot.name} (copy)`, lastChatAt: 0 });
-    copy.id = crypto.randomUUID();
-    await bots.save(copy);
-    toast("Duplicated. You are now editing the copy.", "ok");
-    location.hash = `#/bot/${copy.id}`;
-  });
-  $("#delete", main)?.addEventListener("click", async () => {
-    const ok = await confirmDialog({
-      title: `Delete ${bot.name || "this bot"}?`,
-      body: "This also deletes every chat with this bot. It cannot be undone.",
-      confirm: "Delete bot", danger: true,
-    });
-    if (!ok) return;
-    await bots.remove(bot.id);
-    deleted = true; // nothing left to lose; skip the unsaved-changes prompt
-    toast(`${bot.name} deleted.`);
-    location.hash = "#/";
-  });
+  $("#bot-more-actions", main)?.addEventListener("click", (e) => openMenu(e.currentTarget, [
+    {
+      label: "Export PNG card",
+      hint: "Shareable character card with embedded definition",
+      onSelect: async () => {
+        try { download(`${slug(bot.name)}.png`, await cardPng(bot, await loreFor())); }
+        catch (err) { toast(`Could not make the PNG: ${err.message}`, "error"); }
+      },
+    },
+    {
+      label: "Export JSON",
+      hint: "Plain JSON card file",
+      onSelect: async () => { download(`${slug(bot.name)}.json`, toCard(bot, await loreFor())); },
+    },
+    {
+      label: "Duplicate character",
+      onSelect: async () => {
+        if (isDirty()) { toast("Save your changes first, then duplicate.", "error"); return; }
+        const copy = newBot({ ...structuredClone(bot), builtin: false, name: `${bot.name} (copy)`, lastChatAt: 0 });
+        copy.id = crypto.randomUUID();
+        await bots.save(copy);
+        toast("Duplicated. You are now editing the copy.", "ok");
+        location.hash = `#/bot/${copy.id}`;
+      },
+    },
+    "-",
+    {
+      label: "Delete character",
+      hint: "Also deletes all stories with this character",
+      danger: true,
+      onSelect: async () => {
+        const ok = await confirmDialog({
+          title: `Delete ${bot.name || "this character"}?`,
+          body: "This also deletes every story with this character. It cannot be undone.",
+          confirm: "Delete character", danger: true,
+        });
+        if (!ok) return;
+        await bots.remove(bot.id);
+        deleted = true;
+        toast(`${bot.name} deleted.`);
+        location.hash = "#/";
+      },
+    },
+  ], { align: "end" }));
 
   return {
     isDirty,

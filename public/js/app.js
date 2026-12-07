@@ -129,9 +129,11 @@ function skeletonHTML(nav) {
 // Always in the same place so the header never shifts. Back is only
 // disabled on the home page when there is nowhere earlier to go.
 function paintNavPair(path) {
-  $("#nav-back").disabled = path === "/" && depth <= 0;
-  $("#nav-home").toggleAttribute("aria-current", path === "/");
-  if (path === "/") $("#nav-home").setAttribute("aria-current", "page");
+  const atRoot = path === "/" && depth <= 0;
+  const pair = $("#nav-pair");
+  const back = $("#nav-back");
+  if (back) back.disabled = atRoot;
+  if (pair) pair.hidden = atRoot;
 }
 $("#nav-back").addEventListener("click", () => {
   if (depth > 0) history.back();

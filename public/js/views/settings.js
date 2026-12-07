@@ -57,33 +57,20 @@ export async function render(main) {
           <h1>Settings</h1>
           <p class="lead">How the study looks, behaves, and keeps your data.</p>
         </div>
-      </div>
-      <nav class="settings-jump" aria-label="Settings sections">
-        <button type="button" class="chip" data-jump="appearance">Appearance</button>
-        <button type="button" class="chip" data-jump="content">Content</button>
-        <button type="button" class="chip" data-jump="background">Background</button>
-        <button type="button" class="chip" data-jump="bond">Bond</button>
-        <button type="button" class="chip" data-jump="languages">Languages</button>
-        <button type="button" class="chip" data-jump="memory">Memory</button>
-        <button type="button" class="chip" data-jump="chat">Chat</button>
-        <button type="button" class="chip" data-jump="avoid">Avoid</button>
-        <button type="button" class="chip" data-jump="usage">Usage</button>
-        <button type="button" class="chip" data-jump="data">Data</button>
-      </nav>
-
-      <div class="card studio-bar" aria-labelledby="studio-title">
-        <div>
-          <h2 class="card-title" id="studio-title" style="margin:0">Workshop &amp; profile</h2>
-          <p class="hint" style="margin-top:4px">Your profile identity, model providers, API keys, and prompt presets.</p>
-        </div>
         <div class="actions">
-          <a class="btn" href="#/account?edit=1">Edit profile</a>
           <a class="btn" href="#/connection">API Connection</a>
           <a class="btn" href="#/prompt">Prompt Craft</a>
         </div>
       </div>
+      <nav class="settings-jump ux-tabbar" role="tablist" aria-label="Settings categories">
+        <button type="button" class="chip" role="tab" data-tab="appearance" aria-selected="true" aria-pressed="true">Appearance</button>
+        <button type="button" class="chip" role="tab" data-tab="chat" aria-selected="false" aria-pressed="false">Chat &amp; Memory</button>
+        <button type="button" class="chip" role="tab" data-tab="story" aria-selected="false" aria-pressed="false">Content &amp; Languages</button>
+        <button type="button" class="chip" role="tab" data-tab="usage" aria-selected="false" aria-pressed="false">Usage</button>
+        <button type="button" class="chip" role="tab" data-tab="data" aria-selected="false" aria-pressed="false">Data &amp; App</button>
+      </nav>
 
-      <div class="card" id="set-appearance">
+      <div class="card" id="set-appearance" data-panel="appearance">
         <h2 class="card-title">Appearance</h2>
         <p class="lead">Applied straight away and synced across your devices when sync is on.</p>
         <div class="form-grid">
@@ -109,108 +96,118 @@ export async function render(main) {
             <h3 class="text-preview-head">The Lake at Dusk</h3>
             <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
           </div>
-          <fieldset class="field">
-            <legend class="field-label">Colours</legend>
-            ${paletteSwatchesHTML("palette", getLook("palette"))}
-            <p class="hint" id="palette-about" aria-live="polite"></p>
-          </fieldset>
-          <div class="field" id="season-field">
-            <label for="season">Season</label>
-            <select id="season" aria-describedby="season-about">
-              ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-            </select>
-            <p class="hint" id="season-about" aria-live="polite"></p>
-          </div>
-          <div class="field">
-            <label for="accent">Accent colour</label>
-            <div class="accent-row">
-              <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#74383b"}" aria-describedby="accent-hint">
-              <button class="btn btn-sm" type="button" id="accent-reset">Use the colours' own</button>
+
+          <details class="more">
+            <summary>Colours, surface &amp; frame <span class="count">Palette, accent, textures, corners</span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              <fieldset class="field">
+                <legend class="field-label">Colours</legend>
+                ${paletteSwatchesHTML("palette", getLook("palette"))}
+                <p class="hint" id="palette-about" aria-live="polite"></p>
+              </fieldset>
+              <div class="field" id="season-field">
+                <label for="season">Season</label>
+                <select id="season" aria-describedby="season-about">
+                  ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
+                </select>
+                <p class="hint" id="season-about" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="accent">Accent colour</label>
+                <div class="accent-row">
+                  <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#74383b"}" aria-describedby="accent-hint">
+                  <button class="btn btn-sm" type="button" id="accent-reset">Use the colours' own</button>
+                </div>
+                <p class="hint" id="accent-hint" aria-live="polite">Links, active states, and focus rings.</p>
+              </div>
+              <div class="form-row">
+                <fieldset class="field" id="corners-field">
+                  <legend class="field-label">Corners</legend>
+                  ${segmentedHTML("corners", CORNERS, getLook("corners"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Avatar frame</legend>
+                  ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Surface textures</legend>
+                  ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
+                  <p class="hint">Engraved uses the full FGO bookcloth &amp; lattice; Clean turns textures off.</p>
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Reading width</legend>
+                  ${segmentedHTML("measure", MEASURES, getPref("measure"))}
+                  <p class="hint">Width of the centered story column on larger screens.</p>
+                </fieldset>
+              </div>
             </div>
-            <p class="hint" id="accent-hint" aria-live="polite">Links, the current choice and focus rings. Leave it to the colours above, or pick your own.</p>
-          </div>
-          <div class="form-row">
-            <fieldset class="field" id="corners-field">
-              <legend class="field-label">Corners</legend>
-              ${segmentedHTML("corners", CORNERS, getLook("corners"))}
-            </fieldset>
-            <fieldset class="field">
-              <legend class="field-label">Avatar frame</legend>
-              ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
-            </fieldset>
-          </div>
-          <div class="form-row">
-            <fieldset class="field">
-              <legend class="field-label">Surface textures</legend>
-              ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
-              <p class="hint">Engraved uses the full FGO bookcloth &amp; lattice; Clean turns textures off for flat surfaces.</p>
-            </fieldset>
-            <fieldset class="field">
-              <legend class="field-label">Reading width</legend>
-              ${segmentedHTML("measure", MEASURES, getPref("measure"))}
-              <p class="hint">Width of the centered story column on larger screens.</p>
-            </fieldset>
-          </div>
-          <div class="form-row">
-            <div class="field">
-              <label for="site-font">Site font</label>
-              ${fontSelectHTML("site-font", SITE_FONTS, getLook("siteFont"))}
-              <p class="hint">Menus, forms and buttons.</p>
+          </details>
+
+          <details class="more">
+            <summary>Typography &amp; chat reading <span class="count">Fonts, size, layout, spacing</span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              <div class="form-row">
+                <div class="field">
+                  <label for="site-font">Site font</label>
+                  ${fontSelectHTML("site-font", SITE_FONTS, getLook("siteFont"))}
+                  <p class="hint">Menus, forms and buttons.</p>
+                </div>
+                <div class="field">
+                  <label for="head-font">Heading font</label>
+                  ${fontSelectHTML("head-font", HEAD_FONTS, getLook("headFont"))}
+                  <p class="hint">Page titles and names.</p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="chat-font">Chat font</label>
+                ${fontSelectHTML("chat-font", CHAT_FONTS, getLook("chatFont"))}
+                <p class="hint">Messages and composer. Clear is designed for low vision and tired eyes.</p>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Site text size</legend>
+                  ${segmentedHTML("text-size", SIZES, textPref)}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Chat message size</legend>
+                  ${segmentedHTML("chat-text-size", SIZES, chatTextPref)}
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Chat actions</legend>
+                  ${segmentedHTML("chat-actions", [["italic", "Italic"], ["upright", "Upright"]], readPref("chatActions", "italic"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Chat dialogue</legend>
+                  ${segmentedHTML("chat-quotes", [["tint", "Tinted"], ["plain", "Plain"]], readPref("chatQuotes", "tint"))}
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Chat layout</legend>
+                  ${segmentedHTML("chat-layout", [["chat", "Chat"], ["novel", "Novel"], ["messages", "Messages"]], readPref("chatLayout", "chat"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Chat narration</legend>
+                  ${segmentedHTML("chat-narration", [["show", "Show"], ["hide", "Hide"]], readPref("chatNarration", "show"))}
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Picture size</legend>
+                  ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Message spacing</legend>
+                  ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
+                </fieldset>
+              </div>
             </div>
-            <div class="field">
-              <label for="head-font">Heading font</label>
-              ${fontSelectHTML("head-font", HEAD_FONTS, getLook("headFont"))}
-              <p class="hint">Page titles and names.</p>
-            </div>
-          </div>
-          <fieldset class="field">
-            <legend class="field-label">Text size</legend>
-            ${segmentedHTML("text-size", SIZES, textPref)}
-            <p class="hint">Menus, forms and headings across the site.</p>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field-label">Chat message size</legend>
-            ${segmentedHTML("chat-text-size", SIZES, chatTextPref)}
-            <p class="hint">Only the messages and the box you type in. Adds to the text size above.</p>
-          </fieldset>
-          <div class="field">
-            <label for="chat-font">Chat font</label>
-            ${fontSelectHTML("chat-font", CHAT_FONTS, getLook("chatFont"))}
-            <p class="hint">Messages and the box you type in. Clear is made for low vision and tired eyes: letters like I, l and 1 never look alike.
-              Extra fonts beyond the built-in editorial set load the first time you pick them.</p>
-          </div>
-          <fieldset class="field">
-            <legend class="field-label">Chat actions</legend>
-            ${segmentedHTML("chat-actions", [["italic", "Italic"], ["upright", "Upright"]], readPref("chatActions", "italic"))}
-            <p class="hint">How *actions* look. Upright is easier to read in long passages; they keep their softer colour.</p>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field-label">Chat dialogue</legend>
-            ${segmentedHTML("chat-quotes", [["tint", "Tinted"], ["plain", "Plain"]], readPref("chatQuotes", "tint"))}
-            <p class="hint">Tinted gives "spoken lines" a touch of the accent colour, so speech stands apart from narration.</p>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field-label">Chat layout</legend>
-            ${segmentedHTML("chat-layout", [["chat", "Chat"], ["novel", "Novel"], ["messages", "Messages"]], readPref("chatLayout", "chat"))}
-            <p class="hint">Novel hides the pictures beside each message and leaves names and text, like a book.</p>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field-label">Chat narration</legend>
-            ${segmentedHTML("chat-narration", [["show", "Show"], ["hide", "Hide"]], readPref("chatNarration", "show"))}
-            <p class="hint">Hide leaves only dialogue: lines that are all *actions* disappear, and actions beside speech too.</p>
-          </fieldset>
-          <div class="form-row">
-            <fieldset class="field">
-              <legend class="field-label">Chat picture size</legend>
-              ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
-              <p class="hint">Avatars and expressions beside each message.</p>
-            </fieldset>
-            <fieldset class="field">
-              <legend class="field-label">Message spacing</legend>
-              ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
-              <p class="hint">Vertical breathing room between turns in chat.</p>
-            </fieldset>
-          </div>
+          </details>
+
           <label class="check">
             <input type="checkbox" id="sync-looks-set" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
             <span>Sync appearance preferences across devices<small>Mirrors your look choices and saved presets into your synced library.</small></span>
@@ -218,30 +215,9 @@ export async function render(main) {
         </div>
       </div>
 
-      <div class="card" id="set-install">
-        <h2 class="card-title">Install as an app</h2>
-        <p class="lead">Put MoonPaper on your home screen or in your app list. It opens full screen, loads instantly,
-          and your bots and chats open even without internet. Replies still need your connection.</p>
-        <div id="install-box" aria-live="polite"></div>
-      </div>
-
-      <div class="card" id="set-content">
-        <h2 class="card-title">Mature content</h2>
-        <p class="lead">What the model may write in your chats. Off by default. Mature and Explicit are for adults only.</p>
-        <div class="form-grid">
-          <fieldset class="field">
-            <legend class="field-label">Level</legend>
-            ${segmentedHTML("content-level", [["off", "Off"], ["mature", "Mature"], ["explicit", "Explicit"]], contentPref)}
-            <p class="hint" id="content-about"></p>
-          </fieldset>
-          <p class="note">${icon("info")}<span>Characters in any sexual content are always adults. Your model provider's own rules still apply, and some models refuse
-            explicit content whatever this says. A bot can be kept safe for work in its own settings.</span></p>
-        </div>
-      </div>
-
-      <div class="card" id="set-background">
-        <h2 class="card-title">Chat background</h2>
-        <p class="lead">Used for every bot that has no background of its own.</p>
+      <div class="card" id="set-background" data-panel="appearance">
+        <h2 class="card-title">Default chat background</h2>
+        <p class="lead">Used for every character that has no background of its own.</p>
         <div class="form-grid">
           <div id="bg">${imagePickerHTML("bg-file", {
             label: "Upload background",
@@ -258,87 +234,69 @@ export async function render(main) {
         </div>
       </div>
 
-      <div class="card" id="set-bond">
-        <h2 class="card-title">Bond</h2>
-        <p class="lead">How a character's feelings toward you grow or cool over a chat.</p>
-        <div class="form-grid">
-          <label class="check"><input type="checkbox" id="bond-enabled" ${settings.bond.enabled ? "checked" : ""}>
-            <span>Track a bond in chats<small>The bot rates each exchange, the meter in the chat header moves, and the bot is told where it stands. Turn it off per bot in the bot's Scene settings.</small></span></label>
-          ${sliderHTML({
-            id: "bond-start", label: "Bond at the start of a chat", min: 0, max: 100, step: 1,
-            value: settings.bond.start, hint: "0 is the lowest level of a bond, 100 the highest. What the levels are called depends on each bot's kind of bond. New chats begin here.",
-          })}
-        </div>
-      </div>
-
-      <div class="card" id="set-languages">
-        <h2 class="card-title">Languages</h2>
-        <p class="lead">For translating in chats: read any message in your language, and write in your language and send it in the chat's language.</p>
-        <div class="form-row">
-          <div class="field">
-            <label for="lang-mine">Your language</label>
-            <input type="text" id="lang-mine" list="languages" value="${esc(settings.translate.mine)}" placeholder="${esc(browserLanguage())}" autocomplete="off">
-            <p class="hint">Messages are translated into this. Empty uses your browser's language (${esc(browserLanguage())}).</p>
-          </div>
-          <div class="field">
-            <label for="lang-chat">Language of your chats</label>
-            <input type="text" id="lang-chat" list="languages" value="${esc(settings.translate.chat)}" autocomplete="off">
-            <p class="hint">Your messages are translated into this before you send them.</p>
-          </div>
-        </div>
-        <datalist id="languages">${LANGUAGES.map((l) => `<option value="${l}">`).join("")}</datalist>
-      </div>
-
-      <div class="card" id="set-memory">
+      <div class="card" id="set-memory" data-panel="chat" hidden>
         <h2 class="card-title">Memory &amp; Anti-Drift Engine</h2>
-        <p class="lead">Prevents voice drift and repetitive clichés in long roleplays by decoupling factual state from character voice: a compact sliding window of recent messages, Depth 3 Voice Anchor, Depth 2 XML State Ledger (&lt; 320 tokens), and an optional transient Depth 0 Scene Director.</p>
+        <p class="lead">Prevents voice drift and repetition in long stories by tracking live scene truth, character private feelings, and lasting atomic memories automatically.</p>
         <div class="form-grid">
           <label class="check"><input type="checkbox" id="mem-antidrift" ${settings.memory.antiDrift !== false ? "checked" : ""}>
-            <span>Anti-Drift Memory Engine (default for new chats)<small>Uses sliding window + Depth 3 Voice Anchor + Depth 2 XML State Ledger instead of bulky prose summaries.</small></span></label>
-          ${sliderHTML({
-            id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 16, step: 1,
-            value: settings.memory.windowSize ?? 10, hint: "Recommended: 8–10 messages. Configurable per chat in the Memory dialog.",
-          })}
-          ${sliderHTML({
-            id: "mem-sync-every", label: "Sync State Ledger every N replies", min: 3, max: 12, step: 1,
-            value: settings.memory.syncEvery ?? 6, hint: "Default: 6 assistant replies. Runs non-blocking in the background.",
-          })}
-          <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
-            <span>Transient Scene Director on by default<small>Runs a lightweight ~120-token pre-pass before replies for 4 tactical cues (Depth 0), then discards it without saving.</small></span></label>
-          <div class="field">
-            <label for="mem-utility-model">Fast utility model <span class="count">optional</span></label>
-            <input type="text" id="mem-utility-model" value="${esc(settings.memory.utilityModel ?? "")}" placeholder="e.g. google/gemini-2.5-flash, gpt-4o-mini (leave empty to use active model)" autocomplete="off" spellcheck="false">
-            <p class="hint">Used for background State Ledger syncs and Scene Director pre-passes so your main model stays fast and affordable.</p>
-          </div>
+            <span>Anti-Drift Memory Engine (default for new chats)<small>Keeps scene facts, character mindset, and voice sharp across 50+ turns instead of drifting summaries.</small></span></label>
           <label class="check"><input type="checkbox" id="mem-enabled" ${settings.memory.enabled ? "checked" : ""}>
-            <span>Update memory automatically<small>Runs background State Ledger syncs (or classic chapters when Anti-Drift is off).</small></span></label>
-          ${sliderHTML({
-            id: "mem-every", label: "Messages per classic chapter", min: 6, max: 60, step: 2,
-            value: settings.memory.every, hint: "Used only when Anti-Drift is turned off for a chat.",
-          })}
+            <span>Update memory automatically<small>Runs non-blocking background updates as your story progresses.</small></span></label>
+          <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
+            <span>Scene Director on by default <span class="count">optional</span><small>Runs a short tactical pre-pass before replies to keep pacing fresh, then discards it without saving.</small></span></label>
+          <details class="more">
+            <summary>Window &amp; utility model tuning <span class="count">${settings.memory.windowSize ?? 10} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              ${sliderHTML({
+                id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 16, step: 1,
+                value: settings.memory.windowSize ?? 10, hint: "Recommended: 8–10 messages. Earlier turning points stay alive in the Memory Bank.",
+              })}
+              ${sliderHTML({
+                id: "mem-sync-every", label: "Sync memory every N replies", min: 3, max: 12, step: 1,
+                value: settings.memory.syncEvery ?? 6, hint: "Default: 6 assistant replies (plus automatic Turn-2 bootstrap and instant time-skip syncs).",
+              })}
+              <div class="field">
+                <label for="mem-utility-model">Fast utility model <span class="count">optional</span></label>
+                <input type="text" id="mem-utility-model" value="${esc(settings.memory.utilityModel ?? "")}" placeholder="e.g. google/gemini-2.5-flash, gpt-4o-mini (leave empty to use active model)" autocomplete="off" spellcheck="false">
+                <p class="hint">Used for background memory syncs and Scene Director so your main model stays fast and affordable.</p>
+              </div>
+              <div id="mem-classic-wrap" ${settings.memory.antiDrift !== false ? "hidden" : ""}>
+                ${sliderHTML({
+                  id: "mem-every", label: "Messages per classic chapter", min: 6, max: 60, step: 2,
+                  value: settings.memory.every, hint: "Used only when Anti-Drift is turned off for a chat.",
+                })}
+              </div>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div class="card" id="set-chat">
-        <h2 class="card-title">Chat</h2>
-        <p class="lead">How messages send, and what happens around each reply.</p>
+      <div class="card" id="set-chat" data-panel="chat" hidden>
+        <h2 class="card-title">Chat behavior</h2>
+        <p class="lead">How messages send, and optional helpers around each reply.</p>
         <div class="form-grid">
-          <label class="check"><input type="checkbox" id="enter" ${settings.enterToSend ? "checked" : ""}>
-            <span>Enter sends the message<small>Off: Enter adds a new line and Ctrl+Enter sends. Handy on phones.</small></span></label>
-          <label class="check"><input type="checkbox" id="journal-on" ${settings.journal.auto ? "checked" : ""}>
-            <span>Let bots keep a journal<small>When you leave a chat after ${settings.journal.every} or more new messages, the bot writes a short private diary entry about it. One request each time. Read entries from the chat's ⋯ menu.</small></span></label>
-          <label class="check"><input type="checkbox" id="confirm-on" ${settings.confirm.enabled ? "checked" : ""}>
-            <span>Ask before changing a chat<small>Before deleting a message, saving an edit, branching, or removing a character from a scene.</small></span></label>
-          <label class="check"><input type="checkbox" id="recap-auto" ${settings.recap.auto ? "checked" : ""}>
-            <span>Recap when I come back to a chat<small>After a break of 12 hours or more, a few lines on where the story stands. One request each time.</small></span></label>
-          <label class="check"><input type="checkbox" id="retry-on" ${settings.retry.tries > 0 ? "checked" : ""}>
-            <span>Try again when the model is busy<small>Free and shared models often answer "overloaded" or "try again". The reply is asked for up to 3 more times, waiting a little longer each time. Stop cancels it.</small></span></label>
-          <label class="check"><input type="checkbox" id="text-pace" ${settings.textPace?.enabled !== false ? "checked" : ""}>
-            <span>Chat mode replies arrive beat by beat<small>In Chat mode, a reply's spoken lines appear one at a time with a brief pause. Tap the dots to see the rest at once. No extra cost.</small></span></label>
-          <label class="check"><input type="checkbox" id="repetition-on" ${settings.repetition.enabled !== false ? "checked" : ""}>
-            <span>Keep replies from repeating themselves<small>Before each reply, the site looks for habits in the bot's last few replies (the same opening, the same phrases, always ending on a question) and asks it to vary them. Free: no extra request. Replies it helped show "kept fresh".</small></span></label>
-          <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
-            <span>Check every reply for staying in character<small>Flags replies that break the bot's definition. Each check is a second request to your API, so it costs more.</small></span></label>
+          <fieldset class="field">
+            <legend class="field-label">Controls &amp; pacing</legend>
+            <label class="check"><input type="checkbox" id="enter" ${settings.enterToSend ? "checked" : ""}>
+              <span>Enter sends the message<small>Off: Enter adds a new line and Ctrl+Enter sends. Handy on phones.</small></span></label>
+            <label class="check"><input type="checkbox" id="text-pace" ${settings.textPace?.enabled !== false ? "checked" : ""}>
+              <span>Chat mode replies arrive beat by beat<small>Spoken lines appear one at a time with a brief pause. Tap dots to show all at once.</small></span></label>
+            <label class="check"><input type="checkbox" id="confirm-on" ${settings.confirm.enabled ? "checked" : ""}>
+              <span>Ask before changing a chat<small>Before deleting a message, saving an edit, branching, or removing a character.</small></span></label>
+            <label class="check"><input type="checkbox" id="retry-on" ${settings.retry.tries > 0 ? "checked" : ""}>
+              <span>Retry automatically when the model is busy<small>Retries up to 3 times on busy/overloaded errors; Stop cancels immediately.</small></span></label>
+          </fieldset>
+          <fieldset class="field">
+            <legend class="field-label">Reply helpers</legend>
+            <label class="check"><input type="checkbox" id="repetition-on" ${settings.repetition.enabled !== false ? "checked" : ""}>
+              <span>Keep replies from repeating themselves <span class="count">free</span><small>Detects repeated openings and phrases locally and asks the model to vary them.</small></span></label>
+            <label class="check"><input type="checkbox" id="recap-auto" ${settings.recap.auto ? "checked" : ""}>
+              <span>Recap after a 12-hour break <span class="count">1 API call</span><small>Shows a brief summary of where the story left off when you return.</small></span></label>
+            <label class="check"><input type="checkbox" id="journal-on" ${settings.journal.auto ? "checked" : ""}>
+              <span>Let characters keep a private journal <span class="count">1 API call</span><small>Writes a short diary entry when you leave after ${settings.journal.every}+ new messages.</small></span></label>
+            <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
+              <span>Check every reply for staying in character <span class="count">extra API call</span><small>Flags replies that contradict the character's definition.</small></span></label>
+          </fieldset>
           <details class="more">
             <summary>Keyboard shortcuts</summary>
             <ul class="hint shortcut-list">
@@ -347,33 +305,79 @@ export async function render(main) {
               <li><code>Alt+W</code> write my reply · <code>Alt+S</code> ideas for what to say</li>
               <li><code>Alt+D</code> direct the next reply · <code>Alt+T</code> translate my message</li>
               <li><code>Ctrl+Enter</code> save an edited message · <code>Esc</code> cancel editing</li>
-              <li><code>Ctrl+S</code> save in the bot editor</li>
+              <li><code>Ctrl+S</code> save in the character editor</li>
             </ul>
           </details>
         </div>
       </div>
 
-      <div class="card" id="set-avoid">
+      <div class="card" id="set-avoid" data-panel="chat" hidden>
         <h2 class="card-title">Phrases to avoid</h2>
-        <p class="lead">Words and phrases models overuse. Every reply is told never to use them; any that still slip in are marked,
-          and the "overused phrases" chip under the reply rewrites just those sentences.</p>
+        <p class="lead">Words and phrases models overuse. Every reply is told to avoid them, and any that slip in can be rewritten in one click.</p>
         <div class="form-grid">
           <label class="check"><input type="checkbox" id="avoid-on" ${settings.avoid.enabled ? "checked" : ""}>
-            <span>Avoid these phrases<small>Adds one line to every request.</small></span></label>
-          <div class="field"><label for="avoid-list">One per line</label>
-            <textarea id="avoid-list" class="tall" spellcheck="false" aria-describedby="avoid-hint">${esc(settings.avoid.phrases.join("\n"))}</textarea>
-            <p class="hint" id="avoid-hint">Not case-sensitive. Short, distinctive phrases work best; a common word like "smile" would be marked everywhere.</p></div>
+            <span>Avoid these phrases<small>Adds one concise rule to every request.</small></span></label>
+          <details class="more">
+            <summary>Edit phrase list <span class="count">${settings.avoid.phrases.length} phrases</span></summary>
+            <div class="field" style="margin-top:var(--s3)"><label for="avoid-list">One per line</label>
+              <textarea id="avoid-list" class="tall" spellcheck="false" aria-describedby="avoid-hint">${esc(settings.avoid.phrases.join("\n"))}</textarea>
+              <p class="hint" id="avoid-hint">Not case-sensitive. Short, distinctive clichés work best.</p></div>
+          </details>
         </div>
       </div>
 
-      <div class="card" id="set-usage">
+      <div class="card" id="set-content" data-panel="story" hidden>
+        <h2 class="card-title">Mature content</h2>
+        <p class="lead">What the model may write in your stories. Off by default. Mature and Explicit are for adults only.</p>
+        <div class="form-grid">
+          <fieldset class="field">
+            <legend class="field-label">Level</legend>
+            ${segmentedHTML("content-level", [["off", "Off"], ["mature", "Mature"], ["explicit", "Explicit"]], contentPref)}
+            <p class="hint" id="content-about"></p>
+          </fieldset>
+          <p class="note">${icon("info")}<span>Characters in any sexual content are always adults. Provider rules still apply, and individual characters can stay safe for work in their settings.</span></p>
+        </div>
+      </div>
+
+      <div class="card" id="set-bond" data-panel="story" hidden>
+        <h2 class="card-title">Bond</h2>
+        <p class="lead">How a character's feelings toward you evolve over a story.</p>
+        <div class="form-grid">
+          <label class="check"><input type="checkbox" id="bond-enabled" ${settings.bond.enabled ? "checked" : ""}>
+            <span>Track bond in stories<small>Moves the bond meter in the chat header and informs the character where you stand.</small></span></label>
+          ${sliderHTML({
+            id: "bond-start", label: "Starting bond", min: 0, max: 100, step: 1,
+            value: settings.bond.start, hint: "0 is lowest, 100 is highest. New stories begin here.",
+          })}
+        </div>
+      </div>
+
+      <div class="card" id="set-languages" data-panel="story" hidden>
+        <h2 class="card-title">Languages</h2>
+        <p class="lead">Translate messages in stories into your language, or write in your language and send in the story's language.</p>
+        <div class="form-row">
+          <div class="field">
+            <label for="lang-mine">Your language</label>
+            <input type="text" id="lang-mine" list="languages" value="${esc(settings.translate.mine)}" placeholder="${esc(browserLanguage())}" autocomplete="off">
+            <p class="hint">Empty uses your browser's language (${esc(browserLanguage())}).</p>
+          </div>
+          <div class="field">
+            <label for="lang-chat">Language of your stories</label>
+            <input type="text" id="lang-chat" list="languages" value="${esc(settings.translate.chat)}" autocomplete="off">
+            <p class="hint">Your outgoing messages are translated into this before sending.</p>
+          </div>
+        </div>
+        <datalist id="languages">${LANGUAGES.map((l) => `<option value="${l}">`).join("")}</datalist>
+      </div>
+
+      <div class="card" id="set-usage" data-panel="usage" hidden>
         <h2 class="card-title" id="usage-title">Usage</h2>
-        <p class="lead">Tokens sent to and received from your API by this browser: replies and every extra task, like memory and ideas.</p>
+        <p class="lead">Tokens sent to and received from your API by this browser across replies and background tasks.</p>
         <div class="form-grid">
           <div id="usage-body"></div>
           <details class="more">
             <summary>Prices, for a cost estimate</summary>
-            <div class="form-row">
+            <div class="form-row" style="margin-top:var(--s3)">
               <div class="field"><label for="price-in">Input, US$ per million tokens</label>
                 <input type="number" id="price-in" min="0" step="0.01" inputmode="decimal" value="${esc(settings.usage.priceIn)}" placeholder="e.g. 3"></div>
               <div class="field"><label for="price-out">Output, US$ per million tokens</label>
@@ -381,23 +385,13 @@ export async function render(main) {
               <div class="field"><label for="price-cached">Cached input, US$ per million tokens</label>
                 <input type="number" id="price-cached" min="0" step="0.001" inputmode="decimal" value="${esc(settings.usage.priceCached ?? "")}" placeholder="optional"></div>
             </div>
-            <p class="hint">Find these on your provider's pricing page. The estimate uses one price for every model.
-              Cached input is the "cache hit" price; leave it empty to count cached tokens at the input price.</p>
+            <p class="hint">Find these on your provider's pricing page. Leave cached input empty to count cached tokens at the input price.</p>
           </details>
         </div>
       </div>
 
-      <div class="card" id="set-help">
-        <h2 class="card-title">Help</h2>
-        <p class="lead">Press <kbd>Ctrl K</kbd> anywhere, or the search button at the top, to find any page, bot, setting or chat action.</p>
-        <div class="actions">
-          <button class="btn" type="button" id="show-tour">Show the welcome tour</button>
-          <button class="btn" type="button" id="show-news">What's new</button>
-        </div>
-      </div>
-
-      <div class="card" id="set-data">
-        <h2 class="card-title">Your data</h2>
+      <div class="card" id="set-data" data-panel="data" hidden>
+        <h2 class="card-title">Your data &amp; backups</h2>
         <div class="sync-callout" id="sync-callout"></div>
         <p class="lead" id="usage">Everything lives in this browser's storage.</p>
         <p class="hint" id="last-backup"></p>
@@ -410,32 +404,73 @@ export async function render(main) {
               <button class="btn" type="button" id="restore">Restore from backup</button>
               <button class="btn" type="button" id="persist" hidden>Protect from automatic cleanup</button>
             </div>
-            <p class="hint">Restoring adds to what is here and replaces items with the same ID. Browsers can clear site data when space runs low, so keep a backup.</p>
+            <p class="hint">Restoring merges into your library and replaces items with the same ID.</p>
           </div>
+          <details class="more" id="set-danger">
+            <summary>Danger zone <span class="count">Reset browser data</span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              <p class="hint">Deletes every character, story, persona, lore entry, preset, and saved key on this browser. Built-in characters return on reload.</p>
+              <div class="actions"><button class="btn btn-danger" type="button" id="wipe">Delete all data</button></div>
+            </div>
+          </details>
         </div>
       </div>
 
-      <div class="card" id="set-danger">
-        <h2 class="card-title">Danger zone</h2>
-        <p class="lead">Deletes every bot, chat, persona, lore entry, preset and saved key on this browser. Built-in bots come back on reload.</p>
-        <button class="btn btn-danger" type="button" id="wipe">Delete all data</button>
+      <div class="card" id="set-install" data-panel="data" hidden>
+        <h2 class="card-title">Install &amp; help</h2>
+        <p class="lead">Install MoonPaper as an app for full-screen offline browsing, or revisit the tour anytime. Press <kbd>Ctrl K</kbd> anywhere to jump to any page or action.</p>
+        <div class="form-grid">
+          <div id="install-box" aria-live="polite"></div>
+          <div class="actions">
+            <button class="btn" type="button" id="show-tour">Welcome tour</button>
+            <button class="btn" type="button" id="show-news">What's new</button>
+            <a class="btn" href="#/account?edit=1">Edit profile</a>
+          </div>
+        </div>
       </div>
     </div>`;
 
-  // ---------- Quick-jump sections ----------
+  // ---------- Category tabs + deep-link focus ----------
+  let activeTab = "appearance";
+  try {
+    const savedTab = sessionStorage.getItem("settingsTab");
+    if (savedTab && ["appearance", "chat", "story", "usage", "data"].includes(savedTab)) activeTab = savedTab;
+  } catch {}
+  function setTab(tab, { scroll = false } = {}) {
+    activeTab = tab;
+    try { sessionStorage.setItem("settingsTab", tab); } catch {}
+    $$(".settings-jump [data-tab]", main).forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.setAttribute("aria-selected", String(on));
+      b.setAttribute("aria-pressed", String(on));
+    });
+    $$("[data-panel]", main).forEach((card) => {
+      card.hidden = card.dataset.panel !== tab;
+    });
+    if (scroll) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  setTab(activeTab);
+
   const focusSection = (el) => {
     if (!el) return;
+    const panel = el.dataset.panel || el.closest("[data-panel]")?.dataset.panel;
+    if (panel) setTab(panel);
+    if (el.tagName === "DETAILS") el.open = true;
     el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const h = el.querySelector("h2");
+    const h = el.querySelector("h2, summary");
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     el.classList.remove("flash-card");
     void el.offsetWidth;
     el.classList.add("flash-card");
   };
   $(".settings-jump", main).addEventListener("click", (e) => {
-    const b = e.target.closest("[data-jump]");
+    const b = e.target.closest("[data-tab]");
     if (!b) return;
-    focusSection(document.getElementById(`set-${b.dataset.jump}`));
+    setTab(b.dataset.tab, { scroll: false });
+  });
+  $("#mem-antidrift", main).addEventListener("change", (e) => {
+    const wrap = $("#mem-classic-wrap", main);
+    if (wrap) wrap.hidden = e.target.checked;
   });
 
   // ---------- Phrases to avoid ----------
@@ -796,7 +831,7 @@ export async function render(main) {
     const state = installState();
     box.innerHTML = {
       installed: `<p class="note">${icon("check")}<span>Installed. You are using MoonPaper as an app.</span></p>`,
-      ready: `<button class="btn btn-primary" type="button" id="install">Install app</button>`,
+      ready: `<button class="btn" type="button" id="install">Install app</button>`,
       ios: `<ol class="steps-list"><li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
         <li>Choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>.</li></ol>`,
       manual: `<p class="hint">Open your browser's menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
@@ -907,7 +942,7 @@ export async function render(main) {
       const sub = st.lastSyncedAt ? `Synced ${timeAgo(st.lastSyncedAt)} · ${st.user.email || st.user.name}` : `Signed in as ${st.user.email || st.user.name}`;
       box.innerHTML = `<div><strong>Cloud sync is on</strong><small>${esc(sub)}</small></div><a class="btn" href="#/account">Manage account</a>`;
     } else {
-      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in with Google to save your bots, personas, chats, and lore to a single account.</small></div><a class="btn btn-primary" href="#/account">Sign in</a>`;
+      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in with Google to save your characters, personas, stories, and worlds to one account.</small></div><a class="btn" href="#/account">Sign in</a>`;
     }
   }
   paintSyncCallout();
