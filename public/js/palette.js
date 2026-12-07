@@ -78,7 +78,7 @@ async function baseCommands() {
     set("Chat settings", "chat", "repetition repeat varied fresh enter send journal recap confirm retry busy overloaded"),
     set("Usage and cost", "usage", "tokens price spend"),
     set("Back up or restore your data", "data", "backup export import restore download"),
-    { group: "Pages", title: "Account & cloud sync", keywords: "login sign in google account sync cloud backup profile", run: go("#/account") },
+    { group: "Go to", title: "Profile, account & cloud sync", hint: "Edit profile", keywords: "profile edit avatar banner bio pronouns login sign in google account sync cloud backup customize", run: go("#/account") },
     { group: "Help", title: "Welcome tour", keywords: "help guide start how", run: async () => (await import("./help.js")).showTour() },
     { group: "Help", title: "What's new", keywords: "changes update release", run: async () => (await import("./help.js")).showWhatsNew() },
   ];

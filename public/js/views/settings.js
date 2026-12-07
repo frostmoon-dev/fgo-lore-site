@@ -1,14 +1,16 @@
-import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, clearUsage, dayKey, getMeta, markBackedUp } from "../store.js";
+import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, clearUsage, dayKey, getMeta, markBackedUp, uid } from "../store.js";
 import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
 import {
   CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, EDITIONS,
-  getLook, setLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML, contrast, isHex,
+  MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
+  getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
+  applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML, contrast, isHex,
 } from "../looks.js";
 import { openBackgroundGallery } from "../fgo-assets.js";
 import {
-  $, $$, esc, icon, toast, confirmDialog, download, pickFile,
+  $, $$, esc, icon, toast, confirmDialog, openDialog, download, pickFile,
   imagePicker, imagePickerHTML, sliderHTML, wireSlider, debounce, timeAgo,
 } from "../ui.js";
 
@@ -71,10 +73,11 @@ export async function render(main) {
 
       <div class="card studio-bar" aria-labelledby="studio-title">
         <div>
-          <h2 class="card-title" id="studio-title" style="margin:0">Workshop &amp; engine</h2>
-          <p class="hint" style="margin-top:4px">Model providers, API keys, and prompt presets.</p>
+          <h2 class="card-title" id="studio-title" style="margin:0">Workshop &amp; profile</h2>
+          <p class="hint" style="margin-top:4px">Your profile identity, model providers, API keys, and prompt presets.</p>
         </div>
         <div class="actions">
+          <a class="btn" href="#/account?edit=1">Edit profile</a>
           <a class="btn" href="#/connection">API Connection</a>
           <a class="btn" href="#/prompt">Prompt Craft</a>
         </div>
@@ -82,7 +85,7 @@ export async function render(main) {
 
       <div class="card" id="set-appearance">
         <h2 class="card-title">Appearance</h2>
-        <p class="lead">Saved in this browser and applied straight away.</p>
+        <p class="lead">Applied straight away and synced across your devices when sync is on.</p>
         <div class="form-grid">
           <fieldset class="field">
             <legend class="field-label">Theme</legend>
@@ -93,6 +96,14 @@ export async function render(main) {
             ${editionsHTML()}
             <p class="hint" id="edition-about" aria-live="polite"></p>
           </fieldset>
+          <div class="field saved-looks-field">
+            <div class="field-head">
+              <span class="field-label">Your saved looks</span>
+              <button type="button" class="btn btn-sm" id="save-look-btn">Save current look</button>
+            </div>
+            <div class="saved-looks-list" id="saved-looks-list"></div>
+            <p class="hint">Save any combination of theme, palette, custom accent, fonts, textures, and reading settings to switch back in one tap.</p>
+          </div>
           <div class="text-preview" aria-hidden="true">
             <span class="text-preview-folio">FOLIO PREVIEW</span>
             <h3 class="text-preview-head">The Lake at Dusk</h3>
@@ -118,10 +129,28 @@ export async function render(main) {
             </div>
             <p class="hint" id="accent-hint" aria-live="polite">Links, the current choice and focus rings. Leave it to the colours above, or pick your own.</p>
           </div>
-          <fieldset class="field" id="corners-field">
-            <legend class="field-label">Corners</legend>
-            ${segmentedHTML("corners", CORNERS, getLook("corners"))}
-          </fieldset>
+          <div class="form-row">
+            <fieldset class="field" id="corners-field">
+              <legend class="field-label">Corners</legend>
+              ${segmentedHTML("corners", CORNERS, getLook("corners"))}
+            </fieldset>
+            <fieldset class="field">
+              <legend class="field-label">Avatar frame</legend>
+              ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
+            </fieldset>
+          </div>
+          <div class="form-row">
+            <fieldset class="field">
+              <legend class="field-label">Surface textures</legend>
+              ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
+              <p class="hint">Engraved uses the full FGO bookcloth &amp; lattice; Clean turns textures off for flat surfaces.</p>
+            </fieldset>
+            <fieldset class="field">
+              <legend class="field-label">Reading width</legend>
+              ${segmentedHTML("measure", MEASURES, getPref("measure"))}
+              <p class="hint">Width of the centered story column on larger screens.</p>
+            </fieldset>
+          </div>
           <div class="form-row">
             <div class="field">
               <label for="site-font">Site font</label>
@@ -170,11 +199,22 @@ export async function render(main) {
             ${segmentedHTML("chat-narration", [["show", "Show"], ["hide", "Hide"]], readPref("chatNarration", "show"))}
             <p class="hint">Hide leaves only dialogue: lines that are all *actions* disappear, and actions beside speech too.</p>
           </fieldset>
-          <fieldset class="field">
-            <legend class="field-label">Chat picture size</legend>
-            ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
-            <p class="hint">Avatars and expressions beside each message.</p>
-          </fieldset>
+          <div class="form-row">
+            <fieldset class="field">
+              <legend class="field-label">Chat picture size</legend>
+              ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
+              <p class="hint">Avatars and expressions beside each message.</p>
+            </fieldset>
+            <fieldset class="field">
+              <legend class="field-label">Message spacing</legend>
+              ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
+              <p class="hint">Vertical breathing room between turns in chat.</p>
+            </fieldset>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="sync-looks-set" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
+            <span>Sync appearance preferences across devices<small>Mirrors your look choices and saved presets into your synced library.</small></span>
+          </label>
         </div>
       </div>
 
@@ -414,12 +454,21 @@ export async function render(main) {
     $("#persist", main).hidden = persisted || !navigator.storage.persist;
   }
 
+  let savedLooks = Array.isArray(settings.appearance?.savedLooks) ? [...settings.appearance.savedLooks] : [];
+  const persistAppearanceSnapshot = debounce(async () => {
+    if (!$("#sync-looks-set", main)?.checked) return;
+    const updatedAt = Date.now();
+    try { localStorage.setItem("lookSyncedAt", String(updatedAt)); } catch {}
+    await saveSettings({ appearance: { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt } });
+  }, 350);
+
   $$('input[name="theme"]', main).forEach((r) => r.addEventListener("change", () => {
     const pref = r.value;
     try { pref === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", pref); } catch {}
     const dark = pref === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : pref === "dark";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     $("#theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    persistAppearanceSnapshot();
   }));
   // Colours, accent, corners, fonts and curated editions: looks.js stores and applies them.
   const paintEditions = () => {
@@ -434,21 +483,113 @@ export async function render(main) {
       ? `${ed.label} (${ed.pair}): ${ed.about}`
       : "Custom mix. Pick any edition above to apply a matched palette and font pairing, or adjust below.";
   };
+  const setRadio = (name, val) => {
+    const el = $(`input[name="${name}"][value="${CSS.escape(String(val))}"]`, main);
+    if (el) el.checked = true;
+  };
   const syncLookControls = () => {
-    const pal = getLook("palette");
-    const palRadio = $(`input[name="palette"][value="${CSS.escape(pal)}"]`, main);
-    if (palRadio) palRadio.checked = true;
+    setRadio("theme", readPref("theme", "system"));
+    setRadio("palette", getLook("palette"));
     $("#season", main).value = getLook("horrorSeason");
-    const cor = getLook("corners");
-    const corRadio = $(`input[name="corners"][value="${CSS.escape(cor)}"]`, main);
-    if (corRadio) corRadio.checked = true;
+    setRadio("corners", getLook("corners"));
     $("#site-font", main).value = getLook("siteFont");
     $("#head-font", main).value = getLook("headFont");
     $("#chat-font", main).value = getLook("chatFont");
+    const acc = getLook("accent");
+    if (isHex(acc)) $("#accent", main).value = acc;
+    setRadio("text-size", getPref("textSize"));
+    setRadio("chat-text-size", getPref("chatTextSize"));
+    setRadio("chat-layout", getPref("chatLayout"));
+    setRadio("chat-actions", getPref("chatActions"));
+    setRadio("chat-quotes", getPref("chatQuotes"));
+    setRadio("chat-narration", getPref("chatNarration"));
+    setRadio("chat-pic", getPref("chatPic"));
+    setRadio("measure", getPref("measure"));
+    setRadio("textures", getPref("textures"));
+    setRadio("avatar-shape", getPref("avatarShape"));
+    setRadio("chat-density", getPref("chatDensity"));
     paintEditions();
     paintAbout();
     paintAccent();
   };
+  const paintSavedLooks = () => {
+    const host = $("#saved-looks-list", main);
+    if (!host) return;
+    if (!savedLooks.length) {
+      host.innerHTML = `<span class="hint">No saved looks yet. Dial in your favourite theme, fonts, and textures below, then click <strong>Save current look</strong>.</span>`;
+      return;
+    }
+    host.innerHTML = savedLooks.map((l) => {
+      const pal = PALETTES.find((p) => p.key === l.palette);
+      const sw = (l.theme === "light" ? pal?.swatch : pal?.dark) ?? ["#0e0c0b", "#c4a265", "#7a2e3a"];
+      const dotAccent = isHex(l.accent) ? l.accent : sw[1];
+      return `<div class="saved-look-pill" data-look-id="${esc(l.id)}">
+        <button type="button" class="saved-look-apply" data-apply-look="${esc(l.id)}" title="Apply ${esc(l.name)}">
+          <span class="saved-look-dots" aria-hidden="true"><i style="background:${esc(sw[0])}"></i><i style="background:${esc(dotAccent)}"></i></span>
+          <span>${esc(l.name)}</span>
+        </button>
+        <button type="button" class="icon-btn saved-look-del" data-del-look="${esc(l.id)}" aria-label="Delete saved look ${esc(l.name)}" title="Delete">${icon("x")}</button>
+      </div>`;
+    }).join("");
+  };
+  $("#save-look-btn", main).addEventListener("click", async () => {
+    const palLabel = PALETTES.find((p) => p.key === getLook("palette"))?.label ?? "Custom";
+    const defName = `${document.documentElement.dataset.theme === "dark" ? "Night" : "Day"} · ${palLabel}`;
+    const name = await new Promise((resolve) => {
+      const dlg = openDialog(`
+        <form class="dialog-body" id="save-look-form">
+          <h2>Save current look</h2>
+          <p class="hint">Stores your theme, palette, custom accent, fonts, textures, corners, avatar frame, and chat layout so you can switch back in one tap.</p>
+          <div class="field" style="margin-top:var(--s3)">
+            <label for="look-name-input">Look name</label>
+            <input type="text" id="look-name-input" maxlength="40" value="${esc(defName)}" required autocomplete="off">
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="btn" id="look-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save look</button>
+          </div>
+        </form>`, { onClose: () => resolve("") });
+      const inp = $("#look-name-input", dlg);
+      $("#look-cancel", dlg).addEventListener("click", () => { dlg.close(); resolve(""); });
+      $("#save-look-form", dlg).addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = inp.value.trim();
+        if (!val) return;
+        dlg.close();
+        resolve(val);
+      });
+      setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    });
+    if (!name) return;
+    const entry = { id: uid(), name: name.slice(0, 40), ...captureLookSnapshot() };
+    savedLooks = [entry, ...savedLooks.filter((x) => x.name.toLowerCase() !== entry.name.toLowerCase())].slice(0, 12);
+    await saveSettings({ appearance: { savedLooks } });
+    paintSavedLooks();
+    toast(`Saved look “${entry.name}”.`, "ok");
+  });
+  $("#saved-looks-list", main).addEventListener("click", async (e) => {
+    const applyBtn = e.target.closest("[data-apply-look]");
+    if (applyBtn) {
+      const look = savedLooks.find((x) => x.id === applyBtn.dataset.applyLook);
+      if (!look) return;
+      applyLookSnapshot(look);
+      syncLookControls();
+      persistAppearanceSnapshot();
+      toast(`Applied “${look.name}”.`, "ok");
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-look]");
+    if (delBtn) {
+      const id = delBtn.dataset.delLook;
+      const gone = savedLooks.find((x) => x.id === id);
+      savedLooks = savedLooks.filter((x) => x.id !== id);
+      await saveSettings({ appearance: { savedLooks } });
+      paintSavedLooks();
+      if (gone) toast(`Removed “${gone.name}”.`);
+    }
+  });
+  paintSavedLooks();
+
   const paintAbout = () => {
     const p = PALETTES.find((x) => x.key === getLook("palette"));
     $("#season-field", main).hidden = p?.key !== "horror";
@@ -471,52 +612,45 @@ export async function render(main) {
     const ed = applyEdition(b.dataset.edition);
     if (!ed) return;
     syncLookControls();
+    persistAppearanceSnapshot();
     toast(`${ed.label} applied.`);
   }));
-  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); }));
-  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); });
-  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); });
-  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); });
-  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); }));
-  $("#site-font", main).addEventListener("change", (e) => { setLook("siteFont", e.target.value); paintEditions(); });
-  $("#head-font", main).addEventListener("change", (e) => { setLook("headFont", e.target.value); paintEditions(); });
-  $("#chat-font", main).addEventListener("change", (e) => { setLook("chatFont", e.target.value); paintEditions(); });
+  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); persistAppearanceSnapshot(); }));
+  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); persistAppearanceSnapshot(); });
+  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); persistAppearanceSnapshot(); });
+  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); persistAppearanceSnapshot(); });
+  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); persistAppearanceSnapshot(); }));
+  $("#site-font", main).addEventListener("change", (e) => { setLook("siteFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
+  $("#head-font", main).addEventListener("change", (e) => { setLook("headFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
+  $("#chat-font", main).addEventListener("change", (e) => { setLook("chatFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
   paintEditions();
   paintAbout();
   paintAccent();
-  // Text sizes live in localStorage so theme-init.js can apply them before paint.
-  const sizePref = (name, storageKey, dataKey) => $$(`input[name="${name}"]`, main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "md" ? localStorage.removeItem(storageKey) : localStorage.setItem(storageKey, r.value); } catch {}
-    if (r.value === "md") delete document.documentElement.dataset[dataKey];
-    else document.documentElement.dataset[dataKey] = r.value;
+
+  const wirePref = (radioName, prefKey) => $$(`input[name="${radioName}"]`, main).forEach((r) => r.addEventListener("change", () => {
+    setPref(prefKey, r.value);
+    persistAppearanceSnapshot();
   }));
-  sizePref("text-size", "textSize", "text");
-  sizePref("chat-text-size", "chatTextSize", "chatText");
-  $$('input[name="chat-narration"]', main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "show" ? localStorage.removeItem("chatNarration") : localStorage.setItem("chatNarration", r.value); } catch {}
-    if (r.value === "show") delete document.documentElement.dataset.chatNarration;
-    else document.documentElement.dataset.chatNarration = r.value;
-  }));
-  $$('input[name="chat-layout"]', main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "chat" ? localStorage.removeItem("chatLayout") : localStorage.setItem("chatLayout", r.value); } catch {}
-    if (r.value === "chat") delete document.documentElement.dataset.chatLayout;
-    else document.documentElement.dataset.chatLayout = r.value;
-  }));
-  $$('input[name="chat-pic"]', main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "lg" ? localStorage.removeItem("chatPic") : localStorage.setItem("chatPic", r.value); } catch {}
-    if (r.value === "lg") delete document.documentElement.dataset.chatPic;
-    else document.documentElement.dataset.chatPic = r.value;
-  }));
-  $$('input[name="chat-quotes"]', main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "tint" ? localStorage.removeItem("chatQuotes") : localStorage.setItem("chatQuotes", r.value); } catch {}
-    if (r.value === "tint") delete document.documentElement.dataset.chatQuotes;
-    else document.documentElement.dataset.chatQuotes = r.value;
-  }));
-  $$('input[name="chat-actions"]', main).forEach((r) => r.addEventListener("change", () => {
-    try { r.value === "italic" ? localStorage.removeItem("chatActions") : localStorage.setItem("chatActions", r.value); } catch {}
-    if (r.value === "italic") delete document.documentElement.dataset.chatActions;
-    else document.documentElement.dataset.chatActions = r.value;
-  }));
+  wirePref("text-size", "textSize");
+  wirePref("chat-text-size", "chatTextSize");
+  wirePref("chat-narration", "chatNarration");
+  wirePref("chat-layout", "chatLayout");
+  wirePref("chat-pic", "chatPic");
+  wirePref("chat-quotes", "chatQuotes");
+  wirePref("chat-actions", "chatActions");
+  wirePref("measure", "measure");
+  wirePref("textures", "textures");
+  wirePref("avatar-shape", "avatarShape");
+  wirePref("chat-density", "chatDensity");
+
+  $("#sync-looks-set", main).addEventListener("change", async (e) => {
+    const enabled = e.target.checked;
+    const patch = enabled
+      ? { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt: Date.now() }
+      : { syncLooks: false };
+    await saveSettings({ appearance: patch });
+    toast(enabled ? "Appearance preferences will sync across devices." : "Appearance preferences stay on this device only.", "ok");
+  });
 
   $("#enter", main).addEventListener("change", (e) => saveSettings({ enterToSend: e.target.checked }).then(() => toast("Saved.", "ok")));
 

@@ -1,6 +1,11 @@
-import { bots, personas, chats, lore } from "../store.js";
-import { $, esc, timeAgo, toast, confirmDialog, openDialog } from "../ui.js";
+import { bots, personas, chats, lore, getSettings, saveSettings, DEFAULT_SETTINGS } from "../store.js";
+import {
+  $, $$, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog,
+  imagePicker, imagePickerHTML,
+} from "../ui.js";
 import { getSyncState, onSyncChange, syncNow, signOut, setSyncKeys, deleteCloudData } from "../sync.js";
+import { openPortraitGallery, openBackgroundGallery } from "../fgo-assets.js";
+import { PALETTES, HEAD_FONTS, CHAT_FONTS, getLook, captureLookSnapshot } from "../looks.js";
 
 const PROVIDER_META = {
   google: {
@@ -25,6 +30,8 @@ const PROVIDER_META = {
   },
 };
 
+const PRONOUN_PRESETS = ["she/her", "he/him", "they/them", "she/they", "he/they", "any"];
+
 function queryParams() {
   const q = location.hash.split("?")[1] ?? "";
   return new URLSearchParams(q);
@@ -38,14 +45,28 @@ function syncBadge(st) {
   return { cls: "", text: "Ready" };
 }
 
-function logoHTML() {
-  return `<div class="auth-logo" aria-hidden="true">
-    <img class="auth-logo-img" src="logo.png?v=9" alt="" width="136" height="136">
-  </div>`;
+function cloneProfile(p) {
+  return {
+    ...DEFAULT_SETTINGS.profile,
+    ...(p ?? {}),
+    favoriteBotIds: Array.isArray(p?.favoriteBotIds) ? [...p.favoriteBotIds] : [],
+  };
+}
+
+function profilesEqual(a, b) {
+  return JSON.stringify(cloneProfile(a)) === JSON.stringify(cloneProfile(b));
+}
+
+function lookSummary() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  const pal = PALETTES.find((x) => x.key === getLook("palette"))?.label ?? "Dark Academia";
+  const head = HEAD_FONTS.find((x) => x.key === getLook("headFont"))?.label.split(" (")[0] ?? "Marcellus";
+  const chat = CHAT_FONTS.find((x) => x.key === getLook("chatFont"))?.label.split(" (")[0] ?? "Newsreader";
+  return `${dark ? "Dark" : "Light"} · ${pal} · ${head} & ${chat}`;
 }
 
 export async function render(main) {
-  document.title = "Account · MoonPaper";
+  document.title = "Profile & Account · MoonPaper";
   const params = queryParams();
   const authError = params.get("auth_error") || "";
   const justSignedIn = params.get("signed_in") === "1";
@@ -57,23 +78,168 @@ export async function render(main) {
     toast("Signed in. Syncing your MoonPaper library.", "ok");
   }
 
-  let counts = { bots: 0, chats: 0, personas: 0, lore: 0 };
-  async function loadCounts() {
-    const [b, c, p, l] = await Promise.all([bots.all(), chats.all(), personas.all(), lore.all()]);
-    counts = { bots: b.length, chats: c.length, personas: p.length, lore: l.length };
-  }
-  await loadCounts();
+  let settings = await getSettings();
+  let savedProfile = cloneProfile(settings.profile);
+  let draft = cloneProfile(settings.profile);
+  let editing = params.get("edit") === "1";
 
-  function paint() {
-    const st = getSyncState();
-    if (!st.user) {
-      paintSignedOut(st);
+  let allBots = [];
+  let counts = { bots: 0, chats: 0, messages: 0, personas: 0, lore: 0 };
+
+  async function loadData() {
+    const [b, c, p, l, s] = await Promise.all([bots.all(), chats.all(), personas.all(), lore.all(), getSettings()]);
+    allBots = b.sort((x, y) => (y.lastChatAt || y.updatedAt || 0) - (x.lastChatAt || x.updatedAt || 0));
+    counts = {
+      bots: b.length,
+      chats: c.length,
+      messages: c.reduce((n, x) => n + (x.messages?.length ?? 0), 0),
+      personas: p.length,
+      lore: l.length,
+    };
+    settings = s;
+    if (profilesEqual(draft, savedProfile)) {
+      savedProfile = cloneProfile(s.profile);
+      draft = cloneProfile(s.profile);
     } else {
-      paintSignedIn(st);
+      savedProfile = cloneProfile(s.profile);
     }
   }
+  await loadData();
 
-  function paintSignedOut(st) {
+  function effectiveIdentity(st, p) {
+    const u = st.user;
+    const displayName = (p.displayName || "").trim() || u?.name || "Traveler";
+    const avatar = p.avatar || u?.avatar || "";
+    const initial = displayName.trim().charAt(0).toUpperCase() || "?";
+    return { displayName, avatar, initial };
+  }
+
+  function favoriteBotsFor(p) {
+    const byId = new Map(allBots.map((b) => [b.id, b]));
+    return (p.favoriteBotIds || []).map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
+  }
+
+  // Updates ONLY the live Profile Folio Card above the editor so typing never loses focus.
+  function paintHeroCard() {
+    const host = $("#profile-hero-slot", main);
+    if (!host) return;
+    const st = getSyncState();
+    const p = editing ? draft : savedProfile;
+    const { displayName, avatar, initial } = effectiveIdentity(st, p);
+    const badge = syncBadge(st);
+    const providerName = st.user ? (PROVIDER_META[st.user.provider]?.short || "Account") : "";
+    const favs = favoriteBotsFor(p);
+    const bio = (p.bio || "").trim();
+    const handle = (p.handle || "").trim();
+    const pronouns = (p.pronouns || "").trim();
+    const studyTitle = (p.sanctuaryTitle || "").trim();
+
+    host.innerHTML = `
+      <section class="card profile-folio" aria-label="Your profile">
+        <div class="profile-banner${p.banner ? " has-img" : ""}"${p.banner ? ` style="background-image:url('${esc(p.banner).replace(/'/g, "%27")}')"` : ""}>
+          <div class="profile-banner-veil" aria-hidden="true"></div>
+          <div class="profile-banner-actions">
+            ${st.user ? `<button class="btn btn-sm" type="button" id="btn-sync-now" ${st.status === "syncing" ? "disabled" : ""}>${st.status === "syncing" ? "Syncing…" : "Sync now"}</button>` : ""}
+            <button class="btn btn-sm ${editing ? "" : "btn-primary"}" type="button" id="btn-toggle-edit" aria-expanded="${editing}">
+              ${editing ? "Close editor" : "Edit profile"}
+            </button>
+          </div>
+        </div>
+
+        <div class="profile-body">
+          <div class="profile-top">
+            <span class="avatar profile-avatar">
+              ${avatar ? `<img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="monogram" aria-hidden="true">${esc(initial)}</span>`}
+            </span>
+            <div class="profile-ident">
+              <div class="profile-name-row">
+                <h2 class="profile-name">${esc(displayName)}</h2>
+                ${pronouns ? `<span class="chip profile-pronouns">${esc(pronouns)}</span>` : ""}
+              </div>
+              ${handle ? `<p class="profile-handle">${esc(handle)}</p>` : ""}
+              <div class="auth-badges">
+                ${st.user
+                  ? `<span class="sync-pill ${badge.cls}" id="sync-pill"><span class="sync-dot" aria-hidden="true"></span>${esc(badge.text)}</span>
+                     <span class="hint">${esc(st.user.email || `Signed in with ${providerName}`)}</span>`
+                  : `<span class="sync-pill"><span class="sync-dot" aria-hidden="true"></span>Local profile</span>
+                     <span class="hint">Saved in this browser${st.configured ? " · sign in below to sync" : ""}</span>`}
+              </div>
+            </div>
+          </div>
+
+          ${bio ? `<p class="profile-bio">${esc(bio)}</p>` : `<p class="hint profile-bio-empty">Add a short bio, epithet, or cover scene to make your study yours.</p>`}
+          ${studyTitle ? `<p class="hint profile-study-note">Sanctuary title: <strong>${esc(studyTitle)}</strong></p>` : ""}
+
+          ${favs.length ? `
+            <div class="profile-favs" aria-label="Favorite characters">
+              <span class="profile-sub-label">Pinned favorites</span>
+              <div class="profile-fav-row">
+                ${favs.map((b) => `
+                  <a class="profile-fav-chip" href="#/chat/${b.id}" title="Open story with ${esc(b.name)}">
+                    ${avatarHTML(b.avatar, b.name, 26)}
+                    <span>${esc(b.name || "Unnamed")}</span>
+                  </a>`).join("")}
+              </div>
+            </div>` : ""}
+
+          ${st.error ? `<div class="note bad" role="alert" style="margin-top:var(--s4)">${esc(st.error)}</div>` : ""}
+
+          <div class="auth-stats" aria-label="Library summary">
+            <div class="usage-tile"><span class="usage-k">Characters</span><strong class="usage-v">${counts.bots}</strong></div>
+            <div class="usage-tile"><span class="usage-k">Stories</span><strong class="usage-v">${counts.chats}</strong></div>
+            <div class="usage-tile"><span class="usage-k">Entries</span><strong class="usage-v">${counts.messages.toLocaleString()}</strong></div>
+            <div class="usage-tile"><span class="usage-k">Personas</span><strong class="usage-v">${counts.personas}</strong></div>
+          </div>
+        </div>
+      </section>`;
+
+    const img = $(".profile-avatar img", host);
+    img?.addEventListener("error", () => {
+      img.replaceWith(Object.assign(document.createElement("span"), { className: "monogram", textContent: initial }));
+    });
+
+    $("#btn-toggle-edit", host)?.addEventListener("click", () => {
+      editing = !editing;
+      if (!editing) draft = cloneProfile(savedProfile);
+      paint();
+      if (editing) $("#prof-name", main)?.focus();
+    });
+
+    $("#btn-sync-now", host)?.addEventListener("click", async () => {
+      const ok = await syncNow({ forceFull: true });
+      await loadData();
+      paint();
+      if (ok) toast("Library synced.", "ok");
+    });
+  }
+
+  function cloudSectionHTML(st) {
+    if (st.user) {
+      return `
+        <div class="card">
+          <h2 class="card-title">Cloud sync &amp; session</h2>
+          <p class="hint" style="margin-bottom:var(--s4)">
+            ${st.lastSyncedAt ? `Last synced ${esc(timeAgo(st.lastSyncedAt))}.` : "Waiting for first sync."}
+            Your profile, characters, personas, stories, and worlds sync automatically.
+          </p>
+          <div class="form-grid">
+            <label class="check">
+              <input type="checkbox" id="sync-keys" ${st.syncKeys ? "checked" : ""}>
+              <span>Sync API keys to your account
+                <small>${st.keyEncryption
+                  ? "AUTH_SECRET is active on this server. Synced API keys are encrypted at rest with AES-256-GCM."
+                  : "Off by default so API keys stay only on this device. Set AUTH_SECRET on your server to encrypt synced keys at rest."}</small>
+              </span>
+            </label>
+            <div class="actions" style="margin-top:var(--s2)">
+              <button class="btn" type="button" id="btn-sign-out">Sign out</button>
+              <button class="btn btn-danger" type="button" id="btn-delete-cloud">Delete cloud copy</button>
+            </div>
+            <p class="hint">Deleting the cloud copy removes your synced records from Supabase while leaving your local copy in this browser intact.</p>
+          </div>
+        </div>`;
+    }
+
     const unconfigured = st.ready && !st.configured;
     const providerBtns = (st.providers?.length ? st.providers : ["google"])
       .filter((p) => PROVIDER_META[p])
@@ -83,21 +249,14 @@ export async function render(main) {
       })
       .join("");
 
-    main.innerHTML = `<div class="wrap page auth-page">
-      <section class="card auth-card" aria-labelledby="auth-heading">
-        ${logoHTML()}
-        <h1 id="auth-heading" class="auth-title">${unconfigured ? "Local Sanctuary" : "Sign in to MoonPaper"}</h1>
-        <p class="auth-lead">${unconfigured
-          ? "Cloud sync isn't enabled on this deployment yet. Your characters, stories, and worlds stay safely in this browser."
-          : "Keep your characters, personas, stories, and worlds synced across every device."}</p>
-
-        ${authError ? `<div class="note bad" role="alert">${esc(authError)}</div>` : ""}
-        ${st.error && !authError ? `<div class="note bad" role="alert">${esc(st.error)}</div>` : ""}
-
+    return `
+      <div class="card">
+        <h2 class="card-title">${unconfigured ? "Local Sanctuary" : "Cloud sync (optional)"}</h2>
+        <p class="lead">${unconfigured
+          ? "Cloud sync isn't enabled on this deployment yet. Your profile, characters, stories, and worlds stay safely in this browser."
+          : "Sign in to keep your profile, custom appearance, characters, personas, and stories synced across every device."}</p>
+        ${authError ? `<div class="note bad" role="alert" style="margin-bottom:var(--s3)">${esc(authError)}</div>` : ""}
         ${unconfigured ? `
-          <div class="auth-actions">
-            <a class="btn btn-primary auth-local-cta" href="#/">Return to Sanctuary</a>
-          </div>
           <details class="more auth-setup-details">
             <summary>Self-host cloud sync setup</summary>
             <div class="auth-setup" role="status">
@@ -109,106 +268,312 @@ export async function render(main) {
             </div>
           </details>
         ` : `
-          <div class="auth-actions">
+          <div class="auth-actions" style="max-width:340px">
             ${providerBtns}
           </div>
-          <div class="auth-divider" aria-hidden="true"><span>or</span></div>
-          <p class="auth-guest">
-            Prefer to keep everything on this device?
-            <a href="#/">Continue locally without an account</a>
+          <p class="hint" style="margin-top:var(--s3)">
+            Prefer to stay local? You can edit your profile and download JSON backups anytime in <a href="#/settings">Settings → Your data</a>.
           </p>
         `}
-        <p class="hint auth-fine">Your local library currently holds ${counts.bots} characters, ${counts.chats} stories, and ${counts.personas} personas.</p>
-      </section>
-    </div>`;
+      </div>`;
   }
 
-  function paintSignedIn(st) {
-    const u = st.user;
-    const badge = syncBadge(st);
-    const providerName = PROVIDER_META[u.provider]?.short || "Account";
-    const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
-    const avatarEl = u.avatar
-      ? `<span class="avatar auth-avatar"><img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer"></span>`
-      : `<span class="avatar auth-avatar"><span class="monogram" aria-hidden="true">${initial}</span></span>`;
+  function editorSectionHTML(st) {
+    if (!editing) return "";
+    const savedLooksCount = settings.appearance?.savedLooks?.length ?? 0;
+    const bioLen = (draft.bio || "").length;
+    const favSet = new Set(draft.favoriteBotIds || []);
+    return `
+      <form class="card profile-editor" id="profile-form" aria-labelledby="edit-profile-heading">
+        <div class="profile-editor-head">
+          <div>
+            <h2 class="card-title" id="edit-profile-heading" style="margin:0">Edit profile</h2>
+            <p class="hint" style="margin-top:2px">Changes preview live on your card above. Save when ready.</p>
+          </div>
+          <span class="chip" id="prof-dirty-chip" ${profilesEqual(draft, savedProfile) ? "hidden" : ""}>Unsaved changes</span>
+        </div>
+
+        <div class="form-grid" style="margin-top:var(--s4)">
+          <div class="form-row">
+            <div class="field">
+              <label for="prof-name">Display name</label>
+              <input type="text" id="prof-name" maxlength="48" autocomplete="nickname"
+                value="${esc(draft.displayName)}" placeholder="${esc(st.user?.name || "Traveler")}">
+              <p class="hint">Shown in the top bar and on your profile card.</p>
+            </div>
+            <div class="field">
+              <label for="prof-handle">Title or epithet</label>
+              <input type="text" id="prof-handle" maxlength="64"
+                value="${esc(draft.handle)}" placeholder="e.g. Archivist of the Frostmoon">
+              <p class="hint">Optional subtitle under your name.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prof-pronouns">Pronouns</label>
+            <input type="text" id="prof-pronouns" maxlength="28"
+              value="${esc(draft.pronouns)}" placeholder="e.g. she/her, they/them">
+            <div class="chips" style="margin-top:var(--s2)" role="group" aria-label="Common pronouns">
+              ${PRONOUN_PRESETS.map((pr) => `<button type="button" class="chip" data-pronoun="${esc(pr)}" aria-pressed="${draft.pronouns === pr}">${esc(pr)}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="prof-bio">Bio or personal motto</label>
+              <span class="hint" id="prof-bio-count">${bioLen}/240</span>
+            </div>
+            <textarea id="prof-bio" maxlength="240" rows="3" placeholder="A line about your stories, worlds, or study…">${esc(draft.bio)}</textarea>
+          </div>
+
+          <div class="profile-media-grid">
+            <div class="field">
+              <span class="field-label">Profile avatar</span>
+              <div id="prof-avatar-picker">${imagePickerHTML("prof-avatar-file", {
+                label: "Upload avatar",
+                hint: "Square crop. Overrides your sign-in photo.",
+              })}</div>
+              <div class="archive-btn-row">
+                <button type="button" class="btn btn-sm" id="prof-avatar-archive">Portrait archive (12)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Cover banner</span>
+              <div id="prof-banner-picker">${imagePickerHTML("prof-banner-file", {
+                label: "Upload cover",
+                hint: "Wide banner shown behind your profile card.",
+                cls: "bg-edit",
+              })}</div>
+              <div class="archive-btn-row">
+                <button type="button" class="btn btn-sm" id="prof-banner-archive">Scene archive (261)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="prof-sanctuary">Sanctuary heading</label>
+              <input type="text" id="prof-sanctuary" maxlength="44"
+                value="${esc(draft.sanctuaryTitle)}" placeholder="Sanctuary">
+              <p class="hint">Personalize the main title on your home page (leave blank for “Sanctuary”).</p>
+            </div>
+            <div class="field" style="justify-content:center">
+              <label class="check" style="margin-top:var(--s4)">
+                <input type="checkbox" id="prof-show-bio" ${draft.showBioOnHome ? "checked" : ""}>
+                <span>Show my bio on Sanctuary<small>Replaces the default subtitle under your Sanctuary heading.</small></span>
+              </label>
+            </div>
+          </div>
+
+          ${allBots.length ? `
+            <fieldset class="field">
+              <legend class="field-label">Pinned favorite characters <span class="count" id="prof-fav-count">${favSet.size}/4</span></legend>
+              <div class="profile-fav-picker" id="prof-fav-picker">
+                ${allBots.slice(0, 24).map((b) => `
+                  <button type="button" class="chip profile-fav-opt${favSet.has(b.id) ? " is-picked" : ""}" data-fav-bot="${esc(b.id)}" aria-pressed="${favSet.has(b.id)}">
+                    ${avatarHTML(b.avatar, b.name, 20)}
+                    <span>${esc(b.name || "Unnamed")}</span>
+                  </button>`).join("")}
+              </div>
+              <p class="hint">Showcase up to 4 favorite characters on your profile card for quick access.</p>
+            </fieldset>` : ""}
+        </div>
+
+        <div class="actions profile-editor-foot">
+          <button class="btn btn-primary" type="submit" id="prof-save">Save profile</button>
+          <button class="btn" type="button" id="prof-cancel">Cancel</button>
+          <button class="btn btn-quiet" type="button" id="prof-reset" style="margin-left:auto">Reset to defaults</button>
+        </div>
+      </form>`;
+  }
+
+  function paint() {
+    const st = getSyncState();
+    const savedLooksCount = settings.appearance?.savedLooks?.length ?? 0;
 
     main.innerHTML = `<div class="wrap page page-narrow">
       <header class="page-head">
         <div>
-          <h1>Your account</h1>
-          <p class="lead">Cloud sync keeps your library up to date across every device where you sign in.</p>
+          <h1>Profile &amp; Account</h1>
+          <p class="lead">Personalize your study identity, preferences, and cross-device sync.</p>
         </div>
       </header>
 
-      <div class="card auth-profile-card">
-        <div class="auth-profile">
-          ${avatarEl}
-          <div class="auth-profile-meta">
-            <h2 class="card-title" style="margin:0">${esc(u.name)}</h2>
-            ${u.email ? `<p class="hint">${esc(u.email)}</p>` : ""}
-            <div class="auth-badges">
-              <span class="sync-pill ${badge.cls}" id="sync-pill"><span class="sync-dot" aria-hidden="true"></span>${esc(badge.text)}</span>
-              <span class="hint">Signed in with ${esc(providerName)}</span>
-            </div>
-          </div>
-          <button class="btn btn-primary" type="button" id="btn-sync-now" ${st.status === "syncing" ? "disabled" : ""}>
-            ${st.status === "syncing" ? "Syncing…" : "Sync now"}
-          </button>
-        </div>
-
-        ${st.error ? `<div class="note bad" role="alert" style="margin-top:var(--s4)">${esc(st.error)}</div>` : ""}
-
-        <p class="hint" style="margin-top:var(--s4)">
-          ${st.lastSyncedAt ? `Last synced ${esc(timeAgo(st.lastSyncedAt))}.` : "Waiting for first sync."}
-        </p>
-
-        <div class="auth-stats" aria-label="Library summary">
-          <div class="usage-tile"><span class="usage-k">Bots</span><strong class="usage-v">${counts.bots}</strong></div>
-          <div class="usage-tile"><span class="usage-k">Chats</span><strong class="usage-v">${counts.chats}</strong></div>
-          <div class="usage-tile"><span class="usage-k">Personas</span><strong class="usage-v">${counts.personas}</strong></div>
-          <div class="usage-tile"><span class="usage-k">Lore</span><strong class="usage-v">${counts.lore}</strong></div>
-        </div>
-      </div>
+      <div id="profile-hero-slot"></div>
+      ${editorSectionHTML(st)}
 
       <div class="card">
-        <h2 class="card-title">Sync preferences</h2>
-        <label class="check">
-          <input type="checkbox" id="sync-keys" ${st.syncKeys ? "checked" : ""}>
-          <span>Sync API keys to your account
-            <small>${st.keyEncryption
-              ? "AUTH_SECRET is active on this server. Synced API keys are encrypted at rest with AES-256-GCM."
-              : "Off by default so API keys stay only on this device. Set AUTH_SECRET on your server to encrypt synced keys at rest."}</small>
+        <div class="studio-bar-inner">
+          <div>
+            <h2 class="card-title" style="margin:0">Appearance &amp; preferences</h2>
+            <p class="hint" style="margin-top:4px">Current look: <strong>${esc(lookSummary())}</strong>${savedLooksCount ? ` · ${savedLooksCount} saved look${savedLooksCount === 1 ? "" : "s"}` : ""}</p>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="#/settings">Customize look</a>
+            <a class="btn" href="#/personas">Personas</a>
+          </div>
+        </div>
+        <label class="check" style="margin-top:var(--s4)">
+          <input type="checkbox" id="sync-looks" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
+          <span>Sync appearance &amp; reading preferences across devices
+            <small>Keeps your theme, palette, custom accent, fonts, saved looks, reading width, and texture style in sync with your library.</small>
           </span>
         </label>
-        <p class="hint" style="margin-top:var(--s2)">
-          Need a local file copy too? You can still download or restore a JSON backup anytime in <a href="#/settings">Settings → Your data</a>.
-        </p>
       </div>
 
-      <div class="card">
-        <h2 class="card-title">Session &amp; cloud data</h2>
-        <div class="actions">
-          <button class="btn" type="button" id="btn-sign-out">Sign out</button>
-          <button class="btn btn-danger" type="button" id="btn-delete-cloud">Delete cloud copy</button>
-        </div>
-        <p class="hint" style="margin-top:var(--s3)">
-          Deleting the cloud copy removes your synced records from Supabase while leaving your local copy in this browser intact.
-        </p>
-      </div>
+      ${cloudSectionHTML(st)}
     </div>`;
 
-    const img = $(".auth-avatar img", main);
-    img?.addEventListener("error", () => {
-      img.replaceWith(Object.assign(document.createElement("span"), { className: "monogram", textContent: initial }));
+    paintHeroCard();
+
+    // Wire appearance sync toggle
+    $("#sync-looks", main)?.addEventListener("change", async (e) => {
+      const enabled = e.target.checked;
+      const patch = enabled
+        ? { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt: Date.now() }
+        : { syncLooks: false };
+      settings = await saveSettings({ appearance: patch });
+      toast(enabled ? "Appearance preferences will sync across devices." : "Appearance preferences stay on this device only.", "ok");
     });
 
-    $("#btn-sync-now", main)?.addEventListener("click", async () => {
-      const ok = await syncNow({ forceFull: true });
-      await loadCounts();
-      paint();
-      if (ok) toast("Library synced.", "ok");
-    });
+    // Wire Profile Editor if open
+    const form = $("#profile-form", main);
+    if (form) {
+      const markDirty = () => {
+        const chip = $("#prof-dirty-chip", form);
+        if (chip) chip.hidden = profilesEqual(draft, savedProfile);
+        paintHeroCard();
+      };
 
+      $("#prof-name", form).addEventListener("input", (e) => { draft.displayName = e.target.value; markDirty(); });
+      $("#prof-handle", form).addEventListener("input", (e) => { draft.handle = e.target.value; markDirty(); });
+      $("#prof-pronouns", form).addEventListener("input", (e) => {
+        draft.pronouns = e.target.value;
+        $$("[data-pronoun]", form).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pronoun === draft.pronouns.trim())));
+        markDirty();
+      });
+      $$("[data-pronoun]", form).forEach((btn) => btn.addEventListener("click", () => {
+        const val = btn.dataset.pronoun;
+        draft.pronouns = draft.pronouns === val ? "" : val;
+        $("#prof-pronouns", form).value = draft.pronouns;
+        $$("[data-pronoun]", form).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pronoun === draft.pronouns)));
+        markDirty();
+      }));
+      $("#prof-bio", form).addEventListener("input", (e) => {
+        draft.bio = e.target.value;
+        $("#prof-bio-count", form).textContent = `${draft.bio.length}/240`;
+        markDirty();
+      });
+      $("#prof-sanctuary", form).addEventListener("input", (e) => { draft.sanctuaryTitle = e.target.value; markDirty(); });
+      $("#prof-show-bio", form).addEventListener("change", (e) => { draft.showBioOnHome = e.target.checked; markDirty(); });
+
+      const paintAvatarPicker = imagePicker($("#prof-avatar-picker", form), {
+        get: () => draft.avatar,
+        set: (v) => { draft.avatar = v; markDirty(); },
+        name: () => draft.displayName || st.user?.name || "You",
+        crop: { round: true, outW: 384, outH: 384, quality: 0.86, title: "Crop profile avatar" },
+      });
+      $("#prof-avatar-archive", form)?.addEventListener("click", () => {
+        openPortraitGallery({
+          currentUrl: draft.avatar || "",
+          onSelect: ({ url, name }) => {
+            draft.avatar = url;
+            paintAvatarPicker();
+            markDirty();
+            toast(`Avatar preview set to ${name}. Save profile to keep it.`);
+          },
+        });
+      });
+
+      const paintBannerPicker = imagePicker($("#prof-banner-picker", form), {
+        get: () => draft.banner,
+        set: (v) => { draft.banner = v; markDirty(); },
+        crop: { aspect: 16 / 5, outW: 1440, outH: 450, quality: 0.82, title: "Crop profile cover banner" },
+        preview: (url) => (url
+          ? `<span class="bg-thumb"><img src="${esc(url)}" alt=""></span>`
+          : `<span class="bg-thumb is-empty">Default cover</span>`),
+      });
+      $("#prof-banner-archive", form)?.addEventListener("click", () => {
+        openBackgroundGallery({
+          currentUrl: draft.banner || "",
+          title: "Choose profile cover scene",
+          onSelect: ({ url, label }) => {
+            draft.banner = url;
+            paintBannerPicker();
+            markDirty();
+            toast(`Cover preview set to ${label}. Save profile to keep it.`);
+          },
+        });
+      });
+
+      $("#prof-fav-picker", form)?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-fav-bot]");
+        if (!btn) return;
+        const id = btn.dataset.favBot;
+        const cur = new Set(draft.favoriteBotIds || []);
+        if (cur.has(id)) {
+          cur.delete(id);
+        } else {
+          if (cur.size >= 4) { toast("You can pin up to 4 favorite characters."); return; }
+          cur.add(id);
+        }
+        draft.favoriteBotIds = [...cur];
+        btn.classList.toggle("is-picked", cur.has(id));
+        btn.setAttribute("aria-pressed", String(cur.has(id)));
+        $("#prof-fav-count", form).textContent = `${cur.size}/4`;
+        markDirty();
+      });
+
+      $("#prof-cancel", form).addEventListener("click", () => {
+        draft = cloneProfile(savedProfile);
+        editing = false;
+        paint();
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+
+      $("#prof-reset", form).addEventListener("click", async () => {
+        const ok = await confirmDialog({
+          title: "Reset your custom profile?",
+          body: "Clears your custom name, epithet, pronouns, bio, avatar, cover banner, and pinned favorites. Your characters and stories stay untouched.",
+          confirm: "Reset profile",
+          danger: true,
+        });
+        if (!ok) return;
+        const fresh = cloneProfile(DEFAULT_SETTINGS.profile);
+        settings = await saveSettings({ profile: fresh });
+        savedProfile = cloneProfile(settings.profile);
+        draft = cloneProfile(settings.profile);
+        editing = false;
+        paint();
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        toast("Profile reset to defaults.", "ok");
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cleaned = {
+          displayName: (draft.displayName || "").trim().slice(0, 48),
+          handle: (draft.handle || "").trim().slice(0, 64),
+          pronouns: (draft.pronouns || "").trim().slice(0, 28),
+          bio: (draft.bio || "").trim().slice(0, 240),
+          avatar: draft.avatar || null,
+          banner: draft.banner || null,
+          sanctuaryTitle: (draft.sanctuaryTitle || "").trim().slice(0, 44),
+          showBioOnHome: !!draft.showBioOnHome,
+          favoriteBotIds: (draft.favoriteBotIds || []).slice(0, 4),
+        };
+        settings = await saveSettings({ profile: cleaned });
+        savedProfile = cloneProfile(settings.profile);
+        draft = cloneProfile(settings.profile);
+        editing = false;
+        paint();
+        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        toast("Profile saved.", "ok");
+      });
+    }
+
+    // Wire signed-in cloud controls
     $("#sync-keys", main)?.addEventListener("change", async (e) => {
       await setSyncKeys(e.target.checked);
       toast(e.target.checked ? "API keys will sync with your account." : "API keys will stay on this device only.", "ok");
@@ -236,7 +601,7 @@ export async function render(main) {
       });
       if (choice === "cancel") return;
       await signOut({ clearLocal: choice === "clear" });
-      await loadCounts();
+      await loadData();
       toast(choice === "clear" ? "Signed out and cleared local browser data." : "Signed out.", "ok");
       paint();
     });
@@ -260,9 +625,17 @@ export async function render(main) {
   }
 
   paint();
-  const offSync = onSyncChange(async () => {
-    await loadCounts();
+  const off = onSyncChange(async () => {
+    if (editing) {
+      paintHeroCard();
+      return;
+    }
+    await loadData();
     paint();
   });
-  return { cleanup: offSync };
+
+  return {
+    cleanup() { off(); },
+    isDirty() { return editing && !profilesEqual(draft, savedProfile); },
+  };
 }

@@ -80,6 +80,25 @@ export const DEFAULT_SETTINGS = {
   chatBackground: null,
   backgroundDim: 0.86,
   enterToSend: true,
+  // Editable user profile (works locally and syncs across devices via settings).
+  profile: {
+    displayName: "",
+    handle: "",
+    pronouns: "",
+    bio: "",
+    avatar: null,
+    banner: null,
+    sanctuaryTitle: "",
+    showBioOnHome: false,
+    favoriteBotIds: [],
+  },
+  // Synced appearance preferences & user-saved custom look presets.
+  appearance: {
+    syncLooks: true,
+    savedLooks: [],
+    snapshot: null,
+    updatedAt: 0,
+  },
 };
 
 // ---------- Expressions ----------
@@ -326,7 +345,7 @@ export function notifyChange(what = "all") { emit(what); }
 
 function merge(base, extra) {
   const out = { ...base, ...extra };
-  for (const k of ["gen", "lore", "bond", "memory", "check", "translate", "recap", "confirm", "content", "usage", "journal", "retry", "avoid", "repetition"]) out[k] = { ...base[k], ...(extra?.[k] ?? {}) };
+  for (const k of ["gen", "lore", "bond", "memory", "check", "translate", "recap", "confirm", "content", "usage", "journal", "retry", "avoid", "repetition", "profile", "appearance"]) out[k] = { ...base[k], ...(extra?.[k] ?? {}) };
   return out;
 }
 

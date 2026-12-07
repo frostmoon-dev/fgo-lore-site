@@ -31,6 +31,14 @@ try {
   if (chatStage) root.dataset.chatStage = chatStage;
   const corners = localStorage.getItem("corners");
   if (corners) root.dataset.corners = corners;
+  const measure = localStorage.getItem("measure");
+  if (measure) root.dataset.measure = measure;
+  const textures = localStorage.getItem("textures");
+  if (textures) root.dataset.textures = textures;
+  const avatarShape = localStorage.getItem("avatarShape");
+  if (avatarShape) root.dataset.avatarShape = avatarShape;
+  const chatDensity = localStorage.getItem("chatDensity");
+  if (chatDensity) root.dataset.chatDensity = chatDensity;
   const season = localStorage.getItem("horrorSeason");
   if (season && palette === "horror") root.dataset.season = season;
   // Fonts and accent from looks.js: CSS variables, and font files to load.

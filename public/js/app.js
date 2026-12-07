@@ -1,9 +1,9 @@
-import { seed, onChange, getActiveConnection } from "./store.js";
+import { seed, onChange, getActiveConnection, getSettings, saveSettings } from "./store.js";
 import { $, $$, esc, confirmDialog, toast } from "./ui.js";
 import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
-import { applyLooks } from "./looks.js";
+import { applyLooks, captureLookSnapshot, applyLookSnapshot } from "./looks.js";
 import { initSync, onSyncChange, getSyncState } from "./sync.js";
 import { initBrutal3D } from "./brutal-3d.js";
 
@@ -158,8 +158,37 @@ themeBtn.addEventListener("click", () => {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("theme", next); } catch { /* private mode */ }
   paintThemeButton();
+  syncAppearanceIfEnabled();
 });
 paintThemeButton();
+
+let cachedProfile = null;
+let lastAppliedLookAt = Number(localStorage.getItem("lookSyncedAt") || 0);
+
+async function syncAppearanceIfEnabled() {
+  try {
+    const s = await getSettings();
+    if (s.appearance?.syncLooks === false) return;
+    const updatedAt = Date.now();
+    lastAppliedLookAt = updatedAt;
+    try { localStorage.setItem("lookSyncedAt", String(updatedAt)); } catch {}
+    await saveSettings({ appearance: { snapshot: captureLookSnapshot(), updatedAt } });
+  } catch { /* ignore */ }
+}
+
+async function refreshProfileAndLooks({ applyRemoteLooks = false } = {}) {
+  try {
+    const s = await getSettings();
+    cachedProfile = s.profile ?? null;
+    if (applyRemoteLooks && s.appearance?.syncLooks !== false && s.appearance?.snapshot && (s.appearance.updatedAt ?? 0) > lastAppliedLookAt) {
+      applyLookSnapshot(s.appearance.snapshot);
+      lastAppliedLookAt = s.appearance.updatedAt;
+      try { localStorage.setItem("lookSyncedAt", String(lastAppliedLookAt)); } catch {}
+      paintThemeButton();
+    }
+  } catch { /* ignore */ }
+  paintAccount();
+}
 
 // ---------- Connection status in the header ----------
 // Views fire "api-status" after each request: true = worked, false = failed.
@@ -192,27 +221,46 @@ function paintAccount(st = getSyncState()) {
   const el = $("#account-btn");
   const foot = $("#footer-storage");
   if (!el) return;
+  const p = cachedProfile || {};
+  const customName = (p.displayName || "").trim();
+  const customAvatar = p.avatar || "";
+
   if (!st.user) {
-    el.classList.remove("is-signed-in");
-    el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Sign in</span>`;
-    el.setAttribute("aria-label", "Sign in to sync across devices");
-    el.title = "Sign in to sync across devices";
+    if (customName || customAvatar) {
+      const shownName = customName || "Profile";
+      const initial = esc(shownName.charAt(0).toUpperCase());
+      el.classList.add("is-signed-in");
+      el.innerHTML = `<span class="account-pic">${customAvatar ? `<img src="${esc(customAvatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}</span><span class="account-label">${esc(shownName.split(" ")[0])}</span>`;
+      el.setAttribute("aria-label", `${shownName}, local profile. Open profile and sync settings.`);
+      el.title = `${shownName} · Local profile`;
+      const img = $(".account-pic img", el);
+      img?.addEventListener("error", () => {
+        img.replaceWith(Object.assign(document.createElement("span"), { className: "account-monogram", textContent: initial }));
+      });
+    } else {
+      el.classList.remove("is-signed-in");
+      el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Profile</span>`;
+      el.setAttribute("aria-label", "Edit profile or sign in to sync across devices");
+      el.title = "Profile & cloud sync";
+    }
     if (foot) foot.textContent = "Your characters, stories, and keys stay in this browser.";
     return;
   }
   const u = st.user;
-  const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
+  const shownName = customName || u.name || u.email || "Account";
+  const shownAvatar = customAvatar || u.avatar || "";
+  const initial = esc(shownName.trim().charAt(0).toUpperCase() || "?");
   const dotCls = st.status === "syncing" ? "is-syncing" : st.status === "error" ? "is-bad" : st.status === "offline" ? "is-warn" : "is-ok";
   const statusWord = st.status === "syncing" ? "Syncing" : st.status === "error" ? "Sync issue" : st.status === "offline" ? "Offline" : "Synced";
   el.classList.add("is-signed-in");
-  el.innerHTML = `<span class="account-pic">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}<span class="account-dot ${dotCls}" aria-hidden="true"></span></span><span class="account-label">${esc(u.name.split(" ")[0])}</span>`;
-  el.setAttribute("aria-label", `${u.name}, ${statusWord}. Open account and sync settings.`);
-  el.title = `${u.name} (${u.email || "Signed in"}) · ${statusWord}`;
+  el.innerHTML = `<span class="account-pic">${shownAvatar ? `<img src="${esc(shownAvatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}<span class="account-dot ${dotCls}" aria-hidden="true"></span></span><span class="account-label">${esc(shownName.split(" ")[0])}</span>`;
+  el.setAttribute("aria-label", `${shownName}, ${statusWord}. Open profile and sync settings.`);
+  el.title = `${shownName} (${u.email || "Signed in"}) · ${statusWord}`;
   const img = $(".account-pic img", el);
   img?.addEventListener("error", () => {
     img.replaceWith(Object.assign(document.createElement("span"), { className: "account-monogram", textContent: initial }));
   });
-  if (foot) foot.textContent = `Synced to ${u.email || u.name} · Local copy in this browser.`;
+  if (foot) foot.textContent = `Synced to ${u.email || shownName} · Local copy in this browser.`;
 }
 
 
@@ -220,6 +268,7 @@ function paintAccount(st = getSyncState()) {
 onChange((what) => {
   if (what === "connections") lastResult = null;
   if (["connections", "settings", "all"].includes(what)) paintStatus();
+  if (["settings", "all"].includes(what)) refreshProfileAndLooks({ applyRemoteLooks: what === "all" });
 });
 onSyncChange(paintAccount);
 window.addEventListener("hashchange", route);
@@ -230,7 +279,7 @@ try {
   toast(`Browser storage is unavailable, so nothing will be saved. (${err.message})`, "error", { timeout: 0 });
 }
 paintStatus();
-paintAccount();
+await refreshProfileAndLooks({ applyRemoteLooks: false });
 await route();
 initSync();
 // theme-init.js has set the colours and fonts; this adds what needs the page

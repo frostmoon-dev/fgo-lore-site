@@ -97,13 +97,19 @@ export async function render(main) {
       </section>`;
   })();
 
+  const profile = settings.profile ?? {};
+  const studyTitle = (profile.sanctuaryTitle || "").trim() || "Sanctuary";
+  const studyLead = profile.showBioOnHome && (profile.bio || "").trim()
+    ? profile.bio.trim()
+    : "Your characters, open stories, and worlds.";
+
   main.innerHTML = `
     <div class="wrap page">
       <div class="page-head">
         <div>
-          <h1>Sanctuary</h1>
+          <h1>${esc(studyTitle)}</h1>
           ${(() => { const e = epigraph(); return e ? `<p class="epigraph">“${esc(e.text)}”<span>${esc(e.who)}</span></p>` : ""; })()}
-          <p class="lead">Your characters, open stories, and worlds.</p>
+          <p class="lead">${esc(studyLead)}</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import" aria-haspopup="dialog">Import</button>
