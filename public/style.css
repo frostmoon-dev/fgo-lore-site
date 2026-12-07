@@ -1379,9 +1379,35 @@ body.in-chat .site-footer { display: none; }
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 @media (max-width: 600px) {
-  .msg { --pic: 38px; gap: var(--s3); }
-  :root[data-chat-pic="md"] .msg { --pic: 34px; }
-  :root[data-chat-pic="sm"] .msg { --pic: 30px; }
+  .msg { --pic: 36px; gap: var(--s3); }
+  :root[data-chat-pic="md"] .msg { --pic: 32px; }
+  :root[data-chat-pic="sm"] .msg { --pic: 28px; }
+  /* In Story prose layout on phones, pair the avatar beside the speaker name so
+     long passages read across balanced left/right margins instead of leaving a wide left gutter. */
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) {
+    column-gap: var(--s3);
+    row-gap: var(--s2);
+    align-items: center;
+  }
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) > :is(.avatar, .avatar-link, .expr-face) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) > div {
+    display: contents;
+  }
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) > div > .msg-head {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+    align-self: center;
+  }
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) > div > :not(.msg-head) {
+    grid-column: 1 / -1;
+  }
+  :root:not([data-chat-layout="messages"]):not([data-chat-layout="novel"]) .chat-main:not(.is-texting) .msg:not(.narrator) .msg-body {
+    max-width: none;
+  }
 }
 .msg-head { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .msg-name { font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; color: var(--ink); }
@@ -1582,9 +1608,13 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   .only-desktop { display: none; }
   :root[data-chat-sidebar="hidden"] .chat-sidebar { display: flex; }
   .scrim { position: fixed; inset: 0; z-index: 55; background: var(--scrim); }
-  .chat-log { padding: var(--s3) var(--s2) var(--s4); }
-  .chat-log-inner { gap: var(--s5); }
-  .composer { padding: var(--s2) var(--s3) var(--s3); }
+  .chat-log { padding: var(--s4) var(--s5) var(--s6); }
+  .chat-log-inner { gap: var(--s6); }
+  .composer { padding: var(--s3) var(--s4) max(var(--s4), env(safe-area-inset-bottom)); }
+}
+@media (max-width: 600px) {
+  .chat-log { padding: var(--s4) 20px var(--s6); }
+  .composer-box { padding: var(--s2) var(--s2) var(--s2) var(--s3); }
 }
 
 /* ---------- Worlds / Lore (Unified Archival Folio) ---------- */
@@ -3328,7 +3358,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   }
   :root[data-chat-stage="on"] .chat-stage {
     order: -1; flex-direction: row; align-items: center; gap: var(--s3);
-    padding: var(--s2) var(--s6) var(--s2) var(--s3);
+    padding: var(--s3) var(--s7) var(--s3) var(--s4);
     border-left: 0; border-bottom: 1px solid var(--line); overflow: hidden;
   }
   :root[data-chat-stage="on"] .chat-stage::after {
