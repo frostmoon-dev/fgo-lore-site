@@ -173,9 +173,109 @@ export const EDITIONS = [
 ];
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
+export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
+export const TEXTURES = [["fgo", "Engraved"], ["subtle", "Subtle"], ["clean", "Clean"]];
+export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
+export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 
 const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "marcellus", corners: "sharp", accent: "", horrorSeason: "murder" };
+const PREF_DEFAULTS = {
+  theme: "dark",
+  textSize: "md",
+  chatTextSize: "md",
+  chatLayout: "chat",
+  chatActions: "italic",
+  chatQuotes: "tint",
+  chatNarration: "show",
+  chatPic: "lg",
+  measure: "balanced",
+  textures: "fgo",
+  avatarShape: "circle",
+  chatDensity: "balanced",
+};
+const PREF_DATA_ATTR = {
+  textSize: "text",
+  chatTextSize: "chatText",
+  chatLayout: "chatLayout",
+  chatActions: "chatActions",
+  chatQuotes: "chatQuotes",
+  chatNarration: "chatNarration",
+  chatPic: "chatPic",
+  measure: "measure",
+  textures: "textures",
+  avatarShape: "avatarShape",
+  chatDensity: "chatDensity",
+};
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
+
+export function getPref(key) {
+  try { return localStorage.getItem(key) ?? PREF_DEFAULTS[key]; } catch { return PREF_DEFAULTS[key]; }
+}
+
+export function setPref(key, value) {
+  const def = PREF_DEFAULTS[key];
+  const next = value || def;
+  try { next === def ? localStorage.removeItem(key) : localStorage.setItem(key, next); } catch { /* private mode */ }
+  const root = document.documentElement;
+  if (key === "theme") {
+    const dark = next === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : next === "dark";
+    root.dataset.theme = dark ? "dark" : "light";
+    return;
+  }
+  const attr = PREF_DATA_ATTR[key];
+  if (attr) {
+    if (next === def) delete root.dataset[attr];
+    else root.dataset[attr] = next;
+  }
+}
+
+export function captureLookSnapshot() {
+  let theme = document.documentElement.dataset.theme || "dark";
+  try {
+    const stored = localStorage.getItem("theme");
+    if (stored === "dark" || stored === "light") theme = stored;
+  } catch {}
+  return {
+    theme,
+    palette: getLook("palette"),
+    horrorSeason: getLook("horrorSeason"),
+    accent: getLook("accent"),
+    corners: getLook("corners"),
+    siteFont: getLook("siteFont"),
+    headFont: getLook("headFont"),
+    chatFont: getLook("chatFont"),
+    textSize: getPref("textSize"),
+    chatTextSize: getPref("chatTextSize"),
+    chatLayout: getPref("chatLayout"),
+    chatActions: getPref("chatActions"),
+    chatQuotes: getPref("chatQuotes"),
+    chatNarration: getPref("chatNarration"),
+    chatPic: getPref("chatPic"),
+    measure: getPref("measure"),
+    textures: getPref("textures"),
+    avatarShape: getPref("avatarShape"),
+    chatDensity: getPref("chatDensity"),
+  };
+}
+
+export function applyLookSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return;
+  const saveLookKey = (k, v) => {
+    try { !v || v === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ }
+  };
+  for (const k of Object.keys(DEFAULTS)) {
+    if (k in snap) saveLookKey(k, snap[k]);
+  }
+  if (snap.theme) {
+    try { snap.theme === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", snap.theme); } catch {}
+    const dark = snap.theme === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : snap.theme === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }
+  for (const k of Object.keys(PREF_DATA_ATTR)) {
+    if (k in snap) setPref(k, snap[k]);
+  }
+  applyLooks();
+}
 
 export function getLook(key) {
   try {
