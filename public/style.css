@@ -4727,7 +4727,7 @@ body.in-chat .header-status { display: none !important; }
 @media (max-width: 700px) {
   .header-inner {
     padding-block: 10px 4px;
-    gap: 8px;
+    gap: 8px 10px;
   }
   body.in-chat .header-inner { padding-bottom: 10px; }
   .nav-pair {
@@ -4738,10 +4738,13 @@ body.in-chat .header-status { display: none !important; }
   .nav-pair .icon-btn,
   .palette-btn,
   .theme-toggle {
+    box-sizing: border-box;
     width: 38px;
     height: 38px;
+    margin: 0;
     padding: 0;
     gap: 0;
+    position: relative;
     border: 1.5px solid var(--brutal-border);
     background: color-mix(in srgb, var(--surface) 78%, transparent);
     box-shadow: var(--b-sm) var(--b-sm) 0 var(--brutal-edge);
@@ -4806,8 +4809,23 @@ body.in-chat .header-status { display: none !important; }
   }
 }
 @media (pointer: coarse) {
+  .nav-pair .icon-btn,
+  .palette-btn,
+  .theme-toggle {
+    box-sizing: border-box;
+    margin: 0;
+    position: relative;
+  }
+  .nav-pair .icon-btn::before,
+  .palette-btn::before,
+  .theme-toggle::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+  .header-account::before { inset: -3px; }
   .link-btn { min-height: 40px; padding: 0 var(--s2); }
-  .chat-topbar .icon-btn { width: 40px; height: 40px; }
+  .chat-topbar .icon-btn { box-sizing: border-box; width: 40px; height: 40px; margin: 0; border-width: 1px; }
   .mode-switch button { min-height: 36px; }
 }
 
