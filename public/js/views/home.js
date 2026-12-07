@@ -103,6 +103,9 @@ export async function render(main) {
     ? profile.bio.trim()
     : "Your characters, open stories, and worlds.";
 
+  const hasHero = !!heroHTML;
+  const showNews = !needsBackup && !!newsCard;
+
   main.innerHTML = `
     <div class="wrap page">
       <div class="page-head">
@@ -113,7 +116,7 @@ export async function render(main) {
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import" aria-haspopup="dialog">Import</button>
-          <a class="btn btn-primary" href="#/bot/new">New character</a>
+          <a class="btn${hasHero ? "" : " btn-primary"}" href="#/bot/new">New character</a>
         </div>
       </div>
 
@@ -126,11 +129,11 @@ export async function render(main) {
               Download a JSON copy or sign in to sync your ${messageCount.toLocaleString()} entries automatically.</p>
           </div>
           <div class="actions">
-            <button class="btn btn-sm btn-primary" type="button" id="backup-now">Download backup</button>
+            <button class="btn btn-sm${hasHero ? "" : " btn-primary"}" type="button" id="backup-now">Download backup</button>
             <button class="btn btn-sm btn-quiet" type="button" id="backup-later">Remind me in 3 days</button>
           </div>
         </section>` : ""}
-      ${newsCard}
+      ${showNews ? newsCard : ""}
       ${heroHTML}
       ${next ? (heroHTML && steps.filter((s) => !s.done).length === 1 ? `
         <div class="setup-ribbon" role="region" aria-label="Next setup step">
@@ -150,9 +153,9 @@ export async function render(main) {
         </section>`) : ""}
 
       ${letters.length ? `
-        <section class="section" aria-labelledby="letters-title">
-          <h2 class="sub" id="letters-title">Notes left while you were away</h2>
-          <div class="letters-grid" id="letters-grid">
+        <details class="more home-disclosure" id="letters-section">
+          <summary>Notes left while you were away <span class="count">${letters.length} new</span></summary>
+          <div class="letters-grid" id="letters-grid" style="margin-top:var(--s3)">
             ${letters.map((l) => `
               <button type="button" class="letter-card" data-letter="${esc(l.id)}">
                 <span class="letter-head">
@@ -163,35 +166,36 @@ export async function render(main) {
                 <span class="letter-foot">From “${esc(l.chat.title)}”</span>
               </button>`).join("")}
           </div>
-        </section>` : ""}
+        </details>` : ""}
 
       ${otherRecent.length ? `
-        <section class="section" aria-labelledby="recent-title">
-          <h2 class="sub" id="recent-title">Other open stories</h2>
-          <ul class="list" id="recent-list">
+        <details class="more home-disclosure" id="recent-section">
+          <summary>Other open stories <span class="count">${otherRecent.length}</span></summary>
+          <ul class="list" id="recent-list" style="margin-top:var(--s3)">
             ${otherRecent.map((c) => {
               const b = byId.get(c.botId);
               return `<li class="list-item">
-                <a class="avatar-link" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s dossier" title="Open ${esc(b.name)}'s dossier">${avatarHTML(b.avatar, b.name, 40)}</a>
+                <a class="avatar-link" href="#/chat/${b.id}/${c.id}" aria-label="Open story with ${esc(b.name)}" title="Open story">${avatarHTML(b.avatar, b.name, 40)}</a>
                 <div class="grow">
                   <div class="title">${esc(b.name)} <span class="sub">· ${esc(c.title)}</span></div>
                   <div class="sub">${previewHTML(applyMacros(stripBond(currentText(c.messages.at(-1))), { char: b.name, user: persona?.name || "You" }))}</div>
                 </div>
                 <span class="sub">${timeAgo(c.updatedAt)}</span>
-                <div class="actions">
+                <div class="actions home-story-acts">
                   <a class="btn btn-sm" href="#/chat/${b.id}/${c.id}">Open<span class="sr-only"> story with ${esc(b.name)}</span></a>
-                  <button class="icon-btn" type="button" data-del-chat="${c.id}" aria-label="Delete story with ${esc(b.name)}: ${esc(c.title)}" title="Delete story">${icon("trash")}</button>
+                  <button class="icon-btn btn-danger" type="button" data-del-chat="${c.id}" aria-label="Delete story with ${esc(b.name)}: ${esc(c.title)}" title="Delete story">${icon("trash")}</button>
                 </div>
               </li>`;
             }).join("")}
           </ul>
-        </section>` : ""}
+        </details>` : ""}
 
       <section class="section" aria-labelledby="bots-title">
         <h2 class="sub" id="bots-title">Your characters</h2>
         <div class="toolbar">
           <label class="search"><span class="sr-only">Search characters</span>
             <input type="search" id="q" placeholder="Search characters" autocomplete="off"></label>
+          ${tags.length ? `<button type="button" class="btn btn-sm" id="toggle-tags" aria-expanded="false" aria-controls="tag-filter-bar">Tags <span class="count" id="tag-count" hidden></span></button>` : ""}
           <label class="sr-only" for="sort">Sort characters</label>
           <select id="sort" class="w-auto">
             <option value="updatedAt">Recently edited</option>
@@ -203,7 +207,7 @@ export async function render(main) {
           <button type="button" class="chip" data-series="" aria-pressed="true">All <span class="n">${allBots.length}</span></button>
           ${allGroups.map((g) => `<button type="button" class="chip" data-series="${esc(g.key || NONE)}" aria-pressed="false">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></button>`).join("")}
         </div>` : ""}
-        ${tags.length ? `<div class="chips tag-filter" role="group" aria-label="Filter by tag">
+        ${tags.length ? `<div class="chips tag-filter" id="tag-filter-bar" role="group" aria-label="Filter by tag" hidden>
           ${tags.map((t) => `<button type="button" class="chip" aria-pressed="false" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}
         </div>` : ""}
         <div class="bot-grid" id="grid"></div>
@@ -307,6 +311,16 @@ export async function render(main) {
         // Under series headings it would look like part of the last series; New character is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
     }
+    // Keep the Tags toggle badge synced with active tags and visible tag availability.
+    const tagToggle = $("#toggle-tags", main);
+    const tagBar = $("#tag-filter-bar", main);
+    if (tagToggle && tagBar) {
+      const anyVisible = [...tagBar.querySelectorAll("[data-tag]")].some((b) => !b.hidden);
+      tagToggle.hidden = !anyVisible;
+      if (!anyVisible) { tagBar.hidden = true; tagToggle.setAttribute("aria-expanded", "false"); }
+      const badge = $("#tag-count", main);
+      if (badge) { badge.hidden = !activeTags.size; badge.textContent = activeTags.size ? String(activeTags.size) : ""; }
+    }
     if (announce) $("#grid-status", main).textContent = `${list.length} of ${allBots.length} characters shown`;
   }
 
@@ -320,7 +334,7 @@ export async function render(main) {
     const next = row.nextElementSibling ?? row.previousElementSibling;
     await chats.remove(gone.id);
     row.remove();
-    if (!$("#recent-list li", main)) { $("#recent-list", main).closest("section").remove(); q.focus(); }
+    if (!$("#recent-list li", main)) { $("#recent-section", main)?.remove(); q.focus(); }
     else next?.querySelector("[data-del-chat]")?.focus();
     toast(`Deleted “${gone.title}” with ${byId.get(gone.botId)?.name ?? "a character"}.`, "info", {
       action: "Undo", timeout: 8000,
@@ -366,7 +380,7 @@ export async function render(main) {
     clearTimeout(announceTimer);
     announceTimer = setTimeout(() => {
       const count = $$(".bot-card", grid).length;
-      $("#grid-status", main).textContent = `${count} of ${allBots.length} bots shown`;
+      $("#grid-status", main).textContent = `${count} of ${allBots.length} characters shown`;
     }, 350);
   });
   sort.addEventListener("change", () => {
@@ -374,6 +388,12 @@ export async function render(main) {
     paint(true);
   });
   try { sort.value = localStorage.getItem("botSort") || "updatedAt"; } catch { /* private mode */ }
+  $("#toggle-tags", main)?.addEventListener("click", (e) => {
+    const bar = $("#tag-filter-bar", main);
+    if (!bar) return;
+    bar.hidden = !bar.hidden;
+    e.currentTarget.setAttribute("aria-expanded", String(!bar.hidden));
+  });
   $$("[data-series]", main).forEach((btn) => btn.addEventListener("click", () => {
     activeSeries = btn.dataset.series;
     try { activeSeries ? localStorage.setItem("botSeries", activeSeries) : localStorage.removeItem("botSeries"); } catch { /* private mode */ }
@@ -426,7 +446,7 @@ export async function render(main) {
       toast(saved(done[0].bot, done[0].entries), "ok");
       location.hash = `#/bot/${done[0].bot.id}`;
     } else if (done.length > 1) {
-      toast(`Imported ${done.length} bots: ${done.map((d) => d.bot.name).join(", ")}.`, "ok");
+      toast(`Imported ${done.length} characters: ${done.map((d) => d.bot.name).join(", ")}.`, "ok");
       window.dispatchEvent(new HashChangeEvent("hashchange")); // redraw the list
     }
   }
@@ -443,7 +463,7 @@ export async function render(main) {
   function openImport() {
     const dlg = openDialog(`
       <div class="dialog-body import-dialog">
-        <h2>Import a bot</h2>
+        <h2>Import a character</h2>
         <section class="import-way" aria-labelledby="imp-file-h">
           <h3 id="imp-file-h">From a card file</h3>
           <p class="hint">PNG or JSON character cards, from Chub, SillyTavern or any site that exports them. You can pick several.</p>
@@ -467,7 +487,7 @@ export async function render(main) {
           <a class="btn" href="#/bot/new?paste" id="imp-paste">Paste a definition</a>
         </section>
         <details class="more import-help">
-          <summary>Where do I get bots?</summary>
+          <summary>Where do I get character cards?</summary>
           <ol class="steps-list">
             <li>Sites such as Chub share character cards openly. Open a character's page there.</li>
             <li>Use the page's download option and choose PNG or JSON: the card, not the plain picture.</li>

@@ -187,10 +187,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <button class="model-chip hide-narrow" type="button" id="model-chip" aria-haspopup="menu" aria-expanded="false"></button>
           <button class="icon-btn tool-btn hide-narrow" type="button" id="memory" aria-label="Memory" title="Memory">${icon("book")}<span class="tool-label">Memory</span></button>
           <button class="icon-btn tool-btn hide-narrow" type="button" id="scene" aria-label="Scene tracker" title="Scene tracker">${icon("map")}<span class="tool-label">Scene</span></button>
-          <button class="icon-btn tool-btn hide-narrow" type="button" id="cast" aria-label="Characters in this chat" title="Characters in this chat">${icon("users")}<span class="tool-label">Characters</span></button>
+          <button class="icon-btn tool-btn hide-narrow" type="button" id="cast" aria-label="Characters in this chat" title="Characters in this chat" hidden>${icon("users")}<span class="tool-label">Characters</span></button>
           <button class="icon-btn" type="button" id="sound-toggle" aria-label="Mute ambient sound" title="Ambient sound" hidden>${icon("volume")}</button>
           <button class="icon-btn${stageOn() ? " is-on" : ""}" type="button" id="stage-toggle" aria-pressed="${stageOn() ? "true" : "false"}" aria-label="Character stage: live portrait beside the story (Alt+V)" title="Character stage (Alt+V)">${icon("stage")}</button>
-          <button class="icon-btn" type="button" id="read-enter" aria-pressed="${readOn() ? "true" : "false"}" aria-label="Read mode: only the story and the message box (Alt+B)" title="Read mode (Alt+B)">${icon("scroll")}</button>
           <button class="icon-btn" type="button" id="more" aria-label="More chat actions" aria-haspopup="menu" aria-expanded="false" title="More">${icon("dots")}</button>
         </div>
 
@@ -426,12 +425,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     keepPlace(() => {
       if (on) document.documentElement.dataset.chatRead = "on";
       else delete document.documentElement.dataset.chatRead;
-      $("#read-enter", main).setAttribute("aria-pressed", String(on));
+      $("#read-enter", main)?.setAttribute("aria-pressed", String(on));
       paintHeader();
     });
-    (on ? input : $("#read-enter", main)).focus({ preventScroll: true });
+    (on ? input : ($("#read-enter", main) ?? $("#more", main)))?.focus({ preventScroll: true });
   }
-  $("#read-enter", main).addEventListener("click", toggleRead);
+  $("#read-enter", main)?.addEventListener("click", toggleRead);
   $("#read-exit", main).addEventListener("click", toggleRead);
 
   // Optional Visual Novel Stage: live portrait beside the story. Remembered on this device.
@@ -597,7 +596,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     mem.classList.toggle("has-dot", remembered);
     mem.classList.toggle("is-loading", memLoading);
     mem.setAttribute("aria-label", memLoading ? "Memory, updating" : remembered ? "Memory" : "Memory, empty");
-    $("#cast", main).classList.toggle("has-dot", group());
+    const castBtn = $("#cast", main);
+    castBtn.hidden = !group();
+    castBtn.classList.toggle("has-dot", group());
     const sc = $("#scene", main);
     sc.classList.toggle("has-dot", !!chat.scene?.text?.trim());
     sc.classList.toggle("is-loading", sceneBusy);
@@ -902,31 +903,30 @@ export async function render(main, [botId, chatId, jumpTo]) {
       </span>` : "";
 
     const info = [];
+    const tech = [];
     if (meta.check) {
-      info.push(meta.check.ok
-        ? `<span class="check-chip ok" title="Checked against ${esc(name)}'s definition">In character</span>`
-        : `<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
+      if (meta.check.ok) tech.push(`<span class="check-chip ok" title="Checked against ${esc(name)}'s definition">In character</span>`);
+      else info.push(`<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
     }
-    if (meta.note) info.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
-    if (meta.varied?.length) info.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
+    if (meta.note) tech.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
+    if (meta.varied?.length) tech.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
     const avoided = isBot && !streaming ? avoidedIn(stripBond(text), settings) : [];
     if (avoided.length) {
       info.push(`<button type="button" class="chip avoid-chip" data-action="fix-avoided" title="${esc(avoided.join(", "))}">${avoided.length} overused phrase${avoided.length === 1 ? "" : "s"}</button>`);
     }
     if (meta.lore?.length) {
-      // Entries can share a title ("{{user}} relationship" five times): one chip each, with a count, macros filled in.
       const counts = meta.lore.reduce((c, t) => c.set(t, (c.get(t) ?? 0) + 1), new Map());
       for (const [t, n] of counts) {
-        info.push(`<span class="chip" title="Lore used">${esc(applyMacros(t, namesFor(speaker ?? bot)))}${n > 1 ? ` ×${n}` : ""}</span>`);
+        tech.push(`<span class="chip" title="Lore used">${esc(applyMacros(t, namesFor(speaker ?? bot)))}${n > 1 ? ` ×${n}` : ""}</span>`);
       }
     }
     if (meta.usage) {
       const cached = cachedTokens(meta.usage);
       const thought = reasoningTokens(meta.usage);
-      info.push(`<span title="Tokens in / out${thought ? "; part of the output was the model thinking, which is billed too" : ""}${cached ? "; reused from the provider's cache" : ""}">${meta.usage.prompt_tokens ?? "?"} → ${meta.usage.completion_tokens ?? "?"} tokens${thought ? ` (${thought} thinking)` : ""}${cached ? ` · ${cached} cached` : ""}</span>`);
+      tech.push(`<span title="Tokens in / out${thought ? "; part of the output was the model thinking, which is billed too" : ""}${cached ? "; reused from the provider's cache" : ""}">${meta.usage.prompt_tokens ?? "?"} → ${meta.usage.completion_tokens ?? "?"} tokens${thought ? ` (${thought} thinking)` : ""}${cached ? ` · ${cached} cached` : ""}</span>`);
     }
     if (meta.finish === "length" && !isLastBot) info.push(`<span title="The reply hit the max reply tokens limit">cut off</span>`);
-    if (meta.mood) info.unshift(`<span class="chip mood-chip" title="${esc(name)}'s expression">${esc(meta.mood)}</span>`);
+    if (meta.mood) tech.unshift(`<span class="chip mood-chip" title="${esc(name)}'s expression">${esc(meta.mood)}</span>`);
     const peeking = !!meta.thought && peeked.has(m.id);
     if (meta.thought) info.unshift(`<button type="button" class="chip thought-chip" data-action="peek" aria-expanded="${peeking}" title="${peeking ? "Hide" : "Peek at"} what ${esc(name)} did not say">${peeking ? "hide thought" : "thought"}</button>`);
     const speakerBond = isBot && bondOnFor(speaker);
@@ -937,6 +937,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (isChecking) info.unshift(`<span class="chip">checking character…</span>`);
     if (m.pinned) info.unshift(`<span class="chip pinned-chip">pinned</span>`);
     if (m.roll) info.unshift(`<span class="chip dice-chip" title="${esc(`Rolled ${m.roll.rolls.join(", ")}${m.roll.mod ? `, ${m.roll.mod > 0 ? "+" : ""}${m.roll.mod}` : ""}`)}">${icon("dice")}${esc(m.roll.expr)} → ${m.roll.total}</span>`);
+    if (tech.length) {
+      info.push(`<details class="msg-tech"><summary>Details</summary><span class="msg-tech-body">${tech.join("")}</span></details>`);
+    }
     const tr = isBot ? meta.translation : m.translation;
     const translation = translating.has(m.id)
       ? `<div class="translation" aria-busy="true"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span></div>`
@@ -1571,27 +1574,27 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
     const dlg = openDialog(`
       <form method="dialog" class="dialog-body memory-dialog">
-        <h2>Memory &amp; Anti-Drift Engine v2</h2>
-        <p class="hint">Dual-Stream Bi-Temporal Memory decouples <strong>Objective World State</strong>, <strong>${esc(bot.name)}'s Private Mind</strong>, and a non-destructive <strong>Bi-Temporal Memory Bank</strong> (Depth 2) from <strong>Voice Anchor</strong> (Depth 3) and optional transient <strong>Scene Director</strong> (Depth 0).</p>
+        <h2>Story Memory</h2>
+        <p class="hint">Keeps the current scene, ${esc(bot.name)}'s private feelings, and lasting facts sharp across long stories without losing character voice.</p>
         <div class="ad-status-bar" id="mem-status"></div>
 
         <div class="ad-controls">
           <label class="check"><input type="checkbox" id="ad-enabled" ${sm.anti_drift_enabled ? "checked" : ""}>
-            <span>Anti-Drift Memory Engine v2<small>Dual-stream state + bi-temporal atomic recall + voice anchor instead of drifting prose summaries.</small></span></label>
+            <span>Anti-Drift Memory Engine<small>Tracks live scene state, character mind, and atomic memories instead of drifting prose summaries.</small></span></label>
           ${sliderHTML({
-            id: "ad-window", label: "Sliding window (messages)", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
-            value: sm.sliding_window_size, hint: "Recommended: 8–10 messages. Earlier pivotal events stay alive via the Bi-Temporal Memory Bank.",
+            id: "ad-window", label: "Recent message window", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
+            value: sm.sliding_window_size, hint: "Recommended: 8–10 messages. Earlier turning points stay alive in the Memory Bank.",
           })}
           <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
-            <span>Transient Scene Director <span class="count">Depth 0 · optional</span><small>Runs a lightweight pre-pass (~120 tokens) for 4 mode-aware tactical cues before each reply, then discards it without saving.</small></span></label>
+            <span>Scene Director <span class="count">optional</span><small>Runs a brief tactical pre-pass before each reply to keep pacing fresh, then discards it without saving.</small></span></label>
         </div>
 
         <section class="ad-section" id="ad-ledger-section" ${sm.anti_drift_enabled ? "" : "hidden"}>
           <div class="ad-section-head">
-            <h3>Living State Ledger <span class="count">Depth 2 · Objective World</span></h3>
+            <h3>Active Scene &amp; World</h3>
             <span class="ad-token-badge" id="ad-ledger-tokens"></span>
           </div>
-          <p class="hint">Auto-bootstraps at Turn 2, syncs on time skips, and updates every ${syncEvery} replies (${Math.min(repliesSince, syncEvery)}/${syncEvery} since msg ${sm.last_synced_message_index}${sm.updatedAt ? ` · synced ${timeAgo(sm.updatedAt)}` : ""}).</p>
+          <p class="hint">Auto-updates after Turn 2, on time skips, and every ${syncEvery} replies (${Math.min(repliesSince, syncEvery)}/${syncEvery} since msg ${sm.last_synced_message_index}${sm.updatedAt ? ` · synced ${timeAgo(sm.updatedAt)}` : ""}).</p>
           <div class="ad-ledger-grid">
             <div class="field">
               <label for="ws-era">Era &amp; place</label>
@@ -1623,8 +1626,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
             </div>
           </div>
 
-          <details class="more ad-mind-box" open>
-            <summary>${esc(bot.name)}'s Private Mind <span class="count">Depth 2 · Dual-Stream Insight</span></summary>
+          <details class="more ad-mind-box">
+            <summary>${esc(bot.name)}'s Private Mind <span class="count">${cm.stance_toward_user || cm.private_agenda ? "active" : "auto"}</span></summary>
             <div class="ad-ledger-grid" style="margin-top:var(--s3)">
               <div class="field">
                 <label for="cm-stance">Private stance toward ${esc(userName())}</label>
@@ -1641,8 +1644,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
             </div>
           </details>
 
-          <details class="more ad-bank-box" open>
-            <summary>Bi-Temporal Memory Bank <span class="count" id="ad-bank-count"></span></summary>
+          <details class="more ad-bank-box">
+            <summary>Memory Bank <span class="count" id="ad-bank-count"></span></summary>
             <div class="ad-bank-wrap">
               <p class="hint">Atomic facts, events, promises, and character insights extracted non-destructively. Superseded facts are archived instead of lost, and rewinding/branching time-travels this bank automatically.</p>
               <div class="ad-bank-toolbar">
@@ -3023,23 +3026,23 @@ export async function render(main, [botId, chatId, jumpTo]) {
   }
 
   $("#composer-more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
-    // On a phone the Ideas button lives here, to leave room for typing.
-    ...(narrow.matches ? [{ label: "Ideas for what to say", hint: "Three options for your next move · Alt+S", onSelect: showIdeas }] : []),
+    { heading: "Spark the scene" },
     { label: "Draw a Turning Point card", hint: "Draw a story prompt or twist · /card", onSelect: openCards },
     { label: directBar.hidden ? "Direct the next reply" : "Remove the direction", hint: "A hidden note for the next reply only · Alt+D", onSelect: () => setDirecting(directBar.hidden) },
     { label: "Move the plot", hint: "What happens next, from threads already in the story", onSelect: () => surprise("plot") },
     { label: "A lighter moment", hint: "Humour, warmth or comfort that still moves things on", onSelect: () => surprise("light") },
     { label: "Raise the tension", hint: "A confrontation, a hard choice, a lie close to coming out", onSelect: () => surprise("tension") },
-    // Only when this chat allows mature content; it follows the level (implied or explicit).
     ...(contentLevel(settings, bot) !== "off" ? [{
       label: "Turn up the heat",
       hint: contentLevel(settings, bot) === "explicit" ? "18+: toward sexual tension and sex, from where the story is" : "18+: toward romance and intimacy, kept implied",
       onSelect: () => surprise("heat"),
     }] : []),
-    "-",
+    { heading: "Insert beat" },
     { label: "New chapter / time skip", hint: "Mark a scene break · /chapter or /skip", onSelect: () => openChapterDialog() },
     { label: "Narrator / world event", hint: "Describe what happens around you · /narrate", onSelect: () => openNarratorDialog() },
     { label: "Roll dice", hint: "A fair roll the reply has to respect · /roll d20", onSelect: openDice },
+    { heading: "Drafting" },
+    ...(narrow.matches ? [{ label: "Ideas for what to say", hint: "Three options for your next move · Alt+S", onSelect: showIdeas }] : []),
     { label: `Translate my message into ${chatLanguage()}`, hint: "Write in any language, check, then send · Alt+T", onSelect: translateOutgoing },
   ], { align: "end" }));
   $("#draft-retry", main).addEventListener("click", () => impersonate({ retry: true }));
@@ -3449,7 +3452,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const hasTr = isBot ? m.meta?.[m.swipeIndex ?? 0]?.translation : m.translation;
       openMenu(btn, [
         ...(isBot && i === chat.messages.length - 1 ? [{ label: "Continue this reply", hint: "Write more from where it ends", disabled: busy, onSelect: () => generate("continue") }] : []),
-        { label: "Reply to this", hint: "Quote it in your next message", onSelect: () => setReply(m) },
         { label: "Copy", onSelect: () => copyMessage(m) },
         { label: hasTr ? "Hide translation" : `Translate into ${myLanguage()}`, onSelect: () => (hasTr ? hideTranslation(m) : translateMessage(m)) },
         ...(isBot ? [{ label: "Check character", hint: "Does this stay true to the definition?", disabled: checking.has(m.id), onSelect: () => runCheck(m) }] : []),
@@ -3680,94 +3682,120 @@ export async function render(main, [botId, chatId, jumpTo]) {
   function openLook() {
     const dlg = openDialog(`<div class="dialog-body look">
       <h2>Chat look &amp; atmosphere</h2>
-      <p class="hint">Changes show in the chat straight away.</p>
-      <div class="field"><span class="field-label">Background for ${esc(bot.name)}</span>
-        <div id="look-bg">${imagePickerHTML("look-bg-file", { label: "Upload background", hint: "Cropped to 16:9 and dimmed behind the text.", cls: "bg-edit" })}</div>
-        <div class="archive-btn-row">
-          <button type="button" class="btn btn-sm" id="look-bg-archive">Browse scene archive (261)</button>
+      <p class="hint">Changes apply immediately to this story.</p>
+      <div class="chips ux-tabbar" id="look-tabs" role="tablist" aria-label="Look categories">
+        <button type="button" class="chip" role="tab" data-lt="scene" aria-selected="true" aria-pressed="true">Scene &amp; Audio</button>
+        <button type="button" class="chip" role="tab" data-lt="theme" aria-selected="false" aria-pressed="false">Theme &amp; Font</button>
+        <button type="button" class="chip" role="tab" data-lt="reading" aria-selected="false" aria-pressed="false">Reading Layout</button>
+      </div>
+
+      <div class="form-grid" data-lp="scene">
+        <div class="field"><span class="field-label">Background for ${esc(bot.name)}</span>
+          <div id="look-bg">${imagePickerHTML("look-bg-file", { label: "Upload background", hint: "Cropped to 16:9 and dimmed behind the text.", cls: "bg-edit" })}</div>
+          <div class="archive-btn-row">
+            <button type="button" class="btn btn-sm" id="look-bg-archive">Browse scene archive (261)</button>
+          </div>
+          <p class="hint">${settings.chatBackground ? "Without one, this story uses the default background from Settings." : "Only stories with this character use it."}</p>
         </div>
-        <p class="hint">${settings.chatBackground ? "Without one, this chat uses the default background from Settings." : "Only chats with this bot use it. The default for every bot is in Settings."}</p>
-      </div>
-      ${sliderHTML({ id: "look-dim", label: "Dim behind the text", min: 0.4, max: 0.98, step: 0.02, value: settings.backgroundDim ?? 0.86, hint: "Higher hides more of the picture. Applies to every chat." })}
-      <div class="form-row">
-        <div class="field"><label for="look-visual">Atmosphere</label>
-          <select id="look-visual">
-            ${VISUALS.map((v) => `<option value="${v.key}" ${visualPref() === v.key ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
-          </select>
-          <p class="hint" id="look-visual-hint"></p>
+        ${sliderHTML({ id: "look-dim", label: "Dim behind the text", min: 0.4, max: 0.98, step: 0.02, value: settings.backgroundDim ?? 0.86, hint: "Higher hides more of the picture. Applies to every chat." })}
+        <div class="form-row">
+          <div class="field"><label for="look-visual">Atmosphere</label>
+            <select id="look-visual">
+              ${VISUALS.map((v) => `<option value="${v.key}" ${visualPref() === v.key ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
+            </select>
+            <p class="hint" id="look-visual-hint"></p>
+          </div>
+          <div class="field"><label for="look-sound">Soundscape</label>
+            <select id="look-sound">
+              ${SOUNDS.map((s) => `<option value="${s.key}" ${soundPref() === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
+            </select>
+            <p class="hint">Generated offline; stops when you leave.</p>
+          </div>
         </div>
-        <div class="field"><label for="look-sound">Soundscape</label>
-          <select id="look-sound">
-            ${SOUNDS.map((s) => `<option value="${s.key}" ${soundPref() === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
-          </select>
-          <p class="hint">Generated offline; stops when you leave.</p>
+        <div id="look-vol-wrap" ${soundPref() === "off" ? "hidden" : ""}>
+          ${sliderHTML({ id: "look-vol", label: "Soundscape volume", min: 0.05, max: 0.8, step: 0.05, value: soundscape.volume })}
+        </div>
+        <div class="field">
+          <label for="look-music">Background music (BGM)</label>
+          <div class="archive-btn-row">
+            <select id="look-music" style="flex:1;min-width:170px">
+              ${FGO_MUSIC_MOODS.map((m) => `<option value="${m.key}" ${musicPref() === m.key ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
+              <option value="custom" ${musicPref() === "custom" ? "selected" : ""}>Chosen track…</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="look-music-archive">Browse 135 tracks</button>
+          </div>
+          <p class="hint" id="look-music-now"></p>
+        </div>
+        <div id="look-music-vol-wrap" ${musicPref() === "off" ? "hidden" : ""}>
+          ${sliderHTML({ id: "look-music-vol", label: "Music volume", min: 0.04, max: 0.8, step: 0.04, value: musicPlayer.volume })}
         </div>
       </div>
-      <div id="look-vol-wrap" ${soundPref() === "off" ? "hidden" : ""}>
-        ${sliderHTML({ id: "look-vol", label: "Soundscape volume", min: 0.05, max: 0.8, step: 0.05, value: soundscape.volume })}
-      </div>
-      <div class="field">
-        <label for="look-music">Background music (BGM)</label>
-        <div class="archive-btn-row">
-          <select id="look-music" style="flex:1;min-width:170px">
-            ${FGO_MUSIC_MOODS.map((m) => `<option value="${m.key}" ${musicPref() === m.key ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
-            <option value="custom" ${musicPref() === "custom" ? "selected" : ""}>Chosen track…</option>
-          </select>
-          <button type="button" class="btn btn-sm" id="look-music-archive">Browse 135 tracks</button>
+
+      <div class="form-grid" data-lp="theme" hidden>
+        ${bot.look ? `<div class="field"><span class="field-label">Colours</span>
+          <p class="hint">${esc(bot.name)} has a look of its own (${esc(PALETTES.find((p) => p.key === bot.look.palette)?.label ?? "custom")}), used while you are in its stories.
+            <a href="#/bot/${bot.id}" id="look-bot">Change it in the character editor</a>.</p></div>`
+      : `<fieldset class="field"><legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
+          ${editionsHTML()}
+        </fieldset>
+        <fieldset class="field"><legend class="field-label">Colours</legend>
+          ${paletteSwatchesHTML("look-palette", getLook("palette"))}
+          <div class="field" id="look-season-field" ${getLook("palette") === "horror" ? "" : "hidden"}>
+            <label for="look-season">Season</label>
+            <select id="look-season">
+              ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
+            </select>
+          </div>
+          <p class="hint">Applies across the site. Customize accent, corners, and textures in Settings.</p>
+        </fieldset>`}
+        <div class="field"><label for="look-font">Story font</label>
+          ${fontSelectHTML("look-font", CHAT_FONTS, getLook("chatFont"))}
+          <p class="hint">Used for messages and composer. Clear is designed for low vision and tired eyes.</p>
         </div>
-        <p class="hint" id="look-music-now"></p>
       </div>
-      <div id="look-music-vol-wrap" ${musicPref() === "off" ? "hidden" : ""}>
-        ${sliderHTML({ id: "look-music-vol", label: "Music volume", min: 0.04, max: 0.8, step: 0.04, value: musicPlayer.volume })}
-      </div>
-      ${bot.look ? `<div class="field"><span class="field-label">Colours</span>
-        <p class="hint">${esc(bot.name)} has a look of its own (${esc(PALETTES.find((p) => p.key === bot.look.palette)?.label ?? "custom")}), used while you are in its chats.
-          <a href="#/bot/${bot.id}" id="look-bot">Change it in the bot's editor</a>.</p></div>`
-    : `<fieldset class="field"><legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
-        ${editionsHTML()}
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Colours</legend>
-        ${paletteSwatchesHTML("look-palette", getLook("palette"))}
-        <div class="field" id="look-season-field" ${getLook("palette") === "horror" ? "" : "hidden"}>
-          <label for="look-season">Season</label>
-          <select id="look-season">
-            ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-          </select>
+
+      <div class="form-grid" data-lp="reading" hidden>
+        <div class="form-row">
+          <fieldset class="field"><legend class="field-label">Actions</legend>
+            ${seg("look-actions", LOOK_ACTIONS, readLocal("chatActions", "italic"))}
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Dialogue</legend>
+            ${seg("look-quotes", LOOK_QUOTES, readLocal("chatQuotes", "tint"))}
+          </fieldset>
         </div>
-        <p class="hint">For the whole site. More in Settings: your own accent, fonts and corners. A bot can have colours of its own, set in its editor.</p>
-      </fieldset>`}
-      <div class="field"><label for="look-font">Font</label>
-        ${fontSelectHTML("look-font", CHAT_FONTS, getLook("chatFont"))}
-        <p class="hint">For messages and the box you type in. Clear is made for low vision and tired eyes.</p>
+        <fieldset class="field"><legend class="field-label">Message size</legend>
+          ${seg("look-size", LOOK_SIZES, readLocal("chatTextSize", "md"))}
+        </fieldset>
+        <div class="form-row">
+          <fieldset class="field"><legend class="field-label">Layout</legend>
+            ${seg("look-layout", LOOK_LAYOUTS, readLocal("chatLayout", "chat"))}
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Narration</legend>
+            ${seg("look-narration", LOOK_NARRATION, readLocal("chatNarration", "show"))}
+          </fieldset>
+        </div>
+        <fieldset class="field"><legend class="field-label">Picture size</legend>
+          ${seg("look-pic", LOOK_PICS, readLocal("chatPic", "lg"))}
+          <p class="hint">Avatars and expressions beside each message.</p>
+        </fieldset>
       </div>
-      <fieldset class="field"><legend class="field-label">Actions</legend>
-        ${seg("look-actions", LOOK_ACTIONS, readLocal("chatActions", "italic"))}
-        <p class="hint">How *actions* look. Upright is easier on long passages; they keep their softer colour.</p>
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Dialogue</legend>
-        ${seg("look-quotes", LOOK_QUOTES, readLocal("chatQuotes", "tint"))}
-        <p class="hint">Tinted gives "spoken lines" a touch of the accent colour, so speech stands apart from narration.</p>
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Message size</legend>
-        ${seg("look-size", LOOK_SIZES, readLocal("chatTextSize", "md"))}
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Layout</legend>
-        ${seg("look-layout", LOOK_LAYOUTS, readLocal("chatLayout", "chat"))}
-        <p class="hint">Novel hides the pictures beside each message and leaves names and text, like a book.</p>
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Narration</legend>
-        ${seg("look-narration", LOOK_NARRATION, readLocal("chatNarration", "show"))}
-        <p class="hint">Hide leaves only what is said: lines that are all *actions* disappear, and actions beside speech too.</p>
-      </fieldset>
-      <fieldset class="field"><legend class="field-label">Picture size</legend>
-        ${seg("look-pic", LOOK_PICS, readLocal("chatPic", "lg"))}
-        <p class="hint">Avatars and expressions beside each message. Smaller on phones.</p>
-      </fieldset>
+
       <div class="dialog-actions">
         <a class="btn btn-quiet push" href="#/settings" id="look-more">More in Settings</a>
         <button class="btn btn-primary" type="button" id="look-done">Done</button>
       </div>
     </div>`);
+    $("#look-tabs", dlg).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lt]");
+      if (!b) return;
+      const tab = b.dataset.lt;
+      $$("#look-tabs [data-lt]", dlg).forEach((t) => {
+        const on = t.dataset.lt === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.setAttribute("aria-pressed", String(on));
+      });
+      $$("[data-lp]", dlg).forEach((p) => { p.hidden = p.dataset.lp !== tab; });
+    });
     const paintLookBg = imagePicker($("#look-bg", dlg), {
       get: () => bot.background ?? null,
       set: async (v) => {
@@ -4102,38 +4130,35 @@ export async function render(main, [botId, chatId, jumpTo]) {
     </div>`, { wide: true });
   }
 
-  // On a phone, Memory and Characters live in this menu instead of the bar.
-  // Grouped under headings so a long menu scans quickly.
+  // Grouped under crisp Miller-compliant headings with zero on-screen duplicates.
   $("#more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
     ...(narrow.matches ? [
-      { heading: "This chat" },
-      { label: "Model", hint: `${currentModel()}${chat.model ? " (this chat)" : ""}`, onSelect: () => openModelMenu($("#more", main)) },
-      { label: "Memory", hint: chat.memory?.text || liveChapters(chat).length ? "Chapters, key facts and the story so far" : "Empty so far", onSelect: openMemory },
+      { heading: "This story" },
+      { label: "Model", hint: `${currentModel()}${chat.model ? " (this story)" : ""}`, onSelect: () => openModelMenu($("#more", main)) },
+      { label: "Memory", hint: hasWorldState(chat.session_memory) || chat.memory?.text || liveChapters(chat).length ? "Scene state, mind & memory bank" : "Empty so far", onSelect: openMemory },
       { label: "Scene tracker", hint: chat.scene?.text ? "Where everyone is right now" : "Off so far", onSelect: openScene },
-      { label: "Characters in this chat", hint: group() ? `${everyone().length} in the scene` : "Add bots for a group scene", onSelect: openCast },
     ] : []),
-    { heading: "Story" },
-    { label: "Turning Point cards", hint: "Draw a story prompt or twist · /card", onSelect: openCards },
-    { label: stageOn() ? "Character stage: on" : "Character stage: off", hint: "Live portrait beside the story · Alt+V", onSelect: toggleStage },
-    { label: "Find in this chat", hint: "Search messages in this thread (Ctrl+F)", onSelect: () => chatFind.open() },
+    { heading: "Keepsakes & Search" },
+    { label: "Find in this story", hint: "Search messages in this thread (Ctrl+F)", onSelect: () => chatFind.open() },
     { label: `Chapters (${chapterBreaks().length})`, hint: "Jump to any chapter break or time skip", onSelect: openChaptersList },
     { label: `Pinned moments (${chat.messages.filter((m) => m.pinned).length})`, hint: "Always remembered by the model", onSelect: openPinned },
-    { label: `Liked replies (${(bot.liked ?? []).length})`, hint: "Style examples for this bot", onSelect: openLiked },
+    { label: `Liked replies (${(bot.liked ?? []).length})`, hint: "Style examples for this character", onSelect: openLiked },
     { label: `${bot.name}'s journal (${chat.journal.length})`, hint: "Private diary entries about you", onSelect: openJournal },
+    { heading: "Story Controls" },
+    { label: "Characters in this scene", hint: group() ? `${everyone().length} in the scene` : "Add characters for a group scene", onSelect: openCast },
+    { label: readOn() ? "Exit reading mode" : "Reading mode", hint: "Focus on only the story and composer · Alt+B", onSelect: toggleRead },
     { label: "Recap so far", hint: "A few lines on what has happened", onSelect: showRecap },
-    { label: "Author's note", hint: chat.authorNote?.trim() ? clipText(chat.authorNote, 40) : "A lasting instruction for this chat", onSelect: openAuthorNote },
+    { label: "Author's note", hint: chat.authorNote?.trim() ? clipText(chat.authorNote, 40) : "A lasting instruction for this story", onSelect: openAuthorNote },
     { label: chat.choices ? "Choices: on" : "Choices: off", hint: chat.choices ? "Stop offering options after replies" : "Options for your next move after each reply", onSelect: toggleChoices },
-    { label: isTextingMode() ? "Chat mode: on" : "Chat mode: off", hint: isTextingMode() ? "Switch back to story mode with narration" : "In-scene dialogue only: no narration, as bubbles", onSelect: toggleTexting },
-    { label: "Turn into a story", hint: "Rewrite the chat as prose", onSelect: openStory },
-    { label: "Suggest lore from this chat", hint: "New entries from what happened", onSelect: openLoreSuggestions },
+    { label: "Turn into a story", hint: "Rewrite the thread as prose", onSelect: openStory },
+    { label: "Suggest lore", hint: "Extract world entries from this thread", onSelect: openLoreSuggestions },
     { heading: "Behind the scenes" },
     { label: "See the prompt", hint: "Exactly what the model gets next", onSelect: previewPrompt },
-    { label: "Usage in this chat", hint: "Tokens used by replies here", onSelect: openChatUsage },
+    { label: "Usage in this story", hint: "Tokens used by replies here", onSelect: openChatUsage },
     { heading: "Manage" },
-    { label: "Chat look & atmosphere", hint: "Background, weather, soundscape, colours and font", onSelect: openLook },
-    { label: "Rename chat", onSelect: rename },
-    { label: "Export chat", onSelect: exportChat },
-    { label: "Delete chat", danger: true, onSelect: deleteChat },
+    { label: "Look & atmosphere", hint: "Background, weather, soundscape, theme and layout", onSelect: openLook },
+    { label: "Export story", onSelect: exportChat },
+    { label: "Delete story", danger: true, onSelect: deleteChat },
   ]));
 
   // ---------- Start ----------

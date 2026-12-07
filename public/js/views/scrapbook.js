@@ -51,19 +51,29 @@ export async function render(main, [id]) {
   const latestChat = list[0] ?? null;
   const orderedTimelines = orderChatsWithBranches(list);
 
-  const section = (key, title, count, body, empty, { counted = true } = {}) => `
-    <section class="card scrap-section" id="scrap-${key}" aria-labelledby="scrap-${key}-h">
-      <h2 class="card-title" id="scrap-${key}-h">${title}${count && counted ? ` <span class="n">${count}</span>` : ""}</h2>
-      ${count ? body : `<p class="hint">${empty}</p>`}
-    </section>`;
-  const item = ({ c, m, text, at, label, full = false }) => {
+  const breaks = list.flatMap((c) => c.messages.filter((m) => m.role === "chapter").map((m) => ({ c, m, text: currentText(m), at: m.at ?? 0, label: "Story chapter", full: false })));
+  const allChapters = [...chapters.map((ch) => ({ c: ch.c, text: ch.text, at: ch.at, label: `Chapter ${ch.n}`, full: true })), ...breaks].sort(newest);
+  const pinnedSorted = [...pinned].sort(newest);
+  const likedSorted = [...liked].sort(newest);
+  const thoughtsSorted = [...thoughts].sort(newest);
+  const journalSorted = [...journal].sort(newest);
+
+  const CAP = 4;
+  const item = ({ c, m, text, at, label, full = false }, hidden = false) => {
     const ctx = [label, c?.title].filter(Boolean).join(" in ");
     return `
-    <li class="scrap-item">
+    <li class="scrap-item"${hidden ? " data-extra hidden" : ""}>
       ${full ? `<div class="scrap-text">${renderMarkdown(fill(text), { quotes: true })}</div>` : `<p class="scrap-text">${previewHTML(fill(text), 320, { quotes: true })}</p>`}
-      <p class="scrap-meta">${label ? `${esc(label)} · ` : ""}${c ? `${esc(c.title ?? "A story")} · ` : ""}${at ? timeHTML(at) : ""}
-        ${c && m ? ` · <a href="${jump(c, m)}">Open in the story${ctx ? `<span class="sr-only"> (${esc(ctx)})</span>` : ""}</a>` : ""}</p>
+      <div class="scrap-meta-row">
+        <p class="scrap-meta">${label ? `${esc(label)} · ` : ""}${c ? `${esc(c.title ?? "A story")} · ` : ""}${at ? timeHTML(at) : ""}</p>
+        ${c && m ? `<a class="btn btn-sm btn-quiet" href="${jump(c, m)}">Open in story${ctx ? `<span class="sr-only"> (${esc(ctx)})</span>` : ""}</a>` : ""}
+      </div>
     </li>`;
+  };
+  const cappedList = (arr, renderOne, key) => {
+    const more = arr.length > CAP
+      ? `<button type="button" class="btn btn-sm btn-quiet scrap-more" data-expand="${key}">Show all ${arr.length}</button>` : "";
+    return `<ul class="scrap-list">${arr.map((x, i) => renderOne(x, i >= CAP)).join("")}</ul>${more}`;
   };
 
   const timelinesBody = `
@@ -82,6 +92,48 @@ export async function render(main, [id]) {
         </li>`;
       }).join("")}
     </ul>`;
+
+  const defs = [
+    { key: "timelines", group: "timelines", title: "Timelines &amp; branches", count: orderedTimelines.length, counted: true, body: timelinesBody, empty: "Start a story to begin your first timeline." },
+    ...(bondOn ? [{
+      key: "bond", group: "timelines", title: "The bond", count: points.length ? 1 : 0, counted: false,
+      body: `<p class="hint">In ${esc(bondChat?.title ?? "your latest story")}.</p>
+        <div data-chart>${bondChartHTML({ id: `scrap-${bot.id}`, name: bot.name, points, levels: bondLevels(bot) })}</div>`,
+      empty: "The bond chart fills in as your relationship moves in a story.",
+    }] : []),
+    {
+      key: "pinned", group: "moments", title: "Pinned moments", count: pinnedSorted.length, counted: true,
+      body: cappedList(pinnedSorted, (p, h) => item({ ...p, text: stripBond(currentText(p.m)), label: p.m.role === "user" ? "You" : p.m.role === "narrator" ? "Narrator" : bot.name }, h), "pinned"),
+      empty: "Pin a message in a story to keep it here and always remembered.",
+    },
+    {
+      key: "liked", group: "moments", title: "Liked replies", count: likedSorted.length, counted: true,
+      body: cappedList(likedSorted, (l, h) => item({ c: l.c, m: l.m, text: l.text, at: l.at }, h), "liked"),
+      empty: "Tap the heart under replies you love to gather them here.",
+    },
+    {
+      key: "thoughts", group: "chronicle", title: "Things left unsaid", count: thoughtsSorted.length, counted: true,
+      body: cappedList(thoughtsSorted, (t, h) => item({ ...t }, h), "thoughts"),
+      empty: bot.thoughts ? "Hidden thoughts added after replies gather here." : "Turn on Hidden thoughts in the character editor to collect them.",
+    },
+    {
+      key: "journal", group: "chronicle", title: `${esc(bot.name)}'s journal`, count: journalSorted.length, counted: true,
+      body: cappedList(journalSorted, (e, h) => `
+        <li class="journal-entry"${h ? " data-extra hidden" : ""}><header><a href="#/chat/${bot.id}/${e.c.id}">${esc(e.c.title ?? "A story")}</a>${timeHTML(e.at)}</header>
+          <div class="prose">${renderMarkdown(fill(e.text), { quotes: true })}</div></li>`, "journal"),
+      empty: "Private diary entries written between sessions gather here.",
+    },
+    {
+      key: "chapters", group: "chronicle", title: "Chapters", count: allChapters.length, counted: true,
+      body: cappedList(allChapters, (ch, h) => item(ch, h), "chapters"),
+      empty: "Story chapters and memory summaries appear here as stories grow.",
+    },
+  ];
+
+  const populated = defs.filter((d) => d.count > 0);
+  const ungathered = defs.filter((d) => d.count === 0);
+  const groupCount = (g) => populated.filter((d) => d.group === g).length;
+  const showTabs = populated.length >= 2;
 
   main.innerHTML = `
     <div class="wrap page scrapbook">
@@ -108,36 +160,50 @@ export async function render(main, [id]) {
           <p>Your timelines, branches, bond chart, pinned quotes, and ${esc(bot.name)}'s private journal entries will gather here as your story unfolds.</p>
           <div class="actions"><a class="btn btn-primary" href="#/chat/${bot.id}">Begin first story</a></div>
         </div>` : `
+      ${showTabs ? `
+        <div class="chips ux-tabbar" id="scrap-tabs" role="tablist" aria-label="Dossier sections">
+          <button type="button" class="chip" role="tab" data-sg="all" aria-selected="true" aria-pressed="true">Overview <span class="n">${populated.length}</span></button>
+          ${groupCount("timelines") ? `<button type="button" class="chip" role="tab" data-sg="timelines" aria-selected="false" aria-pressed="false">Timelines</button>` : ""}
+          ${groupCount("moments") ? `<button type="button" class="chip" role="tab" data-sg="moments" aria-selected="false" aria-pressed="false">Moments <span class="n">${pinnedSorted.length + likedSorted.length}</span></button>` : ""}
+          ${groupCount("chronicle") ? `<button type="button" class="chip" role="tab" data-sg="chronicle" aria-selected="false" aria-pressed="false">Chronicle <span class="n">${thoughtsSorted.length + journalSorted.length + allChapters.length}</span></button>` : ""}
+        </div>` : ""}
       <div class="scrap-grid">
-        ${section("timelines", "Timelines &amp; branches", orderedTimelines.length, timelinesBody, "Start a story to begin your first timeline.")}
-        ${bondOn ? section("bond", "The bond", points.length ? 1 : 0,
-          `<p class="hint">In ${esc(bondChat?.title ?? "your latest story")}.</p>
-           <div data-chart>${bondChartHTML({ id: `scrap-${bot.id}`, name: bot.name, points, levels: bondLevels(bot) })}</div>`,
-          "The chart fills in as the bond moves in a story.", { counted: false }) : ""}
-        ${section("pinned", "Pinned moments", pinned.length,
-          `<ul class="scrap-list">${pinned.sort(newest).map((p) => item({ ...p, text: stripBond(currentText(p.m)), label: p.m.role === "user" ? "You" : p.m.role === "narrator" ? "Narrator" : bot.name })).join("")}</ul>`,
-          "Pin a message in a story (the pin under it) to keep it here, and always remembered.")}
-        ${section("liked", "Liked replies", liked.length,
-          `<ul class="scrap-list">${[...liked].sort(newest).map((l) => item({ c: l.c, m: l.m, text: l.text, at: l.at })).join("")}</ul>`,
-          "Tap the heart under a reply you love. Liked replies also teach the style you want.")}
-        ${section("thoughts", "Things left unsaid", thoughts.length,
-          `<ul class="scrap-list">${thoughts.sort(newest).map((t) => item({ ...t })).join("")}</ul>`,
-          bot.thoughts ? "Hidden thoughts added after replies gather here." : "Turn on Hidden thoughts in the character editor, and private thoughts will gather here.")}
-        ${section("journal", `${esc(bot.name)}'s journal`, journal.length,
-          `<ul class="scrap-list">${journal.sort(newest).map((e) => `
-            <li class="journal-entry"><header><a href="#/chat/${bot.id}/${e.c.id}">${esc(e.c.title ?? "A story")}</a>${timeHTML(e.at)}</header>
-              <div class="prose">${renderMarkdown(fill(e.text), { quotes: true })}</div></li>`).join("")}</ul>`,
-          "After a stretch of story, the character writes a short private diary entry when you leave. They gather here.")}
-        ${(() => {
-          const breaks = list.flatMap((c) => c.messages.filter((m) => m.role === "chapter").map((m) => ({ c, m, text: currentText(m), at: m.at ?? 0, label: "Story chapter", full: false })));
-          const allChapters = [...chapters.map((ch) => ({ c: ch.c, text: ch.text, at: ch.at, label: `Chapter ${ch.n}`, full: true })), ...breaks].sort(newest);
-          return section("chapters", "Chapters", allChapters.length,
-            `<ul class="scrap-list">${allChapters.map((ch) => item(ch)).join("")}</ul>`,
-            "Long stories are summed up in chapters by memory, and chapter breaks you add appear here too.");
-        })()}
+        ${populated.map((d) => `
+          <section class="card scrap-section" id="scrap-${d.key}" data-group="${d.group}" aria-labelledby="scrap-${d.key}-h">
+            <h2 class="card-title" id="scrap-${d.key}-h">${d.title}${d.count && d.counted ? ` <span class="n">${d.count}</span>` : ""}</h2>
+            ${d.body}
+          </section>`).join("")}
+        ${ungathered.length ? `
+          <details class="more scrap-ungathered">
+            <summary>Not gathered yet <span class="count">${ungathered.length} section${ungathered.length === 1 ? "" : "s"}</span></summary>
+            <ul class="scrap-empty-list">
+              ${ungathered.map((d) => `<li><strong>${d.title}</strong> — <span class="hint">${d.empty}</span></li>`).join("")}
+            </ul>
+          </details>` : ""}
       </div>`}
     </div>`;
+
   if (points.length) wireBondChart($("[data-chart]", main), points);
+  $("#scrap-tabs", main)?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sg]");
+    if (!b) return;
+    const g = b.dataset.sg;
+    main.querySelectorAll("#scrap-tabs [data-sg]").forEach((t) => {
+      const on = t.dataset.sg === g;
+      t.setAttribute("aria-selected", String(on));
+      t.setAttribute("aria-pressed", String(on));
+    });
+    main.querySelectorAll(".scrap-section").forEach((sec) => {
+      sec.hidden = g !== "all" && sec.dataset.group !== g;
+    });
+  });
+  main.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-expand]");
+    if (!btn) return;
+    const sec = btn.closest(".scrap-section");
+    sec?.querySelectorAll("[data-extra]").forEach((el) => { el.hidden = false; });
+    btn.remove();
+  });
   document.title = `${bot.name} · Dossier · MoonPaper`;
   return { cleanup: () => setBotLook(null) };
 }

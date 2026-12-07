@@ -1,7 +1,7 @@
 import { lore, newLore, newLorebook, getLorebooks, saveLorebooks, bots, DEFAULT_BOOK_ID } from "../store.js";
 import { estimateTokens, matchLore } from "../prompt.js";
 import { renderMarkdown } from "../markdown.js";
-import { $, $$, esc, icon, toast, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
+import { $, $$, esc, icon, toast, openMenu, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
 
 export async function render(main, [id]) {
   let entries = await lore.all();
@@ -27,9 +27,7 @@ export async function render(main, [id]) {
             its keywords appears in recent messages, and only from the books a character uses.</p>
         </div>
         <div class="actions">
-          <button class="btn" type="button" id="import">Import</button>
-          <button class="btn" type="button" id="export" ${entries.length ? "" : "disabled"}>Export</button>
-          <a class="btn btn-primary" href="#/lore/new">New entry</a>
+          <a class="btn${entry ? "" : " btn-primary"}" id="new-entry-btn" href="#/lore/new">New entry</a>
         </div>
       </div>
       <div class="book-bar">
@@ -39,9 +37,7 @@ export async function render(main, [id]) {
             <select id="book-pick"></select>
           </div>
           <div class="actions">
-            <button class="btn btn-sm" type="button" id="book-new">New book</button>
-            <button class="btn btn-sm" type="button" id="book-rename">Rename</button>
-            <button class="btn btn-sm btn-danger" type="button" id="book-del">Delete</button>
+            <button class="btn btn-sm" type="button" id="book-more" aria-haspopup="menu" aria-expanded="false">Book options ▾</button>
           </div>
         </div>
         <div class="book-bar-meta">
@@ -86,9 +82,7 @@ export async function render(main, [id]) {
     $("#book-pick", main).innerHTML = books
       .map((b) => `<option value="${esc(b.id)}" ${b.id === bookId ? "selected" : ""}>${esc(b.name)}${b.global ? " (all characters)" : ""}</option>`).join("");
     $("#book-global", main).checked = !!book()?.global;
-    $("#book-del", main).disabled = books.length < 2;
     const count = entries.filter(inBook).length;
-    $("#export", main).disabled = count === 0;
     const users = book()?.global ? [] : (await bots.all()).filter((b) => (b.lorebookIds ?? []).includes(bookId));
     const many = `${count} ${count === 1 ? "entry" : "entries"}`;
     $("#book-used", main).textContent = book()?.global
@@ -99,15 +93,21 @@ export async function render(main, [id]) {
 
   function paintMain() {
     const box = $("#lore-main", main);
+    const newBtn = $("#new-entry-btn", main);
+    if (newBtn) newBtn.classList.toggle("btn-primary", !entry);
     if (!entry) {
       box.innerHTML = entries.filter(inBook).length
         ? `<div class="empty empty-plain"><h2>Choose an entry</h2><p>Pick one from the index to read or edit it.</p></div>`
         : `<div class="empty empty-plain"><h2>This book is empty</h2>
-            <p>Add places, factions, people, and rules. Keep each entry to a few lines a character needs to stay true to your world.</p>
-            <div class="actions"><a class="btn btn-primary" href="#/lore/new">New entry</a></div></div>`;
+            <p>Add places, factions, people, and rules. Keep each entry to a few lines a character needs to stay true to your world.</p></div>`;
       return;
     }
     const cats = [...new Set(entries.map((e) => e.category))].sort();
+    const ruleSummary = () => [
+      entry.category || "Other",
+      entry.enabled === false ? "disabled" : (entry.constant ? "always on" : `priority ${entry.priority || 0}`),
+    ].join(" · ");
+
     box.innerHTML = `
       <form class="lore-form form-grid" id="lore-form" novalidate>
         <div class="field">
@@ -115,33 +115,10 @@ export async function render(main, [id]) {
           <input type="text" id="l-title" value="${esc(entry.title)}" required autocomplete="off" aria-describedby="l-title-err">
           <p class="error-text" id="l-title-err" role="alert" hidden>Give the entry a title.</p>
         </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="l-book">Lorebook</label>
-            <select id="l-book">${books.map((b) => `<option value="${esc(b.id)}" ${(entry.bookId ?? DEFAULT_BOOK_ID) === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>
-          </div>
-          <div class="field">
-            <label for="l-cat">Category</label>
-            <input type="text" id="l-cat" value="${esc(entry.category)}" list="l-cats" autocomplete="off">
-            <datalist id="l-cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-          </div>
-        </div>
         <div class="field">
           <label for="l-keys">Keywords</label>
           <input type="text" id="l-keys" value="${esc(entry.keywords.join(", "))}" placeholder="chaldea, security organization" autocomplete="off" aria-describedby="l-keys-hint">
           <p class="hint" id="l-keys-hint">Comma separated. Whole words only, not case sensitive: <code>art</code> won't match “Artoria”.</p>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label for="l-pri">Priority</label>
-            <input type="number" id="l-pri" value="${esc(entry.priority)}" step="1" inputmode="numeric" aria-describedby="l-pri-hint">
-            <p class="hint" id="l-pri-hint">Higher wins when more entries match than the limit allows.</p>
-          </div>
-          <fieldset class="field">
-            <legend class="field-label">Behavior</legend>
-            <label class="check"><input type="checkbox" id="l-on" ${entry.enabled !== false ? "checked" : ""}><span>Enabled</span></label>
-            <label class="check"><input type="checkbox" id="l-const" ${entry.constant ? "checked" : ""}><span>Always include<small>Ignores keywords. Use sparingly.</small></span></label>
-          </fieldset>
         </div>
         <div class="field">
           <label for="l-body">Content <span class="count" id="l-count"></span></label>
@@ -149,23 +126,46 @@ export async function render(main, [id]) {
           <p class="hint" id="l-body-hint">Two to six short lines. Markdown works. <code>{{char}}</code> and <code>{{user}}</code> are filled in.</p>
         </div>
         <details class="more">
-          <summary>Test keywords</summary>
-          <div class="form-grid">
-            <div class="field"><label for="l-test">Sample message</label>
-              <input type="text" id="l-test" placeholder="Type a line to see if this entry would trigger" autocomplete="off"></div>
-            <p class="hint" id="l-test-out" aria-live="polite"></p>
+          <summary>Placement &amp; trigger rules <span class="count" id="l-rule-sum">${esc(ruleSummary())}</span></summary>
+          <div class="form-grid" style="margin-top:var(--s3)">
+            <div class="form-row">
+              <div class="field">
+                <label for="l-book">Move to lorebook</label>
+                <select id="l-book">${books.map((b) => `<option value="${esc(b.id)}" ${(entry.bookId ?? DEFAULT_BOOK_ID) === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>
+              </div>
+              <div class="field">
+                <label for="l-cat">Category</label>
+                <input type="text" id="l-cat" value="${esc(entry.category)}" list="l-cats" autocomplete="off">
+                <datalist id="l-cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="l-pri">Priority</label>
+                <input type="number" id="l-pri" value="${esc(entry.priority)}" step="1" inputmode="numeric" aria-describedby="l-pri-hint">
+                <p class="hint" id="l-pri-hint">Higher wins when more entries match than the limit allows.</p>
+              </div>
+              <fieldset class="field">
+                <legend class="field-label">Behavior</legend>
+                <label class="check"><input type="checkbox" id="l-on" ${entry.enabled !== false ? "checked" : ""}><span>Enabled</span></label>
+                <label class="check"><input type="checkbox" id="l-const" ${entry.constant ? "checked" : ""}><span>Always include<small>Ignores keywords. Use sparingly.</small></span></label>
+              </fieldset>
+            </div>
           </div>
         </details>
         <details class="more">
-          <summary>Preview</summary>
-          <div class="prose" id="l-preview"></div>
+          <summary>Test keywords &amp; preview</summary>
+          <div class="form-grid" style="margin-top:var(--s3)">
+            <div class="field"><label for="l-test">Sample message</label>
+              <input type="text" id="l-test" placeholder="Type a line to see if this entry would trigger" autocomplete="off"></div>
+            <p class="hint" id="l-test-out" aria-live="polite"></p>
+            <div class="prose" id="l-preview" style="padding-top:var(--s2);border-top:1px solid var(--line)"></div>
+          </div>
         </details>
         <div class="save-bar">
-          <span class="save-state" id="l-state" aria-live="polite"></span>
-          <div class="actions">
-            ${isNew() ? "" : `<button class="btn btn-danger" type="button" id="l-del">Delete</button>`}
-            <button class="btn btn-primary" type="submit">Save entry</button>
-          </div>
+          ${isNew() ? "" : `<button class="btn btn-sm btn-quiet btn-danger" type="button" id="l-del">Delete entry</button>`}
+          <span class="save-state push" id="l-state" aria-live="polite"></span>
+          <button class="btn btn-primary" type="submit">Save entry</button>
         </div>
       </form>`;
 
@@ -185,6 +185,7 @@ export async function render(main, [id]) {
       collect();
       if (entry.title) { $("#l-title", box).removeAttribute("aria-invalid"); $("#l-title-err", box).hidden = true; }
       $("#l-count", box).textContent = `~${estimateTokens(entry.content)} tokens`;
+      $("#l-rule-sum", box).textContent = ruleSummary();
       $("#l-preview", box).innerHTML = renderMarkdown(entry.content, { quotes: false }) || "<p class='hint'>Nothing written yet.</p>";
       const dirty = isDirty();
       const unsavedNew = isNew();
@@ -231,12 +232,7 @@ export async function render(main, [id]) {
     return JSON.stringify(entry) !== saved;
   };
 
-  $("#export", main).addEventListener("click", () => download(`${slug(book()?.name ?? "lorebook")}.json`, {
-    format: "shirus-garden-lorebook",
-    name: book()?.name ?? "Lorebook",
-    entries: entries.filter(inBook).map(({ id, builtin, bookId: _b, ...rest }) => rest),
-  }));
-  $("#import", main).addEventListener("click", async () => {
+  async function importBook() {
     const file = await pickFile(".json,application/json");
     if (!file) return;
     try {
@@ -263,12 +259,30 @@ export async function render(main, [id]) {
     } catch (err) {
       toast(err.message.startsWith("No lore") ? err.message : "That file is not a lorebook this site can read.", "error");
     }
-  });
+  }
 
-  $("#book-pick", main).addEventListener("change", (e) => {
+  function exportBook() {
+    download(`${slug(book()?.name ?? "lorebook")}.json`, {
+      format: "shirus-garden-lorebook",
+      name: book()?.name ?? "Lorebook",
+      entries: entries.filter(inBook).map(({ id, builtin, bookId: _b, ...rest }) => rest),
+    });
+  }
+
+  $("#book-pick", main).addEventListener("change", async (e) => {
+    if (isDirty()) {
+      const leave = await confirmDialog({
+        title: "Switch lorebook without saving?",
+        body: "Your unsaved changes to this entry will be lost.",
+        confirm: "Discard changes",
+        danger: true,
+      });
+      if (!leave) { e.target.value = bookId; return; }
+    }
     bookId = e.target.value;
     rememberBook();
     entry = null;
+    saved = "";
     paintBooks();
     paintNav();
     paintMain();
@@ -279,47 +293,66 @@ export async function render(main, [id]) {
     paintBooks();
     paintNav();
   });
-  $("#book-new", main).addEventListener("click", async () => {
-    const name = await promptDialog({ title: "New lorebook", label: "Name", confirm: "Create" });
-    if (!name) return;
-    const bk = newLorebook({ name });
-    books.push(bk);
-    await saveLorebooks(books);
-    bookId = bk.id;
-    rememberBook();
-    entry = null;
-    paintBooks(); paintNav(); paintMain();
-  });
-  $("#book-rename", main).addEventListener("click", async () => {
-    const name = await promptDialog({ title: "Rename lorebook", label: "Name", value: book().name });
-    if (!name) return;
-    book().name = name;
-    await saveLorebooks(books);
-    paintBooks(); paintMain();
-  });
-  $("#book-del", main).addEventListener("click", async () => {
-    if (books.length < 2) return;
+  $("#book-more", main).addEventListener("click", (e) => {
     const count = entries.filter(inBook).length;
-    const ok = await confirmDialog({
-      title: `Delete "${book().name}"?`,
-      body: count ? `Its ${count} entries are deleted too. This cannot be undone.` : "The book is empty.",
-      confirm: "Delete book", danger: true,
-    });
-    if (!ok) return;
-    for (const e of entries.filter(inBook)) await lore.remove(e.id);
-    books = books.filter((b) => b.id !== bookId);
-    await saveLorebooks(books);
-    // Bots linking to it forget it.
-    for (const bot of await bots.all()) {
-      if ((bot.lorebookIds ?? []).includes(bookId)) {
-        await bots.save({ ...bot, lorebookIds: bot.lorebookIds.filter((x) => x !== bookId) });
-      }
-    }
-    entries = await lore.all();
-    bookId = books[0].id;
-    rememberBook();
-    entry = null;
-    paintBooks(); paintNav(); paintMain();
+    openMenu(e.currentTarget, [
+      {
+        label: "New lorebook",
+        onSelect: async () => {
+          const name = await promptDialog({ title: "New lorebook", label: "Name", confirm: "Create" });
+          if (!name) return;
+          const bk = newLorebook({ name });
+          books.push(bk);
+          await saveLorebooks(books);
+          bookId = bk.id;
+          rememberBook();
+          entry = null; saved = "";
+          paintBooks(); paintNav(); paintMain();
+        },
+      },
+      {
+        label: "Rename lorebook",
+        onSelect: async () => {
+          const name = await promptDialog({ title: "Rename lorebook", label: "Name", value: book().name });
+          if (!name) return;
+          book().name = name;
+          await saveLorebooks(books);
+          paintBooks(); paintMain();
+        },
+      },
+      "-",
+      { label: "Import JSON lorebook", onSelect: importBook },
+      { label: "Export this lorebook", disabled: count === 0, onSelect: exportBook },
+      "-",
+      {
+        label: "Delete lorebook",
+        hint: books.length < 2 ? "Keep at least one lorebook" : (count ? `Deletes ${count} entries too` : undefined),
+        danger: true,
+        disabled: books.length < 2,
+        onSelect: async () => {
+          if (books.length < 2) return;
+          const ok = await confirmDialog({
+            title: `Delete "${book().name}"?`,
+            body: count ? `Its ${count} entries are deleted too. This cannot be undone.` : "The book is empty.",
+            confirm: "Delete book", danger: true,
+          });
+          if (!ok) return;
+          for (const it of entries.filter(inBook)) await lore.remove(it.id);
+          books = books.filter((b) => b.id !== bookId);
+          await saveLorebooks(books);
+          for (const bot of await bots.all()) {
+            if ((bot.lorebookIds ?? []).includes(bookId)) {
+              await bots.save({ ...bot, lorebookIds: bot.lorebookIds.filter((x) => x !== bookId) });
+            }
+          }
+          entries = await lore.all();
+          bookId = books[0].id;
+          rememberBook();
+          entry = null; saved = "";
+          paintBooks(); paintNav(); paintMain();
+        },
+      },
+    ], { align: "end" });
   });
 
   paintBooks();

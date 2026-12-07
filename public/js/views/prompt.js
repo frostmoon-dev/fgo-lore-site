@@ -5,20 +5,23 @@ import {
 import { buildPrompt, generationParams, estimateTokens } from "../prompt.js";
 import { defaultSessionMemory } from "../memory.js";
 import {
-  $, esc, icon, toast, confirmDialog, promptDialog, openDialog, debounce, autosize, sliderHTML, wireSlider,
+  $, esc, icon, toast, confirmDialog, promptDialog, openDialog, openMenu, debounce, autosize, sliderHTML, wireSlider,
 } from "../ui.js";
 
-const GEN = [
+const GEN_CORE = [
   { k: "temperature", label: "Temperature", min: 0, max: 2, step: 0.05, hint: "Higher is more creative and less predictable. 0.7–1.0 suits roleplay." },
-  { k: "top_p", label: "Top P", min: 0, max: 1, step: 0.01, hint: "Limits word choice to the most likely options. Leave at 1 unless you know you need it." },
   { k: "max_tokens", label: "Max reply tokens", min: 50, max: 4000, step: 50, hint: "Longest reply allowed. About 0.75 words per token." },
-  { k: "contextTokens", label: "Context size (tokens)", min: 1000, max: 200000, step: 500, hint: "How much prompt plus history to send. Older messages drop off beyond this. Match your model's limit." },
+  { k: "contextTokens", label: "Context size (tokens)", min: 1000, max: 200000, step: 500, hint: "How much prompt plus history to send. Match your model's limit." },
+];
+const GEN_ADVANCED = [
+  { k: "top_p", label: "Top P", min: 0, max: 1, step: 0.01, hint: "Limits word choice to the most likely options. Leave at 1 unless you know you need it." },
   { k: "frequency_penalty", label: "Frequency penalty", min: -2, max: 2, step: 0.05, hint: "Above 0 discourages repeating the same words." },
   { k: "presence_penalty", label: "Presence penalty", min: -2, max: 2, step: 0.05, hint: "Above 0 nudges the model toward new topics." },
   // Optional: sent only when set, for providers that accept them.
   { k: "top_k", label: "Top K", min: 1, max: 200, step: 1, optional: true, hint: "Only the K most likely words are considered. Empty = not sent. Not every provider supports it." },
   { k: "repetition_penalty", label: "Repetition penalty", min: 1, max: 2, step: 0.01, optional: true, hint: "Above 1 discourages repeating words; 1 is off. Empty = not sent. Not every provider supports it." },
 ];
+const GEN = [...GEN_CORE, ...GEN_ADVANCED];
 
 export async function render(main) {
   let presets = await getPresets();
@@ -30,52 +33,38 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Prompt Craft</h1>
-          <p class="lead">What every character is told before your story begins. Changes save as you type.
-            A character's own <em>System prompt override</em> (in Advanced settings) replaces the main prompt for that character.</p>
+          <p class="lead">What every character is told before your story begins. Changes save automatically as you type.</p>
         </div>
       </div>
 
       <div class="card">
-        <div class="form-row form-row-end">
+        <div class="form-row form-row-end card-bar-head">
           <div class="field">
             <label for="preset">Prompt preset</label>
             <select id="preset"></select>
           </div>
           <div class="actions preset-actions">
-            <button class="btn btn-sm" type="button" id="p-new">New</button>
-            <button class="btn btn-sm" type="button" id="p-dup">Duplicate</button>
-            <button class="btn btn-sm" type="button" id="p-rename">Rename</button>
-            <button class="btn btn-sm btn-danger" type="button" id="p-del">Delete</button>
+            <button class="btn btn-sm" type="button" id="p-new">New preset</button>
+            <button class="icon-btn" type="button" id="p-more" aria-label="Preset actions" aria-haspopup="menu" aria-expanded="false" title="Preset actions">${icon("dots")}</button>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="form-grid" id="preset-form">
+        <div class="form-grid" id="preset-form" style="margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)">
           <div class="field">
             <div class="field-head">
               <label for="main-prompt">Main prompt <span class="count" id="main-count"></span></label>
               <button type="button" class="link-btn" id="reset-main">Reset to default</button>
             </div>
             <textarea id="main-prompt" class="tall mono" aria-describedby="main-hint"></textarea>
-            <p class="hint" id="main-hint">Sent first, before the bot's definition.</p>
+            <p class="hint" id="main-hint">Sent first, before the character's definition. A character's own System prompt override replaces this.</p>
           </div>
           <div class="field">
             <label for="post-history">Post-history instructions <span class="count" id="post-count"></span></label>
             <textarea id="post-history" class="mono" placeholder="e.g. Reply in 2–4 paragraphs. Write {{char}}'s actions in *asterisks*." aria-describedby="post-hint"></textarea>
             <p class="hint" id="post-hint">Sent last, after the chat history. Models follow it most closely, so use it for style and length rules.</p>
           </div>
-          <div class="field">
-            <div class="field-head">
-              <label for="impersonate-prompt">Write my reply prompt <span class="count" id="imp-count"></span></label>
-              <button type="button" class="link-btn" id="reset-imp">Reset to default</button>
-            </div>
-            <textarea id="impersonate-prompt" class="mono" aria-describedby="imp-hint"></textarea>
-            <p class="hint" id="imp-hint">Used by the pen button in a chat, which writes your next message for you to review. Your persona's description is always sent with it.</p>
-          </div>
           <fieldset class="field">
             <legend class="field-label">Include in the prompt</legend>
-            <label class="check"><input type="checkbox" id="inc-scenario"><span>Scenario<small>The bot's scenario field.</small></span></label>
+            <label class="check"><input type="checkbox" id="inc-scenario"><span>Scenario<small>The character's scenario field.</small></span></label>
             <label class="check"><input type="checkbox" id="inc-persona"><span>Your persona<small>Your persona's description.</small></span></label>
             <label class="check"><input type="checkbox" id="inc-examples"><span>Example dialogue<small>Helps the voice, but costs tokens on every message.</small></span></label>
             <div class="field">
@@ -86,45 +75,60 @@ export async function render(main) {
                 <option value="40">Once a chat has 40 messages</option>
                 <option value="80">Once a chat has 80 messages</option>
               </select>
-              <p class="hint" id="examples-until-hint">By then the bot's own replies show its voice, and the examples only cost tokens.</p>
+              <p class="hint" id="examples-until-hint">By then the character's own replies carry its voice, and examples only cost tokens.</p>
             </div>
           </fieldset>
           <details class="more">
+            <summary>“Write my reply” prompt <span class="count" id="imp-count"></span></summary>
+            <div class="field" style="margin-top:var(--s3)">
+              <div class="field-head">
+                <label for="impersonate-prompt">Instructions</label>
+                <button type="button" class="link-btn" id="reset-imp">Reset to default</button>
+              </div>
+              <textarea id="impersonate-prompt" class="mono" aria-describedby="imp-hint"></textarea>
+              <p class="hint" id="imp-hint">Used by the quill button in chat to draft your next message for review. Your persona is always included.</p>
+            </div>
+          </details>
+          <details class="more">
             <summary>Macros you can use</summary>
             <div class="form-grid"><p class="hint">
-              <code>{{char}}</code> bot's name · <code>{{user}}</code> your persona's name ·
+              <code>{{char}}</code> character's name · <code>{{user}}</code> your persona's name ·
               <code>{{date}}</code> · <code>{{time}}</code> · <code>{{weekday}}</code> ·
-              <code>{{original}}</code> (in a bot's override: the text from this page).</p></div>
+              <code>{{original}}</code> (in an override: the text from this page).</p></div>
           </details>
         </div>
       </div>
 
       <div class="card">
-        <div class="page-head page-head-tight">
-          <div><h2 class="card-title">Preview</h2><p class="lead">See the exact prompt a bot would get right now.</p></div>
-          <div class="input-group">
-            <label class="sr-only" for="preview-bot">Bot to preview</label>
-            <select id="preview-bot"></select>
-            <button class="btn" type="button" id="preview">Preview</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">Generation</h2>
-        <p class="lead">Defaults for every bot. A bot can override temperature and length in its own settings.</p>
+        <h2 class="card-title">Generation <span class="count">Global defaults</span></h2>
+        <p class="lead">Shared defaults for every character. Individual characters can override temperature and length in their own settings.</p>
         <div class="form-grid">
-          <div class="form-row">${GEN.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: settings.gen[g.k] ?? "", allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
+          <div class="form-row">${GEN_CORE.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: settings.gen[g.k] ?? "", allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
           <label class="check"><input type="checkbox" id="stream"><span>Stream replies<small>Show words as they arrive. Turn off if your proxy does not support streaming.</small></span></label>
+          <details class="more">
+            <summary>Advanced sampling <span class="count">Top P, penalties, Top K</span></summary>
+            <div class="form-row" style="margin-top:var(--s3)">${GEN_ADVANCED.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: settings.gen[g.k] ?? "", allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
+          </details>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card-title">Lore</h2>
-        <p class="lead">Lore entries are added when their keywords appear in recent messages. <a href="#/lore">Manage lore</a>.</p>
+        <h2 class="card-title">Lore matching <span class="count">Global</span></h2>
+        <p class="lead">World lore entries are injected when their keywords appear in recent messages. <a href="#/lore">Manage worlds</a>.</p>
         <div class="form-row">
           ${sliderHTML({ id: "lore-scan", label: "Messages to scan", min: 1, max: 20, step: 1, value: settings.lore.scanDepth, hint: "How many recent messages are checked for keywords." })}
           ${sliderHTML({ id: "lore-max", label: "Max entries", min: 0, max: 20, step: 1, value: settings.lore.maxEntries, hint: "Most entries added at once (always-on entries don't count)." })}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="page-head page-head-tight">
+          <div><h2 class="card-title">Preview assembled prompt</h2><p class="lead">Inspect the exact prompt and token breakdown a character receives using all settings above.</p></div>
+          <div class="input-group">
+            <label class="sr-only" for="preview-bot">Character to preview</label>
+            <select id="preview-bot"></select>
+            <button class="btn btn-primary" type="button" id="preview">Preview prompt</button>
+          </div>
         </div>
       </div>
       <p class="save-state save-pill" id="state" aria-live="polite"></p>
@@ -135,6 +139,7 @@ export async function render(main) {
   const state = $("#state", main);
   const impTa = $("#impersonate-prompt", main);
   const fits = [autosize(mainTa), autosize(postTa), autosize(impTa)];
+  const markSaving = () => { state.classList.add("dirty"); state.textContent = "Saving…"; };
   const flash = () => { state.classList.remove("dirty"); state.textContent = "Saved"; };
 
   function paintPresets() {
@@ -147,7 +152,6 @@ export async function render(main) {
     $("#inc-examples", main).checked = preset.includeExamples !== false;
     $("#examples-until", main).value = String(preset.examplesUntil ?? 40);
     $("#examples-until", main).disabled = preset.includeExamples === false;
-    $("#p-del", main).disabled = presets.length < 2;
     counts();
     fits.forEach((f) => f());
   }
@@ -168,7 +172,7 @@ export async function render(main) {
     preset.examplesUntil = Number($("#examples-until", main).value);
     $("#examples-until", main).disabled = !preset.includeExamples;
     counts();
-    state.classList.add("dirty");
+    markSaving();
     savePreset();
   });
   $("#reset-main", main).addEventListener("click", async () => {
@@ -200,25 +204,40 @@ export async function render(main) {
     const p = { ...structuredClone(DEFAULT_PRESET), id: uid(), name };
     presets.push(p); await savePresets(presets); selectPreset(p.id);
   });
-  $("#p-dup", main).addEventListener("click", async () => {
-    const p = { ...structuredClone(preset), id: uid(), name: `${preset.name} (copy)` };
-    presets.push(p); await savePresets(presets); selectPreset(p.id);
-    toast("Preset duplicated.", "ok");
-  });
-  $("#p-rename", main).addEventListener("click", async () => {
-    const name = await promptDialog({ title: "Rename preset", label: "Preset name", value: preset.name });
-    if (!name) return;
-    preset.name = name; await savePresets(presets); paintPresets();
-  });
-  $("#p-del", main).addEventListener("click", async () => {
-    if (presets.length < 2) return;
-    const ok = await confirmDialog({ title: `Delete “${preset.name}”?`, confirm: "Delete preset", danger: true });
-    if (!ok) return;
-    presets = presets.filter((p) => p.id !== preset.id);
-    await savePresets(presets);
-    await selectPreset(presets[0].id);
-    $("#preset", main).focus();
-  });
+  $("#p-more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
+    {
+      label: "Duplicate preset",
+      onSelect: async () => {
+        const p = { ...structuredClone(preset), id: uid(), name: `${preset.name} (copy)` };
+        presets.push(p); await savePresets(presets); selectPreset(p.id);
+        toast("Preset duplicated.", "ok");
+      },
+    },
+    {
+      label: "Rename preset",
+      onSelect: async () => {
+        const name = await promptDialog({ title: "Rename preset", label: "Preset name", value: preset.name });
+        if (!name) return;
+        preset.name = name; await savePresets(presets); paintPresets();
+      },
+    },
+    "-",
+    {
+      label: "Delete preset",
+      hint: presets.length < 2 ? "Keep at least one preset" : undefined,
+      danger: true,
+      disabled: presets.length < 2,
+      onSelect: async () => {
+        if (presets.length < 2) return;
+        const ok = await confirmDialog({ title: `Delete “${preset.name}”?`, confirm: "Delete preset", danger: true });
+        if (!ok) return;
+        presets = presets.filter((p) => p.id !== preset.id);
+        await savePresets(presets);
+        await selectPreset(presets[0].id);
+        $("#preset", main).focus();
+      },
+    },
+  ], { align: "end" }));
 
   // ---- Generation + lore settings ----
   const saveGen = debounce(async () => {
@@ -232,17 +251,18 @@ export async function render(main) {
     settings = await saveSettings({ gen, lore: loreSet });
     flash();
   }, 350);
-  for (const g of GEN) wireSlider(main, `gen-${g.k}`, saveGen);
-  wireSlider(main, "lore-scan", saveGen);
-  wireSlider(main, "lore-max", saveGen);
+  const triggerGenSave = () => { markSaving(); saveGen(); };
+  for (const g of GEN) wireSlider(main, `gen-${g.k}`, triggerGenSave);
+  wireSlider(main, "lore-scan", triggerGenSave);
+  wireSlider(main, "lore-max", triggerGenSave);
   $("#stream", main).checked = settings.gen.stream;
-  $("#stream", main).addEventListener("change", saveGen);
+  $("#stream", main).addEventListener("change", triggerGenSave);
 
   // ---- Preview ----
   const allBots = await bots.all();
   $("#preview-bot", main).innerHTML = allBots.length
     ? allBots.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")
-    : `<option value="">No bots yet</option>`;
+    : `<option value="">No characters yet</option>`;
   $("#preview", main).disabled = !allBots.length;
   $("#preview", main).addEventListener("click", async () => {
     const bot = allBots.find((b) => b.id === $("#preview-bot", main).value);
