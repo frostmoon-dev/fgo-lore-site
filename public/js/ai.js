@@ -9,7 +9,8 @@ import {
   buildAntiDriftContextSlice, DASH_HYGIENE_RULE, CONTINUE_GROUNDING_RULE, sanitizeDashes,
 } from "./prompt.js";
 import {
-  formatWorldStateXML, parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
+  formatWorldStateXML, formatCharacterMindXML, activeMemories,
+  parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
 } from "./memory.js";
 
 // A reply cut off by the length limit is asked for once more with more room
@@ -115,55 +116,85 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
   return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 900, signal });
 }
 
-// ---------- Anti-Drift Memory Engine ----------
+// ---------- Anti-Drift Memory Engine v2 (Dual-Stream Bi-Temporal) ----------
 
-// Living State Ledger: overwrites a compact XML state block (< 320 tokens)
-// capturing factual state + overused tics without prose summaries that dilute voice.
-export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], signal }) {
+// Living State Ledger + Egocentric Character Mind + Bi-Temporal Memory Bank Ops:
+// Separates objective world facts (<world_state>) from {{char}}'s subjective
+// psychological interpretation (<character_mind>) and non-destructive atomic
+// memory operations (<memory_ops>: ADD / SUPERSEDE) so long chats never lose
+// pivotal earlier events or collapse character psychology.
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, signal }) {
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
+  const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
+  const activeBank = activeMemories(sessionMemory).slice(-24);
+  const bankListing = activeBank.length
+    ? activeBank.map((m) => `[${m.id}] (${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
+    : "(none yet)";
+
   const system =
-    `You maintain the factual State Ledger for a long roleplay between ${names.user} and ${names.char}. ` +
-    "Overwrite the compact XML state block below using ONLY concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
-    "Total output MUST stay under 240 words (< 300 tokens). Reply with ONLY this XML structure:\n" +
+    `You maintain the Dual-Stream Bi-Temporal Memory Engine for a long roleplay between ${names.user} and ${names.char}. ` +
+    "Output ONLY the three compact XML blocks below using concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
+    "Reply with ONLY this XML structure:\n" +
     "<world_state>\n" +
-    "<era_and_place>Current location, time, atmosphere, who is physically present.</era_and_place>\n" +
+    "<era_and_place>Current year/era, exact room/location, time, who is physically present.</era_and_place>\n" +
     "<physical_state>Injuries, fatigue, clothing/appearance changes, items held or damaged.</physical_state>\n" +
-    "<knowledge_and_secrets>Facts established, promises, secrets and who knows or hides them.</knowledge_and_secrets>\n" +
+    "<knowledge_and_secrets>Facts established, secrets and who knows or hides them.</knowledge_and_secrets>\n" +
     "<active_friction>Immediate stakes, unresolved conflict, tension or unspoken leverage right now.</active_friction>\n" +
-    "<banned_tics>Up to 8 semicolon-separated overused phrases, verbal crutches, or repeated physical gestures/tics seen in recent replies (e.g. narrows eyes; smirks; sighs softly).</banned_tics>\n" +
+    "<open_threads>Unresolved promises, debts, threats, or looming deadlines.</open_threads>\n" +
+    "<banned_tics>Up to 8 semicolon-separated overused phrases, rhetorical crutches, or repeated physical gestures seen in recent replies.</banned_tics>\n" +
     "<arc_history>1 to 2 terse sentences of major completed turning points from earlier arcs only.</arc_history>\n" +
     "</world_state>\n" +
-    "Drop outdated details that are resolved. If the latest messages describe a time skip, year change, or move to a new location, " +
-    "IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> with the new timeline and location, move completed earlier-era beats into <arc_history>, " +
-    "and drop all NPCs or props from the old location that are not present in the new scene. Never invent events that did not occur.";
+    "<character_mind>\n" +
+    `<stance_toward_user>Strictly from ${names.char}'s private subjective viewpoint: how they read, trust, suspect, resent, or feel about ${names.user} right now.</stance_toward_user>\n` +
+    `<private_agenda>What ${names.char} privately wants next and will not admit aloud.</private_agenda>\n` +
+    `<emotional_anchors>1 to 2 pivotal past moments as ${names.char} remembers and feels them.</emotional_anchors>\n` +
+    "</character_mind>\n" +
+    "<memory_ops>\n" +
+    "<!-- Emit 0 to 4 <add> tags ONLY for lasting new facts, pivotal events, promises, or character insights worth remembering 100 turns later. -->\n" +
+    "<!-- Emit <supersede id=\"...\" /> for any existing active memory ID that is now outdated, resolved, or contradicted. Never delete memories blindly. -->\n" +
+    '<add kind="fact|event|promise|insight" importance="1-5" entities="comma,separated,names" era="short era">One crisp atomic sentence.</add>\n' +
+    '<supersede id="existing_id" />\n' +
+    "</memory_ops>\n" +
+    "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
+    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.";
+
   const user = [
-    prevXml ? `Previous ledger:\n${prevXml}` : "Previous ledger: (empty)",
-    detectedTics.length ? `Locally detected repetitive habits to fold into <banned_tics> if relevant:\n- ${detectedTics.join("\n- ")}` : "",
+    prevXml ? `Previous world state:\n${prevXml}` : "Previous world state: (empty)",
+    prevMindXml ? `Previous character mind:\n${prevMindXml}` : "Previous character mind: (empty)",
+    `Currently active atomic memories (use IDs for <supersede id="..." /> if outdated):\n${bankListing}`,
+    detectedTics.length ? `Locally detected repetitive habits & rhetorical crutches to fold into <banned_tics>:\n- ${detectedTics.join("\n- ")}` : "",
     `Recent messages to sync:\n\n${clip(lines, 12000)}`,
   ].filter(Boolean).join("\n\n");
+
   const raw = await ask(
     [{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 420, temperature: 0.2, signal },
+    { bot, model, maxTokens: 680, temperature: 0.2, signal },
   );
-  return parseStateLedgerResponse(raw, sessionMemory);
+  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex });
 }
 
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues
 // injected at Depth 0 for the main reply ONLY and discarded immediately (never persisted).
-export async function runSceneDirector({ bot, model = "", names, sessionMemory, voiceAnchor = [], recentLines, userMessage = "", signal }) {
+// Mode-aware: directs physical blocking in Story mode, vocal subtext/rhythm in Chat mode.
+export async function runSceneDirector({ bot, model = "", names, sessionMemory, voiceAnchor = [], recentLines, userMessage = "", texting = false, signal }) {
   const stateXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
+  const mindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const banned = sessionMemory?.world_state?.banned_tics ?? [];
   const system =
-    `You are a concise Scene Director preparing ${names.char}'s next reply to ${names.user}. ` +
+    `You are a concise Scene Director preparing ${names.char}'s next reply to ${names.user} in ${texting ? "Chat (dialogue-only)" : "Story (full narrative prose)"} mode. ` +
     "Do NOT write dialogue or prose. Output ONLY 4 ultra-brief tactical cues in this exact XML (under 110 words total):\n" +
     "<director_note>\n" +
     "<goal>Character's immediate unspoken objective in this turn (1 short phrase).</goal>\n" +
     "<hidden>What they hold back, conceal, or refuse to admit aloud.</hidden>\n" +
-    "<blocking>One grounded physical movement, posture shift, or object interaction.</blocking>\n" +
-    "<fresh_detail>One concrete sensory detail or fresh beat that strictly avoids any banned tics.</fresh_detail>\n" +
+    (texting
+      ? "<blocking>Vocal pacing, interruption, or conversational pivot (dialogue only, no stage directions).</blocking>\n" +
+        "<fresh_detail>One sharp verbal angle or specific callback that strictly avoids any banned tics.</fresh_detail>\n"
+      : "<blocking>One grounded physical movement, posture shift, or object interaction in the current room.</blocking>\n" +
+        "<fresh_detail>One concrete sensory detail or fresh beat that strictly avoids any banned tics.</fresh_detail>\n") +
     "</director_note>";
   const user = [
     stateXml ? `Current state:\n${stateXml}` : "",
+    mindXml ? `Character private mind:\n${mindXml}` : "",
     banned.length ? `Banned tics to strictly avoid: ${banned.join("; ")}` : "",
     voiceAnchor.length ? `Character voice cadence reference:\n${voiceAnchor.map((l) => `- ${applyMacros(l, names)}`).join("\n")}` : "",
     recentLines ? `Recent turns:\n${clip(recentLines, 3200)}` : "",

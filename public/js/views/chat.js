@@ -19,7 +19,8 @@ import {
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, estimateWorldStateTokens, parseBannedTics,
-  clampWindowSize, detectTimeSkip, DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
+  clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, activeMemories, MEMORY_KINDS,
+  DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
 } from "../memory.js";
 import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape, createMusicPlayer } from "../ambience.js";
@@ -1216,6 +1217,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           voiceAnchor: extractVoiceAnchor(speaker).lines,
           recentLines: transcript(hist.slice(-6), nameOf, namesFor(speaker)),
           userMessage: lastUser ? stripBond(currentText(lastUser)) : "",
+          texting: textingOn,
           signal: controller.signal,
         });
       } catch (err) {
@@ -1397,34 +1399,37 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const utilityModel = (s = settings) => String(s?.memory?.utilityModel ?? "").trim() || chat.model || "";
   const ledgerSyncEvery = (s = settings) => Math.max(2, Math.min(20, Math.floor(Number(s?.memory?.syncEvery) || DEFAULT_LEDGER_SYNC_EVERY)));
 
-  // What buildPrompt needs from Anti-Drift session_memory + layered recall.
+  // What buildPrompt needs from Anti-Drift v2 session_memory + legacy layered recall.
   function memoryArgs(hist, s = settings) {
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     const ctx = memoryContext(chat);
-    const recallStart = sm.anti_drift_enabled ? Math.max(0, hist.length - sm.sliding_window_size) : ctx.windowStart;
-    // Recall looks for old moments that share names or rarer words with
-    // the last two messages.
-    const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
-    const recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start: recallStart });
+    // In Anti-Drift v2, atomic recall comes strictly from the Bi-Temporal Memory Bank
+    // inside buildAntiDriftContextSlice — never inject raw old-era messages or folded prose chapters.
+    let recalled = [];
+    if (!sm.anti_drift_enabled) {
+      const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
+      recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start: ctx.windowStart });
+    }
     return { memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm };
   }
 
   const memoryEvery = (s = settings) => Math.max(4, Number(s.memory?.every) || 20);
 
-  // Non-blocking background sync of the Living State Ledger (<world_state>, < 320 tokens)
-  // every 6 assistant replies (or immediately when triggered via "Sync ledger now").
+  // Non-blocking background sync of the Dual-Stream Living State Ledger (<world_state>,
+  // <character_mind>, and non-destructive Bi-Temporal <memory_ops>) every 6 assistant
+  // replies (plus an initial Turn-2 bootstrap and immediate time-skip syncs).
   async function syncLedger({ quiet = false, force = false, s = settings } = {}) {
     if (ledgerBusy) return false;
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     if (!chat.messages.length) {
-      if (!quiet) toast("Send a few messages before syncing the State Ledger.");
+      if (!quiet) toast("Send a few messages before syncing memory.");
       return false;
     }
     const syncEvery = ledgerSyncEvery(s);
     if (!force && !shouldSyncStateLedger(chat, { syncEvery })) {
-      if (!quiet) toast("State Ledger is already up to date.");
+      if (!quiet) toast("Memory ledger is already up to date.");
       return false;
     }
     const span = Math.max(sm.sliding_window_size * 2, 16);
@@ -1434,32 +1439,36 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const lines = memoryLines(from);
     if (!lines.trim()) return false;
 
-    // Feed locally detected habits into the ledger so <banned_tics> catches both mechanical & semantic clichés.
+    // Feed both lexical repetition hints and structural LLM slop patterns into <banned_tics>.
     const recentAssistant = chat.messages.filter((m) => m.role === "assistant").slice(-8).map((m) => stripBond(currentText(m)));
     const recentUser = chat.messages.filter((m) => m.role === "user").slice(-10).map((m) => stripBond(currentText(m)));
-    const detectedTics = repetitionHints(recentAssistant, { userTexts: recentUser });
+    const detectedTics = [...new Set([
+      ...repetitionHints(recentAssistant, { userTexts: recentUser }),
+      ...detectStructuralSlop(recentAssistant),
+    ])].slice(0, 8);
+    const syncAt = chat.messages.length;
 
     ledgerBusy = true;
-    setActivity("memory", "Syncing State Ledger…");
+    setActivity("memory", "Syncing Anti-Drift memory…");
     paintHeader();
     try {
       const updated = await syncWorldState({
-        bot, model: utilityModel(s), names: namesFor(), sessionMemory: sm, lines, detectedTics,
+        bot, model: utilityModel(s), names: namesFor(), sessionMemory: sm, lines, detectedTics, atMessageIndex: syncAt,
       });
       chat.session_memory = {
         ...updated,
         anti_drift_enabled: sm.anti_drift_enabled,
         director_enabled: sm.director_enabled,
         sliding_window_size: sm.sliding_window_size,
-        last_synced_message_index: chat.messages.length,
+        last_synced_message_index: syncAt,
         updatedAt: now(),
       };
       await persist();
-      if (!quiet) toast("State Ledger synced.", "ok");
+      if (!quiet) toast("Anti-Drift memory synced.", "ok");
       return true;
     } catch (err) {
-      if (!quiet) toast(`State Ledger was not synced. ${err.message}`, "error");
-      else console.warn("State Ledger sync failed:", err.message);
+      if (!quiet) toast(`Memory was not synced. ${err.message}`, "error");
+      else console.warn("Anti-Drift memory sync failed:", err.message);
       return false;
     } finally {
       ledgerBusy = false;
@@ -1520,8 +1529,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     if (sm.anti_drift_enabled) {
-      if (shouldSyncStateLedger(chat, { syncEvery: ledgerSyncEvery(s) })) {
-        // Non-blocking background sync on fast utility model.
+      // Bootstrap initial Dual-Stream memory after 2 assistant replies so the first
+      // 6 turns aren't flying blind, then keep the normal 6-reply cadence afterward.
+      const needsBootstrap = sm.last_synced_message_index === 0 && !hasWorldState(sm) && countAssistantRepliesSince(chat, 0) >= 2;
+      if (needsBootstrap) {
+        syncLedger({ quiet: true, force: true, s });
+      } else if (shouldSyncStateLedger(chat, { syncEvery: ledgerSyncEvery(s) })) {
         syncLedger({ quiet: true, s });
       }
       return;
@@ -1535,6 +1548,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const sm = normalizeSessionMemory(chat.session_memory, settings);
     chat.session_memory = sm;
     const ws = sm.world_state;
+    const cm = sm.character_mind;
+    let draftBank = (sm.memory_bank ?? []).map((x) => ({ ...x }));
+    let bankFilter = "all";
+    let showArchived = false;
     const mem = chat.memory ?? { text: "", facts: "", auto: true };
     const live = liveChapters(chat);
     const folded = Math.min(mem.folded ?? 0, live.length);
@@ -1554,31 +1571,31 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
     const dlg = openDialog(`
       <form method="dialog" class="dialog-body memory-dialog">
-        <h2>Memory &amp; Anti-Drift Engine</h2>
-        <p class="hint">Prevents voice drift and repetitive clichés in long chats by capping raw history to a sliding window and injecting compact XML blocks where attention is strongest: <strong>Voice Anchor (Depth 3)</strong>, <strong>State Ledger (Depth 2)</strong>, and optional transient <strong>Scene Director (Depth 0)</strong>.</p>
+        <h2>Memory &amp; Anti-Drift Engine v2</h2>
+        <p class="hint">Dual-Stream Bi-Temporal Memory decouples <strong>Objective World State</strong>, <strong>${esc(bot.name)}'s Private Mind</strong>, and a non-destructive <strong>Bi-Temporal Memory Bank</strong> (Depth 2) from <strong>Voice Anchor</strong> (Depth 3) and optional transient <strong>Scene Director</strong> (Depth 0).</p>
         <div class="ad-status-bar" id="mem-status"></div>
 
         <div class="ad-controls">
           <label class="check"><input type="checkbox" id="ad-enabled" ${sm.anti_drift_enabled ? "checked" : ""}>
-            <span>Anti-Drift Memory Engine<small>Caps raw history to the sliding window and injects XML State Ledger + Voice Anchor instead of prose summaries.</small></span></label>
+            <span>Anti-Drift Memory Engine v2<small>Dual-stream state + bi-temporal atomic recall + voice anchor instead of drifting prose summaries.</small></span></label>
           ${sliderHTML({
             id: "ad-window", label: "Sliding window (messages)", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
-            value: sm.sliding_window_size, hint: "Recommended: 8–10 messages. Older turns stay searchable by keyword recall and the State Ledger.",
+            value: sm.sliding_window_size, hint: "Recommended: 8–10 messages. Earlier pivotal events stay alive via the Bi-Temporal Memory Bank.",
           })}
           <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
-            <span>Transient Scene Director <span class="count">Depth 0 · optional</span><small>Runs a lightweight pre-pass (~120 tokens) for 4 tactical cues (goal, hidden subtext, physical blocking, fresh detail) before each reply, then discards it without saving.</small></span></label>
+            <span>Transient Scene Director <span class="count">Depth 0 · optional</span><small>Runs a lightweight pre-pass (~120 tokens) for 4 mode-aware tactical cues before each reply, then discards it without saving.</small></span></label>
         </div>
 
         <section class="ad-section" id="ad-ledger-section" ${sm.anti_drift_enabled ? "" : "hidden"}>
           <div class="ad-section-head">
-            <h3>Living State Ledger <span class="count">Depth 2 · XML</span></h3>
+            <h3>Living State Ledger <span class="count">Depth 2 · Objective World</span></h3>
             <span class="ad-token-badge" id="ad-ledger-tokens"></span>
           </div>
-          <p class="hint">Auto-syncs in the background every ${syncEvery} assistant replies (${Math.min(repliesSince, syncEvery)}/${syncEvery} since msg ${sm.last_synced_message_index}${sm.updatedAt ? ` · synced ${timeAgo(sm.updatedAt)}` : ""}). Edit any field directly.</p>
+          <p class="hint">Auto-bootstraps at Turn 2, syncs on time skips, and updates every ${syncEvery} replies (${Math.min(repliesSince, syncEvery)}/${syncEvery} since msg ${sm.last_synced_message_index}${sm.updatedAt ? ` · synced ${timeAgo(sm.updatedAt)}` : ""}).</p>
           <div class="ad-ledger-grid">
             <div class="field">
               <label for="ws-era">Era &amp; place</label>
-              <input type="text" id="ws-era" value="${esc(ws.era_and_place)}" placeholder="Location, time of day, who is physically present">
+              <input type="text" id="ws-era" value="${esc(ws.era_and_place)}" placeholder="Year/era, exact room, time of day, who is physically present">
             </div>
             <div class="field">
               <label for="ws-phys">Physical state</label>
@@ -1586,21 +1603,71 @@ export async function render(main, [botId, chatId, jumpTo]) {
             </div>
             <div class="field">
               <label for="ws-know">Knowledge &amp; secrets</label>
-              <textarea id="ws-know" rows="2" placeholder="Promises, established facts, secrets and who hides them">${esc(ws.knowledge_and_secrets)}</textarea>
+              <textarea id="ws-know" rows="2" placeholder="Established facts, secrets and who knows or hides them">${esc(ws.knowledge_and_secrets)}</textarea>
             </div>
             <div class="field">
               <label for="ws-fric">Active friction</label>
               <textarea id="ws-fric" rows="2" placeholder="Unresolved tension, immediate stakes, unspoken leverage">${esc(ws.active_friction)}</textarea>
             </div>
             <div class="field">
-              <label for="ws-tics">Banned tics <span class="count">semicolon or comma separated</span></label>
-              <input type="text" id="ws-tics" value="${esc(ws.banned_tics.join("; "))}" placeholder="narrows eyes; smirks; sighs softly; shivers down spine">
+              <label for="ws-threads">Open threads &amp; promises</label>
+              <input type="text" id="ws-threads" value="${esc(ws.open_threads)}" placeholder="Unfulfilled oaths, looming deadlines, unresolved debts">
             </div>
             <div class="field">
+              <label for="ws-tics">Banned tics &amp; crutches <span class="count">semicolon separated</span></label>
+              <input type="text" id="ws-tics" value="${esc(ws.banned_tics.join("; "))}" placeholder="narrows eyes; smirks; sighs softly">
+            </div>
+            <div class="field ad-field-full">
               <label for="ws-arc">Arc history</label>
               <textarea id="ws-arc" rows="2" placeholder="1–2 terse lines of completed turning points from earlier arcs">${esc(sm.arc_history)}</textarea>
             </div>
           </div>
+
+          <details class="more ad-mind-box" open>
+            <summary>${esc(bot.name)}'s Private Mind <span class="count">Depth 2 · Dual-Stream Insight</span></summary>
+            <div class="ad-ledger-grid" style="margin-top:var(--s3)">
+              <div class="field">
+                <label for="cm-stance">Private stance toward ${esc(userName())}</label>
+                <textarea id="cm-stance" rows="2" placeholder="How ${esc(bot.name)} privately reads, trusts, suspects, or feels about ${esc(userName())} right now">${esc(cm.stance_toward_user)}</textarea>
+              </div>
+              <div class="field">
+                <label for="cm-agenda">Private agenda</label>
+                <textarea id="cm-agenda" rows="2" placeholder="What ${esc(bot.name)} wants next and won't say aloud">${esc(cm.private_agenda)}</textarea>
+              </div>
+              <div class="field ad-field-full">
+                <label for="cm-anchors">Emotional anchors &amp; scars</label>
+                <textarea id="cm-anchors" rows="2" placeholder="1–2 pivotal moments as ${esc(bot.name)} personally remembers and feels them">${esc(cm.emotional_anchors)}</textarea>
+              </div>
+            </div>
+          </details>
+
+          <details class="more ad-bank-box" open>
+            <summary>Bi-Temporal Memory Bank <span class="count" id="ad-bank-count"></span></summary>
+            <div class="ad-bank-wrap">
+              <p class="hint">Atomic facts, events, promises, and character insights extracted non-destructively. Superseded facts are archived instead of lost, and rewinding/branching time-travels this bank automatically.</p>
+              <div class="ad-bank-toolbar">
+                <div class="chips" id="ad-bank-filters" role="group" aria-label="Filter memories">
+                  <button type="button" class="chip" data-bf="all" aria-pressed="true">All</button>
+                  <button type="button" class="chip" data-bf="fact" aria-pressed="false">Facts</button>
+                  <button type="button" class="chip" data-bf="event" aria-pressed="false">Events</button>
+                  <button type="button" class="chip" data-bf="promise" aria-pressed="false">Promises</button>
+                  <button type="button" class="chip" data-bf="insight" aria-pressed="false">Insights</button>
+                </div>
+                <label class="check ad-bank-arch-toggle"><input type="checkbox" id="ad-bank-archived"><span>Show superseded</span></label>
+              </div>
+              <div class="ad-bank-list" id="ad-bank-list"></div>
+              <div class="ad-bank-add">
+                <select id="ad-add-kind" aria-label="Memory type">
+                  <option value="fact">Fact</option>
+                  <option value="event">Event</option>
+                  <option value="promise">Promise</option>
+                  <option value="insight">Insight</option>
+                </select>
+                <input type="text" id="ad-add-text" placeholder="Pin a lasting fact, promise, event, or insight…" maxlength="220">
+                <button type="button" class="btn btn-sm" id="ad-add-btn">Add</button>
+              </div>
+            </div>
+          </details>
 
           <details class="more ad-voice-box">
             <summary>Voice Anchor for ${esc(bot.name)} <span class="count">Depth 3 · ${anchorInfo.source === "pinned" ? "pinned" : anchorInfo.source === "none" ? "empty" : `auto from ${anchorInfo.source}`}</span></summary>
@@ -1638,7 +1705,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         </details>
 
         <div class="dialog-actions">
-          <button class="btn btn-quiet push" type="button" id="ad-sync-now" ${sm.anti_drift_enabled ? "" : "hidden"}>Sync ledger now</button>
+          <button class="btn btn-quiet push" type="button" id="ad-sync-now" ${sm.anti_drift_enabled ? "" : "hidden"}>Sync memory now</button>
           <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
           <button class="btn btn-primary" value="ok">Save</button>
         </div>
@@ -1679,9 +1746,51 @@ export async function render(main, [botId, chatId, jumpTo]) {
           physical_state: $("#ws-phys", dlg).value.trim(),
           knowledge_and_secrets: $("#ws-know", dlg).value.trim(),
           active_friction: $("#ws-fric", dlg).value.trim(),
+          open_threads: $("#ws-threads", dlg).value.trim(),
           banned_tics: parseBannedTics($("#ws-tics", dlg).value),
         },
+        character_mind: {
+          stance_toward_user: $("#cm-stance", dlg).value.trim(),
+          private_agenda: $("#cm-agenda", dlg).value.trim(),
+          emotional_anchors: $("#cm-anchors", dlg).value.trim(),
+        },
+        memory_bank: draftBank,
       }, settings);
+    }
+
+    function paintBank() {
+      const activeCount = draftBank.filter((m) => m.superseded_at_msg == null).length;
+      const archCount = draftBank.length - activeCount;
+      $("#ad-bank-count", dlg).textContent = `${activeCount} active${archCount ? ` · ${archCount} superseded` : ""}`;
+      const visible = draftBank.filter((m) => {
+        if (!showArchived && m.superseded_at_msg != null) return false;
+        if (bankFilter !== "all" && m.kind !== bankFilter) return false;
+        return true;
+      }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.superseded_at_msg != null) - (b.superseded_at_msg != null) || b.created_at_msg - a.created_at_msg);
+
+      const listEl = $("#ad-bank-list", dlg);
+      if (!visible.length) {
+        listEl.innerHTML = `<p class="hint">No ${bankFilter === "all" ? "" : `${bankFilter} `}memories yet. They populate automatically as the story progresses, or add one below.</p>`;
+        return;
+      }
+      listEl.innerHTML = visible.map((m) => {
+        const archived = m.superseded_at_msg != null;
+        return `<div class="ad-mem-row${archived ? " is-superseded" : ""}${m.pinned ? " is-pinned" : ""}" data-mem-id="${esc(m.id)}">
+          <div class="ad-mem-main">
+            <div class="ad-mem-meta">
+              <span class="chip ad-mem-kind">${esc(m.kind)}</span>
+              ${m.era ? `<span class="hint">${esc(m.era)}</span>` : ""}
+              <span class="hint">msg ${m.created_at_msg}${archived ? ` → superseded @ ${m.superseded_at_msg}` : ""}</span>
+            </div>
+            <p class="ad-mem-text">${esc(m.text)}</p>
+          </div>
+          <div class="ad-mem-acts">
+            <button type="button" class="btn btn-sm btn-quiet" data-mem-act="pin" title="${m.pinned ? "Unpin" : "Pin so it is always recalled"}">${m.pinned ? "Pinned" : "Pin"}</button>
+            <button type="button" class="btn btn-sm btn-quiet" data-mem-act="toggle" title="${archived ? "Restore to active memory" : "Mark outdated / superseded"}">${archived ? "Restore" : "Archive"}</button>
+            <button type="button" class="icon-btn" data-mem-act="del" aria-label="Delete memory" title="Delete">${icon("x")}</button>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function paintStatus() {
@@ -1694,14 +1803,60 @@ export async function render(main, [botId, chatId, jumpTo]) {
       badge.textContent = `~${tok} / ${MAX_WORLD_STATE_TOKENS} tok`;
       badge.classList.toggle("is-warn", tok >= MAX_WORLD_STATE_TOKENS - 24);
       const sentCount = Math.min(chat.messages.length, draft.sliding_window_size);
+      const activeCount = activeMemories(draft).length;
       $("#mem-status", dlg).textContent = on
-        ? `Anti-Drift active · Sending last ${sentCount} of ${chat.messages.length} message${chat.messages.length === 1 ? "" : "s"} · ` +
-          `Voice Anchor Depth 3 (${anchorInfo.lines.length} lines) · State Ledger Depth 2 (~${tok} tok)` +
-          `${draft.director_enabled ? " · Scene Director Depth 0 ON" : ""}`
+        ? `Anti-Drift v2 active · Window ${sentCount}/${chat.messages.length} msgs · ` +
+          `Voice Anchor Depth 3 (${anchorInfo.lines.length} lines) · World Ledger (~${tok} tok) + Mind + ${activeCount} active memor${activeCount === 1 ? "y" : "ies"}` +
+          `${draft.director_enabled ? " · Director ON" : ""}`
         : (chat.messages.length
           ? `${start ? `Messages 1–${start} remembered through chapters/story. ` : ""}Latest ${chat.messages.length - start} sent word for word.`
           : "Classic chapter memory mode.");
     }
+
+    $("#ad-bank-filters", dlg).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-bf]");
+      if (!b) return;
+      bankFilter = b.dataset.bf;
+      $$("[data-bf]", dlg).forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.bf === bankFilter)));
+      paintBank();
+    });
+    $("#ad-bank-archived", dlg).addEventListener("change", (e) => { showArchived = e.target.checked; paintBank(); });
+    $("#ad-bank-list", dlg).addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mem-act]");
+      if (!btn) return;
+      const id = btn.closest("[data-mem-id]")?.dataset.memId;
+      const item = draftBank.find((x) => x.id === id);
+      if (!item) return;
+      const act = btn.dataset.memAct;
+      if (act === "pin") item.pinned = !item.pinned;
+      else if (act === "toggle") item.superseded_at_msg = item.superseded_at_msg == null ? chat.messages.length : null;
+      else if (act === "del") draftBank = draftBank.filter((x) => x.id !== id);
+      paintBank();
+      paintStatus();
+    });
+    const addManualMemory = () => {
+      const inp = $("#ad-add-text", dlg);
+      const text = inp.value.trim();
+      if (!text) return;
+      const item = normalizeMemoryItem({
+        kind: $("#ad-add-kind", dlg).value,
+        text,
+        era: $("#ws-era", dlg).value.trim(),
+        importance: 4,
+        created_at_msg: chat.messages.length,
+        pinned: true,
+      }, chat.messages.length);
+      if (item) {
+        draftBank.unshift(item);
+        inp.value = "";
+        paintBank();
+        paintStatus();
+      }
+    };
+    $("#ad-add-btn", dlg).addEventListener("click", addManualMemory);
+    $("#ad-add-text", dlg).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addManualMemory(); }
+    });
 
     $$("textarea", dlg).forEach((ta) => autosize(ta));
     wireSlider(dlg, "ad-window", paintStatus);
@@ -1709,10 +1864,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!$("#ad-enabled", dlg).checked) $("#mem-legacy", dlg).open = true;
       paintStatus();
     });
-    for (const sel of ["#ad-director", "#ws-era", "#ws-phys", "#ws-know", "#ws-fric", "#ws-tics", "#ws-arc"]) {
+    for (const sel of ["#ad-director", "#ws-era", "#ws-phys", "#ws-know", "#ws-fric", "#ws-threads", "#ws-tics", "#ws-arc", "#cm-stance", "#cm-agenda", "#cm-anchors"]) {
       $(sel, dlg).addEventListener("input", paintStatus);
       $(sel, dlg).addEventListener("change", paintStatus);
     }
+    paintBank();
     paintStatus();
 
     $("#ad-sync-now", dlg).addEventListener("click", async (e) => {
@@ -1812,17 +1968,22 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // narration). Kept per chat; branches keep it; switchable anytime.
   async function setChatMode(on, { silent = false } = {}) {
     const currentlyOn = isTextingMode();
-    if (on === currentlyOn) return;
+    const hiddenNarration = document.documentElement.dataset.chatNarration === "hide";
+    if (on === currentlyOn && (on || !hiddenNarration)) return;
     const place = capturePlace();
     scroller.setPlace(place);
     if (on) chat.texting = true;
     else delete chat.texting;
     await persist();
     if (gone()) return;
-    // If global Layout was locked to Messages, return it to Chat so Story mode shows narration.
+    // If global Layout was locked to Messages or Narration was hidden, restore both so Story mode shows full narration.
     if (!on && document.documentElement.dataset.chatLayout === "messages") {
       try { localStorage.removeItem("chatLayout"); } catch {}
       delete document.documentElement.dataset.chatLayout;
+    }
+    if (!on && document.documentElement.dataset.chatNarration === "hide") {
+      try { localStorage.removeItem("chatNarration"); } catch {}
+      delete document.documentElement.dataset.chatNarration;
     }
     paintHeader();
     paintLog({ scroll: false });

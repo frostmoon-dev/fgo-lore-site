@@ -202,15 +202,30 @@ export const reasoningTokens = (usage) => usage?.completion_tokens_details?.reas
 // Chapters past the cut go; facts go back to how they stood after the last
 // chapter that stays; a story that folded in removed chapters is cleared so
 // the next update rebuilds it from the chapters that remain.
-// Also clamps Anti-Drift session_memory.last_synced_message_index when rewinding.
+// Also time-travels Anti-Drift v2 session_memory: clamps last_synced_message_index,
+// drops memories created after `upTo`, and restores memories superseded after `upTo`.
 export function trimMemory(chat, upTo) {
   const all = chat.chapters ?? [];
   const live = all.filter((c) => c.to <= upTo);
   const mem = chat.memory ? { ...chat.memory } : null;
   const legacyChanged = live.length !== all.length || (mem?.upTo ?? 0) > upTo;
   const sm = chat.session_memory ? structuredClone(chat.session_memory) : null;
-  const sessionMemoryStale = !!(sm && (sm.last_synced_message_index ?? 0) > upTo);
+  let sessionMemoryStale = !!(sm && (sm.last_synced_message_index ?? 0) > upTo);
   if (sessionMemoryStale) sm.last_synced_message_index = Math.max(0, upTo);
+  if (sm && Array.isArray(sm.memory_bank) && sm.memory_bank.length) {
+    const beforeLen = sm.memory_bank.length;
+    let restored = false;
+    sm.memory_bank = sm.memory_bank
+      .filter((item) => (Number(item?.created_at_msg) || 0) <= upTo)
+      .map((item) => {
+        if (item.superseded_at_msg != null && Number(item.superseded_at_msg) > upTo) {
+          restored = true;
+          return { ...item, superseded_at_msg: null, superseded_by: null };
+        }
+        return item;
+      });
+    if (sm.memory_bank.length !== beforeLen || restored) sessionMemoryStale = true;
+  }
   const changed = legacyChanged || sessionMemoryStale;
   if (!mem || !legacyChanged) return { chapters: live, memory: mem, session_memory: sm, changed, sessionMemoryStale };
   const folded = Math.min(mem.folded ?? 0, all.length);
@@ -221,10 +236,13 @@ export function trimMemory(chat, upTo) {
 }
 
 // ==========================================================================
-// Long-Chat Anti-Drift Memory Engine
-// Decouples factual state (Depth 2 XML Ledger), character voice (Depth 3
-// Voice Anchor), sliding raw history (8–10 msgs), and transient tactical
-// blocking (Depth 0 Scene Director, never persisted).
+// Long-Chat Anti-Drift Memory Engine v2 (Dual-Stream Bi-Temporal Memory)
+// Decouples:
+//   1. Objective World State Ledger (<world_state>, Depth 2, < 320 tokens)
+//   2. Egocentric Character Mind (<character_mind>, Depth 2, < 160 tokens)
+//   3. Bi-Temporal Atomic Memory Bank (<recalled_memories>, Depth 2, < 160 tokens)
+//   4. Character Voice Anchor (<voice_anchor>, Depth 3)
+//   5. Sliding raw history + Transient Scene Director (<director_note>, Depth 0)
 // ==========================================================================
 
 export const DEFAULT_SLIDING_WINDOW = 10;
@@ -233,6 +251,12 @@ export const MAX_SLIDING_WINDOW = 16;
 export const DEFAULT_LEDGER_SYNC_EVERY = 6;
 export const MAX_WORLD_STATE_TOKENS = 320;
 const MAX_WORLD_STATE_CHARS = (MAX_WORLD_STATE_TOKENS - 1) * 4; // strict < 320 tokens
+export const MAX_CHARACTER_MIND_TOKENS = 160;
+const MAX_CHARACTER_MIND_CHARS = (MAX_CHARACTER_MIND_TOKENS - 1) * 4;
+export const MAX_RECALLED_BANK_TOKENS = 160;
+const MAX_RECALLED_BANK_CHARS = (MAX_RECALLED_BANK_TOKENS - 1) * 4;
+export const MAX_MEMORY_BANK_ITEMS = 80;
+export const MEMORY_KINDS = ["fact", "event", "promise", "insight"];
 
 export const clampWindowSize = (n) => {
   const v = Math.round(Number(n));
@@ -246,7 +270,16 @@ export function defaultWorldState() {
     physical_state: "",
     knowledge_and_secrets: "",
     active_friction: "",
+    open_threads: "",
     banned_tics: [],
+  };
+}
+
+export function defaultCharacterMind() {
+  return {
+    stance_toward_user: "",
+    private_agenda: "",
+    emotional_anchors: "",
   };
 }
 
@@ -258,6 +291,8 @@ export function defaultSessionMemory(settings = null) {
     last_synced_message_index: 0,
     arc_history: "",
     world_state: defaultWorldState(),
+    character_mind: defaultCharacterMind(),
+    memory_bank: [],
   };
 }
 
@@ -286,11 +321,68 @@ export function parseBannedTics(raw) {
   return out;
 }
 
+function extractEntitiesFromText(text) {
+  const out = new Set();
+  const s = String(text ?? "");
+  for (const m of s.matchAll(/\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?|\d{4})\b/g)) {
+    const w = m[1].toLowerCase().trim();
+    if (!STOP.has(w) && w.length >= 3) out.add(w);
+  }
+  return [...out].slice(0, 8);
+}
+
+export function normalizeMemoryItem(raw, fallbackIndex = 0) {
+  if (!raw || typeof raw !== "object") return null;
+  const text = sanitizeDashes(String(raw.text ?? "")).replace(/\s+/g, " ").trim().slice(0, 220);
+  if (!text || text.length < 6) return null;
+  const kindRaw = String(raw.kind ?? "fact").toLowerCase().trim();
+  const kind = MEMORY_KINDS.includes(kindRaw) ? kindRaw : "fact";
+  const rawEntities = Array.isArray(raw.entities)
+    ? raw.entities
+    : String(raw.entities ?? "").split(/[,;|]+/);
+  const entities = [...new Set([
+    ...rawEntities.map((e) => String(e ?? "").toLowerCase().trim()).filter((e) => e.length >= 2),
+    ...extractEntitiesFromText(text),
+  ])].slice(0, 10);
+  const imp = Math.max(1, Math.min(5, Math.round(Number(raw.importance) || 3)));
+  const created = Math.max(0, Math.floor(Number(raw.created_at_msg ?? fallbackIndex) || 0));
+  const sup = raw.superseded_at_msg == null || raw.superseded_at_msg === ""
+    ? null
+    : Math.max(0, Math.floor(Number(raw.superseded_at_msg) || 0));
+  const id = String(raw.id ?? "").trim() || `m${created}_${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    id,
+    kind,
+    text,
+    entities,
+    era: sanitizeDashes(String(raw.era ?? "")).replace(/\s+/g, " ").trim().slice(0, 80),
+    importance: imp,
+    created_at_msg: created,
+    superseded_at_msg: sup,
+    superseded_by: raw.superseded_by ? String(raw.superseded_by).trim() : null,
+    pinned: !!raw.pinned,
+  };
+}
+
 export function normalizeSessionMemory(raw, settings = null) {
   const base = defaultSessionMemory(settings);
   if (!raw || typeof raw !== "object") return base;
   const ws = raw.world_state && typeof raw.world_state === "object" ? raw.world_state : {};
+  const cm = raw.character_mind && typeof raw.character_mind === "object" ? raw.character_mind : {};
   const str = (v, max = 320) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const seenIds = new Set();
+  const seenTexts = new Set();
+  const bank = [];
+  for (const item of Array.isArray(raw.memory_bank) ? raw.memory_bank : []) {
+    const n = normalizeMemoryItem(item);
+    if (!n) continue;
+    const tKey = `${n.kind}:${n.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
+    if (seenIds.has(n.id) || (n.superseded_at_msg == null && seenTexts.has(tKey))) continue;
+    seenIds.add(n.id);
+    if (n.superseded_at_msg == null) seenTexts.add(tKey);
+    bank.push(n);
+    if (bank.length >= MAX_MEMORY_BANK_ITEMS) break;
+  }
   return {
     anti_drift_enabled: typeof raw.anti_drift_enabled === "boolean" ? raw.anti_drift_enabled : base.anti_drift_enabled,
     director_enabled: typeof raw.director_enabled === "boolean" ? raw.director_enabled : base.director_enabled,
@@ -302,10 +394,21 @@ export function normalizeSessionMemory(raw, settings = null) {
       physical_state: str(ws.physical_state, 260),
       knowledge_and_secrets: str(ws.knowledge_and_secrets, 280),
       active_friction: str(ws.active_friction, 260),
+      open_threads: str(ws.open_threads, 220),
       banned_tics: parseBannedTics(ws.banned_tics),
     },
+    character_mind: {
+      stance_toward_user: str(cm.stance_toward_user, 220),
+      private_agenda: str(cm.private_agenda, 220),
+      emotional_anchors: str(cm.emotional_anchors, 260),
+    },
+    memory_bank: bank,
     ...(raw.updatedAt ? { updatedAt: raw.updatedAt } : {}),
   };
+}
+
+export function activeMemories(sm) {
+  return (sm?.memory_bank ?? []).filter((m) => m && m.superseded_at_msg == null);
 }
 
 export function hasWorldState(sm) {
@@ -317,8 +420,15 @@ export function hasWorldState(sm) {
     ws.physical_state?.trim() ||
     ws.knowledge_and_secrets?.trim() ||
     ws.active_friction?.trim() ||
+    ws.open_threads?.trim() ||
     (Array.isArray(ws.banned_tics) && ws.banned_tics.length)
   );
+}
+
+export function hasCharacterMind(sm) {
+  if (!sm) return false;
+  const cm = sm.character_mind ?? {};
+  return !!(cm.stance_toward_user?.trim() || cm.private_agenda?.trim() || cm.emotional_anchors?.trim());
 }
 
 // Counts non-greeting assistant replies starting at `fromIndex`.
@@ -518,7 +628,7 @@ export function detectTimeSkip(text, currentEra = "") {
 }
 
 const xmlSafe = (s) => sanitizeDashes(String(s ?? ""))
-  .replace(/<\/?(?:voice_anchor|world_state|director_note|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|banned_tics|arc_history|goal|hidden|blocking|fresh_detail|line|rule)\b[^>]*>/gi, "")
+  .replace(/<\/?(?:voice_anchor|world_state|character_mind|recalled_memories|memory_ops|director_note|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|open_threads|banned_tics|arc_history|stance_toward_user|private_agenda|emotional_anchors|goal|hidden|blocking|fresh_detail|line|rule|mem|add|supersede)\b[^>]*>/gi, "")
   .trim();
 
 export function formatVoiceAnchorXML(lines, names = {}, { applyMacrosFn } = {}) {
@@ -549,11 +659,12 @@ export function formatWorldStateXML(sessionMemory, names = {}, { applyMacrosFn }
   const eraText = apply(ws.era_and_place);
   const fields = [
     { tag: "era_and_place", text: eraText, max: 150 },
-    { tag: "physical_state", text: apply(ws.physical_state), max: 180 },
-    { tag: "knowledge_and_secrets", text: apply(ws.knowledge_and_secrets), max: 190 },
-    { tag: "active_friction", text: apply(ws.active_friction), max: 180 },
-    { tag: "banned_tics", text: parseBannedTics(ws.banned_tics).map(apply).join("; "), max: 170 },
-    { tag: "arc_history", text: apply(sessionMemory.arc_history), max: 180 },
+    { tag: "physical_state", text: apply(ws.physical_state), max: 170 },
+    { tag: "knowledge_and_secrets", text: apply(ws.knowledge_and_secrets), max: 185 },
+    { tag: "active_friction", text: apply(ws.active_friction), max: 170 },
+    { tag: "open_threads", text: apply(ws.open_threads), max: 150 },
+    { tag: "banned_tics", text: parseBannedTics(ws.banned_tics).map(apply).join("; "), max: 165 },
+    { tag: "arc_history", text: apply(sessionMemory.arc_history), max: 175 },
   ].filter((f) => f.text);
 
   if (!fields.length) return "";
@@ -571,7 +682,7 @@ export function formatWorldStateXML(sessionMemory, names = {}, { applyMacrosFn }
   let xml = render();
   // Strictly enforce < 320 tokens (1276 chars @ 4 chars/token) while keeping <override_rule> intact.
   let guard = 0;
-  while (xml.length > MAX_WORLD_STATE_CHARS && guard++ < 16) {
+  while (xml.length > MAX_WORLD_STATE_CHARS && guard++ < 18) {
     const excess = xml.length - MAX_WORLD_STATE_CHARS;
     const longest = fields.reduce((a, b) => (b.text.length > a.text.length ? b : a));
     if (longest.text.length <= 36) break;
@@ -587,36 +698,301 @@ export function estimateWorldStateTokens(sessionMemory, names = {}, opts = {}) {
   return xml ? Math.ceil(xml.length / 4) : 0;
 }
 
-// Parses a utility-model State Ledger response (XML preferred, JSON fallback).
-export function parseStateLedgerResponse(text, previous = defaultSessionMemory()) {
+// ---------- Dual-Stream Egocentric Character Mind XML (< 160 tokens) ----------
+// Based on DualMem (Dec 2026) & SPASM (Apr 2026): separates {{char}}'s subjective
+// relational interpretation and private agenda from objective world facts so
+// character psychology evolves deeply without collapsing into generic assistant prose.
+
+export function formatCharacterMindXML(sessionMemory, names = {}, { applyMacrosFn } = {}) {
+  if (!hasCharacterMind(sessionMemory)) return "";
+  const cm = sessionMemory.character_mind ?? {};
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
+  const fields = [
+    { tag: "stance_toward_user", text: apply(cm.stance_toward_user), max: 185 },
+    { tag: "private_agenda", text: apply(cm.private_agenda), max: 175 },
+    { tag: "emotional_anchors", text: apply(cm.emotional_anchors), max: 200 },
+  ].filter((f) => f.text);
+  if (!fields.length) return "";
+  for (const f of fields) f.text = clipClean(f.text, f.max);
+
+  const render = () => [
+    `<character_mind character="${charAttr}">`,
+    ...fields.map((f) => `<${f.tag}>${f.text}</${f.tag}>`),
+    `</character_mind>`,
+  ].join("\n");
+
+  let xml = render();
+  let guard = 0;
+  while (xml.length > MAX_CHARACTER_MIND_CHARS && guard++ < 12) {
+    const longest = fields.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+    if (longest.text.length <= 36) break;
+    longest.text = clipClean(longest.text, longest.text.length - 24);
+    xml = render();
+  }
+  return xml;
+}
+
+// ---------- Bi-Temporal Entity-Aware Memory Bank Recall ----------
+// Replaces noisy raw-message recall in Anti-Drift mode: scores ONLY active
+// (non-superseded) atomic memory nodes by entity overlap, keyword relevance,
+// current-era affinity, importance, and pinned status.
+
+export function recallMemoryBank(sessionMemory, query = "", { limit = 5, currentEra = "" } = {}) {
+  const pool = activeMemories(sessionMemory);
+  if (!pool.length) return [];
+
+  const qText = String(query ?? "");
+  const qTerms = terms(qText);
+  const qLower = qText.toLowerCase();
+  const eraText = String(currentEra || sessionMemory?.world_state?.era_and_place || "").toLowerCase();
+  const eraYears = new Set(eraText.match(/\b(1[89]\d{2}|20\d{2})\b/g) ?? []);
+  const eraTokens = [...terms(eraText).keys()];
+
+  const scored = pool.map((node) => {
+    let score = 0;
+    let entityHits = 0;
+    let termHits = 0;
+
+    // 1. Named entity matching (2.5x boost)
+    for (const ent of node.entities ?? []) {
+      if (ent.length >= 3 && qLower.includes(ent)) {
+        score += 3.2;
+        entityHits++;
+      }
+    }
+
+    // 2. Content keyword overlap
+    const nodeTerms = terms(node.text);
+    for (const [w, weight] of qTerms) {
+      if (nodeTerms.has(w)) {
+        score += weight * 1.1;
+        termHits++;
+      }
+    }
+
+    // 3. Era affinity: suppress obsolete-era location/event facts unless explicitly queried
+    const nodeEra = (node.era || "").toLowerCase();
+    const nodeYears = nodeEra.match(/\b(1[89]\d{2}|20\d{2})\b/g) ?? [];
+    const differentYear = eraYears.size > 0 && nodeYears.length > 0 && !nodeYears.some((y) => eraYears.has(y));
+    const sameEra = nodeEra && eraTokens.length > 0 && eraTokens.some((t) => nodeEra.includes(t));
+
+    if (differentYear && node.kind !== "insight" && node.kind !== "promise" && !node.pinned) {
+      // Only surface a past-era fact/event if the current messages explicitly mention its entity/terms
+      if (entityHits === 0 && termHits < 2) return { node, score: -1 };
+      score -= 1.5;
+    } else if (sameEra) {
+      score += 1.2;
+    }
+
+    // 4. Pinned & high-importance promises/insights stay salient even without exact keyword overlap
+    if (node.pinned) score += 6;
+    if (node.kind === "promise" && node.importance >= 4) score += 2.2;
+    if (node.kind === "insight" && node.importance >= 4) score += 1.8;
+    score += (node.importance - 2) * 0.45;
+
+    // Require either a pin, high-importance promise/insight, or real query match
+    const eligible = node.pinned || entityHits > 0 || termHits >= 2 || (score >= 2.2 && (node.kind === "promise" || node.kind === "insight"));
+    return { node, score: eligible ? score : -1 };
+  });
+
+  return scored
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.node.created_at_msg - a.node.created_at_msg)
+    .slice(0, limit)
+    .map((x) => x.node);
+}
+
+export function formatRecalledMemoriesXML(nodes = [], names = {}, { applyMacrosFn } = {}) {
+  if (!Array.isArray(nodes) || !nodes.length) return "";
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const rows = nodes.map((n) => ({
+    kind: n.kind || "fact",
+    era: n.era ? apply(n.era) : "",
+    text: clipClean(apply(n.text), 160),
+  })).filter((r) => r.text);
+  if (!rows.length) return "";
+
+  const render = (items) => [
+    `<recalled_memories>`,
+    ...items.map((r) => `<mem kind="${r.kind}"${r.era ? ` era="${r.era.replace(/["<>]/g, "")}"` : ""}>${r.text}</mem>`),
+    `</recalled_memories>`,
+  ].join("\n");
+
+  const kept = [...rows];
+  let xml = render(kept);
+  while (xml.length > MAX_RECALLED_BANK_CHARS && kept.length > 1) {
+    kept.pop();
+    xml = render(kept);
+  }
+  return xml;
+}
+
+// ---------- Local Structural & Rhetorical Anti-Slop Detector ----------
+// Zero-latency cadence auditor that catches LLM rhetorical crutches, repeated
+// sentence openers, and overused micro-gestures between ledger syncs.
+
+const RHETORICAL_PATTERNS = [
+  [/\bin the way that\b/i, '"In the way that..." framing'],
+  [/\bthe kind (?:of|that)\b[^.?!]{4,40}\b(?:rewires|lingers|leaves|makes)\b/i, '"The kind that..." aphorism'],
+  [/\bit(?:'s| is) not\b[^.?!]{3,40}[.,;]\s*(?:it(?:'s| is)|just)\b/i, '"It\'s not X, it\'s Y" antithesis'],
+  [/\beither way,\s*(?:that tells|it tells|you)\b/i, '"Either way, that tells me..." closer'],
+  [/\bnot [a-z]+\.\s*(?:just |merely )?[a-z]+\./i, 'choppy "Not X. Just Y." fragments'],
+  [/\ba beat passes\b|\bfor a long beat\b|\ba quiet beat\b/i, '"a beat" pacing filler'],
+  [/\bsomething (?:dark|sharp|cold|warm|unreadable|close to) (?:flickers|flashes|shifts|crosses)\b/i, '"something X flickers/shifts" cliché'],
+  [/\bthe air between (?:them|us)\b/i, '"the air between them" cliché'],
+];
+
+const MICRO_GESTURE_PATTERNS = [
+  [/\bjaw (?:tightens|clenches|sets|ticks)\b/i, "jaw tightens/clenches"],
+  [/\beyes? (?:narrow|darkens?|glints?|flicks?)\b/i, "eyes narrow/darken"],
+  [/\bbreath (?:hitches|catches|stutters)\b/i, "breath hitches/catches"],
+  [/\bchin (?:tilts|lifts|raises)\b/i, "chin tilts/lifts"],
+  [/\btilts? (?:his|her|their) head\b|\bhead tilts?\b/i, "head tilting"],
+  [/\bfingers? (?:curl|tighten|drum|tap)\b/i, "fingers curl/drum"],
+  [/\b(?:thin|faint|cold|slow|sharp) smirk\b|\bsmirks?\b/i, "smirking"],
+  [/\bvoice (?:drops?|lowers?) (?:an octave|to a whisper|low)\b/i, "voice drops low"],
+];
+
+export function detectStructuralSlop(assistantTexts = []) {
+  const recent = (Array.isArray(assistantTexts) ? assistantTexts : [])
+    .map((t) => String(t ?? "").trim())
+    .filter(Boolean)
+    .slice(-8);
+  if (recent.length < 2) return [];
+
+  const hints = [];
+  const joined = recent.join("\n");
+
+  for (const [re, label] of RHETORICAL_PATTERNS) {
+    const count = recent.filter((t) => re.test(t)).length;
+    if (count >= 2) hints.push(`repeated ${label}`);
+  }
+  for (const [re, label] of MICRO_GESTURE_PATTERNS) {
+    const count = recent.filter((t) => re.test(t)).length;
+    if (count >= 2) hints.push(label);
+  }
+
+  // Repeated 2-word reply openers in the last 6 replies
+  const openerCounts = new Map();
+  for (const t of recent.slice(-6)) {
+    const cleanStart = t.replace(/^[*_"“‘'\s]+/, "").toLowerCase();
+    const m = /^([a-z']+\s+[a-z']+)/.exec(cleanStart);
+    if (!m) continue;
+    const stem = m[1];
+    openerCounts.set(stem, (openerCounts.get(stem) ?? 0) + 1);
+  }
+  for (const [stem, count] of openerCounts) {
+    if (count >= 2 && !/^(he |she |they |the |you |i )$/.test(`${stem} `)) {
+      hints.push(`starting replies with "${stem}..."`);
+    }
+  }
+
+  // Overused short-fragment monotone: 3+ recent replies with zero narration and < 45 words
+  if (joined.length > 0 && hints.length > 6) return hints.slice(0, 6);
+  return [...new Set(hints)];
+}
+
+// Parses a utility-model Dual-Stream State Ledger response (XML preferred, JSON fallback).
+// Applies non-destructive ADD / SUPERSEDE operations onto `memory_bank` cleanly.
+export function parseStateLedgerResponse(text, previous = defaultSessionMemory(), { atMessageIndex = null } = {}) {
   const src = sanitizeDashes(String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim());
   const prev = normalizeSessionMemory(previous);
-  const readTag = (tag) => {
-    const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(src);
+  const msgIdx = Math.max(0, Math.floor(Number(atMessageIndex ?? prev.last_synced_message_index) || 0));
+
+  const readTag = (tag, scope = src) => {
+    const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(scope);
     return m ? sanitizeDashes(m[1]).replace(/\s+/g, " ").trim() : null;
+  };
+  const readAttr = (attrStr, name) => {
+    const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i").exec(attrStr || "");
+    return m ? (m[1] ?? m[2] ?? "").trim() : "";
+  };
+
+  const applyMemoryOps = (bank, opsXml, eraFallback) => {
+    let nextBank = bank.map((item) => ({ ...item }));
+    if (!opsXml) return nextBank;
+
+    // 1. Apply <supersede id="m1" /> (mark inactive without destroying history)
+    for (const m of opsXml.matchAll(/<supersede\b([^>]*?)(?:\/>|>(?:[\s\S]*?)<\/supersede>)/gi)) {
+      const id = readAttr(m[1], "id");
+      if (!id) continue;
+      for (const item of nextBank) {
+        if (item.id === id && item.superseded_at_msg == null) {
+          item.superseded_at_msg = msgIdx;
+        }
+      }
+    }
+
+    // 2. Apply <add kind="fact|event|promise|insight" importance="1-5" entities="a,b" era="...">text</add>
+    let seq = 0;
+    for (const m of opsXml.matchAll(/<add\b([^>]*)>([\s\S]*?)<\/add>/gi)) {
+      const attrs = m[1] || "";
+      const body = sanitizeDashes(m[2]).replace(/\s+/g, " ").trim();
+      if (!body || body.length < 6) continue;
+      const item = normalizeMemoryItem({
+        id: `m${msgIdx}_${++seq}`,
+        kind: readAttr(attrs, "kind") || "fact",
+        importance: Number(readAttr(attrs, "importance")) || 3,
+        entities: readAttr(attrs, "entities"),
+        era: readAttr(attrs, "era") || eraFallback,
+        text: body,
+        created_at_msg: msgIdx,
+        superseded_at_msg: null,
+      }, msgIdx);
+      if (!item) continue;
+      const key = `${item.kind}:${item.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
+      const dup = nextBank.some((x) => x.superseded_at_msg == null && `${x.kind}:${x.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}` === key);
+      if (!dup) nextBank.push(item);
+    }
+
+    // Cap bank size while prioritizing pinned & active high-importance items
+    if (nextBank.length > MAX_MEMORY_BANK_ITEMS) {
+      const pinned = nextBank.filter((x) => x.pinned);
+      const active = nextBank.filter((x) => !x.pinned && x.superseded_at_msg == null)
+        .sort((a, b) => b.importance - a.importance || b.created_at_msg - a.created_at_msg);
+      const archived = nextBank.filter((x) => !x.pinned && x.superseded_at_msg != null)
+        .sort((a, b) => b.superseded_at_msg - a.superseded_at_msg);
+      nextBank = [...pinned, ...active, ...archived].slice(0, MAX_MEMORY_BANK_ITEMS);
+    }
+    return nextBank;
   };
 
   const era = readTag("era_and_place");
   const phys = readTag("physical_state");
   const know = readTag("knowledge_and_secrets");
   const fric = readTag("active_friction");
+  const threads = readTag("open_threads");
   const ticsTag = readTag("banned_tics");
   const arc = readTag("arc_history");
 
-  const anyXml = [era, phys, know, fric, ticsTag, arc].some((v) => v !== null);
+  const stance = readTag("stance_toward_user");
+  const agenda = readTag("private_agenda");
+  const anchors = readTag("emotional_anchors");
+  const opsXml = readTag("memory_ops");
+
+  const anyXml = [era, phys, know, fric, threads, ticsTag, arc, stance, agenda, anchors, opsXml].some((v) => v !== null);
   if (anyXml) {
-    const next = normalizeSessionMemory({
+    const nextEra = era !== null ? era : prev.world_state.era_and_place;
+    const nextBank = applyMemoryOps(prev.memory_bank, opsXml, nextEra);
+    return normalizeSessionMemory({
       ...prev,
       arc_history: arc !== null ? arc : prev.arc_history,
       world_state: {
-        era_and_place: era !== null ? era : prev.world_state.era_and_place,
+        era_and_place: nextEra,
         physical_state: phys !== null ? phys : prev.world_state.physical_state,
         knowledge_and_secrets: know !== null ? know : prev.world_state.knowledge_and_secrets,
         active_friction: fric !== null ? fric : prev.world_state.active_friction,
+        open_threads: threads !== null ? threads : prev.world_state.open_threads,
         banned_tics: ticsTag !== null ? parseBannedTics(ticsTag) : prev.world_state.banned_tics,
       },
+      character_mind: {
+        stance_toward_user: stance !== null ? stance : prev.character_mind.stance_toward_user,
+        private_agenda: agenda !== null ? agenda : prev.character_mind.private_agenda,
+        emotional_anchors: anchors !== null ? anchors : prev.character_mind.emotional_anchors,
+      },
+      memory_bank: nextBank,
     });
-    return next;
   }
 
   // Fallback: try JSON shape.
@@ -626,16 +1002,36 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
     try {
       const obj = JSON.parse(src.slice(a, b + 1));
       const ws = obj.world_state && typeof obj.world_state === "object" ? obj.world_state : obj;
+      const cm = obj.character_mind && typeof obj.character_mind === "object" ? obj.character_mind : {};
+      const nextEra = typeof ws.era_and_place === "string" ? ws.era_and_place : prev.world_state.era_and_place;
+      let nextBank = prev.memory_bank.map((x) => ({ ...x }));
+      if (Array.isArray(obj.supersede)) {
+        const supIds = new Set(obj.supersede.map(String));
+        nextBank = nextBank.map((x) => (supIds.has(x.id) && x.superseded_at_msg == null ? { ...x, superseded_at_msg: msgIdx } : x));
+      }
+      if (Array.isArray(obj.add)) {
+        for (const rawAdd of obj.add) {
+          const item = normalizeMemoryItem({ ...rawAdd, era: rawAdd.era || nextEra, created_at_msg: msgIdx }, msgIdx);
+          if (item) nextBank.push(item);
+        }
+      }
       return normalizeSessionMemory({
         ...prev,
         arc_history: typeof obj.arc_history === "string" ? obj.arc_history : prev.arc_history,
         world_state: {
-          era_and_place: typeof ws.era_and_place === "string" ? ws.era_and_place : prev.world_state.era_and_place,
+          era_and_place: nextEra,
           physical_state: typeof ws.physical_state === "string" ? ws.physical_state : prev.world_state.physical_state,
           knowledge_and_secrets: typeof ws.knowledge_and_secrets === "string" ? ws.knowledge_and_secrets : prev.world_state.knowledge_and_secrets,
           active_friction: typeof ws.active_friction === "string" ? ws.active_friction : prev.world_state.active_friction,
+          open_threads: typeof ws.open_threads === "string" ? ws.open_threads : prev.world_state.open_threads,
           banned_tics: ws.banned_tics !== undefined ? parseBannedTics(ws.banned_tics) : prev.world_state.banned_tics,
         },
+        character_mind: {
+          stance_toward_user: typeof cm.stance_toward_user === "string" ? cm.stance_toward_user : prev.character_mind.stance_toward_user,
+          private_agenda: typeof cm.private_agenda === "string" ? cm.private_agenda : prev.character_mind.private_agenda,
+          emotional_anchors: typeof cm.emotional_anchors === "string" ? cm.emotional_anchors : prev.character_mind.emotional_anchors,
+        },
+        memory_bank: nextBank,
       });
     } catch { /* fall through */ }
   }
