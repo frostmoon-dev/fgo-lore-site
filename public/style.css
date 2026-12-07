@@ -5022,3 +5022,29 @@ body.in-chat .header-status { display: none !important; }
     border-top: 1px solid var(--line-strong);
   }
 }
+
+/* 11. Mobile virtual keyboard viewport lock (iOS Safari + Android Chrome) */
+body.in-chat {
+  min-height: 0;
+  height: var(--vvh, 100svh);
+  height: var(--vvh, 100dvh);
+}
+body.in-chat.kb-open {
+  position: fixed;
+  top: var(--vvt, 0px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  min-height: 0;
+  height: var(--vvh, 100dvh);
+  max-height: var(--vvh, 100dvh);
+}
+@media (max-width: 900px) {
+  body.in-chat.kb-open .chat-stage { display: none !important; }
+  body.in-chat.kb-open .composer {
+    padding-top: var(--s2);
+    padding-bottom: var(--s2);
+  }
+  body.in-chat.kb-open .composer-box textarea { max-height: 22svh; }
+  body.in-chat.kb-open .composer-foot { margin-top: var(--s2); }
+}

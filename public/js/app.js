@@ -87,7 +87,9 @@ async function route() {
   const match = routes.map(([re, nav, load]) => ({ m: path.match(re), nav, load })).find((r) => r.m);
   paintNavPair(path);
   $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", false));
-  document.body.classList.remove("in-chat");
+  document.body.classList.remove("in-chat", "kb-open");
+  document.documentElement.style.removeProperty("--vvh");
+  document.documentElement.style.removeProperty("--vvt");
 
   if (!match) {
     main.innerHTML = `<div class="wrap page"><div class="empty">
