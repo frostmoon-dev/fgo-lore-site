@@ -5389,3 +5389,167 @@ select {
     inset: -4px -2px;
   }
 }
+
+/* ==========================================================================
+   14. Editorial Materiality, Atmosphere & Signature Monograph Craft (v47)
+   Replaces glossy Web-2.0 gradients, CRT-like scanlines, and wireframe cages
+   with matte letterpress surfaces, sculptural display tension, atmospheric
+   desk-lamp depth, and signature archival bookcraft flourishes.
+   ========================================================================== */
+
+/* 1. Soften laid-paper ruling from scanlines (3.5%) to genuine fine cotton rag (1.5%) */
+:root {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 1.5%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+/* 2. Matte letterpress ink & debossed linen buttons (strip 3-stop plastic bevel gradients) */
+.btn {
+  background: var(--raised);
+  border-color: var(--line);
+  border-bottom-color: color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), 0 1px 2px rgba(0, 0, 0, .10);
+}
+@media (hover: hover) {
+  .btn:hover {
+    background: color-mix(in srgb, var(--raised) 82%, var(--accent));
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), var(--shadow-1);
+  }
+}
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  border-bottom-color: color-mix(in srgb, var(--primary) 72%, #000000);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 8px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+    border-bottom-color: color-mix(in srgb, var(--primary-hover) 72%, #000000);
+    color: var(--on-primary);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 4px 16px color-mix(in srgb, var(--primary) 26%, transparent);
+  }
+}
+.segmented input:checked + span {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 3px rgba(0, 0, 0, .20);
+}
+
+/* 3. Un-cage nested surfaces: tonal layering over wireframe boxes */
+.card,
+.lore-layout,
+.bot-card {
+  border-color: color-mix(in srgb, var(--line) 85%, transparent);
+  box-shadow: var(--card-shine, none), var(--shadow-sheet);
+}
+.edition-card,
+.swatch {
+  border-color: color-mix(in srgb, var(--line) 82%, transparent);
+  background-color: color-mix(in srgb, var(--raised) 76%, var(--surface));
+}
+.edition-swatch,
+.swatch-chip {
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.note,
+.setup-ribbon,
+.notice-card {
+  border-color: color-mix(in srgb, var(--line) 80%, transparent);
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft));
+  box-shadow: var(--shadow-1);
+}
+
+/* 4. Sculptural monograph typographic poise & running-head restraint */
+h1 {
+  font-size: clamp(2.45rem, 4.1vw, 3.35rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.page-head .lead {
+  margin-top: 10px;
+  line-height: 1.55;
+  opacity: .88;
+}
+.card-title {
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+}
+h2.sub {
+  font-weight: 500;
+  letter-spacing: .18em;
+  opacity: .86;
+}
+h2.sub::after {
+  background: linear-gradient(90deg, var(--line) 0%, transparent 92%);
+}
+.msg-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: .03em;
+}
+.msg-time {
+  opacity: .62;
+  letter-spacing: .04em;
+}
+
+/* 5. Atmospheric reading light & stepped tonal planes inside Chat */
+:root:not([data-palette="horror"]) body.in-chat .chat-topbar {
+  background-color: color-mix(in srgb, var(--nav-bg, var(--bg)) 22%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
+}
+:root:not([data-palette="horror"]) body.in-chat .chat-log {
+  background-image: radial-gradient(
+    ellipse 76% 42% at 50% 0%,
+    color-mix(in srgb, var(--accent) 5.5%, transparent) 0%,
+    transparent 74%
+  );
+  background-repeat: no-repeat;
+}
+:root:not([data-palette="horror"]) body.in-chat .composer {
+  background-color: color-mix(in srgb, var(--bg) 96%, var(--nav-bg, var(--bg)));
+  border-top-color: color-mix(in srgb, var(--line) 82%, transparent);
+}
+
+/* 6. Signature Monograph Details:
+      (a) Subtle gilded/accent top fore-edge rule crowning the masthead
+      (b) Centered archival chapter colophon fleuron (✦) opening every story log
+      (c) Soft mat depth on character portraits */
+:root:not([data-palette="horror"]) .site-header {
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--nav-active-line, var(--accent)) 45%, transparent),
+              0 4px 20px rgba(0, 0, 0, .14);
+}
+.chat-log-inner::before {
+  content: "✦";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 10px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--accent) 52%, transparent);
+  padding: var(--s2) 0 var(--s1);
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--line-strong) 45%, transparent)) left center / calc(50% - 18px) 1px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--line-strong) 45%, transparent), transparent) right center / calc(50% - 18px) 1px no-repeat;
+  pointer-events: none;
+  user-select: none;
+}
+.chat-log-inner:empty::before { display: none; }
+.bot-card > .portrait img {
+  transition: transform 420ms var(--ease);
+}
+@media (hover: hover) {
+  .bot-card:hover > .portrait img {
+    transform: scale(1.025);
+  }
+}
