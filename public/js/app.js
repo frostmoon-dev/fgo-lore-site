@@ -10,18 +10,18 @@ import { initSync, onSyncChange, getSyncState } from "./sync.js";
 // Each view module exports render(main, params) and may return
 // { cleanup(), isDirty() } so the router can warn about unsaved changes.
 const routes = [
-  [/^\/?$/, "home", () => import("./views/home.js")],
-  [/^\/bot\/new(?:\?paste)?$/, "home", () => import("./views/bot-edit.js")],
-  [/^\/bot\/([^/]+)$/, "home", () => import("./views/bot-edit.js")],
-  [/^\/chat\/([^/?]+)(?:\/([^/?]+))?(?:\?m=([^/?]+))?$/, "home", () => import("./views/chat.js")],
-  [/^\/search(?:\?q=(.*))?$/, "search", () => import("./views/search.js")],
-  [/^\/personas$/, "personas", () => import("./views/personas.js")],
-  [/^\/prompt$/, "settings", () => import("./views/prompt.js")],
-  [/^\/lore(?:\/([^/]+))?$/, "lore", () => import("./views/lore.js")],
-  [/^\/connection$/, "settings", () => import("./views/connection.js")],
-  [/^\/settings$/, "settings", () => import("./views/settings.js")],
-  [/^\/account(?:\?.*)?$/, "account", () => import("./views/account.js")],
-  [/^\/scrapbook\/([^/]+)$/, "home", () => import("./views/scrapbook.js")],
+  [/^\/?$/, "home", "home", () => import("./views/home.js")],
+  [/^\/bot\/new(?:\?paste)?$/, "home", "bot-edit", () => import("./views/bot-edit.js")],
+  [/^\/bot\/([^/]+)$/, "home", "bot-edit", () => import("./views/bot-edit.js")],
+  [/^\/chat\/([^/?]+)(?:\/([^/?]+))?(?:\?m=([^/?]+))?$/, "home", "chat", () => import("./views/chat.js")],
+  [/^\/search(?:\?q=(.*))?$/, "search", "search", () => import("./views/search.js")],
+  [/^\/personas$/, "personas", "personas", () => import("./views/personas.js")],
+  [/^\/prompt$/, "settings", "prompt", () => import("./views/prompt.js")],
+  [/^\/lore(?:\/([^/]+))?$/, "lore", "lore", () => import("./views/lore.js")],
+  [/^\/connection$/, "settings", "connection", () => import("./views/connection.js")],
+  [/^\/settings$/, "settings", "settings", () => import("./views/settings.js")],
+  [/^\/account(?:\?.*)?$/, "account", "account", () => import("./views/account.js")],
+  [/^\/scrapbook\/([^/]+)$/, "home", "scrapbook", () => import("./views/scrapbook.js")],
 ];
 
 // Where the Back button goes when there is no earlier page in this visit.
@@ -81,10 +81,11 @@ async function route() {
   current = null;
 
   const path = decodeURIComponent(location.hash.replace(/^#/, "")) || "/";
-  const match = routes.map(([re, nav, load]) => ({ m: path.match(re), nav, load })).find((r) => r.m);
+  const match = routes.map(([re, nav, view, load]) => ({ m: path.match(re), nav, view, load })).find((r) => r.m);
   paintNavPair(path);
   $$("[data-nav]").forEach((a) => a.toggleAttribute("aria-current", false));
   document.body.classList.remove("in-chat", "kb-open");
+  document.body.dataset.view = match ? match.view : "not-found";
   document.documentElement.style.removeProperty("--vvh");
   document.documentElement.style.removeProperty("--vvt");
 
