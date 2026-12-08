@@ -22,7 +22,7 @@ import {
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, activeMemories, MEMORY_KINDS,
   DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
 } from "../memory.js";
-import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML } from "../looks.js";
+import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML, editionsHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape, createMusicPlayer } from "../ambience.js";
 import {
   FGO_MUSIC_MOODS, detectMusicMood, pickTrackForMood, themeForCharacter, trackByFile,
@@ -3698,20 +3698,18 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <p class="hint">${settings.chatBackground ? "Without one, this story uses the default background from Settings." : "Only stories with this character use it."}</p>
         </div>
         ${sliderHTML({ id: "look-dim", label: "Dim behind the text", min: 0.4, max: 0.98, step: 0.02, value: settings.backgroundDim ?? 0.86, hint: "Higher hides more of the picture. Applies to every chat." })}
-        <div class="form-row">
-          <div class="field"><label for="look-visual">Atmosphere</label>
-            <select id="look-visual">
-              ${VISUALS.map((v) => `<option value="${v.key}" ${visualPref() === v.key ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
-            </select>
-            <p class="hint" id="look-visual-hint"></p>
+        <fieldset class="field"><legend class="field-label">Atmosphere</legend>
+          <div class="choice-chips" id="look-visual-chips" role="group" aria-label="Visual atmosphere">
+            ${VISUALS.map((v) => `<button type="button" class="choice-chip${visualPref() === v.key ? " is-active" : ""}" data-look-visual="${esc(v.key)}" aria-pressed="${visualPref() === v.key}" title="${esc(v.hint || v.label)}">${esc(v.key === "auto" ? "Auto" : v.label)}</button>`).join("")}
           </div>
-          <div class="field"><label for="look-sound">Soundscape</label>
-            <select id="look-sound">
-              ${SOUNDS.map((s) => `<option value="${s.key}" ${soundPref() === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
-            </select>
-            <p class="hint">Generated offline; stops when you leave.</p>
+          <p class="hint" id="look-visual-hint"></p>
+        </fieldset>
+        <fieldset class="field"><legend class="field-label">Soundscape</legend>
+          <div class="choice-chips" id="look-sound-chips" role="group" aria-label="Ambient soundscape">
+            ${SOUNDS.map((s) => `<button type="button" class="choice-chip${soundPref() === s.key ? " is-active" : ""}" data-look-sound="${esc(s.key)}" aria-pressed="${soundPref() === s.key}">${esc(s.label)}</button>`).join("")}
           </div>
-        </div>
+          <p class="hint">Generated offline; stops when you leave.</p>
+        </fieldset>
         <div id="look-vol-wrap" ${soundPref() === "off" ? "hidden" : ""}>
           ${sliderHTML({ id: "look-vol", label: "Soundscape volume", min: 0.05, max: 0.8, step: 0.05, value: soundscape.volume })}
         </div>
@@ -3748,9 +3746,16 @@ export async function render(main, [botId, chatId, jumpTo]) {
           </div>
           <p class="hint">Applies across the site. Customize accent, corners, and textures in Settings.</p>
         </fieldset>`}
-        <div class="field"><label for="look-font">Story font</label>
-          ${fontSelectHTML("look-font", CHAT_FONTS, getLook("chatFont"))}
-          <p class="hint">Used for messages and composer. Clear is designed for low vision and tired eyes.</p>
+        <div class="field">
+          <div class="field-head">
+            <span class="field-label">Story font</span>
+            <span class="field-live" id="look-font-val">${esc(fontShortLabel(CHAT_FONTS, getLook("chatFont")))}</span>
+          </div>
+          <div class="look-font-preview" aria-hidden="true">
+            <span class="msg-body">The lamp flickers once. <em>She turns the page.</em> <span class="q">“Stay a little longer.”</span></span>
+          </div>
+          ${fontPickerHTML("look-font", CHAT_FONTS, getLook("chatFont"), { compact: true, label: "Story font" })}
+          <p class="hint">Used for messages and composer. Atkinson Clear is designed for low vision and tired eyes.</p>
         </div>
       </div>
 
@@ -3785,6 +3790,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <button class="btn btn-primary" type="button" id="look-done">Done</button>
       </div>
     </div>`);
+    let lookFontsPreloaded = false;
     $("#look-tabs", dlg).addEventListener("click", (e) => {
       const b = e.target.closest("[data-lt]");
       if (!b) return;
@@ -3795,6 +3801,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
         t.setAttribute("aria-pressed", String(on));
       });
       $$("[data-lp]", dlg).forEach((p) => { p.hidden = p.dataset.lp !== tab; });
+      if (tab === "theme" && !lookFontsPreloaded) {
+        lookFontsPreloaded = true;
+        preloadFontPreviews(CHAT_FONTS);
+      }
     });
     const paintLookBg = imagePicker($("#look-bg", dlg), {
       get: () => bot.background ?? null,
@@ -3830,19 +3840,34 @@ export async function render(main, [botId, chatId, jumpTo]) {
       saveDim();
     });
     const paintVisualHint = () => {
-      const v = VISUALS.find((x) => x.key === $("#look-visual", dlg).value);
+      const v = VISUALS.find((x) => x.key === visualPref());
       $("#look-visual-hint", dlg).textContent = v?.hint ?? "";
     };
     paintVisualHint();
-    $("#look-visual", dlg).addEventListener("change", async (e) => {
-      chat.ambience = { ...(chat.ambience ?? {}), visual: e.target.value };
+    $("#look-visual-chips", dlg).addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-look-visual]");
+      if (!b) return;
+      const val = b.dataset.lookVisual;
+      chat.ambience = { ...(chat.ambience ?? {}), visual: val };
+      $$("#look-visual-chips [data-look-visual]", dlg).forEach((c) => {
+        const on = c.dataset.lookVisual === val;
+        c.classList.toggle("is-active", on);
+        c.setAttribute("aria-pressed", String(on));
+      });
       paintVisualHint();
       paintAmbience();
       await persist();
     });
-    $("#look-sound", dlg).addEventListener("change", async (e) => {
-      const val = e.target.value;
+    $("#look-sound-chips", dlg).addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-look-sound]");
+      if (!b) return;
+      const val = b.dataset.lookSound;
       chat.ambience = { ...(chat.ambience ?? {}), sound: val };
+      $$("#look-sound-chips [data-look-sound]", dlg).forEach((c) => {
+        const on = c.dataset.lookSound === val;
+        c.classList.toggle("is-active", on);
+        c.setAttribute("aria-pressed", String(on));
+      });
       soundMuted = false;
       soundscape.set(val);
       $("#look-vol-wrap", dlg).hidden = val === "off";
@@ -3910,6 +3935,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const v = Number($("#look-music-vol", dlg).value);
       if (Number.isFinite(v)) musicPlayer.setVolume(v);
     });
+    const paintLookFontVal = () => {
+      const el = $("#look-font-val", dlg);
+      if (el) el.textContent = fontShortLabel(CHAT_FONTS, getLook("chatFont"));
+    };
     const syncLookEditions = () => {
       const cur = activeEdition();
       $$("[data-edition]", dlg).forEach((b) => {
@@ -3917,6 +3946,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", String(on));
       });
+      paintLookFontVal();
     };
     $$("[data-edition]", dlg).forEach((b) => b.addEventListener("click", () => keepPlace(() => {
       if (!applyEdition(b.dataset.edition)) return;
@@ -3927,10 +3957,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (seasonBox) seasonBox.hidden = pal !== "horror";
       const seasonSel = $("#look-season", dlg);
       if (seasonSel) seasonSel.value = getLook("horrorSeason");
-      $("#look-font", dlg).value = getLook("chatFont");
+      setFontPickerValue(dlg, "look-font", getLook("chatFont"));
       syncLookEditions();
     })));
-    $("#look-font", dlg).addEventListener("change", (e) => keepPlace(() => { setLook("chatFont", e.target.value); syncLookEditions(); }));
+    wireFontPicker(dlg, "look-font", (v) => keepPlace(() => { setLook("chatFont", v); syncLookEditions(); }));
     $$('input[name="look-palette"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => {
       setLook("palette", r.value);
       const seasonBox = $("#look-season-field", dlg);

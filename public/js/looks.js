@@ -445,15 +445,110 @@ export function fontSelectHTML(id, list, value) {
     : list.filter((f) => !f.group).map(opt).join(""))).join("")}</select>`;
 }
 
+const FONT_META = {
+  newsreader: ["Newsreader", "Archival book"],
+  sourceserif: ["Source Serif 4", "Editorial press"],
+  literata: ["Literata", "Novel serif"],
+  garamond: ["EB Garamond", "Archival print"],
+  vollkorn: ["Vollkorn", "Book prose"],
+  spectral: ["Spectral", "Refined serif"],
+  crimson: ["Crimson Pro", "Old-style book"],
+  alegreya: ["Alegreya", "Calligraphic"],
+  serif: ["System Serif", "Classic device"],
+  sourcesans: ["Source Sans 3", "Humanist UI"],
+  publicsans: ["Public Sans", "Clean neutral"],
+  alegreyasans: ["Alegreya Sans", "Warm humanist"],
+  karla: ["Karla", "Editorial sans"],
+  clear: ["Atkinson Clear", "Easy-read"],
+  plain: ["System Sans", "Device default"],
+  typewriter: ["Courier Prime", "Manuscript mono"],
+  hand: ["Patrick Hand", "Handwritten"],
+  marcellus: ["Marcellus", "Classical flared"],
+  piazzolla: ["Piazzolla", "Literary press"],
+  instrument: ["Instrument Serif", "Tall editorial"],
+  baskervville: ["Baskervville", "Engraved print"],
+  bodoni: ["Bodoni Moda", "High-contrast"],
+  petrona: ["Petrona", "Modern book"],
+  site: ["Match Site", "Same as site font"],
+};
+
+export function fontShortLabel(list, key) {
+  if (FONT_META[key]) return FONT_META[key][0];
+  const item = list.find((f) => f.key === key);
+  return item ? item.label.replace(/\s*\([^)]*\)/, "") : key;
+}
+
+export function preloadFontPreviews(list) {
+  loadFonts(list.map((f) => f.href).filter(Boolean));
+}
+
+export function fontPickerHTML(id, list, value, { compact = false, label = "Choose font" } = {}) {
+  const groups = [...new Set(list.map((f) => f.group ?? ""))];
+  const hasGroups = groups.some(Boolean);
+  const card = (f) => {
+    const [name, vibe] = FONT_META[f.key] ?? [f.label, ""];
+    const on = f.key === value;
+    const style = f.stack ? ` style="font-family:${esc(f.stack)}"` : "";
+    return `<button type="button" class="font-card${on ? " is-active" : ""}" role="radio" aria-checked="${on}" data-font-key="${esc(f.key)}" title="${esc(f.label)}">
+      <span class="font-card-aa" aria-hidden="true"${style}>Aa</span>
+      <span class="font-card-name">${esc(name)}</span>
+      <span class="font-card-vibe">${esc(vibe)}</span>
+      <span class="font-card-check" aria-hidden="true">✓</span>
+    </button>`;
+  };
+  const body = hasGroups
+    ? groups.map((g) => `<div class="font-group">${g ? `<span class="font-group-label">${esc(g)}</span>` : ""}<div class="font-grid">${list.filter((f) => (f.group ?? "") === g).map(card).join("")}</div></div>`).join("")
+    : `<div class="font-grid">${list.map(card).join("")}</div>`;
+  return `<div class="font-picker${compact ? " is-compact" : ""}" id="${id}" data-value="${esc(value)}" role="radiogroup" aria-label="${esc(label)}">${body}</div>`;
+}
+
+export function setFontPickerValue(root, id, value) {
+  const el = root.querySelector(`#${CSS.escape(id)}`);
+  if (!el) return;
+  el.dataset.value = value;
+  el.querySelectorAll(".font-card").forEach((btn) => {
+    const on = btn.dataset.fontKey === value;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-checked", String(on));
+  });
+}
+
+export function wireFontPicker(root, id, onChange) {
+  const el = root.querySelector(`#${CSS.escape(id)}`);
+  if (!el) return;
+  const select = (key) => {
+    if (!key || el.dataset.value === key) return;
+    setFontPickerValue(root, id, key);
+    onChange(key);
+  };
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest(".font-card");
+    if (!btn) return;
+    select(btn.dataset.fontKey);
+  });
+  el.addEventListener("keydown", (e) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) return;
+    const cards = [...el.querySelectorAll(".font-card")];
+    const i = cards.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const step = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : -1;
+    const next = cards[(i + step + cards.length) % cards.length];
+    next.focus();
+    select(next.dataset.fontKey);
+  });
+}
+
 export function editionsHTML(currentKey = activeEdition()) {
   return `<div class="editions" role="group" aria-label="Curated editions">${EDITIONS.map((ed) => {
     const p = PALETTES.find((x) => x.key === ed.palette);
     const sw = ed.swatch ?? p.swatch;
     const dk = ed.dark ?? p.dark;
     const on = ed.key === currentKey;
+    const headStack = p?.fonts?.head?.stack ?? HEAD_FONTS.find((f) => f.key === ed.headFont)?.stack ?? "";
     return `<button type="button" class="edition-card${on ? " is-active" : ""}" data-edition="${ed.key}" aria-pressed="${on}" title="${esc(ed.about)}">
       <span class="edition-swatch" aria-hidden="true" style="--sw-bg:${sw[0]};--sw-ink:${sw[1]};--sw-accent:${sw[2]};--sw-bg-dark:${dk[0]};--sw-ink-dark:${dk[1]};--sw-accent-dark:${dk[2]}">
-        <span class="edition-aa">Aa</span>
+        <span class="edition-aa"${headStack ? ` style="font-family:${esc(headStack)}"` : ""}>Aa</span>
         <span class="edition-dots"><i></i><i></i></span>
       </span>
       <span class="edition-name">${esc(ed.label)}</span>
