@@ -247,6 +247,69 @@
   --scrim: rgba(9, 14, 22, .68);
 }
 
+/* Storm & Study: 5-tone editorial harmony (Midnight Navy, Oxblood Mahogany, Misty Sea Blue,
+   Warm Parchment Linen, and Obsidian Charcoal) — balanced across nav, sidebar, canvas, and folios. */
+:root[data-palette="storm"] {
+  --bg-desk: #c4ccd4;
+  --bg: #d5dae0;
+  --surface: #ebe4d8;
+  --raised: #f3eee5;
+  --ink: #1f1a1b;
+  --muted: #4a515e;
+  --narration: #2e292b;
+  --line: rgba(29, 41, 77, .20);
+  --line-strong: rgba(29, 41, 77, .56);
+  --fill: #dfe3e8;
+  --fill-strong: #cdd4dc;
+  --primary: #1d294d;
+  --primary-hover: #283868;
+  --on-primary: #ede6da;
+  --accent: #632e2d;
+  --accent-hover: #4d2221;
+  --on-accent: #f3eee5;
+  --accent-soft: rgba(99, 46, 45, .14);
+  --oxblood: #632e2d;
+  --danger: #82292a;
+  --ok: #2e5342;
+  --shadow-1: 0 1px 2px rgba(29, 41, 77, .08), 0 4px 12px rgba(29, 41, 77, .07);
+  --shadow-2: 0 6px 14px rgba(29, 41, 77, .12), 0 18px 40px rgba(29, 41, 77, .18);
+  --shadow-press: 0 1px 2px rgba(29, 41, 77, .22), inset 0 1px 0 rgba(237, 230, 218, .18);
+  --shadow-sheet: 0 2px 6px rgba(29, 41, 77, .09), 0 14px 36px rgba(29, 41, 77, .12);
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, rgba(146, 164, 189, .14) 0%, transparent 66%);
+  --scrim: rgba(24, 21, 21, .54);
+}
+:root[data-palette="storm"][data-theme="dark"] {
+  --bg-desk: #121011;
+  --bg: #181516;
+  --surface: #222022;
+  --raised: #2b2a2f;
+  --ink: #e8e1d5;
+  --muted: #b4b9c2;
+  --narration: #d7d0c4;
+  --line: rgba(158, 179, 206, .20);
+  --line-strong: rgba(158, 179, 206, .48);
+  --fill: #27262b;
+  --fill-strong: #32323a;
+  --primary: #dfd6c7;
+  --primary-hover: #eee6d9;
+  --on-primary: #181516;
+  --accent: #9eb3ce;
+  --accent-hover: #b6c7de;
+  --on-accent: #151a24;
+  --accent-soft: rgba(92, 46, 44, .62);
+  --oxblood: #5c2e2c;
+  --danger: #e48e8c;
+  --ok: #98bfa5;
+  --shadow-1: 0 2px 4px rgba(8, 8, 10, .38), 0 8px 18px rgba(8, 8, 10, .28);
+  --shadow-2: 0 10px 24px rgba(8, 8, 10, .52), 0 24px 54px rgba(8, 8, 10, .58);
+  --shadow-press: 0 1px 2px rgba(8, 8, 10, .44), inset 0 1px 0 rgba(255, 255, 255, .18);
+  --card-shine: inset 0 1px 0 rgba(158, 179, 206, .10);
+  --inset-lip: 0 1px 0 rgba(232, 225, 213, .06);
+  --candlelight: radial-gradient(ellipse 85% 68% at 10% 0%, rgba(92, 46, 44, .38) 0%, transparent 66%);
+  --shadow-sheet: 0 3px 10px rgba(8, 8, 10, .40), 0 18px 42px rgba(8, 8, 10, .46);
+  --scrim: rgba(10, 10, 12, .70);
+}
+
 /* Warm Oat & Slate Mist: kraft linen paper in daylight, coastal chambray dusk at night. */
 :root[data-palette="oat"] {
   --bg-desk: #c8beae;
@@ -875,9 +938,13 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
 .editions > .edition-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 900px) {
-  .editions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .editions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .editions > .edition-card:last-child:nth-child(odd) { grid-column: auto; }
+  .editions > .edition-card:nth-last-child(2):nth-child(4n + 1),
+  .editions > .edition-card:last-child:nth-child(4n + 2) { grid-column: span 2; }
   dialog .editions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog .editions > .edition-card:nth-last-child(2):nth-child(4n + 1),
+  dialog .editions > .edition-card:last-child:nth-child(4n + 2) { grid-column: auto; }
   dialog .editions > .edition-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .edition-card {
@@ -5113,4 +5180,429 @@ body.in-chat.kb-open {
   }
   body.in-chat.kb-open .composer-box textarea { max-height: 22svh; }
   body.in-chat.kb-open .composer-foot { margin-top: var(--s2); }
+}
+
+/* ==========================================================================
+   12. Multi-Tone Color Harmony & Contrasting Navigation Bar (All Themes)
+   Breaks monochromatic washes by giving the masthead (.site-header) and
+   navigation sidebars a distinct, harmonizing companion tone from each theme.
+   ========================================================================== */
+
+/* Dark Academia (default :root) */
+:root {
+  --nav-bg: #2c1f1a;
+  --nav-ink: #f1eadc;
+  --nav-muted: #c9bcaa;
+  --nav-surface: rgba(241, 234, 220, .10);
+  --nav-surface-hover: rgba(241, 234, 220, .17);
+  --nav-line: rgba(196, 162, 101, .34);
+  --nav-active-bg: rgba(196, 162, 101, .24);
+  --nav-active-ink: #f6efe3;
+  --nav-active-line: #c4a265;
+  --sidebar-bg: #e7decb;
+}
+:root[data-theme="dark"] {
+  --nav-bg: #211516;
+  --nav-ink: #eae1d0;
+  --nav-muted: #bba99c;
+  --nav-surface: rgba(234, 225, 208, .08);
+  --nav-surface-hover: rgba(234, 225, 208, .15);
+  --nav-line: rgba(196, 162, 101, .28);
+  --nav-active-bg: rgba(122, 46, 58, .55);
+  --nav-active-ink: #f4ece0;
+  --nav-active-line: #c4a265;
+  --sidebar-bg: #141111;
+}
+
+/* Storm & Study (Midnight Navy nav + Oxblood active + Mist Blue & Linen harmony) */
+:root[data-palette="storm"] {
+  --nav-bg: #1d294d;
+  --nav-ink: #ede6da;
+  --nav-muted: #b4c2d8;
+  --nav-surface: rgba(237, 230, 218, .10);
+  --nav-surface-hover: rgba(237, 230, 218, .18);
+  --nav-line: rgba(180, 194, 216, .34);
+  --nav-active-bg: #632e2d;
+  --nav-active-ink: #f4efe6;
+  --nav-active-line: #9eb3ce;
+  --sidebar-bg: #dce1e7;
+}
+:root[data-palette="storm"][data-theme="dark"] {
+  --nav-bg: #1c2744;
+  --nav-ink: #ede6da;
+  --nav-muted: #b0bfcf;
+  --nav-surface: rgba(237, 230, 218, .09);
+  --nav-surface-hover: rgba(237, 230, 218, .17);
+  --nav-line: rgba(158, 179, 206, .34);
+  --nav-active-bg: #5c2e2c;
+  --nav-active-ink: #f4efe6;
+  --nav-active-line: #9eb3ce;
+  --sidebar-bg: #172036;
+}
+
+/* Ink & Burgundy (Ink Navy nav in daylight; Burgundy Leather nav at night) */
+:root[data-palette="burgundy"] {
+  --nav-bg: #1b2a3d;
+  --nav-ink: #ede3c8;
+  --nav-muted: #b6c2d1;
+  --nav-surface: rgba(237, 227, 200, .10);
+  --nav-surface-hover: rgba(237, 227, 200, .18);
+  --nav-line: rgba(237, 227, 200, .30);
+  --nav-active-bg: #5c1f2e;
+  --nav-active-ink: #ede3c8;
+  --nav-active-line: #ede3c8;
+  --sidebar-bg: #ddd0b2;
+}
+:root[data-palette="burgundy"][data-theme="dark"] {
+  --nav-bg: #451824;
+  --nav-ink: #ede3c8;
+  --nav-muted: #d7bcc2;
+  --nav-surface: rgba(27, 42, 61, .45);
+  --nav-surface-hover: rgba(27, 42, 61, .72);
+  --nav-line: rgba(237, 227, 200, .30);
+  --nav-active-bg: #1b2a3d;
+  --nav-active-ink: #ede3c8;
+  --nav-active-line: #df96a4;
+  --sidebar-bg: #1c151b;
+}
+
+/* Coloratura (Espresso spine in daylight; Slate Midnight header at night) */
+:root[data-palette="coloratura"] {
+  --nav-bg: #3a2c29;
+  --nav-ink: #eae4da;
+  --nav-muted: #c7bdb0;
+  --nav-surface: rgba(234, 228, 218, .10);
+  --nav-surface-hover: rgba(234, 228, 218, .18);
+  --nav-line: rgba(182, 194, 214, .32);
+  --nav-active-bg: #465368;
+  --nav-active-ink: #f1ece3;
+  --nav-active-line: #b6c2d6;
+  --sidebar-bg: #d1c8b9;
+}
+:root[data-palette="coloratura"][data-theme="dark"] {
+  --nav-bg: #29303d;
+  --nav-ink: #ece6dc;
+  --nav-muted: #b8c2d2;
+  --nav-surface: rgba(236, 230, 220, .09);
+  --nav-surface-hover: rgba(236, 230, 220, .16);
+  --nav-line: rgba(182, 194, 214, .30);
+  --nav-active-bg: #4d3b37;
+  --nav-active-ink: #f7f2ea;
+  --nav-active-line: #b6c2d6;
+  --sidebar-bg: #2e2524;
+}
+
+/* Warm Oat & Slate (Coastal Slate header in daylight; Deep Umber Slate at night) */
+:root[data-palette="oat"] {
+  --nav-bg: #2c3a4e;
+  --nav-ink: #efeae2;
+  --nav-muted: #bdc6d4;
+  --nav-surface: rgba(239, 234, 226, .10);
+  --nav-surface-hover: rgba(239, 234, 226, .18);
+  --nav-line: rgba(223, 215, 202, .32);
+  --nav-active-bg: rgba(223, 215, 202, .22);
+  --nav-active-ink: #f7f3ec;
+  --nav-active-line: #dfd7ca;
+  --sidebar-bg: #ccc2b2;
+}
+:root[data-palette="oat"][data-theme="dark"] {
+  --nav-bg: #20242e;
+  --nav-ink: #efeae2;
+  --nav-muted: #b8c0cd;
+  --nav-surface: rgba(239, 234, 226, .09);
+  --nav-surface-hover: rgba(239, 234, 226, .16);
+  --nav-line: rgba(223, 215, 202, .28);
+  --nav-active-bg: #3d4557;
+  --nav-active-ink: #faf6f0;
+  --nav-active-line: #dfd7ca;
+  --sidebar-bg: #242934;
+}
+
+/* Avalon (Forest Moss spine + Antique Gold active trim) */
+:root[data-palette="avalon"] {
+  --nav-bg: #1f3a2b;
+  --nav-ink: #f2f5ee;
+  --nav-muted: #bfd0c3;
+  --nav-surface: rgba(242, 245, 238, .10);
+  --nav-surface-hover: rgba(242, 245, 238, .18);
+  --nav-line: rgba(224, 180, 90, .36);
+  --nav-active-bg: rgba(224, 180, 90, .24);
+  --nav-active-ink: #fbfcf8;
+  --nav-active-line: #e0b45a;
+  --sidebar-bg: #e2e8db;
+}
+:root[data-palette="avalon"][data-theme="dark"] {
+  --nav-bg: #18251d;
+  --nav-ink: #e9efe6;
+  --nav-muted: #a9baa8;
+  --nav-surface: rgba(233, 239, 230, .09);
+  --nav-surface-hover: rgba(233, 239, 230, .16);
+  --nav-line: rgba(224, 180, 90, .30);
+  --nav-active-bg: rgba(224, 180, 90, .20);
+  --nav-active-ink: #f6f9f4;
+  --nav-active-line: #e0b45a;
+  --sidebar-bg: #131b15;
+}
+
+/* Chaldea (Command Navy header + Holographic Blue trim) */
+:root[data-palette="chaldea"] {
+  --nav-bg: #172a45;
+  --nav-ink: #f4f7fb;
+  --nav-muted: #b6c8e0;
+  --nav-surface: rgba(244, 247, 251, .10);
+  --nav-surface-hover: rgba(244, 247, 251, .18);
+  --nav-line: rgba(111, 176, 240, .36);
+  --nav-active-bg: rgba(111, 176, 240, .22);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #6fb0f0;
+  --sidebar-bg: #e2e8f0;
+}
+:root[data-palette="chaldea"][data-theme="dark"] {
+  --nav-bg: #141f30;
+  --nav-ink: #e8edf4;
+  --nav-muted: #a6b7ce;
+  --nav-surface: rgba(232, 237, 244, .09);
+  --nav-surface-hover: rgba(232, 237, 244, .16);
+  --nav-line: rgba(111, 176, 240, .30);
+  --nav-active-bg: rgba(111, 176, 240, .20);
+  --nav-active-ink: #f8fbff;
+  --nav-active-line: #6fb0f0;
+  --sidebar-bg: #121824;
+}
+
+/* Moon Cell, Sakura, Ember, Frostmoon, Baobhan Sith, Mono */
+:root[data-palette="moon"] {
+  --nav-bg: #2b1e3f;
+  --nav-ink: #faf8fc;
+  --nav-muted: #cbbfe0;
+  --nav-surface: rgba(250, 248, 252, .10);
+  --nav-surface-hover: rgba(250, 248, 252, .18);
+  --nav-line: rgba(240, 126, 162, .36);
+  --nav-active-bg: rgba(168, 35, 75, .52);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #f07ea2;
+  --sidebar-bg: #e7dff0;
+}
+:root[data-palette="moon"][data-theme="dark"] {
+  --nav-bg: #221732;
+  --nav-ink: #efeaf6;
+  --nav-muted: #b8adc9;
+  --nav-surface: rgba(239, 234, 246, .09);
+  --nav-surface-hover: rgba(239, 234, 246, .16);
+  --nav-line: rgba(240, 126, 162, .32);
+  --nav-active-bg: rgba(168, 35, 75, .48);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #f07ea2;
+  --sidebar-bg: #171222;
+}
+
+:root[data-palette="sakura"] {
+  --nav-bg: #4a1f35;
+  --nav-ink: #fdf8f9;
+  --nav-muted: #e3c2d1;
+  --nav-surface: rgba(253, 248, 249, .11);
+  --nav-surface-hover: rgba(253, 248, 249, .19);
+  --nav-line: rgba(243, 154, 191, .36);
+  --nav-active-bg: rgba(243, 154, 191, .24);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #f39abf;
+  --sidebar-bg: #efe0e6;
+}
+:root[data-palette="sakura"][data-theme="dark"] {
+  --nav-bg: #2b1621;
+  --nav-ink: #f6e9ee;
+  --nav-muted: #cbaab7;
+  --nav-surface: rgba(246, 233, 238, .09);
+  --nav-surface-hover: rgba(246, 233, 238, .16);
+  --nav-line: rgba(243, 154, 191, .30);
+  --nav-active-bg: rgba(176, 48, 106, .42);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #f39abf;
+  --sidebar-bg: #1d1318;
+}
+
+:root[data-palette="ember"] {
+  --nav-bg: #2a1d1b;
+  --nav-ink: #f6f1ef;
+  --nav-muted: #d1bfb9;
+  --nav-surface: rgba(246, 241, 239, .10);
+  --nav-surface-hover: rgba(246, 241, 239, .18);
+  --nav-line: rgba(255, 138, 122, .34);
+  --nav-active-bg: rgba(179, 38, 30, .52);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #ff8a7a;
+  --sidebar-bg: #e9e2e0;
+}
+:root[data-palette="ember"][data-theme="dark"] {
+  --nav-bg: #251515;
+  --nav-ink: #f3ecea;
+  --nav-muted: #c7b0ac;
+  --nav-surface: rgba(243, 236, 234, .09);
+  --nav-surface-hover: rgba(243, 236, 234, .16);
+  --nav-line: rgba(255, 138, 122, .30);
+  --nav-active-bg: rgba(179, 38, 30, .44);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #ff8a7a;
+  --sidebar-bg: #1a1212;
+}
+
+:root[data-palette="frostmoon"] {
+  --nav-bg: #1f2b48;
+  --nav-ink: #edf1f7;
+  --nav-muted: #bac8e0;
+  --nav-surface: rgba(237, 241, 247, .10);
+  --nav-surface-hover: rgba(237, 241, 247, .18);
+  --nav-line: rgba(140, 184, 255, .36);
+  --nav-active-bg: rgba(140, 184, 255, .22);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #8cb8ff;
+  --sidebar-bg: #e1e8f3;
+}
+:root[data-palette="frostmoon"][data-theme="dark"] {
+  --nav-bg: #131c30;
+  --nav-ink: #d9e6ff;
+  --nav-muted: #9eb4d6;
+  --nav-surface: rgba(217, 230, 255, .09);
+  --nav-surface-hover: rgba(217, 230, 255, .16);
+  --nav-line: rgba(140, 184, 255, .30);
+  --nav-active-bg: rgba(63, 74, 166, .45);
+  --nav-active-ink: #f3f7ff;
+  --nav-active-line: #8cb8ff;
+  --sidebar-bg: #0f1524;
+}
+
+:root[data-palette="sith"] {
+  --nav-bg: #3a1726;
+  --nav-ink: #f6eff1;
+  --nav-muted: #d9bac6;
+  --nav-surface: rgba(246, 239, 241, .10);
+  --nav-surface-hover: rgba(246, 239, 241, .18);
+  --nav-line: rgba(226, 149, 176, .36);
+  --nav-active-bg: rgba(148, 53, 86, .52);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #e295b0;
+  --sidebar-bg: #eae0e4;
+}
+:root[data-palette="sith"][data-theme="dark"] {
+  --nav-bg: #26141d;
+  --nav-ink: #efe6ea;
+  --nav-muted: #c8adba;
+  --nav-surface: rgba(239, 230, 234, .09);
+  --nav-surface-hover: rgba(239, 230, 234, .16);
+  --nav-line: rgba(226, 149, 176, .30);
+  --nav-active-bg: rgba(148, 53, 86, .46);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #e295b0;
+  --sidebar-bg: #1b1318;
+}
+
+:root[data-palette="mono"] {
+  --nav-bg: #141414;
+  --nav-ink: #f4f4f4;
+  --nav-muted: #bcbcbc;
+  --nav-surface: rgba(244, 244, 244, .10);
+  --nav-surface-hover: rgba(244, 244, 244, .18);
+  --nav-line: rgba(244, 244, 244, .28);
+  --nav-active-bg: rgba(244, 244, 244, .20);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #ffffff;
+  --sidebar-bg: #e8e8e8;
+}
+:root[data-palette="mono"][data-theme="dark"] {
+  --nav-bg: #191919;
+  --nav-ink: #f0f0f0;
+  --nav-muted: #b0b0b0;
+  --nav-surface: rgba(240, 240, 240, .09);
+  --nav-surface-hover: rgba(240, 240, 240, .16);
+  --nav-line: rgba(240, 240, 240, .24);
+  --nav-active-bg: rgba(240, 240, 240, .18);
+  --nav-active-ink: #ffffff;
+  --nav-active-line: #f0f0f0;
+  --sidebar-bg: #131313;
+}
+
+/* Apply harmonized navigation masthead & sidebar tones (Horror Story retains its own seasons) */
+:root:not([data-palette="horror"]) .site-header {
+  background-color: color-mix(in srgb, var(--nav-bg) 95%, transparent);
+  border-bottom-color: var(--nav-line);
+  color: var(--nav-ink);
+}
+:root:not([data-palette="horror"]) .site-header .brand {
+  color: var(--nav-ink);
+}
+:root:not([data-palette="horror"]) .site-header .main-nav a {
+  color: var(--nav-muted);
+}
+@media (hover: hover) {
+  :root:not([data-palette="horror"]) .site-header .brand:hover {
+    color: var(--nav-active-line);
+  }
+  :root:not([data-palette="horror"]) .site-header .main-nav a:hover {
+    color: var(--nav-ink);
+    background-color: var(--nav-surface);
+  }
+  :root:not([data-palette="horror"]) .site-header .header-status:hover,
+  :root:not([data-palette="horror"]) .site-header .icon-toggle:hover,
+  :root:not([data-palette="horror"]) .site-header .header-account:hover {
+    color: var(--nav-ink);
+    background-color: var(--nav-surface-hover);
+    border-color: var(--nav-active-line);
+  }
+}
+:root:not([data-palette="horror"]) .site-header .main-nav a[aria-current="page"] {
+  color: var(--nav-active-ink);
+  background-color: var(--nav-active-bg);
+  border-color: var(--nav-active-line);
+}
+:root:not([data-palette="horror"]) .site-header .header-status {
+  color: var(--nav-muted);
+}
+:root:not([data-palette="horror"]) .site-header .icon-toggle,
+:root:not([data-palette="horror"]) .site-header .palette-btn,
+:root:not([data-palette="horror"]) .site-header .header-account,
+:root:not([data-palette="horror"]) .site-header .nav-pair .icon-btn {
+  color: var(--nav-ink);
+  border-color: var(--nav-line);
+  background-color: var(--nav-surface);
+}
+:root:not([data-palette="horror"]) .site-header .theme-toggle {
+  color: var(--nav-muted);
+  background-color: transparent;
+  border-color: transparent;
+}
+@media (max-width: 700px) {
+  :root:not([data-palette="horror"]) .site-header .theme-toggle {
+    color: var(--nav-ink);
+    background-color: var(--nav-surface);
+    border-color: var(--nav-line);
+  }
+}
+:root:not([data-palette="horror"]) .site-header .palette-hint kbd {
+  background: var(--nav-surface-hover);
+  color: var(--nav-ink);
+  border-bottom-color: transparent;
+}
+:root:not([data-palette="horror"]) .site-header .header-account[aria-current="page"] {
+  background: var(--nav-active-bg);
+  border-color: var(--nav-active-line);
+  color: var(--nav-active-ink);
+}
+:root:not([data-palette="horror"]) .site-header .account-dot {
+  border-color: var(--nav-bg);
+}
+:root:not([data-palette="horror"]) .chat-sidebar,
+:root:not([data-palette="horror"]) .lore-nav {
+  background-color: var(--sidebar-bg);
+}
+
+/* Storm & Study + Ink & Burgundy secondary dialogue tint */
+:root[data-palette="storm"] .msg-body .q {
+  color: color-mix(in srgb, var(--accent) 42%, var(--ink));
+}
+:root[data-palette="burgundy"] .msg-body .q {
+  color: color-mix(in srgb, var(--accent) 44%, var(--ink));
+}
+:root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q,
+:root[data-palette="burgundy"][data-chat-quotes="plain"] .msg-body .q {
+  color: inherit;
 }
