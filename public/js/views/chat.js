@@ -2255,7 +2255,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         : chat.messages.slice(Math.max(from, chat.messages.length - 40));
       const text = await journalEntry({
         bot, model: chat.model, names: namesFor(), previous: chat.journal.at(-1)?.text ?? "",
-        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml,
+        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml, characterMindXml: slice.characterMindXml,
         lines: transcript(journalMsgs, nameOf, namesFor()),
       });
       if (!text) throw new Error("The model sent back an empty entry.");
@@ -2281,7 +2281,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         : chat.messages.slice(Math.max(journalFrom(), upTo - 40));
       const text = await journalEntry({
         bot, model: chat.model, names: namesFor(), previous: chat.journal.at(-1)?.text ?? "",
-        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml,
+        worldStateXml: slice.worldStateXml, voiceAnchorXml: slice.voiceAnchorXml, characterMindXml: slice.characterMindXml,
         lines: transcript(journalMsgs, nameOf, namesFor()),
       });
       const fresh = text && await chats.get(chat.id);

@@ -186,13 +186,48 @@ function loreRegex(keyword) {
   const k = keyword.toLowerCase();
   return new RegExp(`${/^\w/.test(k) ? "\\b" : ""}${escapeRegex(k)}${/\w$/.test(k) ? "\\b" : ""}`);
 }
-export function matchLore(entries, text, maxEntries) {
-  const lower = text.toLowerCase();
-  const enabled = entries.filter((e) => e.enabled !== false);
-  const constant = enabled.filter((e) => e.constant);
-  const triggered = enabled
-    .filter((e) => !e.constant && e.keywords.some((k) => k && loreRegex(k).test(lower)))
-    .sort((a, b) => b.priority - a.priority)
+export const normalizeLoreKey = (entry) =>
+  String(entry?.title ?? entry?.name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+export function dedupeLoreEntries(entries = [], { bot = null, allowedBookIds = null } = {}) {
+  const explicitAllowed = allowedBookIds ? new Set(allowedBookIds) : null;
+  const botAllowed = bot && Array.isArray(bot.lorebookIds) ? new Set(bot.lorebookIds) : null;
+  const filtered = [];
+  for (const e of entries) {
+    if (!e || e.enabled === false) continue;
+    if (explicitAllowed && e.bookId && !explicitAllowed.has(e.bookId)) continue;
+    if (botAllowed && e.bookId && !e._fromGlobal && !botAllowed.has(e.bookId)) continue;
+    filtered.push(e);
+  }
+  const sorted = [...filtered].sort((a, b) => {
+    const scopeDiff = (a._fromGlobal ? 1 : 0) - (b._fromGlobal ? 1 : 0);
+    if (scopeDiff) return scopeDiff;
+    const prioDiff = (Number(b.priority) || 0) - (Number(a.priority) || 0);
+    if (prioDiff) return prioDiff;
+    return (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0);
+  });
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const out = [];
+  for (const e of sorted) {
+    const id = e.id != null && String(e.id).trim() ? String(e.id).trim() : "";
+    const nameKey = normalizeLoreKey(e);
+    if (id && seenIds.has(id)) continue;
+    if (nameKey && seenNames.has(nameKey)) continue;
+    if (id) seenIds.add(id);
+    if (nameKey) seenNames.add(nameKey);
+    out.push(e);
+  }
+  return out;
+}
+
+export function matchLore(entries, text, maxEntries, opts = {}) {
+  const lower = String(text ?? "").toLowerCase();
+  const unique = dedupeLoreEntries(entries, opts);
+  const constant = unique.filter((e) => e.constant);
+  const triggered = unique
+    .filter((e) => !e.constant && Array.isArray(e.keywords) && e.keywords.some((k) => k && loreRegex(k).test(lower)))
+    .sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0))
     .slice(0, maxEntries);
   return [...constant, ...triggered];
 }
@@ -475,7 +510,7 @@ export function buildAntiDriftContextSlice(chat, bot, {
   const effectiveLoreDepth = antiDrift ? Math.min(4, Math.max(1, requestedDepth)) : Math.max(1, requestedDepth);
   const maxLoreEntries = Number(settings?.lore?.maxEntries ?? 4);
   const scan = clean.slice(-effectiveLoreDepth).map((x) => x.content).join("\n");
-  const matchedLore = matchLore(loreEntries, scan, maxLoreEntries);
+  const matchedLore = matchLore(loreEntries, scan, maxLoreEntries, { bot });
   const constantLore = matchedLore.filter((e) => e.constant);
   const triggeredLore = matchedLore.filter((e) => !e.constant);
 

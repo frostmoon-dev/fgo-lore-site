@@ -519,31 +519,44 @@ export function looksLikeDiary(text) {
   return firstPerson >= 3;
 }
 
-export async function journalEntry({ bot, model = "", names, previous, lines, worldStateXml = "", voiceAnchorXml = "", signal }) {
+export function buildJournalPrompt({
+  bot, names, previous = "", lines = "", worldStateXml = "", voiceAnchorXml = "", characterMindXml = "",
+}) {
   // Without knowing who the character is, models lose track of whose diary
-  // it is and write as the user. So: the definition, and plain roles.
+  // it is and write as the user. So: the definition, voice anchor, and plain roles.
   const who = applyMacros([bot?.personality, bot?.description].filter((t) => t?.trim()).join("\n\n"), names).slice(0, 1800);
-  const system =
-    `You are ${names.char}, writing in your own private journal after time spent with ${names.user}. ` +
-    (who ? `Who you are, so the entry sounds like you:\n<character>\n${who}\n</character>\n\n` : "") +
-    (voiceAnchorXml ? `${voiceAnchorXml}\n\n` : "") +
-    `In the journal, "I" is always ${names.char}. ${names.user} is the other person: write about ${names.user} by name, never as "I". ` +
-    `In the chat, lines starting "${names.char}:" are what you said and did; lines starting "${names.user}:" are what ${names.user} said and did. ` +
-    `Write one entry in first person, in ${names.char}'s own voice, personality and way of speaking: what happened, ` +
-    `what you really think and feel about ${names.user} now, and anything you would never say aloud. ` +
-    "80 to 160 words. No date line, no heading, no sign-off. Stay consistent with your earlier entries.";
-  const ask1 = `Now write today's journal entry as ${names.char} ("I" = ${names.char}, not ${names.user}), looking back on what happened, ` +
-    `80 to 160 words. Do not continue the scene, do not write dialogue or actions, and do not narrate in the third person.`;
+  const system = [
+    `You are ${names.char}, writing a private, unsentimental note in your own journal after time spent with ${names.user}.`,
+    who ? `Who you are, so the entry matches your real voice, flaws, and temperament:\n<character>\n${who}\n</character>` : "",
+    voiceAnchorXml || "",
+    characterMindXml || "",
+    `In the journal, "I" is always ${names.char}. ${names.user} is the other person: refer to ${names.user} by name, never as "I". ` +
+      `In the chat, lines starting "${names.char}:" are what you said and did; lines starting "${names.user}:" are what ${names.user} said and did.`,
+    `Tone and voice guardrails: Write in an unsentimental, grounded, concrete register strictly true to ${names.char}'s actual flaws, pride, appetite, resentment, calculation, and self-interest. ` +
+      `Do NOT romanticize, soften, redeem, or turn ${names.char} tender or confessional. ` +
+      `Never use therapy-speak, self-help phrasing, or melodramatic yearning (no "walls", "vulnerability", "healing", "safe space", "unspoken bond", "something shifted in my chest", or poetic softening). ` +
+      `If ${names.char} is guarded, cruel, vain, manipulative, annoyed, or indifferent, keep the entry guarded, cruel, vain, manipulative, annoyed, or indifferent: record concrete events, leverage, irritation, or self-serving motives rather than soft introspection.`,
+    "80 to 160 words. First person only. No date line, no heading, no sign-off. Stay consistent with your earlier entries.",
+    DASH_HYGIENE_RULE,
+  ].filter(Boolean).join("\n\n");
+  const ask1 = `Now write today's journal entry as ${names.char} ("I" = ${names.char}, not ${names.user}), 80 to 160 words. ` +
+    "Stay unsentimental, concrete, and true to your real flaws and motives. Do not romanticize, do not use therapy-speak, " +
+    "do not use em-dashes or en-dashes, do not continue the scene, do not write dialogue or actions, and do not narrate in the third person.";
   const user = (reminder) => [
     previous?.trim() && `Your last journal entry:\n${previous.trim()}`,
     worldStateXml && `Current state ledger:\n${worldStateXml}`,
     `The chat since then, for reference only (do not continue it):\n<chat>\n${lines}\n</chat>`,
     reminder,
   ].filter(Boolean).join("\n\n");
-  const opts = { bot, model, maxTokens: 400, temperature: 0.8, signal, prose: true };
-  let text = await ask([{ role: "system", content: system }, { role: "user", content: user(ask1) }], opts);
+  return { system, ask1, user };
+}
+
+export async function journalEntry({ bot, model = "", names, previous, lines, worldStateXml = "", voiceAnchorXml = "", characterMindXml = "", signal }) {
+  const { system, ask1, user } = buildJournalPrompt({ bot, names, previous, lines, worldStateXml, voiceAnchorXml, characterMindXml });
+  const opts = { bot, model, maxTokens: 400, temperature: 0.75, signal, prose: true };
+  let text = sanitizeDashes(await ask([{ role: "system", content: system }, { role: "user", content: user(ask1) }], opts));
   if (looksLikeDiary(text)) return text;
-  text = await ask([{ role: "system", content: system }, { role: "user", content: user(`${ask1} Start with "I". This is ${names.char}'s diary, not a story.`) }], { ...opts, temperature: 0.6 });
+  text = sanitizeDashes(await ask([{ role: "system", content: system }, { role: "user", content: user(`${ask1} Start with "I". This is ${names.char}'s private note, not a story.`) }], { ...opts, temperature: 0.55 }));
   if (looksLikeDiary(text)) return text;
   throw new Error("This model kept continuing the story instead of writing a journal entry. Try another model, or turn journals off in Settings.");
 }
