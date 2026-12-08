@@ -5215,16 +5215,9 @@ body.in-chat.kb-open {
   background-color: var(--nav-surface);
 }
 :root:not([data-palette="horror"]) .site-header .theme-toggle {
-  color: var(--nav-muted);
-  background-color: transparent;
-  border-color: transparent;
-}
-@media (max-width: 700px) {
-  :root:not([data-palette="horror"]) .site-header .theme-toggle {
-    color: var(--nav-ink);
-    background-color: var(--nav-surface);
-    border-color: var(--nav-line);
-  }
+  color: var(--nav-ink);
+  background-color: var(--nav-surface);
+  border: 1px solid var(--nav-line);
 }
 :root:not([data-palette="horror"]) .site-header .palette-hint kbd {
   background: var(--nav-surface-hover);
@@ -5254,4 +5247,145 @@ body.in-chat.kb-open {
 :root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q,
 :root[data-palette="burgundy"][data-chat-quotes="plain"] .msg-body .q {
   color: inherit;
+}
+
+/* ==========================================================================
+   13. Swiss-Grid Pixel Precision & Geometric Consistency (v46)
+   Strict 4px/8px spatial scale, unified plumb lines, exact concentric radii,
+   1px stroke parity, and zero overflow across desktop & touch mobile.
+   ========================================================================== */
+
+/* 1. Unified 4px control height scale (32 / 36 / 40px) & border stability */
+.btn { height: 40px; }
+.btn-sm { height: 32px; }
+.main-nav a {
+  height: 36px;
+  padding: 0 var(--s3);
+  border: 1px solid transparent;
+}
+@media (min-width: 1000px) {
+  .main-nav a { padding: 0 var(--s3); }
+}
+
+/* 2. Page header split rule (no hairline slicing through ornate divider) & 2:1 proximity */
+.page-head {
+  border-bottom: 0;
+  margin-bottom: var(--s6);
+}
+.page-head::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--line) 0%,
+    var(--line) calc(50% - 84px),
+    transparent calc(50% - 84px),
+    transparent calc(50% + 84px),
+    var(--line) calc(50% + 84px),
+    var(--line) 100%
+  );
+}
+.card > .page-head::before { display: none; }
+.page-head > .actions { margin-top: var(--s2); }
+
+/* 3. Settings tab bar: clean edge-aligned proximity without raw shaded box tension */
+.settings-jump {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 0;
+  padding: 0;
+  margin: 0 0 var(--s4);
+}
+@media (min-width: 701px) {
+  .settings-jump { position: static; }
+}
+
+/* 4. Exact concentric border-radius math & container hierarchy parity */
+.edition-swatch,
+.swatch-chip {
+  border-radius: max(3px, calc(var(--r-md) - var(--s2) - 1px));
+}
+.bot-card-body { padding: var(--s4); }
+.bot-card > .portrait:has(.monogram)::after {
+  inset: 12px;
+  border-radius: max(2px, calc(var(--r-lg) - 12px));
+}
+.sanctuary-hero { padding: var(--s5); }
+@media (max-width: 600px) {
+  .sanctuary-hero { padding: var(--s4); }
+}
+.lore-layout { border-radius: var(--r-lg); }
+.accent-row input[type="color"] { border-width: 1px; }
+
+/* 5. Balanced select chevron inset */
+select {
+  padding-right: 36px;
+  background-position: calc(100% - 12px) center;
+}
+
+/* 6. Chat typography baseline, concentric composer geometry & mode-switch zero-overflow */
+.msg-head { align-items: baseline; }
+.msg-time { font-size: var(--t-xs); line-height: 1.4; }
+
+.composer-box { padding: 7px 7px 7px 12px; }
+.composer-box textarea {
+  min-height: 38px;
+  padding-block: max(0px, calc((38px - 1lh) / 2));
+}
+.composer-tool { width: 38px; height: 38px; }
+.composer-foot select {
+  border-radius: var(--r-pill);
+  padding-right: 30px;
+  background-position: calc(100% - 10px) center;
+}
+.mode-switch {
+  height: auto;
+  padding: 2px;
+}
+.mode-switch button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 var(--s3);
+}
+
+/* 7. Mobile Chat 16px unified plumb lines & touch-safe single-row footer */
+@media (max-width: 600px) {
+  .chat-topbar { padding: var(--s2) var(--s4); }
+  .chat-log { padding: var(--s4) var(--s4) var(--s6); }
+  .composer-box { padding: 8px 8px 8px 12px; }
+  :root[data-corners="soft"] .composer-box,
+  :root[data-corners="round"] .composer-box { border-radius: 28px; }
+  .composer-foot { padding: 0; flex-wrap: nowrap; gap: 6px; }
+  .persona-pick { gap: 6px; min-width: 0; }
+  .persona-pick > span { font-size: var(--t-xs); }
+  .composer-foot select {
+    max-width: 108px;
+    padding-left: 10px;
+    padding-right: 24px;
+    background-position: calc(100% - 8px) center;
+  }
+  .persona-group { gap: 6px; }
+}
+@media (pointer: coarse) {
+  .mode-switch { height: auto; padding: 3px; }
+  .mode-switch button { height: 28px; min-height: 28px; padding: 0 9px; min-width: 44px; }
+  .composer-foot .persona-edit {
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    border: 1px solid var(--line);
+    position: relative;
+  }
+  .composer-foot .persona-edit::before {
+    content: "";
+    position: absolute;
+    inset: -4px -2px;
+  }
 }
