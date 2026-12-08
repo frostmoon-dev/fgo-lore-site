@@ -1,6 +1,6 @@
 // Turns a bot, persona, prompt preset, lore and chat history into the
 // messages array sent to the API.
-import { DEFAULT_IMPERSONATE_PROMPT, moodsOf } from "./store.js";
+import { DEFAULT_IMPERSONATE_PROMPT, DEFAULT_EXPLICIT_PROMPT, moodsOf } from "./store.js";
 import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
@@ -631,6 +631,10 @@ export function buildPrompt({
   let mainInst = asUser
     ? m(preset.impersonate?.trim() || DEFAULT_IMPERSONATE_PROMPT)
     : m(override(bot.systemPrompt, preset.main));
+  if (!asUser && bot?.contentMode !== "safe") {
+    const explicitInst = m(preset.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT);
+    if (explicitInst) mainInst = [mainInst, explicitInst].filter(Boolean).join("\n\n");
+  }
   if (texting) {
     mainInst += `\n\nIMPORTANT: This conversation is currently in Chat (dialogue-only) mode. Stay right inside the current scene, location, and story continuity. Do NOT move the characters apart onto phones unless the scene itself is already about texting. Write ONLY ${asUser ? names.user : names.char}'s direct spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap lines in quotation marks, even if the character definition or earlier story turns included narration.`;
   } else if (noNarration) {
