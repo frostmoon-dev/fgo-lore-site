@@ -325,13 +325,31 @@ export async function saveLorebooks(list) {
 }
 
 // The entries a given bot should be matched against.
+// Strictly ignores orphaned/deleted lorebook IDs and unlinked books, and orders
+// the bot's own linked books ahead of global books so fresher/linked entries
+// always win deduplication.
 export async function loreForBot(bot) {
   const [books, entries] = await Promise.all([getLorebooks(), lore.all()]);
-  const linked = new Set([
-    ...books.filter((b) => b.global).map((b) => b.id),
-    ...(bot?.lorebookIds ?? []),
-  ]);
-  return entries.filter((e) => linked.has(e.bookId ?? DEFAULT_BOOK_ID));
+  const validIds = new Set(books.map((b) => b.id));
+  const botIds = new Set((bot?.lorebookIds ?? []).filter((id) => validIds.has(id)));
+  const globalIds = new Set(books.filter((b) => b.global && validIds.has(b.id)).map((b) => b.id));
+  const matched = [];
+  for (const e of entries) {
+    if (!e) continue;
+    const bid = e.bookId ?? DEFAULT_BOOK_ID;
+    if (!validIds.has(bid)) continue;
+    const inBot = botIds.has(bid);
+    const inGlobal = globalIds.has(bid);
+    if (!inBot && !inGlobal) continue;
+    matched.push(inBot ? e : { ...e, _fromGlobal: true });
+  }
+  return matched.sort((a, b) => {
+    const scopeDiff = (a._fromGlobal ? 1 : 0) - (b._fromGlobal ? 1 : 0);
+    if (scopeDiff) return scopeDiff;
+    const prioDiff = (Number(b.priority) || 0) - (Number(a.priority) || 0);
+    if (prioDiff) return prioDiff;
+    return (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0);
+  });
 }
 
 // ---------- Change notifications ----------

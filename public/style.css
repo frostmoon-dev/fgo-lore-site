@@ -802,10 +802,21 @@ body {
   text-rendering: optimizeLegibility;
   min-height: 100svh; display: flex; flex-direction: column;
 }
-/* Subtle fixed viewport paper grain (3% opacity) so dark obsidian feels like dyed cotton rag. */
+/* Subtle fixed viewport paper grain so dark obsidian feels like dyed cotton rag
+   and light paper carries hue-neutral cotton-rag tooth without yellowing cool palettes. */
 :root:not([data-palette="horror"]) body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
   background-image: var(--paper-grain); opacity: .03;
+}
+:root[data-theme="light"]:not([data-palette="horror"]) body::after {
+  mix-blend-mode: multiply;
+  opacity: .075;
+}
+:root[data-theme="light"][data-textures="subtle"]:not([data-palette="horror"]) body::after {
+  opacity: .04;
+}
+:root[data-textures="clean"]:not([data-palette="horror"]) body::after {
+  display: none;
 }
 img { display: block; max-width: 100%; }
 a { color: var(--accent); text-underline-offset: 3px; }
@@ -3915,12 +3926,12 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-image:
     radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
     radial-gradient(ellipse 65% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 8%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 56%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
-    url("assets/textures/parchment-light.webp");
-  background-size: auto, auto, auto, 512px 512px;
+    radial-gradient(ellipse 110% 95% at 50% 45%, transparent 54%, color-mix(in srgb, var(--ink) 7.5%, transparent) 100%),
+    var(--tex-laid-rule);
+  background-size: auto, auto, auto, auto;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: fixed, fixed, fixed, scroll;
-  background-blend-mode: normal, normal, normal, multiply;
+  background-blend-mode: normal, normal, normal, normal;
 }
 :root[data-theme="dark"]:not([data-palette="horror"]) body {
   background-image:
@@ -3928,6 +3939,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
     radial-gradient(ellipse 66% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 14%, transparent) 0%, transparent 64%),
     radial-gradient(ellipse 110% 95% at 50% 45%, transparent 54%, rgba(0, 0, 0, .34) 100%),
     url("assets/textures/bookcloth-dark.webp");
+  background-size: auto, auto, auto, 512px 512px;
   background-blend-mode: normal, normal, normal, soft-light;
 }
 
@@ -5525,13 +5537,23 @@ select {
    refined story colophon, and restrained opening-paragraph Marcellus drop cap.
    ========================================================================== */
 
-/* 1. Fine cotton-rag ruling (1.5%) */
+/* 1. Fine cotton-rag ruling (1.5% on dark obsidian, 3.4% on light paper for matched Weber-law contrast) */
 :root {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--ink) 1.5%, transparent) 0 1px,
     transparent 1px 4px
   );
+}
+:root[data-theme="light"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 3.4%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-textures="clean"] {
+  --tex-laid-rule: none;
 }
 
 /* 2. Quiet tonal notices (uniform 1px hairline — no SaaS left-border accent bar) */
@@ -5577,6 +5599,16 @@ select {
     transparent 74%
   );
   background-repeat: no-repeat;
+}
+:root[data-theme="light"]:not([data-palette="horror"]) body.in-chat .chat-log {
+  background-image:
+    radial-gradient(ellipse 80% 44% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 110% 95% at 50% 50%, transparent 58%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
+    var(--tex-laid-rule);
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+:root[data-textures="clean"]:not([data-palette="horror"]) body.in-chat .chat-log {
+  background-image: none;
 }
 :root:not([data-palette="horror"]) body.in-chat .composer {
   background-color: color-mix(in srgb, var(--bg) 96%, var(--nav-bg, var(--bg)));

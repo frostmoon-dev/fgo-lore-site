@@ -4,7 +4,7 @@ import { estimateTokens } from "../prompt.js";
 import { SEASONS, paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
 import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
-import { extractVoiceAnchor, normalizeVoiceAnchor } from "../memory.js";
+import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
 import { openBackgroundGallery, openPortraitGallery } from "../fgo-assets.js";
 import {
   $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, openMenu, cropImage,
@@ -170,6 +170,10 @@ export async function render(main, [id]) {
           <div class="card">
             <h2 class="card-title">Character definition</h2>
             <p class="lead">What the model is told about this character.</p>
+            <div class="archive-btn-row" style="margin-top:calc(-1 * var(--s2));margin-bottom:var(--s4)">
+              <button type="button" class="btn btn-sm" id="clean-dashes">Clean em/en-dashes <span class="count" id="dash-count"></span></button>
+              <button type="button" class="btn btn-sm btn-quiet" id="clear-post-history" hidden>Clear post-history override</button>
+            </div>
             <div class="form-grid">
               ${TEXT_FIELDS.map((f) => `
                 <div class="field">
@@ -523,6 +527,17 @@ export async function render(main, [id]) {
     if (!bot.avatar) paintAvatar?.(); // the letter placeholder follows the name
     for (const el of $$("[data-count]", main)) el.textContent = `~${estimateTokens(bot[el.dataset.count]).toLocaleString()} tokens`;
     $("#tagline-count", main).textContent = `${bot.tagline.length}/140`;
+    const totalDashes = CARD_DASH_FIELDS.reduce((n, k) => n + countDashes(bot[k]), 0)
+      + (bot.altGreetings ?? []).reduce((n, g) => n + countDashes(g), 0)
+      + (bot.character_voice_anchor ?? []).reduce((n, l) => n + countDashes(l), 0);
+    const dashCountEl = $("#dash-count", main);
+    if (dashCountEl) {
+      dashCountEl.textContent = totalDashes ? `${totalDashes} found` : "clean";
+    }
+    const cleanBtn = $("#clean-dashes", main);
+    if (cleanBtn) cleanBtn.disabled = totalDashes === 0;
+    const clearPhBtn = $("#clear-post-history", main);
+    if (clearPhBtn) clearPhBtn.hidden = !bot.postHistory?.trim();
     const dirty = isDirty();
     const stateText = dirty ? "Unsaved changes" : isNew ? "" : "All changes saved";
     for (const el of [$("#save-state", main), $("#save-state-mobile", main)]) {
@@ -531,6 +546,33 @@ export async function render(main, [id]) {
       el.textContent = stateText;
     }
   }
+  $("#clean-dashes", main)?.addEventListener("click", () => {
+    collect();
+    const { bot: cleaned, replaced, fieldsTouched } = cleanCardDashes(bot);
+    if (!replaced) { toast("No em-dashes or en-dashes found."); return; }
+    for (const k of CARD_DASH_FIELDS) {
+      bot[k] = cleaned[k];
+      const el = $(`#${k}`, main);
+      if (el) { el.value = cleaned[k]; el.dispatchEvent(new Event("input")); }
+    }
+    bot.altGreetings = cleaned.altGreetings;
+    bot.character_voice_anchor = cleaned.character_voice_anchor;
+    [0, 1, 2].forEach((i) => {
+      const el = $(`#va-${i}`, main);
+      if (el) el.value = bot.character_voice_anchor[i] ?? "";
+    });
+    paintAlts();
+    update();
+    toast(`Cleaned ${replaced} dash${replaced === 1 ? "" : "es"} across ${fieldsTouched} field${fieldsTouched === 1 ? "" : "s"}. Save to keep.`, "ok");
+  });
+  $("#clear-post-history", main)?.addEventListener("click", () => {
+    const el = $("#postHistory", main);
+    if (!el || !el.value.trim()) return;
+    el.value = "";
+    el.dispatchEvent(new Event("input"));
+    update();
+    toast("Cleared post-history override. Save to keep.");
+  });
   let deleted = false;
   // A card's lorebook waits here until Save bot, like every other change.
   let pendingLore = null;

@@ -593,6 +593,46 @@ export function sanitizeDashes(text) {
     .replace(/[ \t]{2,}/g, " ");
 }
 
+export function countDashes(text) {
+  return (String(text ?? "").match(/[\u2013\u2014]/g) || []).length;
+}
+
+export const CARD_DASH_FIELDS = ["description", "greeting", "scenario", "examples", "personality", "postHistory"];
+
+export function cleanCardDashes(bot) {
+  let replaced = 0;
+  let fieldsTouched = 0;
+  const out = { ...bot };
+  for (const k of CARD_DASH_FIELDS) {
+    const raw = String(out[k] ?? "");
+    const n = countDashes(raw);
+    if (n > 0) {
+      out[k] = sanitizeDashes(raw);
+      replaced += n;
+      fieldsTouched++;
+    }
+  }
+  if (Array.isArray(out.altGreetings)) {
+    let altHit = false;
+    out.altGreetings = out.altGreetings.map((g) => {
+      const n = countDashes(g);
+      if (n > 0) { replaced += n; altHit = true; return sanitizeDashes(g); }
+      return g;
+    });
+    if (altHit) fieldsTouched++;
+  }
+  if (Array.isArray(out.character_voice_anchor)) {
+    let vaHit = false;
+    out.character_voice_anchor = out.character_voice_anchor.map((l) => {
+      const n = countDashes(l);
+      if (n > 0) { replaced += n; vaHit = true; return sanitizeDashes(l); }
+      return l;
+    });
+    if (vaHit) fieldsTouched++;
+  }
+  return { bot: out, replaced, fieldsTouched };
+}
+
 // Explicit override rule injected inside <world_state> whenever era_and_place is populated,
 // ensuring the active timeline supersedes any default character card scenario/NPCs.
 export const WORLD_STATE_OVERRIDE_RULE =
