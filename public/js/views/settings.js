@@ -6,7 +6,8 @@ import {
   CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, EDITIONS,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
-  applyEdition, activeEdition, fontSelectHTML, paletteSwatchesHTML, editionsHTML, contrast, isHex,
+  applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
+  paletteSwatchesHTML, editionsHTML, contrast, isHex,
 } from "../looks.js";
 import { openBackgroundGallery } from "../fgo-assets.js";
 import {
@@ -91,14 +92,14 @@ export async function render(main) {
             <div class="saved-looks-list" id="saved-looks-list"></div>
             <p class="hint">Save any combination of theme, palette, custom accent, fonts, textures, and reading settings to switch back in one tap.</p>
           </div>
-          <div class="text-preview" aria-hidden="true">
-            <span class="text-preview-folio">FOLIO PREVIEW</span>
+          <div class="text-preview is-sticky-preview" aria-hidden="true">
+            <span class="text-preview-folio">LIVE PREVIEW</span>
             <h3 class="text-preview-head">The Lake at Dusk</h3>
             <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
           </div>
 
-          <details class="more">
-            <summary>Colours, surface &amp; frame <span class="count">Palette, accent, textures, corners</span></summary>
+          <details class="more" id="acc-colours">
+            <summary><span class="more-title">Colours, surface &amp; frame</span><span class="more-val" id="sum-colours"></span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
               <fieldset class="field">
                 <legend class="field-label">Colours</legend>
@@ -145,25 +146,32 @@ export async function render(main) {
             </div>
           </details>
 
-          <details class="more">
-            <summary>Typography &amp; chat reading <span class="count">Fonts, size, layout, spacing</span></summary>
+          <details class="more" id="acc-type">
+            <summary><span class="more-title">Fonts &amp; chat reading</span><span class="more-val" id="sum-type"></span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
-              <div class="form-row">
-                <div class="field">
-                  <label for="site-font">Site font</label>
-                  ${fontSelectHTML("site-font", SITE_FONTS, getLook("siteFont"))}
-                  <p class="hint">Menus, forms and buttons.</p>
+              <div class="field">
+                <div class="field-head">
+                  <span class="field-label">Heading font</span>
+                  <span class="field-live" id="head-font-val"></span>
                 </div>
-                <div class="field">
-                  <label for="head-font">Heading font</label>
-                  ${fontSelectHTML("head-font", HEAD_FONTS, getLook("headFont"))}
-                  <p class="hint">Page titles and names.</p>
-                </div>
+                ${fontPickerHTML("head-font", HEAD_FONTS, getLook("headFont"), { label: "Heading font" })}
+                <p class="hint">Page titles and character names.</p>
               </div>
               <div class="field">
-                <label for="chat-font">Chat font</label>
-                ${fontSelectHTML("chat-font", CHAT_FONTS, getLook("chatFont"))}
-                <p class="hint">Messages and composer. Clear is designed for low vision and tired eyes.</p>
+                <div class="field-head">
+                  <span class="field-label">Chat &amp; story font</span>
+                  <span class="field-live" id="chat-font-val"></span>
+                </div>
+                ${fontPickerHTML("chat-font", CHAT_FONTS, getLook("chatFont"), { label: "Chat and story font" })}
+                <p class="hint">Messages and composer. Atkinson Clear is designed for low vision and tired eyes.</p>
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <span class="field-label">Site UI font</span>
+                  <span class="field-live" id="site-font-val"></span>
+                </div>
+                ${fontPickerHTML("site-font", SITE_FONTS, getLook("siteFont"), { label: "Site UI font" })}
+                <p class="hint">Menus, forms, labels, and buttons.</p>
               </div>
               <div class="form-row">
                 <fieldset class="field">
@@ -522,14 +530,35 @@ export async function render(main) {
     const el = $(`input[name="${name}"][value="${CSS.escape(String(val))}"]`, main);
     if (el) el.checked = true;
   };
+  const paintSummaries = () => {
+    const pal = PALETTES.find((x) => x.key === getLook("palette"))?.label ?? "Dark Academia";
+    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Engraved";
+    const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
+    const sumCol = $("#sum-colours", main);
+    if (sumCol) sumCol.textContent = `${pal} · ${tex} · ${corner}`;
+
+    const headName = fontShortLabel(HEAD_FONTS, getLook("headFont"));
+    const chatName = fontShortLabel(CHAT_FONTS, getLook("chatFont"));
+    const siteName = fontShortLabel(SITE_FONTS, getLook("siteFont"));
+    const layout = ({ chat: "Chat", novel: "Novel", messages: "Messages" })[getPref("chatLayout")] ?? "Chat";
+    const sumType = $("#sum-type", main);
+    if (sumType) sumType.textContent = `${headName} · ${chatName} · ${layout}`;
+
+    const hv = $("#head-font-val", main);
+    if (hv) hv.textContent = headName;
+    const cv = $("#chat-font-val", main);
+    if (cv) cv.textContent = chatName;
+    const sv = $("#site-font-val", main);
+    if (sv) sv.textContent = siteName;
+  };
   const syncLookControls = () => {
     setRadio("theme", readPref("theme", "system"));
     setRadio("palette", getLook("palette"));
     $("#season", main).value = getLook("horrorSeason");
     setRadio("corners", getLook("corners"));
-    $("#site-font", main).value = getLook("siteFont");
-    $("#head-font", main).value = getLook("headFont");
-    $("#chat-font", main).value = getLook("chatFont");
+    setFontPickerValue(main, "site-font", getLook("siteFont"));
+    setFontPickerValue(main, "head-font", getLook("headFont"));
+    setFontPickerValue(main, "chat-font", getLook("chatFont"));
     const acc = getLook("accent");
     if (isHex(acc)) $("#accent", main).value = acc;
     setRadio("text-size", getPref("textSize"));
@@ -546,6 +575,7 @@ export async function render(main) {
     paintEditions();
     paintAbout();
     paintAccent();
+    paintSummaries();
   };
   const paintSavedLooks = () => {
     const host = $("#saved-looks-list", main);
@@ -650,20 +680,29 @@ export async function render(main) {
     persistAppearanceSnapshot();
     toast(`${ed.label} applied.`);
   }));
-  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); persistAppearanceSnapshot(); }));
-  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); persistAppearanceSnapshot(); });
-  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); persistAppearanceSnapshot(); });
-  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); persistAppearanceSnapshot(); });
-  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); persistAppearanceSnapshot(); }));
-  $("#site-font", main).addEventListener("change", (e) => { setLook("siteFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
-  $("#head-font", main).addEventListener("change", (e) => { setLook("headFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
-  $("#chat-font", main).addEventListener("change", (e) => { setLook("chatFont", e.target.value); paintEditions(); persistAppearanceSnapshot(); });
+  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); }));
+  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
+  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
+  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
+  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); }));
+  wireFontPicker(main, "site-font", (v) => { setLook("siteFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
+  wireFontPicker(main, "head-font", (v) => { setLook("headFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
+  wireFontPicker(main, "chat-font", (v) => { setLook("chatFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
+  let fontsPreloaded = false;
+  $("#acc-type", main)?.addEventListener("toggle", (e) => {
+    if (e.currentTarget.open && !fontsPreloaded) {
+      fontsPreloaded = true;
+      preloadFontPreviews([...SITE_FONTS, ...HEAD_FONTS, ...CHAT_FONTS]);
+    }
+  });
   paintEditions();
   paintAbout();
   paintAccent();
+  paintSummaries();
 
   const wirePref = (radioName, prefKey) => $$(`input[name="${radioName}"]`, main).forEach((r) => r.addEventListener("change", () => {
     setPref(prefKey, r.value);
+    paintSummaries();
     persistAppearanceSnapshot();
   }));
   wirePref("text-size", "textSize");
