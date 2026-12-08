@@ -1,6 +1,6 @@
 import {
   getPresets, savePresets, getSettings, saveSettings, bots, personas, loreForBot, bondTier,
-  DEFAULT_PRESET, DEFAULT_MAIN_PROMPT, DEFAULT_IMPERSONATE_PROMPT, uid,
+  DEFAULT_PRESET, DEFAULT_MAIN_PROMPT, DEFAULT_IMPERSONATE_PROMPT, DEFAULT_DIRECTOR_PROMPT, uid,
 } from "../store.js";
 import { buildPrompt, generationParams, estimateTokens } from "../prompt.js";
 import { defaultSessionMemory } from "../memory.js";
@@ -90,6 +90,17 @@ export async function render(main) {
             </div>
           </details>
           <details class="more">
+            <summary>“Scene Director” prompt <span class="count" id="dir-count"></span></summary>
+            <div class="field" style="margin-top:var(--s3)">
+              <div class="field-head">
+                <label for="director-prompt">Instructions</label>
+                <button type="button" class="link-btn" id="reset-director">Reset to default</button>
+              </div>
+              <textarea id="director-prompt" class="mono" aria-describedby="dir-hint"></textarea>
+              <p class="hint" id="dir-hint">Used when Scene Director is active in a chat's Story Memory, and to guide Move the plot beats. Leave blank to fall back to the built-in default.</p>
+            </div>
+          </details>
+          <details class="more">
             <summary>Macros you can use</summary>
             <div class="form-grid"><p class="hint">
               <code>{{char}}</code> character's name · <code>{{user}}</code> your persona's name ·
@@ -138,7 +149,8 @@ export async function render(main) {
   const postTa = $("#post-history", main);
   const state = $("#state", main);
   const impTa = $("#impersonate-prompt", main);
-  const fits = [autosize(mainTa), autosize(postTa), autosize(impTa)];
+  const dirTa = $("#director-prompt", main);
+  const fits = [autosize(mainTa), autosize(postTa), autosize(impTa), autosize(dirTa)];
   const markSaving = () => { state.classList.add("dirty"); state.textContent = "Saving…"; };
   const flash = () => { state.classList.remove("dirty"); state.textContent = "Saved"; };
 
@@ -147,6 +159,7 @@ export async function render(main) {
     mainTa.value = preset.main;
     postTa.value = preset.postHistory;
     impTa.value = preset.impersonate ?? DEFAULT_IMPERSONATE_PROMPT;
+    dirTa.value = preset.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT;
     $("#inc-scenario", main).checked = preset.includeScenario !== false;
     $("#inc-persona", main).checked = preset.includePersona !== false;
     $("#inc-examples", main).checked = preset.includeExamples !== false;
@@ -159,6 +172,7 @@ export async function render(main) {
     $("#main-count", main).textContent = `~${estimateTokens(mainTa.value)} tokens`;
     $("#post-count", main).textContent = `~${estimateTokens(postTa.value)} tokens`;
     $("#imp-count", main).textContent = `~${estimateTokens(impTa.value)} tokens`;
+    $("#dir-count", main).textContent = `~${estimateTokens(dirTa.value)} tokens`;
   }
 
   const savePreset = debounce(async () => { await savePresets(presets); flash(); }, 350);
@@ -166,6 +180,7 @@ export async function render(main) {
     preset.main = mainTa.value;
     preset.postHistory = postTa.value;
     preset.impersonate = impTa.value;
+    preset.directorPrompt = dirTa.value;
     preset.includeScenario = $("#inc-scenario", main).checked;
     preset.includePersona = $("#inc-persona", main).checked;
     preset.includeExamples = $("#inc-examples", main).checked;
@@ -196,6 +211,14 @@ export async function render(main) {
     impTa.value = DEFAULT_IMPERSONATE_PROMPT;
     impTa.dispatchEvent(new Event("input", { bubbles: true }));
     impTa.focus();
+  });
+  $("#reset-director", main).addEventListener("click", async () => {
+    if (dirTa.value === DEFAULT_DIRECTOR_PROMPT) return;
+    const ok = await confirmDialog({ title: "Reset “Scene Director” prompt?", body: "Your changes in this preset will be replaced with the default prompt.", confirm: "Reset", danger: true });
+    if (!ok) return;
+    dirTa.value = DEFAULT_DIRECTOR_PROMPT;
+    dirTa.dispatchEvent(new Event("input", { bubbles: true }));
+    dirTa.focus();
   });
   $("#preset", main).addEventListener("change", (e) => selectPreset(e.target.value));
   $("#p-new", main).addEventListener("click", async () => {

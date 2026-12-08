@@ -251,7 +251,7 @@ export async function render(main) {
           <label class="check"><input type="checkbox" id="mem-enabled" ${settings.memory.enabled ? "checked" : ""}>
             <span>Update memory automatically<small>Runs non-blocking background updates as your story progresses.</small></span></label>
           <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
-            <span>Scene Director on by default <span class="count">optional</span><small>Runs a short tactical pre-pass before replies to keep pacing fresh, then discards it without saving.</small></span></label>
+            <span>Scene Director on by default <span class="count">optional</span><small>Runs a short tactical pre-pass before replies to keep pacing fresh, then discards it without saving. Edit its prompt in <a href="#/prompt">Prompt Craft</a>.</small></span></label>
           <details class="more">
             <summary>Window &amp; utility model tuning <span class="count">${settings.memory.windowSize ?? 10} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
