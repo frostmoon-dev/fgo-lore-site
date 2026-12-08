@@ -5,9 +5,6 @@ import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
 import { applyLooks, captureLookSnapshot, applyLookSnapshot } from "./looks.js";
 import { initSync, onSyncChange, getSyncState } from "./sync.js";
-import { initBrutal3D } from "./brutal-3d.js";
-
-initBrutal3D();
 
 // ---------- Routes ----------
 // Each view module exports render(main, params) and may return
