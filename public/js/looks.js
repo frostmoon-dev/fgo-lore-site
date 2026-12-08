@@ -63,6 +63,7 @@ export const PALETTES = [
   { key: "burgundy", label: "Ink & Burgundy", about: "Ink navy (#1B2A3D), parchment cream (#EDE3C8), and burgundy leather (#5C1F2E).", swatch: ["#ede3c8", "#1b2a3d", "#5c1f2e"], dark: ["#1b2a3d", "#ede3c8", "#b84b60"] },
   { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
   { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#e0d8cb", "#2f2320", "#2c3a4e"], dark: ["#333a49", "#efeae2", "#dfd7ca"] },
+  { key: "lilac", label: "Slate & Lilac", about: "Deep slate (#17191D) and soft lilac (#D4BCC8) with smoked plum-mist harmony.", swatch: ["#efe7eb", "#17191d", "#d4bcc8"], dark: ["#17191d", "#d4bcc8", "#ede6ea"] },
   { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
   { key: "avalon", label: "Avalon", about: "Moss green and old gold.", swatch: ["#eef1ea", "#1f3a2b", "#7a5000"], dark: ["#101511", "#e9efe6", "#e0b45a"] },
   { key: "chaldea", label: "Chaldea", about: "Slate and holographic blue.", swatch: ["#edf0f4", "#172a45", "#1d5fa8"], dark: ["#0f131a", "#e8edf4", "#6fb0f0"] },
@@ -155,6 +156,11 @@ export const EDITIONS = [
     key: "kyoto", label: "Kyoto Linen", pair: "Piazzolla · Spectral",
     about: "Unbleached kraft oat and coastal slate dusk paired with refined editorial serifs.",
     palette: "oat", headFont: "piazzolla", chatFont: "spectral", siteFont: "publicsans", corners: "sharp",
+  },
+  {
+    key: "lilac", label: "Slate & Lilac", pair: "Instrument Serif · Newsreader",
+    about: "Deep slate (#17191D) and soft lilac (#D4BCC8) paired with tall condensed editorial headings.",
+    palette: "lilac", headFont: "instrument", chatFont: "newsreader", siteFont: "karla", corners: "soft",
   },
   {
     key: "aldine", label: "Aldine Classic", pair: "Source Serif · Garamond",

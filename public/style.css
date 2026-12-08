@@ -642,6 +642,58 @@
   --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
   --scrim: rgba(0, 0, 0, .6);
 }
+/* Slate & Lilac: Deep Slate (#17191D) and Soft Lilac (#D4BCC8).
+   Daylight pairs a Deep Slate masthead with pale lilac-mist linen & slate ink;
+   nighttime pairs a smoked lilac-slate masthead with Deep Slate (#17191D) canvas
+   and Soft Lilac (#D4BCC8) primary & accent poise. All pairs >= 5.1:1 WCAG AA/AAA. */
+:root[data-palette="lilac"] {
+  --bg: #efe7eb;
+  --surface: #f8f4f6;
+  --raised: #fdfbfc;
+  --ink: #17191d;
+  --muted: #5d545b;
+  --narration: #423d44;
+  --line: #ddd1d8;
+  --line-strong: #897c84;
+  --fill: #e6dae0;
+  --fill-strong: #d4bcc8;
+  --primary: #17191d;
+  --primary-hover: #282b32;
+  --on-primary: #f8f4f6;
+  --accent: #6b455c;
+  --accent-hover: #543548;
+  --on-accent: #fdfbfc;
+  --accent-soft: #e3d0da;
+  --danger: #9c3449;
+  --ok: #346348;
+  --shadow-1: 0 1px 2px rgba(23, 25, 29, .06);
+  --shadow-2: 0 12px 32px rgba(23, 25, 29, .14);
+  --scrim: rgba(23, 25, 29, .48);
+}
+:root[data-palette="lilac"][data-theme="dark"] {
+  --bg: #17191d;
+  --surface: #1e2127;
+  --raised: #252930;
+  --ink: #ede6ea;
+  --muted: #9d949b;
+  --narration: #cbc1c7;
+  --line: #2e3139;
+  --line-strong: #6c6670;
+  --fill: #23262d;
+  --fill-strong: #2d3038;
+  --primary: #d4bcc8;
+  --primary-hover: #e1ced8;
+  --on-primary: #17191d;
+  --accent: #d4bcc8;
+  --accent-hover: #e3cfd9;
+  --on-accent: #17191d;
+  --accent-soft: #2c242b;
+  --danger: #e695a3;
+  --ok: #9bbfa8;
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
+  --scrim: rgba(11, 12, 15, .66);
+}
 
 /* Corners (Settings → Appearance). Crisp Stationery (4–8px) is the default above.
    Soft and Round modes scale internal edge clearance proportionally with corner
@@ -1024,10 +1076,12 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .editions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .editions > .edition-card:last-child:nth-child(odd) { grid-column: auto; }
   .editions > .edition-card:nth-last-child(2):nth-child(4n + 1),
-  .editions > .edition-card:last-child:nth-child(4n + 2) { grid-column: span 2; }
+  .editions > .edition-card:last-child:nth-child(4n + 2),
+  .editions > .edition-card:last-child:nth-child(4n + 3) { grid-column: span 2; }
   dialog .editions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   dialog .editions > .edition-card:nth-last-child(2):nth-child(4n + 1),
-  dialog .editions > .edition-card:last-child:nth-child(4n + 2) { grid-column: auto; }
+  dialog .editions > .edition-card:last-child:nth-child(4n + 2),
+  dialog .editions > .edition-card:last-child:nth-child(4n + 3) { grid-column: auto; }
   dialog .editions > .edition-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .edition-card {
@@ -1310,7 +1364,7 @@ input[type="text"], input[type="url"], input[type="password"], input[type="searc
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
 :root[data-theme="light"] :is(input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea) {
-  background: var(--raised);
+  background-color: var(--raised);
   box-shadow: inset 0 1px 3px rgba(26, 21, 18, .09), var(--inset-lip);
 }
 textarea { height: auto; min-height: 88px; padding: var(--s3) var(--s4); line-height: var(--lh-read); resize: vertical; border-radius: var(--r-md); }
@@ -5260,6 +5314,31 @@ body.in-chat.kb-open {
   --sidebar-bg: #131313;
 }
 
+:root[data-palette="lilac"] {
+  --nav-bg: #17191d;
+  --nav-ink: #f2ebf0;
+  --nav-muted: #c2b1bc;
+  --nav-surface: rgba(212, 188, 200, .10);
+  --nav-surface-hover: rgba(212, 188, 200, .18);
+  --nav-line: rgba(212, 188, 200, .30);
+  --nav-active-bg: rgba(212, 188, 200, .20);
+  --nav-active-ink: #fdfbfc;
+  --nav-active-line: #d4bcc8;
+  --sidebar-bg: #e5dae0;
+}
+:root[data-palette="lilac"][data-theme="dark"] {
+  --nav-bg: #1f1b22;
+  --nav-ink: #ede6ea;
+  --nav-muted: #b5a8b1;
+  --nav-surface: rgba(212, 188, 200, .09);
+  --nav-surface-hover: rgba(212, 188, 200, .16);
+  --nav-line: rgba(212, 188, 200, .28);
+  --nav-active-bg: rgba(212, 188, 200, .18);
+  --nav-active-ink: #f5eff2;
+  --nav-active-line: #d4bcc8;
+  --sidebar-bg: #14161a;
+}
+
 /* Apply harmonized navigation masthead & sidebar tones (Horror Story retains its own seasons) */
 :root:not([data-palette="horror"]) .site-header {
   background-color: color-mix(in srgb, var(--nav-bg) 95%, transparent);
@@ -5343,15 +5422,19 @@ body.in-chat.kb-open {
   background-color: var(--sidebar-bg);
 }
 
-/* Storm & Study + Ink & Burgundy secondary dialogue tint */
+/* Storm & Study, Ink & Burgundy, and Slate & Lilac secondary dialogue tint */
 :root[data-palette="storm"] .msg-body .q {
   color: color-mix(in srgb, var(--accent) 42%, var(--ink));
 }
 :root[data-palette="burgundy"] .msg-body .q {
   color: color-mix(in srgb, var(--accent) 44%, var(--ink));
 }
+:root[data-palette="lilac"] .msg-body .q {
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+}
 :root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q,
-:root[data-palette="burgundy"][data-chat-quotes="plain"] .msg-body .q {
+:root[data-palette="burgundy"][data-chat-quotes="plain"] .msg-body .q,
+:root[data-palette="lilac"][data-chat-quotes="plain"] .msg-body .q {
   color: inherit;
 }
 
