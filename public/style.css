@@ -5236,17 +5236,14 @@ body.in-chat.kb-open {
   background-color: var(--nav-surface);
   border: 1px solid var(--nav-line);
 }
-/* Quiet desktop masthead utilities: clean at rest until hover, focus, or active route. */
+/* Quiet desktop theme toggle at rest; keep Search (.palette-btn) and Account (.header-account)
+   clearly bounded with subtle resting hairline + fill for immediate scannability. */
 @media (min-width: 701px) {
-  :root:not([data-palette="horror"]) .site-header .palette-btn,
-  :root:not([data-palette="horror"]) .site-header .theme-toggle,
-  :root:not([data-palette="horror"]) .site-header .header-account {
+  :root:not([data-palette="horror"]) .site-header .theme-toggle {
     background-color: transparent;
     border-color: transparent;
   }
-  :root:not([data-palette="horror"]) .site-header .palette-btn:focus-visible,
-  :root:not([data-palette="horror"]) .site-header .theme-toggle:focus-visible,
-  :root:not([data-palette="horror"]) .site-header .header-account:focus-visible {
+  :root:not([data-palette="horror"]) .site-header .theme-toggle:focus-visible {
     background-color: var(--nav-surface);
     border-color: var(--nav-active-line);
   }
@@ -5384,6 +5381,19 @@ select {
   background: color-mix(in srgb, var(--fill) 72%, var(--surface));
   box-shadow: var(--shadow-1);
 }
+.note.bad {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
+}
+.note.bad svg { color: var(--danger); }
+.notice-card.warn {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+.notice-card.warn .notice-icon {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--accent);
+}
 
 /* 3. Display poise in Chat speaker headers */
 .msg-name {
@@ -5415,7 +5425,8 @@ select {
 /* 5. Signature Monograph Details:
       (a) Quiet masthead elevation without inset top bar
       (b) Centered archival chapter colophon fleuron (✦) opening Story/Read logs
-      (c) Restrained Marcellus drop cap on the opening assistant paragraph (Story & Read only)
+      (c) Restrained Marcellus drop cap on the opening assistant paragraph (Story & Read only;
+          disabled on accessibility/sans fonts clear & plain)
       (d) Soft mat depth on character portraits */
 :root:not([data-palette="horror"]) .site-header {
   box-shadow: 0 4px 20px rgba(0, 0, 0, .14);
@@ -5441,10 +5452,10 @@ select {
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .chat-log-inner::before {
   display: none;
 }
-:root:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .chat-log-inner > article.msg.assistant:first-of-type:not(.narrator) .msg-body:not(.error) > p:first-child:not(:has(> code:first-child)) {
+:root:not([data-chat-layout="messages"]):not([data-chat-font="clear"]):not([data-chat-font="plain"]) .chat-main:not(.is-texting) .chat-log-inner > article.msg.assistant:first-of-type:not(.narrator) .msg-body:not(.error) > p:first-child:not(:has(> code:first-child)) {
   display: flow-root;
 }
-:root:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .chat-log-inner > article.msg.assistant:first-of-type:not(.narrator) .msg-body:not(.error) > p:first-child:not(:has(> code:first-child))::first-letter {
+:root:not([data-chat-layout="messages"]):not([data-chat-font="clear"]):not([data-chat-font="plain"]) .chat-main:not(.is-texting) .chat-log-inner > article.msg.assistant:first-of-type:not(.narrator) .msg-body:not(.error) > p:first-child:not(:has(> code:first-child))::first-letter {
   font-family: var(--font-display);
   font-weight: 400;
   font-style: normal;
@@ -5473,7 +5484,7 @@ select {
    - Strict 4px spatial rhythm & 44px coarse-pointer touch targets preserved.
    ========================================================================== */
 
-/* 1. Quiet tonal clickable accordion cards */
+/* 1. Stepped tonal clickable accordion cards (var(--fill) closed, var(--surface) open) */
 details.more,
 details.more.home-disclosure,
 details.more.import-help,
@@ -5483,7 +5494,7 @@ details.more.import-help,
   padding: 0 var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background-color: color-mix(in srgb, var(--fill) 52%, var(--surface));
+  background-color: var(--fill);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
 details.more[open],
@@ -5491,7 +5502,7 @@ details.more.home-disclosure[open],
 details.more.import-help[open],
 .card > details.more:first-child[open] {
   padding-bottom: var(--s4);
-  border-color: color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  border-color: var(--line);
   background-color: var(--surface);
 }
 details.more > summary,
@@ -5513,11 +5524,11 @@ details.more.home-disclosure[open] > summary {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   border-bottom: 1px solid var(--line);
-  background-color: color-mix(in srgb, var(--fill) 42%, var(--surface));
+  background-color: color-mix(in srgb, var(--fill) 55%, var(--surface));
 }
 @media (hover: hover) {
   details.more > summary:hover {
-    background-color: color-mix(in srgb, var(--fill) 78%, transparent);
+    background-color: color-mix(in srgb, var(--fill-strong) 65%, var(--fill));
   }
   details.more:not([open]):hover {
     border-color: color-mix(in srgb, var(--line-strong) 55%, var(--line));
@@ -5537,7 +5548,7 @@ details.more > summary > .count {
   display: inline-block;
   padding: 2px var(--s2);
   border-radius: var(--r-pill-inner);
-  background: var(--fill);
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: var(--t-xs);
   font-weight: 500;
@@ -5559,7 +5570,7 @@ details.more > summary::before {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: var(--fill);
+  background-color: var(--surface);
   border: 1px solid var(--line);
   pointer-events: none;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
