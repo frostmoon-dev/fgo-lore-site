@@ -5395,16 +5395,28 @@ select {
 @media (max-width: 600px) {
   .chat-topbar { padding: var(--s2) var(--s4); }
   .chat-log { padding: var(--s4) var(--s4) var(--s6); }
-  .composer-foot { padding: 0; flex-wrap: nowrap; gap: 6px; }
-  .persona-pick { gap: 6px; min-width: 0; }
+  .composer-foot { padding: 0; flex-wrap: wrap; row-gap: var(--s2); column-gap: 6px; }
+  .persona-group { flex: 1 1 auto; min-width: 0; gap: 6px; }
+  .persona-pick { flex: 0 1 auto; gap: 6px; min-width: 0; }
   .persona-pick > span { font-size: var(--t-xs); }
   .composer-foot select {
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 108px;
     padding-left: 10px;
     padding-right: 24px;
     background-position: calc(100% - 8px) center;
   }
-  .persona-group { gap: 6px; }
+  .composer-foot .activity,
+  .composer-foot #speaker-pick {
+    flex: 1 0 100%;
+    margin-left: 0;
+    font-size: var(--t-xs);
+  }
+  .composer-foot #speaker-pick select { max-width: 180px; }
+}
+@media (max-width: 400px) {
+  .composer-foot select { max-width: 92px; }
 }
 @media (pointer: coarse) {
   .mode-switch { height: auto; padding: 3px; }
