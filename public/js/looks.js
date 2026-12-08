@@ -59,6 +59,7 @@ const LEGACY_FONT_KEY = {
 // swatch: background, primary and accent, light theme then dark.
 export const PALETTES = [
   { key: "paper", label: "Dark Academia", about: "Warm obsidian, aged ivory, antique brass, and oxblood.", swatch: ["#f1eadc", "#3b261d", "#7a5924"], dark: ["#0e0c0b", "#c4a265", "#7a2e3a"] },
+  { key: "burgundy", label: "Ink & Burgundy", about: "Ink navy (#1B2A3D), parchment cream (#EDE3C8), and burgundy leather (#5C1F2E).", swatch: ["#ede3c8", "#1b2a3d", "#5c1f2e"], dark: ["#1b2a3d", "#ede3c8", "#b84b60"] },
   { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
   { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#e0d8cb", "#2f2320", "#2c3a4e"], dark: ["#333a49", "#efeae2", "#dfd7ca"] },
   { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
@@ -133,6 +134,11 @@ export const EDITIONS = [
     key: "atelier", label: "Dark Academia", pair: "Marcellus · Newsreader",
     about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
     palette: "paper", headFont: "marcellus", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
+  },
+  {
+    key: "burgundy", label: "Ink & Burgundy", pair: "Marcellus · Crimson",
+    about: "Ink navy, parchment cream, and burgundy leather binding with classic bookish serifs.",
+    palette: "burgundy", headFont: "marcellus", chatFont: "crimson", siteFont: "sourcesans", corners: "sharp",
   },
   {
     key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",

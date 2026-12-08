@@ -184,6 +184,69 @@
   --scrim: rgba(20, 14, 12, .62);
 }
 
+/* Ink & Burgundy: Ink Navy (#1B2A3D), Parchment Cream (#EDE3C8), and Burgundy Leather (#5C1F2E).
+   Daylight parchment folio with navy ink & burgundy leather accents; midnight navy study with cream ink & burgundy leather sheen at night. */
+:root[data-palette="burgundy"] {
+  --bg-desk: #dfd3b4;
+  --bg: #e6dbbe;
+  --surface: #ede3c8;
+  --raised: #f4ecd8;
+  --ink: #1b2a3d;
+  --muted: #445368;
+  --narration: #2c3e54;
+  --line: rgba(27, 42, 61, .20);
+  --line-strong: rgba(27, 42, 61, .60);
+  --fill: #e0d5b7;
+  --fill-strong: #d4c6a3;
+  --primary: #1b2a3d;
+  --primary-hover: #263b55;
+  --on-primary: #ede3c8;
+  --accent: #5c1f2e;
+  --accent-hover: #471622;
+  --on-accent: #ede3c8;
+  --accent-soft: rgba(92, 31, 46, .14);
+  --oxblood: #5c1f2e;
+  --danger: #7f2233;
+  --ok: #2a5340;
+  --shadow-1: 0 1px 2px rgba(27, 42, 61, .07), 0 4px 12px rgba(27, 42, 61, .07);
+  --shadow-2: 0 6px 14px rgba(27, 42, 61, .11), 0 18px 40px rgba(27, 42, 61, .18);
+  --shadow-press: 0 1px 2px rgba(27, 42, 61, .20), inset 0 1px 0 rgba(237, 227, 200, .18);
+  --shadow-sheet: 0 2px 6px rgba(27, 42, 61, .09), 0 14px 36px rgba(27, 42, 61, .12);
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, rgba(92, 31, 46, .06) 0%, transparent 66%);
+  --scrim: rgba(27, 42, 61, .50);
+}
+:root[data-palette="burgundy"][data-theme="dark"] {
+  --bg-desk: #111b28;
+  --bg: #152233;
+  --surface: #1b2a3d;
+  --raised: #23354c;
+  --ink: #ede3c8;
+  --muted: #b7b09f;
+  --narration: #ddd1b4;
+  --line: rgba(237, 227, 200, .18);
+  --line-strong: rgba(237, 227, 200, .50);
+  --fill: #203147;
+  --fill-strong: #2a3f5a;
+  --primary: #ede3c8;
+  --primary-hover: #f6eed9;
+  --on-primary: #1b2a3d;
+  --accent: #df96a4;
+  --accent-hover: #ebb0bb;
+  --on-accent: #1b2a3d;
+  --accent-soft: rgba(92, 31, 46, .58);
+  --oxblood: #5c1f2e;
+  --danger: #ec95a1;
+  --ok: #9bc7a9;
+  --shadow-1: 0 1px 3px rgba(7, 12, 19, .36), 0 6px 16px rgba(7, 12, 19, .28);
+  --shadow-2: 0 10px 24px rgba(7, 12, 19, .50), 0 22px 52px rgba(7, 12, 19, .56);
+  --shadow-press: 0 1px 2px rgba(7, 12, 19, .42), inset 0 1px 0 rgba(255, 255, 255, .18);
+  --card-shine: inset 0 1px 0 rgba(237, 227, 200, .09);
+  --inset-lip: 0 1px 0 rgba(237, 227, 200, .06);
+  --candlelight: radial-gradient(ellipse 85% 68% at 10% 0%, rgba(92, 31, 46, .42) 0%, transparent 68%);
+  --shadow-sheet: 0 3px 10px rgba(7, 12, 19, .38), 0 18px 42px rgba(7, 12, 19, .44);
+  --scrim: rgba(9, 14, 22, .68);
+}
+
 /* Warm Oat & Slate Mist: kraft linen paper in daylight, coastal chambray dusk at night. */
 :root[data-palette="oat"] {
   --bg-desk: #c8beae;
@@ -810,9 +873,12 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 /* Curated editions (Settings → Appearance, Chat look): matched palette + font pairings. */
 .editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.editions > .edition-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 900px) {
-  .editions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .editions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .editions > .edition-card:last-child:nth-child(odd) { grid-column: auto; }
   dialog .editions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog .editions > .edition-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .edition-card {
   -webkit-appearance: none; appearance: none;
