@@ -30,6 +30,16 @@ const CONTENT_RULES = {
 
 export const contentRule = (level) => (CONTENT_RULES[level] ? `## Content\n${CONTENT_RULES[level]}` : "");
 
+export const EXPLICIT_SCENE_ARCHITECTURE =
+  "## Explicit Scene Architecture\n" +
+  "Apply the following craft rules whenever an adult scene turns physically intimate or explicit (all participants are consenting adults 18+):\n" +
+  "- Spatial and physical continuity: track exact body positions, clothing state, hands, weight, leverage, and surfaces from beat to beat. Never teleport limbs, skip undressing steps, or lose track of who is holding what.\n" +
+  "- Graduated pacing: build through breath, skin contact, friction, hesitation, and escalation rather than rushing straight to climax. Let anticipation and reaction carry weight.\n" +
+  "- Grounded sensory craft: use direct, plain, anatomically clear language alongside tactile details (heat, pressure, pulse, grip, dampness, breath, sound). Avoid purple prose, euphemistic cliches, and clinical detachment.\n" +
+  "- Character-true dynamics: keep each character's flaws, pride, restraint, dominance, vulnerability, and speech habits intact during intimacy. Do not flatten guarded, sharp, or complex characters into generic softness.\n" +
+  "- Dialogue and subtext: keep spoken lines short, broken by breath or effort when appropriate, and true to the character's voice rather than turning into polished speeches.\n" +
+  "- Mutual agency: react closely to what the partner actually does, says, or resists without writing actions, thoughts, or climax for them.";
+
 // ---------- Phrases to avoid ----------
 const avoidList = (settings) => (settings?.avoid?.enabled === false ? [] : (settings?.avoid?.phrases ?? []).map((p) => String(p).trim()).filter(Boolean));
 
@@ -662,8 +672,11 @@ export function buildPrompt({
     }
   }
   parts.push(contentRule(contentLevel(settings, bot)));
+  if (!asUser && slice.sessionMemory?.explicit_enabled) {
+    parts.push(EXPLICIT_SCENE_ARCHITECTURE);
+  }
 
-  const directorNoteXml = antiDrift && !asUser && directorNote
+  const directorNoteXml = !asUser && directorNote
     ? formatDirectorNoteXML(directorNote, names, { applyMacrosFn: applyMacros })
     : "";
 

@@ -2,7 +2,7 @@
 // lore suggestions, drafting a bot, and checking a reply against its
 // character. Each sends one request through the active connection and
 // returns plain data. None of them streams.
-import { getActiveConnection, getSettings } from "./store.js";
+import { getActiveConnection, getSettings, DEFAULT_DIRECTOR_PROMPT } from "./store.js";
 import { chatCompletion } from "./api.js";
 import {
   currentText, stripBond, applyMacros, contentLevel, contentRule,
@@ -176,22 +176,32 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues
 // injected at Depth 0 for the main reply ONLY and discarded immediately (never persisted).
 // Mode-aware: directs physical blocking in Story mode, vocal subtext/rhythm in Chat mode.
-export async function runSceneDirector({ bot, model = "", names, sessionMemory, voiceAnchor = [], recentLines, userMessage = "", texting = false, signal }) {
+export function buildSceneDirectorPrompt({
+  names, sessionMemory, voiceAnchor = [], recentLines = "", userMessage = "", texting = false, directorPrompt = "",
+}) {
   const stateXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const mindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const banned = sessionMemory?.world_state?.banned_tics ?? [];
-  const system =
-    `You are a concise Scene Director preparing ${names.char}'s next reply to ${names.user} in ${texting ? "Chat (dialogue-only)" : "Story (full narrative prose)"} mode. ` +
-    "Do NOT write dialogue or prose. Output ONLY 4 ultra-brief tactical cues in this exact XML (under 110 words total):\n" +
-    "<director_note>\n" +
-    "<goal>Character's immediate unspoken objective in this turn (1 short phrase).</goal>\n" +
-    "<hidden>What they hold back, conceal, or refuse to admit aloud.</hidden>\n" +
-    (texting
-      ? "<blocking>Vocal pacing, interruption, or conversational pivot (dialogue only, no stage directions).</blocking>\n" +
-        "<fresh_detail>One sharp verbal angle or specific callback that strictly avoids any banned tics.</fresh_detail>\n"
-      : "<blocking>One grounded physical movement, posture shift, or object interaction in the current room.</blocking>\n" +
-        "<fresh_detail>One concrete sensory detail or fresh beat that strictly avoids any banned tics.</fresh_detail>\n") +
-    "</director_note>";
+  const custom = String(directorPrompt ?? "").trim();
+  const isDefault = !custom || custom === DEFAULT_DIRECTOR_PROMPT.trim();
+  let system;
+  if (isDefault) {
+    system = texting
+      ? `You are a concise Scene Director preparing ${names.char}'s next reply to ${names.user} in Chat (dialogue-only) mode. ` +
+        "Do NOT write dialogue or prose. Output ONLY 4 ultra-brief tactical cues in this exact XML (under 110 words total):\n" +
+        "<director_note>\n" +
+        "<goal>Character's immediate unspoken objective in this turn (1 short phrase).</goal>\n" +
+        "<hidden>What they hold back, conceal, or refuse to admit aloud.</hidden>\n" +
+        "<blocking>Vocal pacing, interruption, or conversational pivot (dialogue only, no stage directions).</blocking>\n" +
+        "<fresh_detail>One sharp verbal angle or specific callback that strictly avoids any banned tics.</fresh_detail>\n" +
+        "</director_note>"
+      : applyMacros(DEFAULT_DIRECTOR_PROMPT, names);
+  } else {
+    system = applyMacros(custom, names);
+    if (texting) {
+      system += "\n\nMode note: This conversation is currently in Chat (dialogue-only) mode. Keep cues focused on spoken cadence, vocal pacing, or conversational pivots with no physical stage directions.";
+    }
+  }
   const user = [
     stateXml ? `Current state:\n${stateXml}` : "",
     mindXml ? `Character private mind:\n${mindXml}` : "",
@@ -200,10 +210,16 @@ export async function runSceneDirector({ bot, model = "", names, sessionMemory, 
     recentLines ? `Recent turns:\n${clip(recentLines, 3200)}` : "",
     userMessage ? `Latest input from ${names.user}:\n${clip(userMessage, 1000)}` : "",
   ].filter(Boolean).join("\n\n");
-  const raw = await ask(
-    [{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 160, temperature: 0.45, signal },
-  );
+  return [{ role: "system", content: system }, { role: "user", content: user }];
+}
+
+export async function runSceneDirector({
+  bot, model = "", names, sessionMemory, voiceAnchor = [], recentLines, userMessage = "", texting = false, directorPrompt = "", signal,
+}) {
+  const messages = buildSceneDirectorPrompt({
+    names, sessionMemory, voiceAnchor, recentLines, userMessage, texting, directorPrompt,
+  });
+  const raw = await ask(messages, { bot, model, maxTokens: 160, temperature: 0.45, signal });
   return parseDirectorNote(raw);
 }
 
@@ -598,7 +614,7 @@ export const PLOT_GROUNDING_RULE =
 
 export function buildSurprisePrompt({
   bot, names, lines = "", scene = "", facts = "", note = "", avoid = [], kind = "plot", level = "off",
-  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null,
+  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null, directorPrompt = "",
 }) {
   if (kind === "heat" && level === "off") throw new Error("Mature content is off for this chat. Turn it on in Settings → Mature content.");
   const rawSm = sessionMemory ?? chat?.session_memory ?? null;
@@ -622,12 +638,17 @@ export function buildSurprisePrompt({
   const move = kind === "heat"
     ? `${STORY_MOVES.heat[level] ?? STORY_MOVES.heat.mature} Both characters are adults. It sets up the moment; ${resolvedNames.user} stays free to respond however they choose.`
     : STORY_MOVES[kind] ?? STORY_MOVES.plot;
+  const customDirector = String(directorPrompt ?? "").trim();
+  const useCustomDirector = customDirector && customDirector !== DEFAULT_DIRECTOR_PROMPT.trim();
 
   const system = [
     `You help steer a roleplay between ${resolvedNames.user} and ${resolvedNames.char}. ${move} ` +
     "It must fit the characters, the setting and the current scene, and leave room for both characters to react. " +
     `Do not decide what ${resolvedNames.user} does, says or feels. Answer with one or two short sentences describing what happens, written as an instruction, ` +
     'for example "Time skips to the next morning, when the letter he has been avoiding arrives." No preamble.',
+    useCustomDirector
+      ? `Follow these Scene Director priorities and tone (while still replying with one or two plain sentences and no XML tags):\n${applyMacros(customDirector, resolvedNames)}`
+      : "",
     antiDriftOn ? PLOT_GROUNDING_RULE : "",
     antiDriftOn ? CONTINUE_GROUNDING_RULE : "",
     eraMissing ? "Because <era_and_place> is empty, treat the last 3 messages below as the sole source of truth for the current time, year, and physical location." : "",
@@ -666,11 +687,11 @@ export function buildSurprisePrompt({
 
 export async function surpriseEvent({
   bot, model = "", names, lines = "", scene = "", facts = "", note = "", avoid = [], kind = "plot", level = "off",
-  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null, signal,
+  chat = null, persona = null, settings = null, loreEntries = [], sessionMemory = null, nameOf = null, directorPrompt = "", signal,
 }) {
   const { messages } = buildSurprisePrompt({
     bot, names, lines, scene, facts, note, avoid, kind, level,
-    chat, persona, settings, loreEntries, sessionMemory, nameOf,
+    chat, persona, settings, loreEntries, sessionMemory, nameOf, directorPrompt,
   });
   const out = await ask(messages, { bot, model, maxTokens: 160, temperature: 0.95, signal });
   return sanitizeDashes(out.replace(/^["“]|["”]$/g, "").trim());

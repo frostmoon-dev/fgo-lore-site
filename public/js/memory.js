@@ -287,6 +287,7 @@ export function defaultSessionMemory(settings = null) {
   return {
     anti_drift_enabled: settings?.memory?.antiDrift !== false,
     director_enabled: !!settings?.memory?.director,
+    explicit_enabled: false,
     sliding_window_size: clampWindowSize(settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW),
     last_synced_message_index: 0,
     arc_history: "",
@@ -386,6 +387,7 @@ export function normalizeSessionMemory(raw, settings = null) {
   return {
     anti_drift_enabled: typeof raw.anti_drift_enabled === "boolean" ? raw.anti_drift_enabled : base.anti_drift_enabled,
     director_enabled: typeof raw.director_enabled === "boolean" ? raw.director_enabled : base.director_enabled,
+    explicit_enabled: typeof raw.explicit_enabled === "boolean" ? raw.explicit_enabled : base.explicit_enabled,
     sliding_window_size: clampWindowSize(raw.sliding_window_size ?? base.sliding_window_size),
     last_synced_message_index: Math.max(0, Math.floor(Number(raw.last_synced_message_index) || 0)),
     arc_history: str(raw.arc_history, 360),
@@ -1120,7 +1122,11 @@ export function parseDirectorNote(text) {
     blocking: line(/^\s*(?:3\.\s*)?(?:physical\s+)?blocking\s*[:\-]\s*(.+)$/im),
     fresh_detail: line(/^\s*(?:4\.\s*)?fresh(?:\s+detail)?\s*[:\-]\s*(.+)$/im),
   };
-  return (note.goal || note.hidden || note.blocking || note.fresh_detail) ? note : null;
+  if (note.goal || note.hidden || note.blocking || note.fresh_detail) return note;
+
+  // Fallback for custom Scene Director prompts that return free-form tactical cues.
+  const free = clipClean(src.replace(/<\/?director_note\b[^>]*>/gi, ""), 420);
+  return free ? { note: free } : null;
 }
 
 export function formatDirectorNoteXML(note, names = {}, { applyMacrosFn } = {}) {
@@ -1134,10 +1140,14 @@ export function formatDirectorNoteXML(note, names = {}, { applyMacrosFn } = {}) 
     ["blocking", apply(parsed.blocking)],
     ["fresh_detail", apply(parsed.fresh_detail)],
   ].filter(([, v]) => v);
-  if (!rows.length) return "";
-  return [
-    `<director_note>`,
-    ...rows.map(([k, v]) => `<${k}>${clipClean(v, 160)}</${k}>`),
-    `</director_note>`,
-  ].join("\n");
+  if (rows.length) {
+    return [
+      `<director_note>`,
+      ...rows.map(([k, v]) => `<${k}>${clipClean(v, 160)}</${k}>`),
+      `</director_note>`,
+    ].join("\n");
+  }
+  const free = apply(parsed.note);
+  if (!free) return "";
+  return `<director_note>\n${clipClean(free, 420)}\n</director_note>`;
 }

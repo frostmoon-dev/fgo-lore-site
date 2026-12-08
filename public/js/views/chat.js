@@ -1100,7 +1100,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     setActivity("surprise", "Thinking of what happens next…");
     $("#direct-reroll", main).classList.add("is-loading");
     try {
-      const [freshSettings, loreEntries] = await Promise.all([getSettings(), loreForBot(bot)]);
+      const [freshSettings, activePreset, loreEntries] = await Promise.all([getSettings(), getActivePreset(), loreForBot(bot)]);
       const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
       chat.session_memory = sm;
       if (sm.anti_drift_enabled && !sm.world_state?.era_and_place?.trim() && chat.messages.length >= 2) {
@@ -1113,6 +1113,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         scene: chat.scene?.text ?? "", kind: storyKind, avoid: turnedDown, level: contentLevel(freshSettings, bot),
         note: chat.authorNote ?? "", facts: memoryContext(chat).facts ?? "",
         lines: transcript(chat.messages.slice(-10), nameOf, namesFor()),
+        directorPrompt: activePreset?.directorPrompt ?? "",
       });
       if (!text) throw new Error("No idea came back. Try again.");
       directInput.value = sanitizeDashes(text);
@@ -1208,7 +1209,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     // Optional Transient Scene Director (Depth 0): lightweight tactical pre-pass
     // injected for this single reply and immediately discarded (never saved).
     let directorNote = null;
-    if (sm.anti_drift_enabled && sm.director_enabled && kind !== "continue") {
+    if (sm.director_enabled && kind !== "continue") {
       setActivity("reply", "Directing scene…");
       try {
         const lastUser = hist.findLast((x) => x.role === "user");
@@ -1221,6 +1222,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           recentLines: transcript(hist.slice(-6), nameOf, namesFor(speaker)),
           userMessage: lastUser ? stripBond(currentText(lastUser)) : "",
           texting: textingOn,
+          directorPrompt: preset?.directorPrompt ?? "",
           signal: controller.signal,
         });
       } catch (err) {
@@ -1462,6 +1464,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         ...updated,
         anti_drift_enabled: sm.anti_drift_enabled,
         director_enabled: sm.director_enabled,
+        explicit_enabled: sm.explicit_enabled,
         sliding_window_size: sm.sliding_window_size,
         last_synced_message_index: syncAt,
         updatedAt: now(),
@@ -1587,6 +1590,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
           })}
           <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
             <span>Scene Director <span class="count">optional</span><small>Runs a brief tactical pre-pass before each reply to keep pacing fresh, then discards it without saving.</small></span></label>
+          <label class="check"><input type="checkbox" id="ad-explicit" ${sm.explicit_enabled ? "checked" : ""}>
+            <span>Explicit Scene Craft <span class="count">per-chat</span><small>Injects the Explicit Scene Architecture module for this chat only. Turning it off leaves your base prompt prefix untouched.</small></span></label>
         </div>
 
         <section class="ad-section" id="ad-ledger-section" ${sm.anti_drift_enabled ? "" : "hidden"}>
@@ -1742,6 +1747,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         ...chat.session_memory,
         anti_drift_enabled: $("#ad-enabled", dlg).checked,
         director_enabled: $("#ad-director", dlg).checked,
+        explicit_enabled: $("#ad-explicit", dlg).checked,
         sliding_window_size: clampWindowSize($("#ad-window", dlg).value),
         arc_history: $("#ws-arc", dlg).value.trim(),
         world_state: {
@@ -1807,13 +1813,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
       badge.classList.toggle("is-warn", tok >= MAX_WORLD_STATE_TOKENS - 24);
       const sentCount = Math.min(chat.messages.length, draft.sliding_window_size);
       const activeCount = activeMemories(draft).length;
+      const flags = `${draft.director_enabled ? " · Director ON" : ""}${draft.explicit_enabled ? " · Explicit Craft ON" : ""}`;
       $("#mem-status", dlg).textContent = on
         ? `Anti-Drift v2 active · Window ${sentCount}/${chat.messages.length} msgs · ` +
           `Voice Anchor Depth 3 (${anchorInfo.lines.length} lines) · World Ledger (~${tok} tok) + Mind + ${activeCount} active memor${activeCount === 1 ? "y" : "ies"}` +
-          `${draft.director_enabled ? " · Director ON" : ""}`
+          flags
         : (chat.messages.length
-          ? `${start ? `Messages 1–${start} remembered through chapters/story. ` : ""}Latest ${chat.messages.length - start} sent word for word.`
-          : "Classic chapter memory mode.");
+          ? `${start ? `Messages 1–${start} remembered through chapters/story. ` : ""}Latest ${chat.messages.length - start} sent word for word.${flags}`
+          : `Classic chapter memory mode.${flags}`);
     }
 
     $("#ad-bank-filters", dlg).addEventListener("click", (e) => {
@@ -1867,7 +1874,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!$("#ad-enabled", dlg).checked) $("#mem-legacy", dlg).open = true;
       paintStatus();
     });
-    for (const sel of ["#ad-director", "#ws-era", "#ws-phys", "#ws-know", "#ws-fric", "#ws-threads", "#ws-tics", "#ws-arc", "#cm-stance", "#cm-agenda", "#cm-anchors"]) {
+    for (const sel of ["#ad-director", "#ad-explicit", "#ws-era", "#ws-phys", "#ws-know", "#ws-fric", "#ws-threads", "#ws-tics", "#ws-arc", "#cm-stance", "#cm-agenda", "#cm-anchors"]) {
       $(sel, dlg).addEventListener("input", paintStatus);
       $(sel, dlg).addEventListener("change", paintStatus);
     }

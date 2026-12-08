@@ -17,6 +17,17 @@ export const DEFAULT_IMPERSONATE_PROMPT =
   "Write only {{user}}'s own words, thoughts and actions. Never write {{char}}'s dialogue or decide how {{char}} responds.\n" +
   "Match the length and style of {{user}}'s earlier messages. Reply with the message text only: no name label, no notes.";
 
+// Used by the optional Scene Director pre-pass (Depth 0) when enabled for a chat.
+export const DEFAULT_DIRECTOR_PROMPT =
+  "You are a concise Scene Director preparing {{char}}'s next reply to {{user}}. " +
+  "Do NOT write dialogue or prose. Output ONLY 4 ultra-brief tactical cues in this exact XML (under 110 words total):\n" +
+  "<director_note>\n" +
+  "<goal>Character's immediate unspoken objective in this turn (1 short phrase).</goal>\n" +
+  "<hidden>What they hold back, conceal, or refuse to admit aloud.</hidden>\n" +
+  "<blocking>One grounded physical movement, posture shift, or object interaction in the current room.</blocking>\n" +
+  "<fresh_detail>One concrete sensory detail or fresh beat that strictly avoids any banned tics.</fresh_detail>\n" +
+  "</director_note>";
+
 export const DEFAULT_SETTINGS = {
   personaId: null,
   connectionId: null,
@@ -232,6 +243,7 @@ export const DEFAULT_PRESET = {
   main: DEFAULT_MAIN_PROMPT,
   postHistory: "",
   impersonate: DEFAULT_IMPERSONATE_PROMPT,
+  directorPrompt: DEFAULT_DIRECTOR_PROMPT,
   includeExamples: true,
   // Example dialogue stops being sent once a chat has this many messages
   // (0 = always): by then the bot's own replies show its voice.
@@ -386,7 +398,9 @@ export async function getActiveConnection() {
 
 export async function getPresets() {
   const list = await db.getKV("presets", null);
-  return list?.length ? list : [structuredClone(DEFAULT_PRESET)];
+  return list?.length
+    ? list.map((p) => ({ ...p, directorPrompt: p.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT }))
+    : [structuredClone(DEFAULT_PRESET)];
 }
 export async function savePresets(list) { await db.setKV("presets", list); emit("presets"); }
 export async function getActivePreset() {
