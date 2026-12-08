@@ -1,6 +1,6 @@
 import {
   getPresets, savePresets, getSettings, saveSettings, bots, personas, loreForBot, bondTier,
-  DEFAULT_PRESET, DEFAULT_MAIN_PROMPT, DEFAULT_IMPERSONATE_PROMPT, DEFAULT_DIRECTOR_PROMPT, uid,
+  DEFAULT_PRESET, DEFAULT_MAIN_PROMPT, DEFAULT_EXPLICIT_PROMPT, DEFAULT_IMPERSONATE_PROMPT, DEFAULT_DIRECTOR_PROMPT, uid,
 } from "../store.js";
 import { buildPrompt, generationParams, estimateTokens } from "../prompt.js";
 import { defaultSessionMemory } from "../memory.js";
@@ -56,6 +56,14 @@ export async function render(main) {
             </div>
             <textarea id="main-prompt" class="tall mono" aria-describedby="main-hint"></textarea>
             <p class="hint" id="main-hint">Sent first, before the character's definition. A character's own System prompt override replaces this.</p>
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label for="explicit-prompt">Explicit content prompt <span class="count" id="explicit-count"></span></label>
+              <button type="button" class="link-btn" id="reset-explicit">Reset to default</button>
+            </div>
+            <textarea id="explicit-prompt" class="mono" aria-describedby="explicit-hint"></textarea>
+            <p class="hint" id="explicit-hint">Appended right after the Main prompt inside the cached system prefix. Clear this box to omit it; skipped on characters locked to safe-for-work.</p>
           </div>
           <div class="field">
             <label for="post-history">Post-history instructions <span class="count" id="post-count"></span></label>
@@ -146,17 +154,19 @@ export async function render(main) {
     </div>`;
 
   const mainTa = $("#main-prompt", main);
+  const expTa = $("#explicit-prompt", main);
   const postTa = $("#post-history", main);
   const state = $("#state", main);
   const impTa = $("#impersonate-prompt", main);
   const dirTa = $("#director-prompt", main);
-  const fits = [autosize(mainTa), autosize(postTa), autosize(impTa), autosize(dirTa)];
+  const fits = [autosize(mainTa), autosize(expTa), autosize(postTa), autosize(impTa), autosize(dirTa)];
   const markSaving = () => { state.classList.add("dirty"); state.textContent = "Saving…"; };
   const flash = () => { state.classList.remove("dirty"); state.textContent = "Saved"; };
 
   function paintPresets() {
     $("#preset", main).innerHTML = presets.map((p) => `<option value="${p.id}" ${p.id === preset.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
     mainTa.value = preset.main;
+    expTa.value = preset.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT;
     postTa.value = preset.postHistory;
     impTa.value = preset.impersonate ?? DEFAULT_IMPERSONATE_PROMPT;
     dirTa.value = preset.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT;
@@ -170,6 +180,7 @@ export async function render(main) {
   }
   function counts() {
     $("#main-count", main).textContent = `~${estimateTokens(mainTa.value)} tokens`;
+    $("#explicit-count", main).textContent = `~${estimateTokens(expTa.value)} tokens`;
     $("#post-count", main).textContent = `~${estimateTokens(postTa.value)} tokens`;
     $("#imp-count", main).textContent = `~${estimateTokens(impTa.value)} tokens`;
     $("#dir-count", main).textContent = `~${estimateTokens(dirTa.value)} tokens`;
@@ -178,6 +189,7 @@ export async function render(main) {
   const savePreset = debounce(async () => { await savePresets(presets); flash(); }, 350);
   $("#preset-form", main).addEventListener("input", () => {
     preset.main = mainTa.value;
+    preset.explicitPrompt = expTa.value;
     preset.postHistory = postTa.value;
     preset.impersonate = impTa.value;
     preset.directorPrompt = dirTa.value;
@@ -197,6 +209,14 @@ export async function render(main) {
     mainTa.value = DEFAULT_MAIN_PROMPT;
     mainTa.dispatchEvent(new Event("input", { bubbles: true }));
     mainTa.focus();
+  });
+  $("#reset-explicit", main).addEventListener("click", async () => {
+    if (expTa.value === DEFAULT_EXPLICIT_PROMPT) return;
+    const ok = await confirmDialog({ title: "Reset explicit content prompt?", body: "Your changes in this preset will be replaced with the default prompt.", confirm: "Reset", danger: true });
+    if (!ok) return;
+    expTa.value = DEFAULT_EXPLICIT_PROMPT;
+    expTa.dispatchEvent(new Event("input", { bubbles: true }));
+    expTa.focus();
   });
 
   async function selectPreset(id) {

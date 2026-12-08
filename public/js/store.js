@@ -10,6 +10,17 @@ export const DEFAULT_MAIN_PROMPT =
   "Stay in character at all times. Be vivid and specific, move the scene forward, and react to what {{user}} actually said.\n" +
   "Never speak, think, or act for {{user}}. Never mention being an AI.";
 
+// Appended right after the Main / Craft prompt inside the static cached system prefix when non-empty.
+export const DEFAULT_EXPLICIT_PROMPT =
+  "EXPLICIT CONTENT\n" +
+  "- Stay inside the moment: Follow violent, horrific, or intimate scenes beat by beat in real time. Never fade to black, cut away, or compress physical action into summary.\n" +
+  "- Character over choreography: Intensity comes from who these people are, not mechanical checklists. A guarded, proud, or cruel character keeps their edges, blind spots, and power dynamics even with their clothes off or a weapon in hand.\n" +
+  "- Physical honesty: Hold the camera close to the body. Track weight, heat, breath, pulse, sweat, tremor, friction, impact, wetness, smell, and involuntary bodily reactions in the same calm, matter-of-fact register as everyday objects.\n" +
+  "- Unspoken subtext: Track the tension between what each character wants, what they refuse to admit, and what the moment costs their pride or control.\n" +
+  "- Persistent consequences: Blood, bruises, torn fabric, soreness, exhaustion, and shaken composure carry straight into later beats without resetting.\n" +
+  "- Strict boundary on {{user}}: Describe only NPC actions, sensory pressure, and the immediate environment. Leave {{user}}'s bodily reactions, emotions, words, and choices completely open, stopping one beat early where {{user}} would respond.\n" +
+  "- Prose hygiene: State plainly what happens with zero euphemisms, zero negation contrasts (\"not X, just Y\"), zero moralizing, and zero em-dashes, en-dashes, or semicolons.";
+
 // Used when you ask the model to write your next message for you.
 export const DEFAULT_IMPERSONATE_PROMPT =
   "Write {{user}}'s next message in a fictional roleplay with {{char}}. You are {{user}} now, not {{char}}.\n" +
@@ -241,6 +252,7 @@ export const DEFAULT_PRESET = {
   id: "default",
   name: "Default",
   main: DEFAULT_MAIN_PROMPT,
+  explicitPrompt: DEFAULT_EXPLICIT_PROMPT,
   postHistory: "",
   impersonate: DEFAULT_IMPERSONATE_PROMPT,
   directorPrompt: DEFAULT_DIRECTOR_PROMPT,
@@ -399,7 +411,11 @@ export async function getActiveConnection() {
 export async function getPresets() {
   const list = await db.getKV("presets", null);
   return list?.length
-    ? list.map((p) => ({ ...p, directorPrompt: p.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT }))
+    ? list.map((p) => ({
+        ...p,
+        explicitPrompt: p.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT,
+        directorPrompt: p.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT,
+      }))
     : [structuredClone(DEFAULT_PRESET)];
 }
 export async function savePresets(list) { await db.setKV("presets", list); emit("presets"); }
