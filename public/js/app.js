@@ -254,8 +254,12 @@ function paintThemeButton() {
 // Settings changes the theme and colours too; follow them from one place.
 new MutationObserver(paintThemeButton).observe(document.documentElement, { attributeFilter: ["data-theme", "data-palette", "data-season"] });
 themeBtn.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
+  const root = document.documentElement;
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.classList.add("theme-switching");
+  root.dataset.theme = next;
+  void root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove("theme-switching"));
   try { localStorage.setItem("theme", next); } catch { /* private mode */ }
   paintThemeButton();
   syncAppearanceIfEnabled();

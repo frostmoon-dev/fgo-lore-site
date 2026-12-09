@@ -35,6 +35,8 @@ try {
   if (measure) root.dataset.measure = measure;
   const textures = localStorage.getItem("textures");
   if (textures) root.dataset.textures = textures;
+  const surfaceStyle = localStorage.getItem("surfaceStyle");
+  if (surfaceStyle) root.dataset.surface = surfaceStyle;
   const avatarShape = localStorage.getItem("avatarShape");
   if (avatarShape) root.dataset.avatarShape = avatarShape;
   const chatDensity = localStorage.getItem("chatDensity");
