@@ -1,5 +1,5 @@
 import { seed, onChange, getActiveConnection, getSettings, saveSettings } from "./store.js";
-import { $, $$, esc, confirmDialog, toast } from "./ui.js";
+import { $, $$, esc, confirmDialog, toast, safeImgSrc } from "./ui.js";
 import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
@@ -80,6 +80,7 @@ async function route() {
   const fromNav = hasRouted && (document.activeElement === document.body || document.activeElement?.closest(".site-header, .site-footer"));
   hasRouted = true;
   currentHash = location.hash;
+  setNavOpen(false);
   trackDepth();
   document.title = "MoonPaper";
   current?.cleanup?.();
@@ -139,11 +140,103 @@ function paintNavPair(path) {
   const back = $("#nav-back");
   if (back) back.disabled = atRoot;
   if (pair) pair.hidden = atRoot;
+  scheduleNavSync();
 }
 $("#nav-back").addEventListener("click", () => {
   if (depth > 0) history.back();
   else location.hash = parentOf(decodeURIComponent(location.hash.replace(/^#/, "")) || "/");
 });
+
+// ---------- Adaptive hamburger navigation (collapses only when links cannot fit) ----------
+const headerEl = $(".site-header");
+const headerInner = $(".header-inner");
+const mainNav = $("#main-nav");
+const mainNavList = mainNav ? $("ul", mainNav) : null;
+const navMenuBtn = $("#nav-menu-btn");
+let navSyncRaf = 0;
+
+function setNavOpen(open, { restoreFocus = false } = {}) {
+  if (!headerEl || !navMenuBtn) return;
+  const next = !!open && headerEl.classList.contains("is-nav-collapsed");
+  headerEl.classList.toggle("is-nav-open", next);
+  navMenuBtn.setAttribute("aria-expanded", String(next));
+  navMenuBtn.setAttribute("aria-label", next ? "Close navigation menu" : "Open navigation menu");
+  if (!next && restoreFocus) navMenuBtn.focus();
+}
+
+function measureNeededNavWidth() {
+  if (!headerEl || !mainNavList) return 0;
+  headerEl.classList.add("is-nav-measuring");
+  const width = Math.ceil(mainNavList.getBoundingClientRect().width);
+  headerEl.classList.remove("is-nav-measuring");
+  return width;
+}
+
+function syncResponsiveNav() {
+  if (!headerEl || !headerInner || !mainNav || !mainNavList || !navMenuBtn) return;
+  const cs = getComputedStyle(headerInner);
+  const contentWidth = headerInner.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  if (contentWidth <= 0) return;
+  const needed = measureNeededNavWidth();
+  const mobile = window.innerWidth <= 700;
+  let available = contentWidth;
+
+  if (!mobile) {
+    // Above 700px, the nav shares a single row with the brand and right-hand utilities.
+    const gap = parseFloat(cs.columnGap || cs.gap) || 12;
+    let others = 0;
+    let visibleCount = 0;
+    for (const child of headerInner.children) {
+      if (child === mainNav || child === navMenuBtn || child.hidden) continue;
+      const r = child.getBoundingClientRect();
+      if (r.width <= 0) continue;
+      others += r.width;
+      visibleCount += 1;
+    }
+    available = contentWidth - others - gap * visibleCount - 8;
+  }
+
+  const shouldCollapse = needed > available;
+  headerEl.classList.toggle("is-nav-collapsed", shouldCollapse);
+  navMenuBtn.hidden = !shouldCollapse;
+  if (!shouldCollapse) setNavOpen(false);
+}
+
+function scheduleNavSync() {
+  if (navSyncRaf) return;
+  navSyncRaf = requestAnimationFrame(() => {
+    navSyncRaf = 0;
+    syncResponsiveNav();
+  });
+}
+
+if (headerEl && headerInner && mainNav && navMenuBtn) {
+  navMenuBtn.addEventListener("click", () => {
+    setNavOpen(!headerEl.classList.contains("is-nav-open"));
+  });
+  mainNav.addEventListener("click", (e) => {
+    if (e.target.closest("a")) setNavOpen(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (headerEl.classList.contains("is-nav-open") && !headerEl.contains(e.target)) {
+      setNavOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && headerEl.classList.contains("is-nav-open")) {
+      e.preventDefault();
+      setNavOpen(false, { restoreFocus: true });
+    }
+  });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(scheduleNavSync).observe(headerInner);
+  }
+  window.addEventListener("resize", scheduleNavSync, { passive: true });
+  document.fonts?.ready?.then(scheduleNavSync);
+  new MutationObserver(scheduleNavSync).observe(document.documentElement, {
+    attributeFilter: ["data-palette", "data-site-font", "data-corners"],
+  });
+}
 
 window.addEventListener("beforeunload", (e) => { if (current?.isDirty?.()) e.preventDefault(); });
 
@@ -210,6 +303,7 @@ async function paintStatus() {
   dot.className = "status-dot";
   if (!conn) {
     el.hidden = true;
+    scheduleNavSync();
     return;
   }
   el.hidden = false;
@@ -221,6 +315,7 @@ async function paintStatus() {
   label.textContent = shortModel;
   el.setAttribute("aria-label", `${shortModel}, connection ${conn.name}${lastResult === false ? ", last request failed" : ""}. Open connection settings.`);
   el.title = `${conn.name} · ${model}${lastResult === false ? " · last request failed" : ""}`;
+  scheduleNavSync();
 }
 
 // ---------- Account & cloud sync indicator in header ----------
@@ -230,7 +325,7 @@ function paintAccount(st = getSyncState()) {
   if (!el) return;
   const p = cachedProfile || {};
   const customName = (p.displayName || "").trim();
-  const customAvatar = p.avatar || "";
+  const customAvatar = safeImgSrc(p.avatar || "");
 
   if (!st.user) {
     if (customName || customAvatar) {
@@ -251,11 +346,12 @@ function paintAccount(st = getSyncState()) {
       el.title = "Profile & cloud sync";
     }
     if (foot) foot.textContent = "Your characters, stories, and keys stay in this browser.";
+    scheduleNavSync();
     return;
   }
   const u = st.user;
   const shownName = customName || u.name || u.email || "Account";
-  const shownAvatar = customAvatar || u.avatar || "";
+  const shownAvatar = safeImgSrc(customAvatar || u.avatar || "");
   const initial = esc(shownName.trim().charAt(0).toUpperCase() || "?");
   const dotCls = st.status === "syncing" ? "is-syncing" : st.status === "error" ? "is-bad" : st.status === "offline" ? "is-warn" : "is-ok";
   const statusWord = st.status === "syncing" ? "Syncing" : st.status === "error" ? "Sync issue" : st.status === "offline" ? "Offline" : "Synced";
@@ -268,6 +364,7 @@ function paintAccount(st = getSyncState()) {
     img.replaceWith(Object.assign(document.createElement("span"), { className: "account-monogram", textContent: initial }));
   });
   if (foot) foot.textContent = `Synced to ${u.email || shownName} · Local copy in this browser.`;
+  scheduleNavSync();
 }
 
 
@@ -292,6 +389,7 @@ initSync();
 // theme-init.js has set the colours and fonts; this adds what needs the page
 // itself, like Horror Story's scratched-title filter.
 applyLooks();
+syncResponsiveNav();
 registerServiceWorker();
 maybeShowTour();
 
