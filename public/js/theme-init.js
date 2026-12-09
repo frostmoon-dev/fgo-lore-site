@@ -1,14 +1,26 @@
-// Runs before paint so the saved theme and text sizes apply without a flash.
+// Runs before paint so the saved theme, custom theme CSS, and text sizes apply without a flash.
 const root = document.documentElement;
+const BUILTIN_PALETTES = new Set(["paper", "storm", "frostmoon", "sith", "avalon", "mono"]);
 try {
   const t = localStorage.getItem("theme");
   const dark = t ? t === "dark" : true;
   root.dataset.theme = dark ? "dark" : "light";
   const text = localStorage.getItem("textSize");
   const chatText = localStorage.getItem("chatTextSize");
-  // Dark Magic Academia (obsidian, espresso, ivory, antique brass) is the default (:root).
-  const palette = localStorage.getItem("palette") ?? "paper";
+
+  // Validate saved palette (built-in or imported custom theme); gracefully migrate retired IDs to default.
+  const rawPalette = localStorage.getItem("palette") ?? "paper";
+  let palette = "paper";
+  if (BUILTIN_PALETTES.has(rawPalette)) {
+    palette = rawPalette;
+  } else {
+    const customList = JSON.parse(localStorage.getItem("customThemes") || "[]");
+    if (Array.isArray(customList) && customList.some((c) => c && c.id === rawPalette)) {
+      palette = rawPalette;
+    }
+  }
   if (palette !== "paper") root.dataset.palette = palette;
+
   if (text) root.dataset.text = text;
   if (chatText) root.dataset.chatText = chatText;
   const chatFont = localStorage.getItem("chatFont");
@@ -41,9 +53,19 @@ try {
   if (avatarShape) root.dataset.avatarShape = avatarShape;
   const chatDensity = localStorage.getItem("chatDensity");
   if (chatDensity) root.dataset.chatDensity = chatDensity;
-  const season = localStorage.getItem("horrorSeason");
-  if (season && palette === "horror") root.dataset.season = season;
-  // Fonts and accent from looks.js: CSS variables, and font files to load.
+
+  // Restore cached custom theme stylesheet before paint when a custom theme is active.
+  if (palette !== "paper" && !BUILTIN_PALETTES.has(palette)) {
+    const customCSS = localStorage.getItem("customThemeCSS");
+    if (customCSS) {
+      const style = document.createElement("style");
+      style.id = "mp-custom-theme";
+      style.textContent = customCSS;
+      document.head.append(style);
+    }
+  }
+
+  // Fonts and accent override from looks.js: CSS variables, and font files to load.
   const looks = JSON.parse(localStorage.getItem("looks") || "null");
   for (const [k, v] of Object.entries(looks?.vars ?? {})) root.style.setProperty(k, v);
   for (const href of looks?.links ?? []) {

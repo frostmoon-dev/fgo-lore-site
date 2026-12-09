@@ -3,7 +3,7 @@ import { $, $$, esc, confirmDialog, toast, safeImgSrc } from "./ui.js";
 import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
-import { applyLooks, captureLookSnapshot, applyLookSnapshot } from "./looks.js";
+import { applyLooks, captureLookSnapshot, applyLookSnapshot, getCustomThemes, setCustomThemes } from "./looks.js";
 import { initSync, onSyncChange, getSyncState } from "./sync.js";
 
 // ---------- Routes ----------
@@ -252,7 +252,7 @@ function paintThemeButton() {
   $$('meta[name="theme-color"]').forEach((m) => { m.setAttribute("content", bg); m.removeAttribute("media"); });
 }
 // Settings changes the theme and colours too; follow them from one place.
-new MutationObserver(paintThemeButton).observe(document.documentElement, { attributeFilter: ["data-theme", "data-palette", "data-season"] });
+new MutationObserver(paintThemeButton).observe(document.documentElement, { attributeFilter: ["data-theme", "data-palette"] });
 themeBtn.addEventListener("click", () => {
   const root = document.documentElement;
   const next = root.dataset.theme === "dark" ? "light" : "dark";
@@ -276,7 +276,7 @@ async function syncAppearanceIfEnabled() {
     const updatedAt = Date.now();
     lastAppliedLookAt = updatedAt;
     try { localStorage.setItem("lookSyncedAt", String(updatedAt)); } catch {}
-    await saveSettings({ appearance: { snapshot: captureLookSnapshot(), updatedAt } });
+    await saveSettings({ appearance: { snapshot: captureLookSnapshot(), customThemes: getCustomThemes(), updatedAt } });
   } catch { /* ignore */ }
 }
 
@@ -284,11 +284,16 @@ async function refreshProfileAndLooks({ applyRemoteLooks = false } = {}) {
   try {
     const s = await getSettings();
     cachedProfile = s.profile ?? null;
-    if (applyRemoteLooks && s.appearance?.syncLooks !== false && s.appearance?.snapshot && (s.appearance.updatedAt ?? 0) > lastAppliedLookAt) {
-      applyLookSnapshot(s.appearance.snapshot);
-      lastAppliedLookAt = s.appearance.updatedAt;
-      try { localStorage.setItem("lookSyncedAt", String(lastAppliedLookAt)); } catch {}
-      paintThemeButton();
+    if (applyRemoteLooks && s.appearance?.syncLooks !== false) {
+      if (Array.isArray(s.appearance.customThemes)) {
+        setCustomThemes(s.appearance.customThemes);
+      }
+      if (s.appearance.snapshot && (s.appearance.updatedAt ?? 0) > lastAppliedLookAt) {
+        applyLookSnapshot(s.appearance.snapshot);
+        lastAppliedLookAt = s.appearance.updatedAt;
+        try { localStorage.setItem("lookSyncedAt", String(lastAppliedLookAt)); } catch {}
+        paintThemeButton();
+      }
     }
   } catch { /* ignore */ }
   paintAccount();

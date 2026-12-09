@@ -22,7 +22,7 @@ import {
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, activeMemories, MEMORY_KINDS,
   DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
 } from "../memory.js";
-import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML, editionsHTML } from "../looks.js";
+import { CHAT_FONTS, allThemes, getLook, setLook, setBotLook, validLook, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape } from "../ambience.js";
 import { bondChartHTML, wireBondChart } from "../chart.js";
 import { renderMarkdown, previewHTML } from "../markdown.js";
@@ -3646,12 +3646,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     `<label><input type="radio" name="${name}" value="${v}" ${value === v ? "checked" : ""}><span>${label}</span></label>`).join("")}</div>`;
 
   function openLook() {
+    const activeBotTheme = validLook(bot.look);
+    const themePref = (() => { try { return localStorage.getItem("theme") ?? "dark"; } catch { return "dark"; } })();
     const dlg = openDialog(`<div class="dialog-body look">
       <h2>Chat look &amp; atmosphere</h2>
-      <p class="hint">Changes apply immediately to this story.</p>
+      <p class="hint">Color theme, typography, and reading layout stay completely independent.</p>
       <div class="chips ux-tabbar" id="look-tabs" role="tablist" aria-label="Look categories">
         <button type="button" class="chip" role="tab" data-lt="scene" aria-selected="true" aria-pressed="true">Scene &amp; Audio</button>
-        <button type="button" class="chip" role="tab" data-lt="theme" aria-selected="false" aria-pressed="false">Theme &amp; Font</button>
+        <button type="button" class="chip" role="tab" data-lt="theme" aria-selected="false" aria-pressed="false">Color Theme</button>
+        <button type="button" class="chip" role="tab" data-lt="font" aria-selected="false" aria-pressed="false">Typography</button>
         <button type="button" class="chip" role="tab" data-lt="reading" aria-selected="false" aria-pressed="false">Reading Layout</button>
       </div>
 
@@ -3679,22 +3682,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
       </div>
 
       <div class="form-grid" data-lp="theme" hidden>
-        ${bot.look ? `<div class="field"><span class="field-label">Colours</span>
-          <p class="hint">${esc(bot.name)} has a look of its own (${esc(PALETTES.find((p) => p.key === bot.look.palette)?.label ?? "custom")}), used while you are in its stories.
-            <a href="#/bot/${bot.id}" id="look-bot">Change it in the character editor</a>.</p></div>`
-      : `<fieldset class="field"><legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
-          ${editionsHTML()}
+        <fieldset class="field"><legend class="field-label">Mode</legend>
+          ${seg("look-mode", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
         </fieldset>
-        <fieldset class="field"><legend class="field-label">Colours</legend>
+        ${activeBotTheme ? `<div class="field"><span class="field-label">Color theme</span>
+          <p class="hint">${esc(bot.name)} uses its own color theme (${esc(allThemes().find((p) => p.key === activeBotTheme.palette)?.label ?? "custom")}) in its stories.
+            <a href="#/bot/${bot.id}" id="look-bot">Change it in the character editor</a>.</p></div>`
+      : `<fieldset class="field"><legend class="field-label">Color theme</legend>
           ${paletteSwatchesHTML("look-palette", getLook("palette"))}
-          <div class="field" id="look-season-field" ${getLook("palette") === "horror" ? "" : "hidden"}>
-            <label for="look-season">Season</label>
-            <select id="look-season">
-              ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-            </select>
-          </div>
-          <p class="hint">Applies across the site. Customize accent, corners, and textures in Settings.</p>
+          <p class="hint">Pure color theme across the site—never alters your fonts. Import or export JSON themes in Settings.</p>
         </fieldset>`}
+      </div>
+
+      <div class="form-grid" data-lp="font" hidden>
         <div class="field">
           <div class="field-head">
             <span class="field-label">Story font</span>
@@ -3706,20 +3706,20 @@ export async function render(main, [botId, chatId, jumpTo]) {
           ${fontPickerHTML("look-font", CHAT_FONTS, getLook("chatFont"), { compact: true, label: "Story font" })}
           <p class="hint">Used for messages and composer. Atkinson Clear is designed for low vision and tired eyes.</p>
         </div>
-      </div>
-
-      <div class="form-grid" data-lp="reading" hidden>
-        <div class="form-row">
-          <fieldset class="field"><legend class="field-label">Actions</legend>
-            ${seg("look-actions", LOOK_ACTIONS, readLocal("chatActions", "italic"))}
-          </fieldset>
-          <fieldset class="field"><legend class="field-label">Dialogue</legend>
-            ${seg("look-quotes", LOOK_QUOTES, readLocal("chatQuotes", "tint"))}
-          </fieldset>
-        </div>
         <fieldset class="field"><legend class="field-label">Message size</legend>
           ${seg("look-size", LOOK_SIZES, readLocal("chatTextSize", "md"))}
         </fieldset>
+        <div class="form-row">
+          <fieldset class="field"><legend class="field-label">Action style</legend>
+            ${seg("look-actions", LOOK_ACTIONS, readLocal("chatActions", "italic"))}
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Dialogue tint</legend>
+            ${seg("look-quotes", LOOK_QUOTES, readLocal("chatQuotes", "tint"))}
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="form-grid" data-lp="reading" hidden>
         <div class="form-row">
           <fieldset class="field"><legend class="field-label">Layout</legend>
             ${seg("look-layout", LOOK_LAYOUTS, readLocal("chatLayout", "chat"))}
@@ -3750,7 +3750,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         t.setAttribute("aria-pressed", String(on));
       });
       $$("[data-lp]", dlg).forEach((p) => { p.hidden = p.dataset.lp !== tab; });
-      if (tab === "theme" && !lookFontsPreloaded) {
+      if (tab === "font" && !lookFontsPreloaded) {
         lookFontsPreloaded = true;
         preloadFontPreviews(CHAT_FONTS);
       }
@@ -3821,35 +3821,20 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const el = $("#look-font-val", dlg);
       if (el) el.textContent = fontShortLabel(CHAT_FONTS, getLook("chatFont"));
     };
-    const syncLookEditions = () => {
-      const cur = activeEdition();
-      $$("[data-edition]", dlg).forEach((b) => {
-        const on = b.dataset.edition === cur;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
-      paintLookFontVal();
-    };
-    $$("[data-edition]", dlg).forEach((b) => b.addEventListener("click", () => keepPlace(() => {
-      if (!applyEdition(b.dataset.edition)) return;
-      const pal = getLook("palette");
-      const palRadio = $(`input[name="look-palette"][value="${CSS.escape(pal)}"]`, dlg);
-      if (palRadio) palRadio.checked = true;
-      const seasonBox = $("#look-season-field", dlg);
-      if (seasonBox) seasonBox.hidden = pal !== "horror";
-      const seasonSel = $("#look-season", dlg);
-      if (seasonSel) seasonSel.value = getLook("horrorSeason");
-      setFontPickerValue(dlg, "look-font", getLook("chatFont"));
-      syncLookEditions();
-    })));
-    wireFontPicker(dlg, "look-font", (v) => keepPlace(() => { setLook("chatFont", v); syncLookEditions(); }));
+    $$('input[name="look-mode"]', dlg).forEach((r) => r.addEventListener("change", () => {
+      const pref = r.value;
+      try { pref === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", pref); } catch {}
+      const dark = pref === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : pref === "dark";
+      const root = document.documentElement;
+      root.classList.add("theme-switching");
+      root.dataset.theme = dark ? "dark" : "light";
+      void root.offsetHeight;
+      requestAnimationFrame(() => root.classList.remove("theme-switching"));
+    }));
+    wireFontPicker(dlg, "look-font", (v) => keepPlace(() => { setLook("chatFont", v); paintLookFontVal(); }));
     $$('input[name="look-palette"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => {
       setLook("palette", r.value);
-      const seasonBox = $("#look-season-field", dlg);
-      if (seasonBox) seasonBox.hidden = r.value !== "horror";
-      syncLookEditions();
     })));
-    $("#look-season", dlg)?.addEventListener("change", (e) => keepPlace(() => { setLook("horrorSeason", e.target.value); syncLookEditions(); }));
     $$('input[name="look-actions"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatActions", "chatActions", r.value, "italic"))));
     $$('input[name="look-quotes"]', dlg).forEach((r) => r.addEventListener("change", () => setLocal("chatQuotes", "chatQuotes", r.value, "tint")));
     $$('input[name="look-size"]', dlg).forEach((r) => r.addEventListener("change", () => keepPlace(() => setLocal("chatTextSize", "chatText", r.value, "md"))));

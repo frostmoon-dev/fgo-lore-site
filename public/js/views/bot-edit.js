@@ -1,7 +1,7 @@
 import { bots, lore, newBot, newLorebook, getSettings, getLorebooks, saveLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
 import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { estimateTokens } from "../prompt.js";
-import { SEASONS, paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
+import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
 import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
@@ -264,15 +264,9 @@ export async function render(main, [id]) {
                       <input type="file" id="place-bg-file" accept="image/*" class="sr-only"></div>
                   </div>
                   <fieldset class="field">
-                    <legend class="field-label">Character colour palette</legend>
-                    <p class="hint">Custom colours used while in this character's stories.</p>
-                    ${paletteSwatchesHTML("bot-palette", bot.look?.palette ?? "", { none: "Same as the site" })}
-                    <div class="field" id="bot-season-field" hidden>
-                      <label for="bot-season">Horror Story season</label>
-                      <select id="bot-season">
-                        ${SEASONS.map((x) => `<option value="${x.key}" ${(bot.look?.season ?? "murder") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-                      </select>
-                    </div>
+                    <legend class="field-label">Character colour theme</legend>
+                    <p class="hint">Optional color theme used while in this character's stories (never alters your fonts).</p>
+                    ${paletteSwatchesHTML("bot-palette", validLook(bot.look)?.palette ?? "", { none: "Same as the site" })}
                   </fieldset>
                   <div class="field">
                     <label for="bot-visual">Default atmosphere</label>
@@ -493,7 +487,7 @@ export async function render(main, [id]) {
     bot.bondMilestones = $("#bond-milestones", main).checked;
     bot.contentMode = val("#content-mode");
     const palette = $('input[name="bot-palette"]:checked', main)?.value ?? "";
-    bot.look = validLook(palette ? { palette, season: val("#bot-season") } : null);
+    bot.look = validLook(palette ? { palette } : null);
     const vis = val("#bot-visual");
     bot.ambience = vis && vis !== "off" ? { visual: vis } : null;
     $$("[data-bg-tags]", main).forEach((el) => { const b = bot.backgrounds[Number(el.dataset.bgTags)]; if (b) b.tags = el.value; });
@@ -698,13 +692,11 @@ export async function render(main, [id]) {
   });
   paintPlaceBgs();
   // ---- Look ----
-  // The editor wears the bot's look while you choose it.
+  // The editor wears the bot's color theme while you choose it.
   function paintLook() {
-    $("#bot-season-field", main).hidden = $('input[name="bot-palette"]:checked', main)?.value !== "horror";
     setBotLook(bot.look);
   }
   $$('input[name="bot-palette"]', main).forEach((r) => r.addEventListener("change", () => { collect(); paintLook(); }));
-  $("#bot-season", main).addEventListener("change", () => { collect(); paintLook(); });
   paintLook();
   // ---- Kind of bond ----
   function paintBondLevels(list) {

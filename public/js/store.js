@@ -116,10 +116,10 @@ export const DEFAULT_SETTINGS = {
     showBioOnHome: false,
     favoriteBotIds: [],
   },
-  // Synced appearance preferences & user-saved custom look presets.
+  // Synced appearance preferences & user-imported pure-color custom themes.
   appearance: {
     syncLooks: true,
-    savedLooks: [],
+    customThemes: [],
     snapshot: null,
     updatedAt: 0,
   },

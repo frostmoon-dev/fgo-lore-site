@@ -5,7 +5,7 @@ import {
 } from "../ui.js";
 import { getSyncState, onSyncChange, syncNow, signOut, emailSignIn, emailSignUp, setSyncKeys, deleteCloudData } from "../sync.js";
 import { savePublicCreatorProfile, normalizeCreatorHandle } from "../community.js";
-import { PALETTES, HEAD_FONTS, CHAT_FONTS, getLook, captureLookSnapshot } from "../looks.js";
+import { allThemes, HEAD_FONTS, CHAT_FONTS, getLook, getCustomThemes, captureLookSnapshot } from "../looks.js";
 
 const PROVIDER_META = {
   google: {
@@ -59,7 +59,7 @@ function profilesEqual(a, b) {
 
 function lookSummary() {
   const dark = document.documentElement.dataset.theme === "dark";
-  const pal = PALETTES.find((x) => x.key === getLook("palette"))?.label ?? "Dark Academia";
+  const pal = allThemes().find((x) => x.key === getLook("palette"))?.label ?? "Dark Magic Academia";
   const head = HEAD_FONTS.find((x) => x.key === getLook("headFont"))?.label.split(" (")[0] ?? "Marcellus";
   const chat = CHAT_FONTS.find((x) => x.key === getLook("chatFont"))?.label.split(" (")[0] ?? "Newsreader";
   return `${dark ? "Dark" : "Light"} · ${pal} · ${head} & ${chat}`;
@@ -452,7 +452,7 @@ export async function render(main) {
 
   function paint() {
     const st = getSyncState();
-    const savedLooksCount = settings.appearance?.savedLooks?.length ?? 0;
+    const customThemesCount = getCustomThemes().length;
 
     main.innerHTML = `<div class="wrap page page-narrow">
       <header class="page-head">
@@ -469,17 +469,17 @@ export async function render(main) {
         <div class="studio-bar-inner">
           <div>
             <h2 class="card-title" style="margin:0">Appearance &amp; preferences</h2>
-            <p class="hint" style="margin-top:4px">Current look: <strong>${esc(lookSummary())}</strong>${savedLooksCount ? ` · ${savedLooksCount} saved look${savedLooksCount === 1 ? "" : "s"}` : ""}</p>
+            <p class="hint" style="margin-top:4px">Current look: <strong>${esc(lookSummary())}</strong>${customThemesCount ? ` · ${customThemesCount} custom theme${customThemesCount === 1 ? "" : "s"}` : ""}</p>
           </div>
           <div class="actions">
-            <a class="btn" href="#/settings">Customize look</a>
+            <a class="btn" href="#/settings">Customize appearance</a>
             <a class="btn" href="#/personas">Personas</a>
           </div>
         </div>
         <label class="check" style="margin-top:var(--s4)">
           <input type="checkbox" id="sync-looks" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
           <span>Sync appearance &amp; reading preferences across devices
-            <small>Keeps your theme, palette, custom accent, fonts, saved looks, reading width, and texture style in sync with your library.</small>
+            <small>Keeps your color theme, imported custom themes, custom accent, fonts, reading width, and surface style in sync with your library.</small>
           </span>
         </label>
       </div>
@@ -493,7 +493,7 @@ export async function render(main) {
     $("#sync-looks", main)?.addEventListener("change", async (e) => {
       const enabled = e.target.checked;
       const patch = enabled
-        ? { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt: Date.now() }
+        ? { syncLooks: true, snapshot: captureLookSnapshot(), customThemes: getCustomThemes(), updatedAt: Date.now() }
         : { syncLooks: false };
       settings = await saveSettings({ appearance: patch });
       toast(enabled ? "Appearance preferences will sync across devices." : "Appearance preferences stay on this device only.", "ok");

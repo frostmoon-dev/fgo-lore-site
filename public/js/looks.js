@@ -1,13 +1,13 @@
-// Colours, fonts, accent and corners (Settings → Appearance, and Chat look).
-// Each choice lives in localStorage like the rest of the look. Fonts that
-// index.html does not load come from Google Fonts only once chosen, and the
-// result is cached under "looks" so theme-init.js can apply it before paint.
+// Decoupled appearance system: Color Themes (6 built-in + JSON custom themes),
+// Typography (display, reading, UI fonts), and Layout/Surface preferences.
+// Changing a Color Theme never alters fonts, corners, or reading layout;
+// changing a Font never alters colors.
 
 const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are already in index.html.
+// Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are preloaded in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
   { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
@@ -42,7 +42,7 @@ export const HEAD_FONTS = [
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
-// Graceful fallback for users who saved older font keys in localStorage.
+// Graceful fallback for older saved font keys in localStorage.
 const LEGACY_FONT_KEY = {
   niconne: "marcellus",
   cormorant: "marcellus",
@@ -56,139 +56,146 @@ const LEGACY_FONT_KEY = {
   quicksand: "alegreyasans",
 };
 
-// swatch: background, primary and accent, light theme then dark.
+// 6 distinct, zero-overlap built-in Color Themes (pure color — never override fonts or corners).
+// Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
-  { key: "paper", label: "Dark Academia", about: "Warm obsidian, aged ivory, antique brass, and oxblood.", swatch: ["#f1eadc", "#3b261d", "#7a5924"], dark: ["#0e0c0b", "#c4a265", "#7a2e3a"] },
-  { key: "storm", label: "Storm & Study", about: "Midnight navy header, misty sea slate, warm parchment linen, charcoal, and oxblood mahogany.", swatch: ["#ebe4d8", "#1d294d", "#632e2d"], dark: ["#1c2744", "#dfd6c7", "#9eb3ce"] },
-  { key: "burgundy", label: "Ink & Burgundy", about: "Ink navy (#1B2A3D), parchment cream (#EDE3C8), and burgundy leather (#5C1F2E).", swatch: ["#ede3c8", "#1b2a3d", "#5c1f2e"], dark: ["#1b2a3d", "#ede3c8", "#b84b60"] },
-  { key: "coloratura", label: "Coloratura", about: "Raw cream folio & deep umber espresso linen, accented with slate mist.", swatch: ["#eae4da", "#3a2c29", "#465368"], dark: ["#3e302d", "#ece6dc", "#b2bdd0"] },
-  { key: "oat", label: "Warm Oat & Slate", about: "Kraft linen paper in daylight, coastal chambray slate dusk at night.", swatch: ["#e0d8cb", "#2f2320", "#2c3a4e"], dark: ["#333a49", "#efeae2", "#dfd7ca"] },
-  { key: "lilac", label: "Slate & Lilac", about: "Deep slate (#17191D) and soft lilac (#D4BCC8) with smoked plum-mist harmony.", swatch: ["#efe7eb", "#17191d", "#d4bcc8"], dark: ["#17191d", "#d4bcc8", "#ede6ea"] },
-  { key: "moon", label: "Moon Cell", about: "Violet and rose, after BB.", swatch: ["#f1edf5", "#2b1e3f", "#a8234b"], dark: ["#131019", "#efeaf6", "#f07ea2"] },
-  { key: "avalon", label: "Avalon", about: "Moss green and old gold.", swatch: ["#eef1ea", "#1f3a2b", "#7a5000"], dark: ["#101511", "#e9efe6", "#e0b45a"] },
-  { key: "chaldea", label: "Chaldea", about: "Slate and holographic blue.", swatch: ["#edf0f4", "#172a45", "#1d5fa8"], dark: ["#0f131a", "#e8edf4", "#6fb0f0"] },
-  { key: "sakura", label: "Sakura", about: "Blush and plum.", swatch: ["#f7eff1", "#4a1f35", "#b0306a"], dark: ["#170f13", "#f6e9ee", "#f39abf"] },
-  { key: "ember", label: "Ember", about: "Charcoal and crimson.", swatch: ["#f2efee", "#2a1d1b", "#b3261e"], dark: ["#141010", "#f3ecea", "#ff8a7a"] },
-  { key: "mono", label: "Mono", about: "Black and white, nothing else.", swatch: ["#f4f4f4", "#111111", "#111111"], dark: ["#0d0d0d", "#f0f0f0", "#f0f0f0"] },
-  { key: "frostmoon", label: "Frostmoon", about: "Midnight indigo, winter silver, and moonlight for quiet late-night reading.",
-    swatch: ["#edf1f7", "#1f2b48", "#3f4aa6"], dark: ["#0a0e17", "#d9e6ff", "#8cb8ff"],
-    fonts: {
-      chat: { stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500") },
-      head: { stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
-    } },
-  { key: "sith", label: "Baobhan Sith", about: "After Fairy Knight Tristan (FGO): porcelain and black velvet, crimson-rose heels, lace-trimmed cards and thorny elegance.",
-    swatch: ["#f3ecee", "#4c2233", "#943556"], dark: ["#161114", "#efe6ea", "#e295b0"],
-    fonts: {
-      chat: { stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400..600;1,400") },
-      head: { stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
-    } },
-  // A whole look rather than colours alone: its fonts replace the defaults
-  // (a font picked in Settings still wins), and style.css adds the borders,
-  // square corners, grain and faded photographs.
-  { key: "horror", label: "Horror Story", about: "After American Horror Story: tall Art Nouveau titles in blood red, like the show's Mackintosh-style logo; typewritten case-file labels; antique print for the story; hand-inked borders and moving film grain, after the Super 16mm opening titles. Pick a season below.",
-    swatch: ["#e6dcc8", "#1b1311", "#8f1218"], dark: ["#0d0b0a", "#e9dfcc", "#e2463e"],
-    squareCorners: true,
-    fonts: {
-      site: { stack: '"Special Elite", "Courier New", monospace', href: gf("Special+Elite") },
-      chat: { stack: `"IM Fell English", ${SERIF}`, href: gf("IM+Fell+English:ital@0;1") },
-      // The logo is ITC Willow, after Charles Rennie Mackintosh's lettering
-      // (neither is free); Aubrey is the closest free condensed Art Nouveau face.
-      head: { stack: `"Aubrey", "IM Fell English SC", ${SERIF}`, href: gf("Aubrey") },
-    } },
+  {
+    key: "paper",
+    label: "Dark Magic Academia",
+    about: "Warm obsidian and cotton parchment, aged ivory, antique brass, and oxblood.",
+    swatch: ["#efe8da", "#3b261d", "#7a5822"],
+    dark: ["#12100e", "#ece3d2", "#c8a668"],
+    modes: {
+      light: {
+        bg: "#efe8da", surface: "#f7f2e8", raised: "#fcf9f2",
+        ink: "#1b1613", narration: "#3d342d", muted: "#615447",
+        primary: "#3b261d", accent: "#7a5822",
+        navBg: "#261b17", sidebarBg: "#e7decb", danger: "#8c2c38", ok: "#385c3b",
+      },
+      dark: {
+        bg: "#12100e", surface: "#181513", raised: "#201c19",
+        ink: "#ece3d2", narration: "#c5b9a6", muted: "#9e9180",
+        primary: "#ece3d2", accent: "#c8a668",
+        navBg: "#100e0d", sidebarBg: "#141110", danger: "#e0828b", ok: "#94b58c",
+      },
+    },
+  },
+  {
+    key: "storm",
+    label: "Storm & Study",
+    about: "Midnight navy masthead, misty slate canvas, warm linen folios, and oxblood mahogany.",
+    swatch: ["#efeae1", "#1d294d", "#6e3133"],
+    dark: ["#15171c", "#e2dcd0", "#9bb4d4"],
+    modes: {
+      light: {
+        bg: "#dde2e8", surface: "#efeae1", raised: "#f7f3ec",
+        ink: "#1a1e29", narration: "#32394a", muted: "#50586b",
+        primary: "#1d294d", accent: "#6e3133",
+        navBg: "#1b2646", sidebarBg: "#d7dde5", danger: "#8c2a30", ok: "#2e5947",
+      },
+      dark: {
+        bg: "#15171c", surface: "#1c1f26", raised: "#242832",
+        ink: "#e8e4dc", narration: "#c6cad4", muted: "#98a0b0",
+        primary: "#e2dcd0", accent: "#9bb4d4",
+        navBg: "#18223b", sidebarBg: "#131722", danger: "#e48b8d", ok: "#91bea3",
+      },
+    },
+  },
+  {
+    key: "frostmoon",
+    label: "Frostmoon",
+    about: "Midnight indigo, winter silver, and cool moonlight blue for late-night reading.",
+    swatch: ["#eaeff7", "#1d2b4d", "#3948a8"],
+    dark: ["#0f1420", "#dce8ff", "#8cb8ff"],
+    modes: {
+      light: {
+        bg: "#eaeff7", surface: "#f5f8fd", raised: "#fcfdff",
+        ink: "#131a29", narration: "#313d57", muted: "#505e7a",
+        primary: "#1d2b4d", accent: "#3948a8",
+        navBg: "#1b2744", sidebarBg: "#e2e9f4", danger: "#9e2d40", ok: "#29664d",
+      },
+      dark: {
+        bg: "#0f1420", surface: "#151c2c", raised: "#1d263b",
+        ink: "#e8effa", narration: "#c2cfe6", muted: "#93a4c2",
+        primary: "#dce8ff", accent: "#8cb8ff",
+        navBg: "#121a2d", sidebarBg: "#0d121d", danger: "#ee8998", ok: "#84c7a6",
+      },
+    },
+  },
+  {
+    key: "sith",
+    label: "Baobhan Sith",
+    about: "Rose parchment and matte aubergine velvet with desaturated tea-rose accents.",
+    swatch: ["#f1eaed", "#4b2133", "#913354"],
+    dark: ["#161114", "#f0e7eb", "#e296b1"],
+    modes: {
+      light: {
+        bg: "#f1eaed", surface: "#f9f5f6", raised: "#fefcfd",
+        ink: "#22161c", narration: "#48343d", muted: "#69545e",
+        primary: "#4b2133", accent: "#913354",
+        navBg: "#361624", sidebarBg: "#eadfe4", danger: "#99293d", ok: "#366346",
+      },
+      dark: {
+        bg: "#161114", surface: "#1e171b", raised: "#271e23",
+        ink: "#f0e7eb", narration: "#d2c0c8", muted: "#a9959e",
+        primary: "#f0e7eb", accent: "#e296b1",
+        navBg: "#24131c", sidebarBg: "#140f12", danger: "#eb8e9c", ok: "#93bf9c",
+      },
+    },
+  },
+  {
+    key: "avalon",
+    label: "Avalon",
+    about: "Deep forest moss, botanical linen paper, and tarnished old gold.",
+    swatch: ["#eaeee6", "#1e3b2a", "#7a5208"],
+    dark: ["#111612", "#e9efe6", "#dab056"],
+    modes: {
+      light: {
+        bg: "#eaeee6", surface: "#f5f8f2", raised: "#fcfdf9",
+        ink: "#162018", narration: "#344437", muted: "#536455",
+        primary: "#1e3b2a", accent: "#7a5208",
+        navBg: "#1c3627", sidebarBg: "#e1e8db", danger: "#913135", ok: "#2b6340",
+      },
+      dark: {
+        bg: "#111612", surface: "#171e18", raised: "#1f2820",
+        ink: "#e9efe6", narration: "#c4d1c1", muted: "#98a896",
+        primary: "#e9efe6", accent: "#dab056",
+        navBg: "#15221a", sidebarBg: "#0f1410", danger: "#e48b8c", ok: "#8dc497",
+      },
+    },
+  },
+  {
+    key: "mono",
+    label: "Mono",
+    about: "Strict achromatic ink and paper with zero chroma.",
+    swatch: ["#eeeeee", "#141414", "#595959"],
+    dark: ["#111111", "#f0f0f0", "#9a9a9a"],
+    modes: {
+      light: {
+        bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
+        ink: "#121212", narration: "#383838", muted: "#595959",
+        primary: "#141414", accent: "#262626",
+        navBg: "#141414", sidebarBg: "#e7e7e7", danger: "#404040", ok: "#333333",
+      },
+      dark: {
+        bg: "#111111", surface: "#181818", raised: "#202020",
+        ink: "#f0f0f0", narration: "#c7c7c7", muted: "#9a9a9a",
+        primary: "#f0f0f0", accent: "#d9d9d9",
+        navBg: "#151515", sidebarBg: "#0e0e0e", danger: "#d4d4d4", ok: "#bfbfbf",
+      },
+    },
+  },
 ];
 
-// Horror Story's seasons, the looks fans know them by.
-export const SEASONS = [
-  { key: "murder", label: "Murder House", about: "Blood red on black, the house on Westmoreland Place." },
-  { key: "asylum", label: "Asylum", about: "Briarcliff: institutional green, rust, and ruled case files." },
-  { key: "coven", label: "Coven", about: "Black lace and white, with a witch's violet." },
-  { key: "hotel", label: "Hotel", about: "The Cortez: art deco crimson and gold, with neon." },
-  { key: "apocalypse", label: "Apocalypse", about: "Outpost 3: fallout ash, charred obsidian, sulphur gold and hellfire ember." },
-];
+const BUILTIN_KEYS = new Set(PALETTES.map((p) => p.key));
 
-// Short lines the fandom quotes most, shown under the home page title.
-// A season shows its own line; the others take turns, one a day.
-const EPIGRAPHS = [
-  { season: "murder", text: "Normal people scare me.", who: "Tate Langdon, Murder House" },
-  { season: "asylum", text: "All monsters are human.", who: "Sister Jude, Asylum" },
-  { season: "coven", text: "Surprise, bitch.", who: "Madison Montgomery, Coven" },
-  { season: "hotel", text: "Goddesses don't speak in whispers. They scream.", who: "The Countess, Hotel" },
-  { season: "apocalypse", text: "Find our sisters.", who: "Cordelia Goode, Apocalypse" },
-];
 const THEME_EPIGRAPHS = {
   sith: { text: "If you're going to break, at least make it pretty.", who: "Baobhan Sith, Fairy Knight Tristan" },
 };
 export function epigraph() {
   const palette = botLook?.palette ?? getLook("palette");
-  if (palette === "horror") {
-    const season = botLook?.season ?? getLook("horrorSeason");
-    return EPIGRAPHS.find((e) => e.season === season)
-      ?? EPIGRAPHS[Math.floor(Date.now() / 86400000) % EPIGRAPHS.length];
-  }
   return THEME_EPIGRAPHS[palette] ?? null;
 }
-
-// Curated palette + font pairings: each combines a WCAG-checked colour palette
-// with harmonised heading, reading prose, and UI typefaces. Picking one updates
-// every slot at once; individual controls remain editable underneath.
-export const EDITIONS = [
-  {
-    key: "atelier", label: "Dark Academia", pair: "Marcellus · Newsreader",
-    about: "Warm obsidian study, aged ivory paper, tarnished antique brass, and oxblood accents.",
-    palette: "paper", headFont: "marcellus", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
-  },
-  {
-    key: "storm", label: "Storm & Study", pair: "Piazzolla · Newsreader",
-    about: "Midnight navy masthead, misty sea slate, warm parchment linen, charcoal, and oxblood mahogany.",
-    palette: "storm", headFont: "piazzolla", chatFont: "newsreader", siteFont: "sourcesans", corners: "sharp",
-  },
-  {
-    key: "burgundy", label: "Ink & Burgundy", pair: "Marcellus · Crimson",
-    about: "Ink navy, parchment cream, and burgundy leather binding with classic bookish serifs.",
-    palette: "burgundy", headFont: "marcellus", chatFont: "crimson", siteFont: "sourcesans", corners: "sharp",
-  },
-  {
-    key: "coloratura", label: "Coloratura Folio", pair: "Baskervville · Vollkorn",
-    about: "Raw cream cotton folio by day, espresso linen umber by night, accented in slate mist.",
-    palette: "coloratura", headFont: "baskervville", chatFont: "vollkorn", siteFont: "sourcesans", corners: "sharp",
-  },
-  {
-    key: "kyoto", label: "Kyoto Linen", pair: "Piazzolla · Spectral",
-    about: "Unbleached kraft oat and coastal slate dusk paired with refined editorial serifs.",
-    palette: "oat", headFont: "piazzolla", chatFont: "spectral", siteFont: "publicsans", corners: "sharp",
-  },
-  {
-    key: "lilac", label: "Slate & Lilac", pair: "Instrument Serif · Newsreader",
-    about: "Deep slate (#17191D) and soft lilac (#D4BCC8) paired with tall condensed editorial headings.",
-    palette: "lilac", headFont: "instrument", chatFont: "newsreader", siteFont: "karla", corners: "soft",
-  },
-  {
-    key: "aldine", label: "Aldine Classic", pair: "Source Serif · Garamond",
-    about: "Moss green and antique gold hardcover styling with transitional titles and archival Garamond prose.",
-    palette: "avalon", headFont: "sourceserif", chatFont: "garamond", siteFont: "sourcesans", corners: "sharp",
-  },
-  {
-    key: "frostmoon", label: "Frostmoon Nocturne", pair: "Petrona · Literata",
-    about: "Midnight indigo and winter silver with Literata's open letterforms, built for late-night reading.",
-    palette: "frostmoon", headFont: "petrona", chatFont: "literata", siteFont: "publicsans", corners: "sharp",
-  },
-  {
-    key: "velvet", label: "Velvet Thorn", pair: "Bodoni · Crimson",
-    about: "Porcelain and matte aubergine velvet with tea-rose accents and dramatic Didone headlines.",
-    palette: "sith", headFont: "bodoni", chatFont: "crimson", siteFont: "alegreyasans", corners: "sharp",
-  },
-  {
-    key: "outpost", label: "Outpost 3 Dossier", pair: "Aubrey · IM Fell",
-    about: "Fallout ash, charred umber and antique brass with typewritten case-file labels and antique print.",
-    palette: "horror", season: "apocalypse", headFont: "baskervville", chatFont: "vollkorn", siteFont: "sourcesans", corners: "sharp",
-    swatch: ["#e7e1d6", "#4a3728", "#7a541b"], dark: ["#141210", "#e8e0d3", "#d4ad6e"],
-  },
-  {
-    key: "daylight", label: "Clear Daylight", pair: "Source Serif · Atkinson",
-    about: "Calm slate paper with Braille Institute's Atkinson Hyperlegible for effortless, low-strain reading.",
-    palette: "chaldea", headFont: "sourceserif", chatFont: "clear", siteFont: "clear", corners: "soft",
-  },
-];
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 export const SURFACE_STYLES = [["sculpted", "Neomorphic"], ["soft", "Subtle"], ["flat", "Flat"]];
@@ -197,7 +204,7 @@ export const TEXTURES = [["fgo", "Engraved"], ["subtle", "Subtle"], ["clean", "C
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
 export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "marcellus", corners: "sharp", accent: "", horrorSeason: "murder" };
+const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "marcellus", corners: "sharp", accent: "" };
 const PREF_DEFAULTS = {
   theme: "dark",
   textSize: "md",
@@ -228,7 +235,318 @@ const PREF_DATA_ATTR = {
   chatDensity: "chatDensity",
 };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
+const CUSTOM_THEMES_STORAGE_KEY = "customThemes";
+const CUSTOM_THEME_CSS_KEY = "customThemeCSS";
+const MAX_CUSTOM_THEMES = 24;
 
+// ---------- Color math & validation ----------
+const luminance = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+export const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v ?? "").trim());
+const normHex = (v) => {
+  const s = String(v ?? "").trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toLowerCase();
+  }
+  return "";
+};
+const onColor = (bgHex) => (contrast(bgHex, "#ffffff") >= contrast(bgHex, "#111111") ? "#ffffff" : "#111111");
+const isDarkHex = (hex) => luminance(hex) < 0.28;
+
+// ---------- Custom Themes (moonpaper-theme v1 JSON) ----------
+const REQUIRED_MODE_KEYS = ["bg", "surface", "raised", "ink", "muted", "primary", "accent"];
+const OPTIONAL_MODE_KEYS = ["narration", "navBg", "sidebarBg", "danger", "ok"];
+
+function slugifyThemeId(raw, fallback = "custom-theme") {
+  const base = String(raw ?? "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  const clean = base || fallback;
+  if (BUILTIN_KEYS.has(clean) || clean === "academia" || clean === "default") return `custom-${clean}`;
+  return clean;
+}
+
+function validateModeTokens(obj, modeLabel) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    throw new Error(`Theme "${modeLabel}" mode must be an object.`);
+  }
+  const out = {};
+  for (const k of REQUIRED_MODE_KEYS) {
+    const hex = normHex(obj[k]);
+    if (!hex) throw new Error(`Theme "${modeLabel}.${k}" must be a valid 6-digit hex color (e.g. #1a1720).`);
+    out[k] = hex;
+  }
+  for (const k of OPTIONAL_MODE_KEYS) {
+    if (obj[k] == null || obj[k] === "") continue;
+    const hex = normHex(obj[k]);
+    if (!hex) throw new Error(`Theme "${modeLabel}.${k}" must be a valid hex color.`);
+    out[k] = hex;
+  }
+  return out;
+}
+
+export function validateThemeObject(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Theme JSON must be an object.");
+  }
+  if (raw.format !== "moonpaper-theme") {
+    throw new Error('Invalid theme format. Expected "format": "moonpaper-theme".');
+  }
+  if (raw.version !== 1) {
+    throw new Error('Unsupported theme version. Expected "version": 1.');
+  }
+  const name = String(raw.name ?? "").trim().replace(/\s+/g, " ").slice(0, 48);
+  if (!name) throw new Error('Theme must include a non-empty "name".');
+  const author = String(raw.author ?? "").trim().replace(/\s+/g, " ").slice(0, 48);
+  const id = slugifyThemeId(raw.id || name);
+
+  if (!raw.modes || typeof raw.modes !== "object" || Array.isArray(raw.modes)) {
+    throw new Error('Theme must include a "modes" object with "dark" and/or "light".');
+  }
+  const hasDark = raw.modes.dark != null;
+  const hasLight = raw.modes.light != null;
+  if (!hasDark && !hasLight) {
+    throw new Error('Theme "modes" must provide at least one of "dark" or "light".');
+  }
+  const dark = hasDark ? validateModeTokens(raw.modes.dark, "dark") : null;
+  const light = hasLight ? validateModeTokens(raw.modes.light, "light") : null;
+
+  return {
+    format: "moonpaper-theme",
+    version: 1,
+    id,
+    name,
+    ...(author ? { author } : {}),
+    modes: {
+      ...(dark ? { dark } : {}),
+      ...(light ? { light } : {}),
+    },
+  };
+}
+
+export function parseThemeJSON(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(text ?? ""));
+  } catch (err) {
+    throw new Error(`Invalid JSON: ${err.message}`);
+  }
+  return validateThemeObject(parsed);
+}
+
+export function getCustomThemes() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_THEMES_STORAGE_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const item of raw) {
+      try {
+        const clean = validateThemeObject(item);
+        if (seen.has(clean.id)) continue;
+        seen.add(clean.id);
+        out.push(clean);
+      } catch { /* drop corrupted entries silently */ }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function setCustomThemes(list) {
+  const cleanList = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    try {
+      const clean = validateThemeObject(item);
+      if (seen.has(clean.id)) continue;
+      seen.add(clean.id);
+      cleanList.push(clean);
+    } catch { /* ignore invalid entries */ }
+    if (cleanList.length >= MAX_CUSTOM_THEMES) break;
+  }
+  try {
+    if (cleanList.length) localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify(cleanList));
+    else localStorage.removeItem(CUSTOM_THEMES_STORAGE_KEY);
+  } catch { /* private mode */ }
+  applyLooks();
+  return cleanList;
+}
+
+export function saveCustomTheme(rawTheme) {
+  const clean = validateThemeObject(rawTheme);
+  const existing = getCustomThemes().filter((t) => t.id !== clean.id);
+  const next = [clean, ...existing].slice(0, MAX_CUSTOM_THEMES);
+  setCustomThemes(next);
+  return clean;
+}
+
+export function deleteCustomTheme(id) {
+  const next = getCustomThemes().filter((t) => t.id !== id);
+  const active = getLook("palette");
+  if (active === id) {
+    try { localStorage.removeItem("palette"); } catch {}
+  }
+  setCustomThemes(next);
+  return next;
+}
+
+export function allThemes() {
+  const custom = getCustomThemes().map((t) => {
+    const lt = t.modes.light ?? t.modes.dark;
+    const dk = t.modes.dark ?? t.modes.light;
+    return {
+      key: t.id,
+      label: t.name,
+      author: t.author || "",
+      about: t.author ? `Custom theme by ${t.author}.` : "Imported custom theme.",
+      swatch: [lt.bg, lt.primary, lt.accent],
+      dark: [dk.bg, dk.primary, dk.accent],
+      custom: true,
+      theme: t,
+    };
+  });
+  return [...PALETTES, ...custom];
+}
+
+export function resolvePaletteKey(raw) {
+  const key = String(raw ?? "").trim();
+  if (!key || key === "academia" || key === "default") return DEFAULTS.palette;
+  if (BUILTIN_KEYS.has(key)) return key;
+  if (getCustomThemes().some((t) => t.id === key)) return key;
+  return DEFAULTS.palette;
+}
+
+function buildModeVars(tokens, mode) {
+  const isDark = mode === "dark";
+  const narration = tokens.narration || (isDark ? `color-mix(in srgb, ${tokens.ink} 82%, ${tokens.bg})` : `color-mix(in srgb, ${tokens.ink} 78%, ${tokens.bg})`);
+  const navBg = tokens.navBg || (isDark ? `color-mix(in srgb, ${tokens.bg} 86%, #000000)` : `color-mix(in srgb, ${tokens.primary} 88%, #000000)`);
+  const navIsDark = isDarkHex(navBg);
+  const navInk = navIsDark ? "#f2f2f2" : "#141414";
+  const navMuted = navIsDark ? "rgba(242, 242, 242, .72)" : "rgba(20, 20, 20, .68)";
+  const navSurface = navIsDark ? "rgba(255, 255, 255, .09)" : "rgba(0, 0, 0, .06)";
+  const navSurfaceHover = navIsDark ? "rgba(255, 255, 255, .16)" : "rgba(0, 0, 0, .12)";
+  const navLine = `color-mix(in srgb, ${tokens.accent} 32%, ${navIsDark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.16)"})`;
+  const navActiveBg = `color-mix(in srgb, ${tokens.accent} ${navIsDark ? "24%" : "18%"}, ${navBg})`;
+  const navActiveInk = navIsDark ? "#ffffff" : "#111111";
+  const navActiveLine = tokens.accent;
+  const sidebarBg = tokens.sidebarBg || (isDark ? `color-mix(in srgb, ${tokens.bg} 90%, #000000)` : `color-mix(in srgb, ${tokens.bg} 92%, ${tokens.ink})`);
+  const danger = tokens.danger || (isDark ? "#e68595" : "#962a3b");
+  const ok = tokens.ok || (isDark ? "#8ec7a7" : "#2f6444");
+  const fill = isDark
+    ? `color-mix(in srgb, ${tokens.surface} 62%, ${tokens.raised})`
+    : `color-mix(in srgb, ${tokens.bg} 74%, ${tokens.ink} 6%)`;
+  const fillStrong = isDark
+    ? `color-mix(in srgb, ${tokens.raised} 88%, ${tokens.ink} 6%)`
+    : `color-mix(in srgb, ${tokens.bg} 66%, ${tokens.ink} 12%)`;
+  const primaryHover = `color-mix(in srgb, ${tokens.primary} 86%, ${isDark ? "#ffffff" : tokens.ink})`;
+  const accentHover = `color-mix(in srgb, ${tokens.accent} 82%, ${isDark ? "#ffffff" : tokens.ink})`;
+  const accentSoft = `color-mix(in srgb, ${tokens.accent} ${isDark ? "18%" : "13%"}, ${tokens.surface})`;
+
+  return [
+    `--bg: ${tokens.bg};`,
+    `--bg-desk: color-mix(in srgb, ${tokens.bg} ${isDark ? "82%" : "93%"}, ${isDark ? "#000000" : tokens.ink});`,
+    `--surface: ${tokens.surface};`,
+    `--raised: ${tokens.raised};`,
+    `--fill: ${fill};`,
+    `--fill-strong: ${fillStrong};`,
+    `--ink: ${tokens.ink};`,
+    `--narration: ${narration};`,
+    `--muted: ${tokens.muted};`,
+    `--ink-dim: color-mix(in srgb, ${tokens.muted} 78%, ${tokens.bg});`,
+    `--line-quiet: color-mix(in srgb, ${tokens.ink} ${isDark ? "9%" : "8%"}, transparent);`,
+    `--line: color-mix(in srgb, ${tokens.ink} ${isDark ? "15%" : "14%"}, transparent);`,
+    `--line-strong: color-mix(in srgb, ${tokens.ink} ${isDark ? "34%" : "32%"}, transparent);`,
+    `--primary: ${tokens.primary};`,
+    `--primary-hover: ${primaryHover};`,
+    `--on-primary: ${onColor(tokens.primary)};`,
+    `--accent: ${tokens.accent};`,
+    `--accent-hover: ${accentHover};`,
+    `--on-accent: ${onColor(tokens.accent)};`,
+    `--accent-soft: ${accentSoft};`,
+    `--danger: ${danger};`,
+    `--ok: ${ok};`,
+    `--candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, ${tokens.accent} ${isDark ? "6%" : "7%"}, transparent) 0%, transparent 66%);`,
+    `--ambient-secondary: color-mix(in srgb, ${tokens.accent} ${isDark ? "6%" : "5%"}, transparent);`,
+    `--nav-bg: ${navBg};`,
+    `--nav-ink: ${navInk};`,
+    `--nav-muted: ${navMuted};`,
+    `--nav-surface: ${navSurface};`,
+    `--nav-surface-hover: ${navSurfaceHover};`,
+    `--nav-line: ${navLine};`,
+    `--nav-active-bg: ${navActiveBg};`,
+    `--nav-active-ink: ${navActiveInk};`,
+    `--nav-active-line: ${navActiveLine};`,
+    `--sidebar-bg: ${sidebarBg};`,
+  ].join(" ");
+}
+
+export function buildCustomThemeCSS(theme) {
+  if (!theme) return "";
+  const id = theme.id.replace(/[^a-z0-9_-]/gi, "");
+  if (!id) return "";
+  const light = theme.modes.light ?? theme.modes.dark;
+  const dark = theme.modes.dark ?? theme.modes.light;
+  return [
+    `:root[data-palette="${id}"] { ${buildModeVars(light, "light")} }`,
+    `:root[data-palette="${id}"][data-theme="dark"] { ${buildModeVars(dark, "dark")} }`,
+  ].join("\n");
+}
+
+function injectCustomThemeCSS(css) {
+  let el = document.getElementById("mp-custom-theme");
+  if (!css) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "mp-custom-theme";
+    document.head.append(el);
+  }
+  if (el.textContent !== css) el.textContent = css;
+}
+
+export function exportCurrentThemeJSON() {
+  const key = getLook("palette");
+  const customAccent = getLook("accent");
+  const custom = getCustomThemes().find((t) => t.id === key);
+  if (custom) {
+    const out = structuredClone(custom);
+    if (isHex(customAccent)) {
+      if (out.modes.dark) out.modes.dark.accent = customAccent.toLowerCase();
+      if (out.modes.light) out.modes.light.accent = customAccent.toLowerCase();
+    }
+    return JSON.stringify(out, null, 2);
+  }
+  const built = PALETTES.find((p) => p.key === key) ?? PALETTES[0];
+  const out = {
+    format: "moonpaper-theme",
+    version: 1,
+    id: built.key === "paper" ? "dark-magic-academia" : built.key,
+    name: built.label,
+    author: "MoonPaper",
+    modes: structuredClone(built.modes),
+  };
+  if (isHex(customAccent)) {
+    out.modes.dark.accent = customAccent.toLowerCase();
+    out.modes.light.accent = customAccent.toLowerCase();
+  }
+  return JSON.stringify(out, null, 2);
+}
+
+// ---------- Preferences & Looks ----------
 export function getPref(key) {
   try { return localStorage.getItem(key) ?? PREF_DEFAULTS[key]; } catch { return PREF_DEFAULTS[key]; }
 }
@@ -259,7 +577,6 @@ export function captureLookSnapshot() {
   return {
     theme,
     palette: getLook("palette"),
-    horrorSeason: getLook("horrorSeason"),
     accent: getLook("accent"),
     corners: getLook("corners"),
     siteFont: getLook("siteFont"),
@@ -283,7 +600,8 @@ export function captureLookSnapshot() {
 export function applyLookSnapshot(snap) {
   if (!snap || typeof snap !== "object") return;
   const saveLookKey = (k, v) => {
-    try { !v || v === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ }
+    const clean = k === "palette" ? resolvePaletteKey(v) : v;
+    try { !clean || clean === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, clean); } catch { /* private mode */ }
   };
   for (const k of Object.keys(DEFAULTS)) {
     if (k in snap) saveLookKey(k, snap[k]);
@@ -303,6 +621,7 @@ export function getLook(key) {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return DEFAULTS[key];
+    if (key === "palette") return resolvePaletteKey(raw);
     if ((key === "chatFont" || key === "siteFont" || key === "headFont") && LEGACY_FONT_KEY[raw]) {
       return LEGACY_FONT_KEY[raw];
     }
@@ -311,126 +630,78 @@ export function getLook(key) {
 }
 
 export function setLook(key, value) {
-  try { !value || value === DEFAULTS[key] ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* private mode */ }
+  const clean = key === "palette" ? resolvePaletteKey(value) : value;
+  try { !clean || clean === DEFAULTS[key] ? localStorage.removeItem(key) : localStorage.setItem(key, clean); } catch { /* private mode */ }
   applyLooks();
 }
 
-export function applyEdition(key) {
-  const ed = EDITIONS.find((e) => e.key === key);
-  if (!ed) return null;
-  const save = (k, v) => {
-    try { !v || v === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ }
-  };
-  save("palette", ed.palette);
-  save("horrorSeason", ed.season ?? DEFAULTS.horrorSeason);
-  save("siteFont", ed.siteFont ?? DEFAULTS.siteFont);
-  save("headFont", ed.headFont ?? DEFAULTS.headFont);
-  save("chatFont", ed.chatFont ?? DEFAULTS.chatFont);
-  save("corners", ed.corners ?? DEFAULTS.corners);
-  save("accent", "");
-  applyLooks();
-  return ed;
-}
-
-export function activeEdition() {
-  if (isHex(getLook("accent"))) return null;
-  const palette = getLook("palette");
-  const season = getLook("horrorSeason");
-  const siteFont = getLook("siteFont");
-  const headFont = getLook("headFont");
-  const chatFont = getLook("chatFont");
-  const corners = getLook("corners");
-  return EDITIONS.find((ed) =>
-    ed.palette === palette &&
-    (ed.palette !== "horror" || (ed.season ?? "murder") === season) &&
-    (ed.siteFont ?? DEFAULTS.siteFont) === siteFont &&
-    (ed.headFont ?? DEFAULTS.headFont) === headFont &&
-    (ed.chatFont ?? DEFAULTS.chatFont) === chatFont &&
-    (ed.palette === "horror" || (ed.corners ?? DEFAULTS.corners) === corners)
-  )?.key ?? null;
-}
-
-// ---------- Accent ----------
-const luminance = (hex) => {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-};
-export function contrast(a, b) {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
-export const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v ?? ""));
-
-// One colour for both themes: hover leans toward the ink, the soft tint
-// toward the surface, so both follow light and dark on their own.
+// ---------- Accent override ----------
 function accentVars(hex) {
   return {
     "--accent": hex,
     "--accent-hover": `color-mix(in srgb, ${hex} 78%, var(--ink))`,
-    "--accent-soft": `color-mix(in srgb, ${hex} 20%, var(--surface))`,
-    "--on-accent": contrast(hex, "#ffffff") >= contrast(hex, "#111111") ? "#ffffff" : "#111111",
+    "--accent-soft": `color-mix(in srgb, ${hex} 16%, var(--surface))`,
+    "--on-accent": onColor(hex),
   };
 }
 
-// ---------- A look per bot ----------
-// A bot may carry colours of its own: { palette, season }. While one is set
-// (in that bot's chat or editor) it stands in for the site's colours and
-// season; fonts you picked yourself still win. It is never saved as the
-// site's look, so the next page load starts from your own.
+// ---------- Per-bot color theme ----------
 let botLook = null;
-export const validLook = (look) => (look && PALETTES.some((p) => p.key === look.palette)
-  ? { palette: look.palette, ...(look.palette === "horror" ? { season: SEASONS.some((s) => s.key === look.season) ? look.season : "murder" } : {}) }
-  : null);
+export const validLook = (look) => {
+  if (!look?.palette) return null;
+  const key = String(look.palette).trim();
+  const exists = BUILTIN_KEYS.has(key) || getCustomThemes().some((t) => t.id === key);
+  return exists ? { palette: key } : null;
+};
 export function setBotLook(look) {
   botLook = validLook(look);
   applyLooks();
 }
 
-// ---------- Apply ----------
+// ---------- Apply (strict separation: themes never touch fonts; fonts never touch colors) ----------
 export function applyLooks() {
   const root = document.documentElement;
   const pick = (list, key) => list.find((f) => f.key === getLook(key)) ?? list[0];
-  const palette = botLook?.palette ?? getLook("palette");
-  // A palette with fonts of its own fills each slot left at its default.
-  const own = PALETTES.find((p) => p.key === palette)?.fonts;
-  const chat = own?.chat && getLook("chatFont") === DEFAULTS.chatFont ? { key: "theme", ...own.chat } : pick(CHAT_FONTS, "chatFont");
-  const site = own?.site && getLook("siteFont") === DEFAULTS.siteFont ? { key: "theme", ...own.site } : pick(SITE_FONTS, "siteFont");
-  const head = own?.head && getLook("headFont") === DEFAULTS.headFont ? { key: "theme", ...own.head } : pick(HEAD_FONTS, "headFont");
+  const palette = resolvePaletteKey(botLook?.palette ?? getLook("palette"));
+  const customTheme = getCustomThemes().find((t) => t.id === palette) ?? null;
+
+  const chat = pick(CHAT_FONTS, "chatFont");
+  const site = pick(SITE_FONTS, "siteFont");
+  const head = pick(HEAD_FONTS, "headFont");
 
   const vars = {};
   if (site.key !== DEFAULTS.siteFont) vars["--font"] = site.stack;
   if (chat.key !== DEFAULTS.chatFont) vars["--chat-font"] = chat.stack;
   if (head.key !== DEFAULTS.headFont) vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
-  // Your own accent belongs to your colours, not to a bot's.
   const accent = botLook ? "" : getLook("accent");
   if (isHex(accent)) Object.assign(vars, accentVars(accent));
   for (const k of VARS) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
-  if (chat.key === DEFAULTS.chatFont || chat.key === "theme") delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
+  delete root.dataset.season;
+  if (chat.key === DEFAULTS.chatFont) delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
   const corners = getLook("corners");
   if (corners === "sharp") delete root.dataset.corners; else root.dataset.corners = corners;
-  const season = palette === "horror" ? botLook?.season ?? getLook("horrorSeason") : "murder";
-  if (season === "murder") delete root.dataset.season; else root.dataset.season = season;
-  if (palette === "horror") addScratchFilter();
+
+  const customCSS = customTheme ? buildCustomThemeCSS(customTheme) : "";
+  injectCustomThemeCSS(customCSS);
 
   const links = [...new Set([chat, site, head].map((f) => f.href).filter(Boolean))];
   loadFonts(links);
-  if (botLook) return; // the saved look stays your own
-  try { localStorage.setItem("looks", JSON.stringify({ vars, links })); } catch { /* private mode */ }
-}
-
-// Rough, scratched edges for big titles, like the show's logo. A CSS filter
-// can only point at an SVG filter in the same page, so it is added here once.
-function addScratchFilter() {
-  if (document.getElementById("mp-scratch")) return;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
-  svg.innerHTML = '<filter id="mp-scratch" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="1" seed="7" result="n"/>' +
-    '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>';
-  document.body.append(svg);
+  if (botLook) return;
+  try {
+    localStorage.setItem("looks", JSON.stringify({ vars, links }));
+    if (customCSS) localStorage.setItem(CUSTOM_THEME_CSS_KEY, customCSS);
+    else localStorage.removeItem(CUSTOM_THEME_CSS_KEY);
+    // Clean up retired keys silently without touching fonts/layout.
+    localStorage.removeItem("horrorSeason");
+    const savedPal = localStorage.getItem("palette");
+    if (savedPal && savedPal !== palette) {
+      if (palette === DEFAULTS.palette) localStorage.removeItem("palette");
+      else localStorage.setItem("palette", palette);
+    }
+  } catch { /* private mode */ }
 }
 
 export function loadFonts(links) {
@@ -549,35 +820,21 @@ export function wireFontPicker(root, id, onChange) {
   });
 }
 
-export function editionsHTML(currentKey = activeEdition()) {
-  return `<div class="editions" role="group" aria-label="Curated editions">${EDITIONS.map((ed) => {
-    const p = PALETTES.find((x) => x.key === ed.palette);
-    const sw = ed.swatch ?? p.swatch;
-    const dk = ed.dark ?? p.dark;
-    const on = ed.key === currentKey;
-    const headStack = p?.fonts?.head?.stack ?? HEAD_FONTS.find((f) => f.key === ed.headFont)?.stack ?? "";
-    return `<button type="button" class="edition-card${on ? " is-active" : ""}" data-edition="${ed.key}" aria-pressed="${on}" title="${esc(ed.about)}">
-      <span class="edition-swatch" aria-hidden="true" style="--sw-bg:${sw[0]};--sw-ink:${sw[1]};--sw-accent:${sw[2]};--sw-bg-dark:${dk[0]};--sw-ink-dark:${dk[1]};--sw-accent-dark:${dk[2]}">
-        <span class="edition-aa"${headStack ? ` style="font-family:${esc(headStack)}"` : ""}>Aa</span>
-        <span class="edition-dots"><i></i><i></i></span>
-      </span>
-      <span class="edition-name">${esc(ed.label)}</span>
-      <span class="edition-pair">${esc(ed.pair)}</span>
-    </button>`;
-  }).join("")}</div>`;
-}
-
 // none: the label of a first choice that means "no palette" (value "").
-export function paletteSwatchesHTML(name, value, { none = "" } = {}) {
+// allowDelete: show a delete button on user-imported custom theme swatches.
+export function paletteSwatchesHTML(name, value, { none = "", allowDelete = false } = {}) {
+  const items = allThemes();
   return `<div class="swatches">${none ? `
     <label class="swatch">
       <input type="radio" name="${name}" value="" ${value ? "" : "checked"}>
       <span class="swatch-chip swatch-none" aria-hidden="true"></span>
       <span class="swatch-name">${esc(none)}</span>
-    </label>` : ""}${PALETTES.map((p) => `
-    <label class="swatch" title="${esc(p.about)}">
-      <input type="radio" name="${name}" value="${p.key}" ${p.key === value ? "checked" : ""}>
-      <span class="swatch-chip" aria-hidden="true" style="--sw-bg:${p.swatch[0]};--sw-ink:${p.swatch[1]};--sw-accent:${p.swatch[2]};--sw-bg-dark:${p.dark[0]};--sw-ink-dark:${p.dark[1]};--sw-accent-dark:${p.dark[2]}"><i></i><i></i></span>
-      <span class="swatch-name">${esc(p.label)}</span>
-    </label>`).join("")}</div>`;
+    </label>` : ""}${items.map((p) => `
+    <div class="swatch-wrap${p.custom ? " is-custom" : ""}">
+      <label class="swatch" title="${esc(p.about)}">
+        <input type="radio" name="${name}" value="${esc(p.key)}" ${p.key === value ? "checked" : ""}>
+        <span class="swatch-chip" aria-hidden="true" style="--sw-bg:${p.swatch[0]};--sw-ink:${p.swatch[1]};--sw-accent:${p.swatch[2]};--sw-bg-dark:${p.dark[0]};--sw-ink-dark:${p.dark[1]};--sw-accent-dark:${p.dark[2]}"><i></i><i></i></span>
+        <span class="swatch-name">${esc(p.label)}</span>
+      </label>${p.custom && allowDelete ? `<button type="button" class="swatch-del" data-del-theme="${esc(p.key)}" aria-label="Remove custom theme ${esc(p.label)}" title="Remove ${esc(p.label)}">×</button>` : ""}
+    </div>`).join("")}</div>`;
 }

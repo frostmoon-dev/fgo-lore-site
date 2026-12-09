@@ -3,11 +3,12 @@ import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
 import {
-  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES, SEASONS, EDITIONS,
+  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
+  allThemes, getCustomThemes, saveCustomTheme, deleteCustomTheme, parseThemeJSON, exportCurrentThemeJSON,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
-  applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
-  paletteSwatchesHTML, editionsHTML, contrast, isHex,
+  fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
+  paletteSwatchesHTML, contrast, isHex,
 } from "../looks.js";
 import {
   $, $$, esc, icon, toast, confirmDialog, openDialog, download, pickFile,
@@ -72,102 +73,57 @@ export async function render(main) {
 
       <div class="card" id="set-appearance" data-panel="appearance">
         <h2 class="card-title">Appearance</h2>
-        <p class="lead">Applied straight away and synced across your devices when sync is on.</p>
+        <p class="lead">Color themes, typography, and layout are completely independent—changing one never alters the others.</p>
         <div class="form-grid">
-          <div class="form-row">
-            <fieldset class="field">
-              <legend class="field-label">Theme</legend>
-              ${segmentedHTML("theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
-            </fieldset>
-            <fieldset class="field" id="surface-style-field">
-              <legend class="field-label">Surface depth</legend>
-              ${segmentedHTML("surface-style", SURFACE_STYLES, getPref("surfaceStyle"))}
-            </fieldset>
-          </div>
           <fieldset class="field">
-            <legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
-            ${editionsHTML()}
-            <p class="hint" id="edition-about" aria-live="polite"></p>
+            <legend class="field-label">Mode</legend>
+            ${segmentedHTML("theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
           </fieldset>
-          <div class="field saved-looks-field">
+
+          <fieldset class="field" id="color-theme-field">
             <div class="field-head">
-              <span class="field-label">Your saved looks</span>
-              <button type="button" class="btn btn-sm" id="save-look-btn">Save current look</button>
+              <span class="field-label">Color theme</span>
+              <div class="actions">
+                <button type="button" class="btn btn-sm" id="import-theme-btn">Import theme</button>
+                <button type="button" class="btn btn-sm" id="export-theme-btn">Export current</button>
+              </div>
             </div>
-            <div class="saved-looks-list" id="saved-looks-list"></div>
-            <p class="hint">Save any combination of theme, palette, custom accent, fonts, textures, and reading settings to switch back in one tap.</p>
+            <div id="palette-swatches-host">${paletteSwatchesHTML("palette", getLook("palette"), { allowDelete: true })}</div>
+            <p class="hint" id="palette-about" aria-live="polite"></p>
+          </fieldset>
+
+          <div class="field">
+            <label for="accent">Accent override <span class="count">optional</span></label>
+            <div class="accent-row">
+              <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#c8a668"}" aria-describedby="accent-hint">
+              <button class="btn btn-sm" type="button" id="accent-reset">Use theme's own</button>
+            </div>
+            <p class="hint" id="accent-hint" aria-live="polite">Links, active states, and focus rings.</p>
           </div>
+
           <div class="text-preview is-sticky-preview" aria-hidden="true">
             <span class="text-preview-folio">LIVE PREVIEW</span>
             <h3 class="text-preview-head">The Lake at Dusk</h3>
             <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
           </div>
 
-          <details class="more" id="acc-colours">
-            <summary><span class="more-title">Colours, surface &amp; frame</span><span class="more-val" id="sum-colours"></span></summary>
-            <div class="form-grid" style="margin-top:var(--s3)">
-              <fieldset class="field">
-                <legend class="field-label">Colours</legend>
-                ${paletteSwatchesHTML("palette", getLook("palette"))}
-                <p class="hint" id="palette-about" aria-live="polite"></p>
-              </fieldset>
-              <div class="field" id="season-field">
-                <label for="season">Season</label>
-                <select id="season" aria-describedby="season-about">
-                  ${SEASONS.map((x) => `<option value="${x.key}" ${getLook("horrorSeason") === x.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
-                </select>
-                <p class="hint" id="season-about" aria-live="polite"></p>
-              </div>
-              <div class="field">
-                <label for="accent">Accent colour</label>
-                <div class="accent-row">
-                  <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#74383b"}" aria-describedby="accent-hint">
-                  <button class="btn btn-sm" type="button" id="accent-reset">Use the colours' own</button>
-                </div>
-                <p class="hint" id="accent-hint" aria-live="polite">Links, active states, and focus rings.</p>
-              </div>
-              <div class="form-row">
-                <fieldset class="field" id="corners-field">
-                  <legend class="field-label">Corners</legend>
-                  ${segmentedHTML("corners", CORNERS, getLook("corners"))}
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Avatar frame</legend>
-                  ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
-                </fieldset>
-              </div>
-              <div class="form-row">
-                <fieldset class="field">
-                  <legend class="field-label">Surface textures</legend>
-                  ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
-                  <p class="hint">Engraved uses the full FGO bookcloth &amp; lattice; Clean turns textures off.</p>
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Reading width</legend>
-                  ${segmentedHTML("measure", MEASURES, getPref("measure"))}
-                  <p class="hint">Width of the centered story column on larger screens.</p>
-                </fieldset>
-              </div>
-            </div>
-          </details>
-
           <details class="more" id="acc-type">
-            <summary><span class="more-title">Fonts &amp; chat reading</span><span class="more-val" id="sum-type"></span></summary>
+            <summary><span class="more-title">Typography</span><span class="more-val" id="sum-type"></span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
               <div class="field">
                 <div class="field-head">
-                  <span class="field-label">Heading font</span>
+                  <span class="field-label">Display / heading font</span>
                   <span class="field-live" id="head-font-val"></span>
                 </div>
-                ${fontPickerHTML("head-font", HEAD_FONTS, getLook("headFont"), { label: "Heading font" })}
+                ${fontPickerHTML("head-font", HEAD_FONTS, getLook("headFont"), { label: "Display font" })}
                 <p class="hint">Page titles and character names.</p>
               </div>
               <div class="field">
                 <div class="field-head">
-                  <span class="field-label">Chat &amp; story font</span>
+                  <span class="field-label">Chat &amp; reading font</span>
                   <span class="field-live" id="chat-font-val"></span>
                 </div>
-                ${fontPickerHTML("chat-font", CHAT_FONTS, getLook("chatFont"), { label: "Chat and story font" })}
+                ${fontPickerHTML("chat-font", CHAT_FONTS, getLook("chatFont"), { label: "Chat and reading font" })}
                 <p class="hint">Messages and composer. Atkinson Clear is designed for low vision and tired eyes.</p>
               </div>
               <div class="field">
@@ -190,12 +146,50 @@ export async function render(main) {
               </div>
               <div class="form-row">
                 <fieldset class="field">
-                  <legend class="field-label">Chat actions</legend>
+                  <legend class="field-label">Action style</legend>
                   ${segmentedHTML("chat-actions", [["italic", "Italic"], ["upright", "Upright"]], readPref("chatActions", "italic"))}
                 </fieldset>
                 <fieldset class="field">
-                  <legend class="field-label">Chat dialogue</legend>
+                  <legend class="field-label">Dialogue tint</legend>
                   ${segmentedHTML("chat-quotes", [["tint", "Tinted"], ["plain", "Plain"]], readPref("chatQuotes", "tint"))}
+                </fieldset>
+              </div>
+            </div>
+          </details>
+
+          <details class="more" id="acc-surface">
+            <summary><span class="more-title">Layout &amp; surface</span><span class="more-val" id="sum-surface"></span></summary>
+            <div class="form-grid" style="margin-top:var(--s3)">
+              <div class="form-row">
+                <fieldset class="field" id="surface-style-field">
+                  <legend class="field-label">Surface depth</legend>
+                  ${segmentedHTML("surface-style", SURFACE_STYLES, getPref("surfaceStyle"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Surface textures</legend>
+                  ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
+                  <p class="hint">Engraved adds tactile bookcloth &amp; paper grain; Clean turns textures off.</p>
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field" id="corners-field">
+                  <legend class="field-label">Corners</legend>
+                  ${segmentedHTML("corners", CORNERS, getLook("corners"))}
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Avatar frame</legend>
+                  ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
+                </fieldset>
+              </div>
+              <div class="form-row">
+                <fieldset class="field">
+                  <legend class="field-label">Reading width</legend>
+                  ${segmentedHTML("measure", MEASURES, getPref("measure"))}
+                  <p class="hint">Width of the centered story column on larger screens.</p>
+                </fieldset>
+                <fieldset class="field">
+                  <legend class="field-label">Message spacing</legend>
+                  ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
                 </fieldset>
               </div>
               <div class="form-row">
@@ -208,22 +202,16 @@ export async function render(main) {
                   ${segmentedHTML("chat-narration", [["show", "Show"], ["hide", "Hide"]], readPref("chatNarration", "show"))}
                 </fieldset>
               </div>
-              <div class="form-row">
-                <fieldset class="field">
-                  <legend class="field-label">Picture size</legend>
-                  ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Message spacing</legend>
-                  ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
-                </fieldset>
-              </div>
+              <fieldset class="field">
+                <legend class="field-label">Picture size</legend>
+                ${segmentedHTML("chat-pic", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]], readPref("chatPic", "lg"))}
+              </fieldset>
             </div>
           </details>
 
           <label class="check">
             <input type="checkbox" id="sync-looks-set" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
-            <span>Sync appearance preferences across devices<small>Mirrors your look choices and saved presets into your synced library.</small></span>
+            <span>Sync appearance preferences across devices<small>Mirrors your color theme, imported custom themes, fonts, and layout choices into your synced library.</small></span>
           </label>
         </div>
       </div>
@@ -499,12 +487,11 @@ export async function render(main) {
     $("#persist", main).hidden = persisted || !navigator.storage.persist;
   }
 
-  let savedLooks = Array.isArray(settings.appearance?.savedLooks) ? [...settings.appearance.savedLooks] : [];
   const persistAppearanceSnapshot = debounce(async () => {
     if (!$("#sync-looks-set", main)?.checked) return;
     const updatedAt = Date.now();
     try { localStorage.setItem("lookSyncedAt", String(updatedAt)); } catch {}
-    await saveSettings({ appearance: { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt } });
+    await saveSettings({ appearance: { syncLooks: true, snapshot: captureLookSnapshot(), customThemes: getCustomThemes(), updatedAt } });
   }, 350);
 
   $$('input[name="theme"]', main).forEach((r) => r.addEventListener("change", () => {
@@ -517,38 +504,26 @@ export async function render(main) {
     void root.offsetHeight;
     requestAnimationFrame(() => root.classList.remove("theme-switching"));
     $("#theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    paintAccent();
     persistAppearanceSnapshot();
   }));
-  // Colours, accent, corners, fonts and curated editions: looks.js stores and applies them.
-  const paintEditions = () => {
-    const cur = activeEdition();
-    $$("[data-edition]", main).forEach((b) => {
-      const on = b.dataset.edition === cur;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    const ed = EDITIONS.find((x) => x.key === cur);
-    $("#edition-about", main).textContent = ed
-      ? `${ed.label} (${ed.pair}): ${ed.about}`
-      : "Custom mix. Pick any edition above to apply a matched palette and font pairing, or adjust below.";
-  };
+
   const setRadio = (name, val) => {
     const el = $(`input[name="${name}"][value="${CSS.escape(String(val))}"]`, main);
     if (el) el.checked = true;
   };
   const paintSummaries = () => {
-    const pal = PALETTES.find((x) => x.key === getLook("palette"))?.label ?? "Dark Academia";
-    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Engraved";
-    const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
-    const sumCol = $("#sum-colours", main);
-    if (sumCol) sumCol.textContent = `${pal} · ${tex} · ${corner}`;
-
     const headName = fontShortLabel(HEAD_FONTS, getLook("headFont"));
     const chatName = fontShortLabel(CHAT_FONTS, getLook("chatFont"));
     const siteName = fontShortLabel(SITE_FONTS, getLook("siteFont"));
-    const layout = ({ chat: "Chat", novel: "Novel", messages: "Messages" })[getPref("chatLayout")] ?? "Chat";
     const sumType = $("#sum-type", main);
-    if (sumType) sumType.textContent = `${headName} · ${chatName} · ${layout}`;
+    if (sumType) sumType.textContent = `${headName} · ${chatName}`;
+
+    const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Neomorphic";
+    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Engraved";
+    const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
+    const sumSurf = $("#sum-surface", main);
+    if (sumSurf) sumSurf.textContent = `${surfaceLabel} · ${tex} · ${corner}`;
 
     const hv = $("#head-font-val", main);
     if (hv) hv.textContent = headName;
@@ -557,144 +532,148 @@ export async function render(main) {
     const sv = $("#site-font-val", main);
     if (sv) sv.textContent = siteName;
   };
-  const syncLookControls = () => {
-    setRadio("theme", readPref("theme", "system"));
-    setRadio("palette", getLook("palette"));
-    $("#season", main).value = getLook("horrorSeason");
-    setRadio("corners", getLook("corners"));
-    setFontPickerValue(main, "site-font", getLook("siteFont"));
-    setFontPickerValue(main, "head-font", getLook("headFont"));
-    setFontPickerValue(main, "chat-font", getLook("chatFont"));
-    const acc = getLook("accent");
-    if (isHex(acc)) $("#accent", main).value = acc;
-    setRadio("text-size", getPref("textSize"));
-    setRadio("chat-text-size", getPref("chatTextSize"));
-    setRadio("chat-layout", getPref("chatLayout"));
-    setRadio("chat-actions", getPref("chatActions"));
-    setRadio("chat-quotes", getPref("chatQuotes"));
-    setRadio("chat-narration", getPref("chatNarration"));
-    setRadio("chat-pic", getPref("chatPic"));
-    setRadio("measure", getPref("measure"));
-    setRadio("textures", getPref("textures"));
-    setRadio("surface-style", getPref("surfaceStyle"));
-    setRadio("avatar-shape", getPref("avatarShape"));
-    setRadio("chat-density", getPref("chatDensity"));
-    paintEditions();
-    paintAbout();
-    paintAccent();
-    paintSummaries();
-  };
-  const paintSavedLooks = () => {
-    const host = $("#saved-looks-list", main);
-    if (!host) return;
-    if (!savedLooks.length) {
-      host.innerHTML = `<span class="hint">No saved looks yet. Dial in your favourite theme, fonts, and textures below, then click <strong>Save current look</strong>.</span>`;
-      return;
-    }
-    host.innerHTML = savedLooks.map((l) => {
-      const pal = PALETTES.find((p) => p.key === l.palette);
-      const sw = (l.theme === "light" ? pal?.swatch : pal?.dark) ?? ["#0e0c0b", "#c4a265", "#7a2e3a"];
-      const dotAccent = isHex(l.accent) ? l.accent : sw[1];
-      return `<div class="saved-look-pill" data-look-id="${esc(l.id)}">
-        <button type="button" class="saved-look-apply" data-apply-look="${esc(l.id)}" title="Apply ${esc(l.name)}">
-          <span class="saved-look-dots" aria-hidden="true"><i style="background:${esc(sw[0])}"></i><i style="background:${esc(dotAccent)}"></i></span>
-          <span>${esc(l.name)}</span>
-        </button>
-        <button type="button" class="icon-btn saved-look-del" data-del-look="${esc(l.id)}" aria-label="Delete saved look ${esc(l.name)}" title="Delete">${icon("x")}</button>
-      </div>`;
-    }).join("");
-  };
-  $("#save-look-btn", main).addEventListener("click", async () => {
-    const palLabel = PALETTES.find((p) => p.key === getLook("palette"))?.label ?? "Custom";
-    const defName = `${document.documentElement.dataset.theme === "dark" ? "Night" : "Day"} · ${palLabel}`;
-    const name = await new Promise((resolve) => {
-      const dlg = openDialog(`
-        <form class="dialog-body" id="save-look-form">
-          <h2>Save current look</h2>
-          <p class="hint">Stores your theme, palette, custom accent, fonts, textures, corners, avatar frame, and chat layout so you can switch back in one tap.</p>
-          <div class="field" style="margin-top:var(--s3)">
-            <label for="look-name-input">Look name</label>
-            <input type="text" id="look-name-input" maxlength="40" value="${esc(defName)}" required autocomplete="off">
-          </div>
-          <div class="dialog-actions">
-            <button type="button" class="btn" id="look-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save look</button>
-          </div>
-        </form>`, { onClose: () => resolve("") });
-      const inp = $("#look-name-input", dlg);
-      $("#look-cancel", dlg).addEventListener("click", () => { dlg.close(); resolve(""); });
-      $("#save-look-form", dlg).addEventListener("submit", (e) => {
-        e.preventDefault();
-        const val = inp.value.trim();
-        if (!val) return;
-        dlg.close();
-        resolve(val);
-      });
-      setTimeout(() => { inp.focus(); inp.select(); }, 20);
-    });
-    if (!name) return;
-    const entry = { id: uid(), name: name.slice(0, 40), ...captureLookSnapshot() };
-    savedLooks = [entry, ...savedLooks.filter((x) => x.name.toLowerCase() !== entry.name.toLowerCase())].slice(0, 12);
-    await saveSettings({ appearance: { savedLooks } });
-    paintSavedLooks();
-    toast(`Saved look “${entry.name}”.`, "ok");
-  });
-  $("#saved-looks-list", main).addEventListener("click", async (e) => {
-    const applyBtn = e.target.closest("[data-apply-look]");
-    if (applyBtn) {
-      const look = savedLooks.find((x) => x.id === applyBtn.dataset.applyLook);
-      if (!look) return;
-      applyLookSnapshot(look);
-      syncLookControls();
-      persistAppearanceSnapshot();
-      toast(`Applied “${look.name}”.`, "ok");
-      return;
-    }
-    const delBtn = e.target.closest("[data-del-look]");
-    if (delBtn) {
-      const id = delBtn.dataset.delLook;
-      const gone = savedLooks.find((x) => x.id === id);
-      savedLooks = savedLooks.filter((x) => x.id !== id);
-      await saveSettings({ appearance: { savedLooks } });
-      paintSavedLooks();
-      if (gone) toast(`Removed “${gone.name}”.`);
-    }
-  });
-  paintSavedLooks();
-
   const paintAbout = () => {
-    const p = PALETTES.find((x) => x.key === getLook("palette"));
-    $("#season-field", main).hidden = p?.key !== "horror";
-    $("#corners-field", main).hidden = !!p?.squareCorners;
-    $("#season-about", main).textContent = SEASONS.find((x) => x.key === getLook("horrorSeason"))?.about ?? "";
-    $("#palette-about", main).textContent = `${p?.about ?? ""}${p?.fonts ? ` It brings its own fonts while the font choices below stay at the defaults${p.squareCorners ? ", and keeps its corners square" : ""}.` : ""}`;
+    const p = allThemes().find((x) => x.key === getLook("palette"));
+    $("#palette-about", main).textContent = p?.about ?? "";
   };
-  // A home-made accent can vanish into some backgrounds; say so when it does.
+  // A custom accent can vanish into some backgrounds; say so when it does.
   function paintAccent() {
     const own = isHex(getLook("accent"));
     $("#accent-reset", main).hidden = !own;
     const surface = getComputedStyle(document.documentElement).getPropertyValue("--surface").trim();
     const weak = own && isHex(surface) && contrast(getLook("accent"), surface) < 3;
     $("#accent-hint", main).textContent = weak
-      ? "This colour is hard to see on the current background. Links and the current choice may be hard to spot."
-      : own ? "Your own accent, used with every set of colours, light and dark." : "Links, the current choice and focus rings. Leave it to the colours above, or pick your own.";
+      ? "This colour is hard to see on the current background. Links and active states may be hard to spot."
+      : own ? "Custom accent override applied on top of any color theme." : "Links, active states, and focus rings. Leave unset to use the active theme's own accent.";
     $("#accent-hint", main).classList.toggle("error-text", weak);
   }
-  $$("[data-edition]", main).forEach((b) => b.addEventListener("click", () => {
-    const ed = applyEdition(b.dataset.edition);
-    if (!ed) return;
-    syncLookControls();
+  const repaintSwatches = () => {
+    const host = $("#palette-swatches-host", main);
+    if (!host) return;
+    host.innerHTML = paletteSwatchesHTML("palette", getLook("palette"), { allowDelete: true });
+  };
+  const swatchesHost = $("#palette-swatches-host", main);
+  swatchesHost.addEventListener("change", (e) => {
+    const r = e.target.closest('input[name="palette"]');
+    if (!r) return;
+    setLook("palette", r.value);
+    paintAbout();
+    paintAccent();
     persistAppearanceSnapshot();
-    toast(`${ed.label} applied.`);
-  }));
-  $$('input[name="palette"]', main).forEach((r) => r.addEventListener("change", () => { setLook("palette", r.value); paintEditions(); paintAbout(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); }));
-  $("#season", main).addEventListener("change", (e) => { setLook("horrorSeason", e.target.value); paintEditions(); paintAbout(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
-  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintEditions(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
-  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintEditions(); paintAccent(); paintSummaries(); persistAppearanceSnapshot(); });
-  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); }));
-  wireFontPicker(main, "site-font", (v) => { setLook("siteFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
-  wireFontPicker(main, "head-font", (v) => { setLook("headFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
-  wireFontPicker(main, "chat-font", (v) => { setLook("chatFont", v); paintEditions(); paintSummaries(); persistAppearanceSnapshot(); });
+  });
+  swatchesHost.addEventListener("click", async (e) => {
+    const del = e.target.closest("[data-del-theme]");
+    if (!del) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = del.dataset.delTheme;
+    const target = getCustomThemes().find((t) => t.id === id);
+    if (!target) return;
+    const ok = await confirmDialog({
+      title: `Remove “${target.name}”?`,
+      body: "Deletes this imported color theme from your library. You can always re-import its JSON later.",
+      confirm: "Remove",
+      danger: true,
+    });
+    if (!ok) return;
+    deleteCustomTheme(id);
+    repaintSwatches();
+    paintAbout();
+    paintAccent();
+    persistAppearanceSnapshot();
+    toast(`Removed theme “${target.name}”.`);
+  });
+
+  $("#export-theme-btn", main).addEventListener("click", () => {
+    const active = allThemes().find((x) => x.key === getLook("palette"));
+    const slug = (active?.key === "paper" ? "dark-magic-academia" : active?.key || "theme").replace(/[^a-z0-9_-]+/gi, "-");
+    download(`${slug}.moonpaper-theme.json`, exportCurrentThemeJSON());
+    toast(`Exported “${active?.label ?? "theme"}” JSON.`, "ok");
+  });
+
+  $("#import-theme-btn", main).addEventListener("click", () => {
+    const dlg = openDialog(`
+      <form class="dialog-body" id="import-theme-form">
+        <h2>Import color theme</h2>
+        <p class="hint">Upload a <code>moonpaper-theme</code> v1 JSON file or paste JSON below. Custom themes only change colors—your fonts and layout stay untouched.</p>
+        <div class="actions">
+          <button type="button" class="btn btn-sm" id="theme-file-btn">Choose JSON file</button>
+          <button type="button" class="btn btn-sm btn-quiet" id="theme-sample-btn">Load template</button>
+        </div>
+        <div class="field">
+          <label for="theme-json-input">Theme JSON</label>
+          <textarea id="theme-json-input" class="mono tall" spellcheck="false" placeholder='{"format":"moonpaper-theme","version":1,"id":"velvet-nocturne","name":"Velvet Nocturne","modes":{"dark":{...},"light":{...}}}'></textarea>
+          <p class="hint" id="theme-json-status" aria-live="polite"></p>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn" id="theme-import-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="theme-import-apply" disabled>Save &amp; apply theme</button>
+        </div>
+      </form>`);
+    const ta = $("#theme-json-input", dlg);
+    const status = $("#theme-json-status", dlg);
+    const applyBtn = $("#theme-import-apply", dlg);
+    let parsedTheme = null;
+    const validateInput = () => {
+      const text = ta.value.trim();
+      parsedTheme = null;
+      if (!text) {
+        status.textContent = "Paste a moonpaper-theme JSON object or pick a .json file.";
+        status.classList.remove("error-text");
+        applyBtn.disabled = true;
+        return;
+      }
+      try {
+        parsedTheme = parseThemeJSON(text);
+        const modeList = [parsedTheme.modes.dark ? "dark" : "", parsedTheme.modes.light ? "light" : ""].filter(Boolean).join(" & ");
+        status.textContent = `Valid theme: “${parsedTheme.name}” (${modeList} mode${parsedTheme.author ? `, by ${parsedTheme.author}` : ""}).`;
+        status.classList.remove("error-text");
+        applyBtn.disabled = false;
+      } catch (err) {
+        status.textContent = err.message;
+        status.classList.add("error-text");
+        applyBtn.disabled = true;
+      }
+    };
+    ta.addEventListener("input", validateInput);
+    $("#theme-file-btn", dlg).addEventListener("click", async () => {
+      const file = await pickFile(".json,application/json");
+      if (!file) return;
+      if (file.size > 128_000) {
+        status.textContent = "Theme file is too large (max 128 KB).";
+        status.classList.add("error-text");
+        return;
+      }
+      ta.value = await file.text();
+      validateInput();
+    });
+    $("#theme-sample-btn", dlg).addEventListener("click", () => {
+      ta.value = exportCurrentThemeJSON();
+      validateInput();
+    });
+    $("#theme-import-cancel", dlg).addEventListener("click", () => dlg.close());
+    $("#import-theme-form", dlg).addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!parsedTheme) return;
+      const saved = saveCustomTheme(parsedTheme);
+      setLook("palette", saved.id);
+      dlg.close();
+      repaintSwatches();
+      paintAbout();
+      paintAccent();
+      persistAppearanceSnapshot();
+      toast(`Imported and applied “${saved.name}”.`, "ok");
+    });
+    validateInput();
+    setTimeout(() => ta.focus(), 20);
+  });
+
+  $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintAccent(); persistAppearanceSnapshot(); });
+  $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintAccent(); persistAppearanceSnapshot(); });
+  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintSummaries(); persistAppearanceSnapshot(); }));
+  wireFontPicker(main, "site-font", (v) => { setLook("siteFont", v); paintSummaries(); persistAppearanceSnapshot(); });
+  wireFontPicker(main, "head-font", (v) => { setLook("headFont", v); paintSummaries(); persistAppearanceSnapshot(); });
+  wireFontPicker(main, "chat-font", (v) => { setLook("chatFont", v); paintSummaries(); persistAppearanceSnapshot(); });
   let fontsPreloaded = false;
   $("#acc-type", main)?.addEventListener("toggle", (e) => {
     if (e.currentTarget.open && !fontsPreloaded) {
@@ -702,7 +681,6 @@ export async function render(main) {
       preloadFontPreviews([...SITE_FONTS, ...HEAD_FONTS, ...CHAT_FONTS]);
     }
   });
-  paintEditions();
   paintAbout();
   paintAccent();
   paintSummaries();
@@ -728,7 +706,7 @@ export async function render(main) {
   $("#sync-looks-set", main).addEventListener("change", async (e) => {
     const enabled = e.target.checked;
     const patch = enabled
-      ? { syncLooks: true, snapshot: captureLookSnapshot(), updatedAt: Date.now() }
+      ? { syncLooks: true, snapshot: captureLookSnapshot(), customThemes: getCustomThemes(), updatedAt: Date.now() }
       : { syncLooks: false };
     await saveSettings({ appearance: patch });
     toast(enabled ? "Appearance preferences will sync across devices." : "Appearance preferences stay on this device only.", "ok");

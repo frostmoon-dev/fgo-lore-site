@@ -45,654 +45,318 @@
   /* Subtle organic cotton-rag paper noise overlay. */
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  /* Daylight Study (Light mode counterpart): dyed cotton parchment & tarnished antique brass. */
-  --bg-desk: #e5dccb;
-  --bg: #f1eadc;
-  --surface: #f8f3e9;
+  /* ========================================================================
+     1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
+     All derived structural tokens (--bg-desk, --line-*, --ink-dim, --accent-soft,
+     --candlelight, --ambient-secondary) compute from each theme's core tokens
+     via color-mix() so no palette ever leaks brass or oxblood into another.
+     ======================================================================== */
+  --bg: #efe8da;
+  --surface: #f7f2e8;
   --raised: #fcf9f2;
-  --ink: #1a1512;
-  --muted: #625648;
-  --ink-dim: #7a6e5f;
-  --narration: #463d34;
-  --line-quiet: rgba(122, 89, 36, .11);
-  --line: rgba(122, 89, 36, .18);
-  --line-strong: rgba(122, 89, 36, .42);
-  --fill: #eae1d1;
-  --fill-strong: #ded3be;
+  --fill: #e6ddcb;
+  --fill-strong: #dbd0ba;
+  --ink: #1b1613;
+  --narration: #3d342d;
+  --muted: #615447;
 
   --primary: #3b261d;
-  --primary-hover: #523528;
-  --on-primary: #f6efe2;
+  --primary-hover: #503428;
+  --on-primary: #f7f2e8;
 
-  --accent: #7a5924;
-  --accent-hover: #5e4318;
-  --on-accent: #f8f3e9;
-  --accent-soft: rgba(122, 89, 36, .12);
+  --accent: #7a5822;
+  --accent-hover: #5e4217;
+  --on-accent: #fbf7ef;
 
-  --oxblood: #7a2e3a;
-  --danger: #8c2d39;
-  --ok: #3f5a3c;
+  --danger: #8c2c38;
+  --ok: #385c3b;
+
+  /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
+  --bg-desk: color-mix(in srgb, var(--bg) 93%, var(--ink));
+  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
+  --ambient-secondary: rgba(122, 46, 58, .06);
 
   --shadow-1: 0 1px 2px rgba(26, 21, 18, .05), 0 4px 12px rgba(26, 21, 18, .05);
   --shadow-2: 0 6px 14px rgba(26, 21, 18, .07), 0 20px 44px rgba(26, 21, 18, .13);
   --shadow-press: 0 1px 2px rgba(26, 21, 18, .14), inset 0 1px 0 rgba(255, 255, 255, .16);
-  --card-shine: inset 0 1px 0 rgba(255, 255, 255, .65);
-  --inset-lip: 0 1px 0 rgba(255, 255, 255, .55);
-  --candlelight: radial-gradient(ellipse 85% 65% at 8% 0%, rgba(196, 162, 101, .09) 0%, transparent 65%);
+  --card-shine: inset 0 1px 0 rgba(255, 255, 255, .60);
+  --inset-lip: 0 1px 0 rgba(255, 255, 255, .52);
   --shadow-sheet: 0 1px 2px rgba(26, 21, 18, .06), 0 12px 32px rgba(26, 21, 18, .08);
   --scrim: rgba(14, 12, 11, .52);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  /* Dark Magic Academia: warm obsidian, espresso-charcoal, aged ivory, antique brass, oxblood. */
-  --bg-desk: #0e0c0b;
-  --bg: #0e0c0b;
-  --surface: #161311;
-  --raised: #1e1a17;
-  --ink: #eae1d0;
-  --narration: #b5a996;
-  /* Tuned warm umber-parchment muted ink: WCAG AA >= 5.2:1 on #1E1A17, 5.7:1 on #161311, 6.1:1 on #0E0C0B. */
-  --muted: #9a8e7d;
-  --ink-dim: #7a7063;
-  --line-quiet: rgba(196, 162, 101, .11);
-  --line: rgba(196, 162, 101, .16);
-  --line-strong: rgba(196, 162, 101, .38);
-  --fill: #1e1a17;
+  --bg: #12100e;
+  --surface: #181513;
+  --raised: #201c19;
+  --fill: #1d1916;
   --fill-strong: #27221e;
+  --ink: #ece3d2;
+  --narration: #c5b9a6;
+  --muted: #9e9180;
 
-  --primary: #eae1d0;
-  --primary-hover: #f5efe2;
-  --on-primary: #0e0c0b;
+  --primary: #ece3d2;
+  --primary-hover: #f6f0e4;
+  --on-primary: #12100e;
 
-  --accent: #c4a265;
-  --accent-hover: #d4b67e;
-  --on-accent: #0e0c0b;
-  --accent-soft: rgba(196, 162, 101, .15);
+  --accent: #c8a668;
+  --accent-hover: #d9ba80;
+  --on-accent: #12100e;
 
-  --oxblood: #7a2e3a;
-  --danger: #d47b84;
-  --ok: #96ad88;
+  --danger: #e0828b;
+  --ok: #94b58c;
+
+  --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
+  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
+  --ambient-secondary: rgba(122, 46, 58, .12);
 
   --shadow-1: 0 2px 4px rgba(0, 0, 0, .32), 0 8px 20px rgba(0, 0, 0, .24);
   --shadow-2: 0 10px 24px rgba(0, 0, 0, .48), 0 24px 56px rgba(0, 0, 0, .54);
-  --shadow-press: 0 1px 2px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .22);
-  --card-shine: inset 0 1px 0 rgba(234, 225, 208, .08);
-  --inset-lip: 0 1px 0 rgba(234, 225, 208, .055);
-  --candlelight: radial-gradient(ellipse 85% 65% at 8% 0%, rgba(196, 162, 101, .055) 0%, transparent 65%);
+  --shadow-press: 0 1px 2px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .20);
+  --card-shine: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  --inset-lip: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
   --shadow-sheet: 0 4px 12px rgba(0, 0, 0, .36), 0 18px 44px rgba(0, 0, 0, .42);
   --scrim: rgba(6, 5, 4, .72);
   color-scheme: dark;
 }
 
-/* Automatic desk surface for any custom palette that does not specify one. */
-:root[data-palette] { --bg-desk: color-mix(in srgb, var(--bg) 92%, var(--ink)); }
-:root[data-palette][data-theme="dark"] { --bg-desk: color-mix(in srgb, var(--bg) 76%, #000000); }
-
-/* Coloratura: Raw Cream daylight folio & Deep Umber espresso linen night.
-   Exact 4-quadrant paper palette (#EAE4DA / #D9D1C4 / #B3A696 / #53403C / #858DA0), tuned for WCAG AA across every surface. */
-:root[data-palette="coloratura"] {
-  --bg-desk: #cbc1b3;
-  --bg: #d9d1c4;
-  --surface: #eae4da;
-  --raised: #f1ece3;
-  --ink: #3a2c29;
-  --muted: #564742;
-  --narration: #4b3b37;
-  --line: rgba(83, 64, 60, .22);
-  --line-strong: rgba(58, 44, 41, .64);
-  --fill: #e1dad0;
-  --fill-strong: #d1c8b9;
-  --primary: #3a2c29;
-  --primary-hover: #53403c;
-  --on-primary: #eae4da;
-  --accent: #3b485c;
-  --accent-hover: #2c3747;
-  --on-accent: #eae4da;
-  --accent-soft: rgba(59, 72, 92, .16);
-  --danger: #8a2e2b;
-  --ok: #3c5843;
-  --shadow-1: 0 1px 2px rgba(58, 44, 41, .06), 0 4px 12px rgba(58, 44, 41, .06);
-  --shadow-2: 0 6px 14px rgba(58, 44, 41, .09), 0 18px 40px rgba(58, 44, 41, .16);
-  --shadow-press: 0 1px 2px rgba(58, 44, 41, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
-  --shadow-sheet: 0 2px 6px rgba(58, 44, 41, .08), 0 14px 36px rgba(58, 44, 41, .10);
-  --scrim: rgba(58, 44, 41, .48);
+/* Re-derive structural & ambient tokens on every named or custom palette so zero
+   default brass/oxblood tokens ever leak across themes. */
+:root[data-palette] {
+  --bg-desk: color-mix(in srgb, var(--bg) 93%, var(--ink));
+  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
+  --ambient-secondary: color-mix(in srgb, var(--accent) 5%, transparent);
 }
-:root[data-palette="coloratura"][data-theme="dark"] {
-  --bg-desk: #332724;
-  --bg: #443430;
-  --surface: #3e302d;
-  --raised: #4d3b37;
-  --ink: #ece6dc;
-  --muted: #c2b5a6;
-  --narration: #d9d1c4;
-  --line: rgba(217, 209, 196, .18);
-  --line-strong: rgba(236, 230, 220, .54);
-  --fill: #493834;
-  --fill-strong: #58443f;
-  --primary: #ece6dc;
-  --primary-hover: #f7f2ea;
-  --on-primary: #2c211f;
-  --accent: #b6c2d6;
-  --accent-hover: #cbd5e6;
-  --on-accent: #241b19;
-  --accent-soft: rgba(182, 194, 214, .20);
-  --danger: #eb9a94;
-  --ok: #a1c5ac;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .28), 0 4px 14px rgba(0, 0, 0, .24);
-  --shadow-2: 0 8px 20px rgba(0, 0, 0, .42), 0 20px 48px rgba(0, 0, 0, .48);
-  --shadow-press: 0 1px 2px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .10);
-  --shadow-sheet: 0 2px 6px rgba(0, 0, 0, .32), 0 16px 40px rgba(0, 0, 0, .38);
-  --scrim: rgba(20, 14, 12, .62);
+:root[data-palette][data-theme="dark"] {
+  --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
+  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
+  --ambient-secondary: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
-/* Ink & Burgundy: Ink Navy (#1B2A3D), Parchment Cream (#EDE3C8), and Burgundy Leather (#5C1F2E).
-   Daylight parchment folio with navy ink & burgundy leather accents; midnight navy study with cream ink & burgundy leather sheen at night. */
-:root[data-palette="burgundy"] {
-  --bg-desk: #dfd3b4;
-  --bg: #e6dbbe;
-  --surface: #ede3c8;
-  --raised: #f4ecd8;
-  --ink: #1b2a3d;
-  --muted: #445368;
-  --narration: #2c3e54;
-  --line: rgba(27, 42, 61, .20);
-  --line-strong: rgba(27, 42, 61, .60);
-  --fill: #e0d5b7;
-  --fill-strong: #d4c6a3;
-  --primary: #1b2a3d;
-  --primary-hover: #263b55;
-  --on-primary: #ede3c8;
-  --accent: #5c1f2e;
-  --accent-hover: #471622;
-  --on-accent: #ede3c8;
-  --accent-soft: rgba(92, 31, 46, .14);
-  --oxblood: #5c1f2e;
-  --danger: #7f2233;
-  --ok: #2a5340;
-  --shadow-1: 0 1px 2px rgba(27, 42, 61, .07), 0 4px 12px rgba(27, 42, 61, .07);
-  --shadow-2: 0 6px 14px rgba(27, 42, 61, .11), 0 18px 40px rgba(27, 42, 61, .18);
-  --shadow-press: 0 1px 2px rgba(27, 42, 61, .20), inset 0 1px 0 rgba(237, 227, 200, .18);
-  --shadow-sheet: 0 2px 6px rgba(27, 42, 61, .09), 0 14px 36px rgba(27, 42, 61, .12);
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, rgba(92, 31, 46, .06) 0%, transparent 66%);
-  --scrim: rgba(27, 42, 61, .50);
-}
-:root[data-palette="burgundy"][data-theme="dark"] {
-  --bg-desk: #111b28;
-  --bg: #152233;
-  --surface: #1b2a3d;
-  --raised: #23354c;
-  --ink: #ede3c8;
-  --muted: #b7b09f;
-  --narration: #ddd1b4;
-  --line: rgba(237, 227, 200, .18);
-  --line-strong: rgba(237, 227, 200, .50);
-  --fill: #203147;
-  --fill-strong: #2a3f5a;
-  --primary: #ede3c8;
-  --primary-hover: #f6eed9;
-  --on-primary: #1b2a3d;
-  --accent: #df96a4;
-  --accent-hover: #ebb0bb;
-  --on-accent: #1b2a3d;
-  --accent-soft: rgba(92, 31, 46, .58);
-  --oxblood: #5c1f2e;
-  --danger: #ec95a1;
-  --ok: #9bc7a9;
-  --shadow-1: 0 1px 3px rgba(7, 12, 19, .36), 0 6px 16px rgba(7, 12, 19, .28);
-  --shadow-2: 0 10px 24px rgba(7, 12, 19, .50), 0 22px 52px rgba(7, 12, 19, .56);
-  --shadow-press: 0 1px 2px rgba(7, 12, 19, .42), inset 0 1px 0 rgba(255, 255, 255, .18);
-  --card-shine: inset 0 1px 0 rgba(237, 227, 200, .09);
-  --inset-lip: 0 1px 0 rgba(237, 227, 200, .06);
-  --candlelight: radial-gradient(ellipse 85% 68% at 10% 0%, rgba(92, 31, 46, .42) 0%, transparent 68%);
-  --shadow-sheet: 0 3px 10px rgba(7, 12, 19, .38), 0 18px 42px rgba(7, 12, 19, .44);
-  --scrim: rgba(9, 14, 22, .68);
-}
-
-/* Storm & Study: 5-tone editorial harmony (Midnight Navy, Oxblood Mahogany, Misty Sea Blue,
-   Warm Parchment Linen, and Obsidian Charcoal) — balanced across nav, sidebar, canvas, and folios. */
+/* 2. Storm & Study — Midnight Navy masthead, misty slate canvas, warm linen & oxblood mahogany */
 :root[data-palette="storm"] {
-  --bg-desk: #c4ccd4;
-  --bg: #d5dae0;
-  --surface: #ebe4d8;
-  --raised: #f3eee5;
-  --ink: #1f1a1b;
-  --muted: #4a515e;
-  --narration: #2e292b;
-  --line: rgba(29, 41, 77, .20);
-  --line-strong: rgba(29, 41, 77, .56);
-  --fill: #dfe3e8;
-  --fill-strong: #cdd4dc;
+  --bg: #dde2e8;
+  --surface: #efeae1;
+  --raised: #f7f3ec;
+  --fill: #d4dae2;
+  --fill-strong: #c5cdd8;
+  --ink: #1a1e29;
+  --narration: #32394a;
+  --muted: #50586b;
   --primary: #1d294d;
   --primary-hover: #283868;
-  --on-primary: #ede6da;
-  --accent: #632e2d;
-  --accent-hover: #4d2221;
-  --on-accent: #f3eee5;
-  --accent-soft: rgba(99, 46, 45, .14);
-  --oxblood: #632e2d;
-  --danger: #82292a;
-  --ok: #2e5342;
-  --shadow-1: 0 1px 2px rgba(29, 41, 77, .08), 0 4px 12px rgba(29, 41, 77, .07);
-  --shadow-2: 0 6px 14px rgba(29, 41, 77, .12), 0 18px 40px rgba(29, 41, 77, .18);
-  --shadow-press: 0 1px 2px rgba(29, 41, 77, .22), inset 0 1px 0 rgba(237, 230, 218, .18);
-  --shadow-sheet: 0 2px 6px rgba(29, 41, 77, .09), 0 14px 36px rgba(29, 41, 77, .12);
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, rgba(146, 164, 189, .14) 0%, transparent 66%);
-  --scrim: rgba(24, 21, 21, .54);
+  --on-primary: #f2ede5;
+  --accent: #6e3133;
+  --accent-hover: #552325;
+  --on-accent: #f7f3ec;
+  --danger: #8c2a30;
+  --ok: #2e5947;
+  --ambient-secondary: rgba(110, 49, 51, .06);
+  --scrim: rgba(20, 24, 36, .52);
 }
 :root[data-palette="storm"][data-theme="dark"] {
-  --bg-desk: #121011;
-  --bg: #181516;
-  --surface: #222022;
-  --raised: #2b2a2f;
-  --ink: #e8e1d5;
-  --muted: #b4b9c2;
-  --narration: #d7d0c4;
-  --line: rgba(158, 179, 206, .20);
-  --line-strong: rgba(158, 179, 206, .48);
-  --fill: #27262b;
-  --fill-strong: #32323a;
-  --primary: #dfd6c7;
-  --primary-hover: #eee6d9;
-  --on-primary: #181516;
-  --accent: #9eb3ce;
-  --accent-hover: #b6c7de;
-  --on-accent: #151a24;
-  --accent-soft: rgba(92, 46, 44, .62);
-  --oxblood: #5c2e2c;
-  --danger: #e48e8c;
-  --ok: #98bfa5;
-  --shadow-1: 0 2px 4px rgba(8, 8, 10, .38), 0 8px 18px rgba(8, 8, 10, .28);
-  --shadow-2: 0 10px 24px rgba(8, 8, 10, .52), 0 24px 54px rgba(8, 8, 10, .58);
-  --shadow-press: 0 1px 2px rgba(8, 8, 10, .44), inset 0 1px 0 rgba(255, 255, 255, .18);
-  --card-shine: inset 0 1px 0 rgba(158, 179, 206, .10);
-  --inset-lip: 0 1px 0 rgba(232, 225, 213, .06);
-  --candlelight: radial-gradient(ellipse 85% 68% at 10% 0%, rgba(92, 46, 44, .38) 0%, transparent 66%);
-  --shadow-sheet: 0 3px 10px rgba(8, 8, 10, .40), 0 18px 42px rgba(8, 8, 10, .46);
-  --scrim: rgba(10, 10, 12, .70);
+  --bg: #15171c;
+  --surface: #1c1f26;
+  --raised: #242832;
+  --fill: #20242e;
+  --fill-strong: #2a303d;
+  --ink: #e8e4dc;
+  --narration: #c6cad4;
+  --muted: #98a0b0;
+  --primary: #e2dcd0;
+  --primary-hover: #f2ede4;
+  --on-primary: #15171c;
+  --accent: #9bb4d4;
+  --accent-hover: #b4c9e4;
+  --on-accent: #131824;
+  --danger: #e48b8d;
+  --ok: #91bea3;
+  --ambient-secondary: rgba(92, 46, 48, .12);
+  --scrim: rgba(10, 12, 16, .70);
 }
 
-/* Warm Oat & Slate Mist: kraft linen paper in daylight, coastal chambray dusk at night. */
-:root[data-palette="oat"] {
-  --bg-desk: #c8beae;
-  --bg: #d4cbbd;
-  --surface: #e0d8cb;
-  --raised: #eae3d7;
-  --ink: #2f2320;
-  --muted: #4b3d38;
-  --narration: #3f312d;
-  --line: rgba(58, 44, 41, .20);
-  --line-strong: rgba(58, 44, 41, .64);
-  --fill: #ccc2b2;
-  --fill-strong: #beb3a1;
-  --primary: #2f2320;
-  --primary-hover: #473632;
-  --on-primary: #f3eee5;
-  --accent: #2c3a4e;
-  --accent-hover: #1f2a3a;
-  --on-accent: #f3eee5;
-  --accent-soft: rgba(44, 58, 78, .15);
-  --danger: #7f2426;
-  --ok: #2f4d35;
-  --shadow-1: 0 1px 2px rgba(58, 44, 41, .06), 0 4px 12px rgba(58, 44, 41, .06);
-  --shadow-2: 0 6px 14px rgba(58, 44, 41, .10), 0 18px 40px rgba(58, 44, 41, .16);
-  --shadow-press: 0 1px 2px rgba(58, 44, 41, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
-  --shadow-sheet: 0 2px 6px rgba(58, 44, 41, .08), 0 14px 36px rgba(58, 44, 41, .10);
-  --scrim: rgba(58, 44, 41, .50);
-}
-:root[data-palette="oat"][data-theme="dark"] {
-  --bg-desk: #232833;
-  --bg: #2b313e;
-  --surface: #333a49;
-  --raised: #3d4557;
-  --ink: #efeae2;
-  --muted: #c2bcc0;
-  --narration: #dcd6ce;
-  --line: rgba(239, 234, 226, .18);
-  --line-strong: rgba(239, 234, 226, .52);
-  --fill: #3b4354;
-  --fill-strong: #495266;
-  --primary: #efeae2;
-  --primary-hover: #faf6f0;
-  --on-primary: #222732;
-  --accent: #dfd7ca;
-  --accent-hover: #f2ece2;
-  --on-accent: #222732;
-  --accent-soft: rgba(223, 215, 202, .16);
-  --danger: #f59c9f;
-  --ok: #a6d0a8;
-  --shadow-1: 0 1px 2px rgba(10, 14, 20, .30), 0 4px 14px rgba(10, 14, 20, .24);
-  --shadow-2: 0 8px 20px rgba(10, 14, 20, .44), 0 20px 48px rgba(10, 14, 20, .50);
-  --shadow-press: 0 1px 2px rgba(10, 14, 20, .38), inset 0 1px 0 rgba(255, 255, 255, .10);
-  --shadow-sheet: 0 2px 6px rgba(10, 14, 20, .32), 0 16px 40px rgba(10, 14, 20, .38);
-  --scrim: rgba(14, 18, 26, .64);
-}
-
-/* Moon Cell colours: violet ink and a rose accent, after BB (Moon Cancer).
-   Same roles as the default palette, so every component follows. */
-:root[data-palette="moon"] {
-  --bg: #f1edf5;
-  --surface: #faf8fc;
-  --raised: #ffffff;
-  --ink: #1e1828;
-  --muted: #655c72;
-  --narration: #5a5166;
-  --line: #e4ddec;
-  --line-strong: #877d94;
-  --fill: #ebe5f2;
-  --fill-strong: #dfd6ea;
-  --primary: #2b1e3f;
-  --primary-hover: #3e2d58;
-  --on-primary: #faf8fc;
-  --accent: #a8234b;
-  --accent-hover: #8a1a3c;
+/* 3. Frostmoon — Midnight indigo, cool winter silver & moonlight blue */
+:root[data-palette="frostmoon"] {
+  --bg: #eaeff7;
+  --surface: #f5f8fd;
+  --raised: #fcfdff;
+  --fill: #dfe7f3;
+  --fill-strong: #cfdbed;
+  --ink: #131a29;
+  --narration: #313d57;
+  --muted: #505e7a;
+  --primary: #1d2b4d;
+  --primary-hover: #2a3d6b;
+  --on-primary: #f5f8fd;
+  --accent: #3948a8;
+  --accent-hover: #2b388c;
   --on-accent: #ffffff;
-  --accent-soft: #f5dde5;
-  --shadow-1: 0 1px 2px rgba(30, 24, 40, .06);
-  --shadow-2: 0 12px 32px rgba(30, 24, 40, .16);
-  --scrim: rgba(30, 24, 40, .45);
+  --danger: #9e2d40;
+  --ok: #29664d;
+  --scrim: rgba(15, 20, 38, .48);
 }
-:root[data-palette="moon"][data-theme="dark"] {
-  --bg: #131019;
-  --surface: #1b1723;
-  --raised: #221d2c;
-  --ink: #efeaf6;
-  --muted: #a89fb6;
-  --narration: #d3ccdc;
-  --line: #2c2638;
-  --line-strong: #776d88;
-  --fill: #29233a;
-  --fill-strong: #352d48;
-  --primary: #efeaf6;
-  --primary-hover: #ffffff;
-  --on-primary: #1e1828;
-  --accent: #f07ea2;
-  --accent-hover: #f59ab8;
-  --on-accent: #1a0f14;
-  --accent-soft: #3b1f2c;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(8, 5, 12, .6);
+:root[data-palette="frostmoon"][data-theme="dark"] {
+  --bg: #0f1420;
+  --surface: #151c2c;
+  --raised: #1d263b;
+  --fill: #1a2336;
+  --fill-strong: #232f48;
+  --ink: #e8effa;
+  --narration: #c2cfe6;
+  --muted: #93a4c2;
+  --primary: #dce8ff;
+  --primary-hover: #f0f5ff;
+  --on-primary: #0f1420;
+  --accent: #8cb8ff;
+  --accent-hover: #abccff;
+  --on-accent: #0b1324;
+  --danger: #ee8998;
+  --ok: #84c7a6;
+  --scrim: rgba(6, 9, 18, .68);
 }
 
+/* 4. Baobhan Sith — Rose parchment & matte aubergine velvet with desaturated tea-rose accent */
+:root[data-palette="sith"] {
+  --bg: #f1eaed;
+  --surface: #f9f5f6;
+  --raised: #fefcfd;
+  --fill: #e8dce1;
+  --fill-strong: #dccbd2;
+  --ink: #22161c;
+  --narration: #48343d;
+  --muted: #69545e;
+  --primary: #4b2133;
+  --primary-hover: #612b42;
+  --on-primary: #f9f5f6;
+  --accent: #913354;
+  --accent-hover: #752742;
+  --on-accent: #ffffff;
+  --danger: #99293d;
+  --ok: #366346;
+  --scrim: rgba(24, 12, 18, .48);
+}
+:root[data-palette="sith"][data-theme="dark"] {
+  --bg: #161114;
+  --surface: #1e171b;
+  --raised: #271e23;
+  --fill: #241c21;
+  --fill-strong: #30252b;
+  --ink: #f0e7eb;
+  --narration: #d2c0c8;
+  --muted: #a9959e;
+  --primary: #f0e7eb;
+  --primary-hover: #faf4f7;
+  --on-primary: #1e151a;
+  --accent: #e296b1;
+  --accent-hover: #edaac2;
+  --on-accent: #211017;
+  --danger: #eb8e9c;
+  --ok: #93bf9c;
+  --scrim: rgba(8, 4, 6, .66);
+}
 
-/* More colours (Settings → Appearance). Same roles as above; every pair
-   checked for contrast: text 7:1, muted text and the accent 4.5:1. */
-/* Avalon: moss green and old gold, a fairy forest. */
+/* 5. Avalon — Deep forest moss, botanical linen & old gold */
 :root[data-palette="avalon"] {
-  --bg: #eef1ea;
-  --surface: #f8faf5;
-  --raised: #ffffff;
-  --ink: #18201a;
-  --muted: #5b6659;
-  --narration: #4f5a4d;
-  --line: #dde4d7;
-  --line-strong: #7e8a7b;
-  --fill: #e6ebe0;
-  --fill-strong: #d8e0d0;
-  --primary: #1f3a2b;
-  --primary-hover: #2c4f3b;
-  --on-primary: #f8faf5;
-  --accent: #7a5000;
-  --accent-hover: #5f3e00;
+  --bg: #eaeee6;
+  --surface: #f5f8f2;
+  --raised: #fcfdf9;
+  --fill: #dfe6d9;
+  --fill-strong: #d0dbc8;
+  --ink: #162018;
+  --narration: #344437;
+  --muted: #536455;
+  --primary: #1e3b2a;
+  --primary-hover: #2a4f39;
+  --on-primary: #f5f8f2;
+  --accent: #7a5208;
+  --accent-hover: #5f3e04;
   --on-accent: #ffffff;
-  --accent-soft: #f1e6cc;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .14);
-  --scrim: rgba(0, 0, 0, .45);
+  --danger: #913135;
+  --ok: #2b6340;
+  --scrim: rgba(16, 22, 17, .48);
 }
 :root[data-palette="avalon"][data-theme="dark"] {
-  --bg: #101511;
-  --surface: #171d18;
-  --raised: #1d241e;
+  --bg: #111612;
+  --surface: #171e18;
+  --raised: #1f2820;
+  --fill: #1c241d;
+  --fill-strong: #263128;
   --ink: #e9efe6;
-  --muted: #9fab9c;
-  --narration: #ccd5c9;
-  --line: #263027;
-  --line-strong: #6c786a;
-  --fill: #222b23;
-  --fill-strong: #2d382e;
+  --narration: #c4d1c1;
+  --muted: #98a896;
   --primary: #e9efe6;
-  --primary-hover: #ffffff;
-  --on-primary: #18201a;
-  --accent: #e0b45a;
-  --accent-hover: #ecc77a;
-  --on-accent: #1a1406;
-  --accent-soft: #362c16;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .6);
+  --primary-hover: #f5f9f3;
+  --on-primary: #111612;
+  --accent: #dab056;
+  --accent-hover: #e8c474;
+  --on-accent: #191408;
+  --danger: #e48b8c;
+  --ok: #8dc497;
+  --scrim: rgba(6, 10, 7, .68);
 }
-/* Chaldea: slate and holographic blue. */
-:root[data-palette="chaldea"] {
-  --bg: #edf0f4;
-  --surface: #f8fafc;
-  --raised: #ffffff;
-  --ink: #141a24;
-  --muted: #505a6a;
-  --narration: #444e5e;
-  --line: #dce2ea;
-  --line-strong: #7b8595;
-  --fill: #e4e9f0;
-  --fill-strong: #d6dde7;
-  --primary: #172a45;
-  --primary-hover: #22395c;
-  --on-primary: #f8fafc;
-  --accent: #1d5fa8;
-  --accent-hover: #164c88;
-  --on-accent: #ffffff;
-  --accent-soft: #dbe7f5;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .14);
-  --scrim: rgba(0, 0, 0, .45);
-}
-:root[data-palette="chaldea"][data-theme="dark"] {
-  --bg: #0f131a;
-  --surface: #161b24;
-  --raised: #1c222d;
-  --ink: #e8edf4;
-  --muted: #9ba6b6;
-  --narration: #cbd3de;
-  --line: #252d3a;
-  --line-strong: #6b7688;
-  --fill: #202835;
-  --fill-strong: #2a3443;
-  --primary: #e8edf4;
-  --primary-hover: #ffffff;
-  --on-primary: #141a24;
-  --accent: #6fb0f0;
-  --accent-hover: #8fc2f4;
-  --on-accent: #0b1420;
-  --accent-soft: #1a2b40;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .6);
-}
-/* Sakura: blush and plum. */
-:root[data-palette="sakura"] {
-  --bg: #f7eff1;
-  --surface: #fdf8f9;
-  --raised: #ffffff;
-  --ink: #2a1a20;
-  --muted: #735d66;
-  --narration: #67525b;
-  --line: #efdfe4;
-  --line-strong: #957d87;
-  --fill: #f2e5e9;
-  --fill-strong: #e9d6dc;
-  --primary: #4a1f35;
-  --primary-hover: #612a46;
-  --on-primary: #fdf8f9;
-  --accent: #b0306a;
-  --accent-hover: #922756;
-  --on-accent: #ffffff;
-  --accent-soft: #f8dde8;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .14);
-  --scrim: rgba(0, 0, 0, .45);
-}
-:root[data-palette="sakura"][data-theme="dark"] {
-  --bg: #170f13;
-  --surface: #20161b;
-  --raised: #281c22;
-  --ink: #f6e9ee;
-  --muted: #b49da7;
-  --narration: #dccbd2;
-  --line: #33242b;
-  --line-strong: #84707a;
-  --fill: #2e2128;
-  --fill-strong: #3b2a33;
-  --primary: #f6e9ee;
-  --primary-hover: #ffffff;
-  --on-primary: #2a1a20;
-  --accent: #f39abf;
-  --accent-hover: #f7b3cf;
-  --on-accent: #22101a;
-  --accent-soft: #3d2130;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .6);
-}
-/* Ember: charcoal and crimson. */
-:root[data-palette="ember"] {
-  --bg: #f2efee;
-  --surface: #faf8f7;
-  --raised: #ffffff;
-  --ink: #1d1716;
-  --muted: #685e5b;
-  --narration: #5c5350;
-  --line: #e5dfdc;
-  --line-strong: #8a807c;
-  --fill: #ebe6e3;
-  --fill-strong: #dfd8d4;
-  --primary: #2a1d1b;
-  --primary-hover: #403028;
-  --on-primary: #faf8f7;
-  --accent: #b3261e;
-  --accent-hover: #921d17;
-  --on-accent: #ffffff;
-  --accent-soft: #f6dcd8;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .14);
-  --scrim: rgba(0, 0, 0, .45);
-}
-:root[data-palette="ember"][data-theme="dark"] {
-  --bg: #141010;
-  --surface: #1c1716;
-  --raised: #231d1c;
-  --ink: #f3ecea;
-  --muted: #a9a09c;
-  --narration: #d6cdca;
-  --line: #2e2624;
-  --line-strong: #7a706c;
-  --fill: #2a2321;
-  --fill-strong: #362d2a;
-  --primary: #f3ecea;
-  --primary-hover: #ffffff;
-  --on-primary: #1d1716;
-  --accent: #ff8a7a;
-  --accent-hover: #ffa598;
-  --on-accent: #200c09;
-  --accent-soft: #3f1f1a;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .6);
-}
-/* Mono: black and white, nothing else. */
+
+/* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma, no candlelight glow) */
 :root[data-palette="mono"] {
-  --bg: #f4f4f4;
-  --surface: #fbfbfb;
+  --bg: #eeeeee;
+  --surface: #f7f7f7;
   --raised: #ffffff;
-  --ink: #111111;
-  --muted: #5c5c5c;
-  --narration: #4a4a4a;
-  --line: #e2e2e2;
-  --line-strong: #808080;
-  --fill: #ebebeb;
-  --fill-strong: #dedede;
-  --primary: #111111;
-  --primary-hover: #333333;
-  --on-primary: #fbfbfb;
-  --accent: #111111;
-  --accent-hover: #333333;
-  --on-accent: #fbfbfb;
-  --accent-soft: #e2e2e2;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .14);
-  --scrim: rgba(0, 0, 0, .45);
+  --fill: #e4e4e4;
+  --fill-strong: #d6d6d6;
+  --ink: #121212;
+  --narration: #383838;
+  --muted: #595959;
+  --primary: #141414;
+  --primary-hover: #303030;
+  --on-primary: #f7f7f7;
+  --accent: #262626;
+  --accent-hover: #000000;
+  --on-accent: #ffffff;
+  --danger: #404040;
+  --ok: #333333;
+  --candlelight: none;
+  --ambient-secondary: transparent;
+  --scrim: rgba(0, 0, 0, .48);
 }
 :root[data-palette="mono"][data-theme="dark"] {
-  --bg: #0d0d0d;
-  --surface: #151515;
-  --raised: #1c1c1c;
+  --bg: #111111;
+  --surface: #181818;
+  --raised: #202020;
+  --fill: #1d1d1d;
+  --fill-strong: #282828;
   --ink: #f0f0f0;
-  --muted: #a3a3a3;
-  --narration: #d0d0d0;
-  --line: #262626;
-  --line-strong: #737373;
-  --fill: #222222;
-  --fill-strong: #2d2d2d;
+  --narration: #c7c7c7;
+  --muted: #9a9a9a;
   --primary: #f0f0f0;
   --primary-hover: #ffffff;
   --on-primary: #111111;
-  --accent: #f0f0f0;
+  --accent: #d9d9d9;
   --accent-hover: #ffffff;
   --on-accent: #111111;
-  --accent-soft: #2e2e2e;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .6);
-}
-/* Slate & Lilac: Deep Slate (#17191D) and Soft Lilac (#D4BCC8).
-   Daylight pairs a Deep Slate masthead with pale lilac-mist linen & slate ink;
-   nighttime pairs a smoked lilac-slate masthead with Deep Slate (#17191D) canvas
-   and Soft Lilac (#D4BCC8) primary & accent poise. All pairs >= 5.1:1 WCAG AA/AAA. */
-:root[data-palette="lilac"] {
-  --bg: #efe7eb;
-  --surface: #f8f4f6;
-  --raised: #fdfbfc;
-  --ink: #17191d;
-  --muted: #5d545b;
-  --narration: #423d44;
-  --line: #ddd1d8;
-  --line-strong: #897c84;
-  --fill: #e6dae0;
-  --fill-strong: #d4bcc8;
-  --primary: #17191d;
-  --primary-hover: #282b32;
-  --on-primary: #f8f4f6;
-  --accent: #6b455c;
-  --accent-hover: #543548;
-  --on-accent: #fdfbfc;
-  --accent-soft: #e3d0da;
-  --danger: #9c3449;
-  --ok: #346348;
-  --shadow-1: 0 1px 2px rgba(23, 25, 29, .06);
-  --shadow-2: 0 12px 32px rgba(23, 25, 29, .14);
-  --scrim: rgba(23, 25, 29, .48);
-}
-:root[data-palette="lilac"][data-theme="dark"] {
-  --bg: #17191d;
-  --surface: #1e2127;
-  --raised: #252930;
-  --ink: #ede6ea;
-  --muted: #9d949b;
-  --narration: #cbc1c7;
-  --line: #2e3139;
-  --line-strong: #6c6670;
-  --fill: #23262d;
-  --fill-strong: #2d3038;
-  --primary: #d4bcc8;
-  --primary-hover: #e1ced8;
-  --on-primary: #17191d;
-  --accent: #d4bcc8;
-  --accent-hover: #e3cfd9;
-  --on-accent: #17191d;
-  --accent-soft: #2c242b;
-  --danger: #e695a3;
-  --ok: #9bbfa8;
-  --shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(11, 12, 15, .66);
+  --danger: #d4d4d4;
+  --ok: #bfbfbf;
+  --candlelight: none;
+  --ambient-secondary: transparent;
+  --scrim: rgba(0, 0, 0, .68);
 }
 
 /* Corners (Settings → Appearance). Crisp Stationery (4–8px) is the default above.
@@ -6261,32 +5925,12 @@ fieldset.field > legend.field-label,
    18. Premium Neomorphism — Tactile Dual-Light Sculpted Surface System
    Unified 135° directional lighting (top-left specular catchlight + grounded
    bottom-right cast shadow + subtle convexity gradients + carved concave wells).
-   Palette-adaptive via color-mix() across all 14 palettes in Light & Dark modes.
-   Controlled via Settings → Appearance → Surface depth (Neomorphic / Subtle / Flat);
-   Horror Story preserves its bespoke hand-inked aesthetic.
+   Palette-adaptive via color-mix() across all 6 built-in & imported custom themes.
+   Controlled via Settings → Appearance → Layout & surface → Surface depth.
    ========================================================================== */
 
-/* 1. Default Dark Magic Academia tonal kinship calibration for crisp sculpted depth */
-:root:not([data-palette]):not([data-surface="flat"]) {
-  --bg-desk: #ebe3d3;
-  --bg: #ece4d5;
-  --surface: #efe8da;
-  --raised: #f4eee2;
-  --fill: #e3d9c6;
-  --fill-strong: #d8ccb5;
-}
-:root[data-theme="dark"]:not([data-palette]):not([data-surface="flat"]) {
-  --bg-desk: #141210;
-  --bg: #141210;
-  --surface: #191614;
-  --raised: #201c19;
-  --fill: #1c1916;
-  --fill-strong: #25211d;
-  --muted: #a49887;
-}
-
-/* 2. Refined precision-milled default radii when Corners is at default */
-:root:not([data-surface="flat"]):not([data-palette="horror"]):not([data-corners]) {
+/* 1. Refined precision-milled default radii when Corners is at default */
+:root:not([data-surface="flat"]):not([data-corners]) {
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 18px;
@@ -6294,8 +5938,8 @@ fieldset.field > legend.field-label,
   --r-pill-inner: 8px;
 }
 
-/* 3. Palette-adaptive dual-light & bevel tokens (Light Mode — Sculpted Porcelain/Linen) */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) {
+/* 2. Palette-adaptive dual-light & bevel tokens (Light Mode — Sculpted Porcelain/Linen) */
+:root:not([data-surface="flat"]) {
   --nm-hi: rgba(255, 255, 255, .44);
   --nm-hi-soft: rgba(255, 255, 255, .28);
   --nm-lo: color-mix(in srgb, var(--ink) 13%, transparent);
@@ -6326,7 +5970,7 @@ fieldset.field > legend.field-label,
     color-mix(in srgb, var(--surface) 78%, var(--bg)) 100%
   );
 
-  /* Masthead-scoped dark neomorphic tokens (all non-horror mastheads use dark --nav-bg) */
+  /* Masthead-scoped dark neomorphic tokens */
   --nm-nav-hi: rgba(255, 255, 255, .045);
   --nm-nav-lo: rgba(0, 0, 0, .42);
   --nm-nav-edge-hi: rgba(255, 255, 255, .085);
@@ -6378,8 +6022,8 @@ fieldset.field > legend.field-label,
     inset -1px -1px 3px rgba(255, 255, 255, .14);
 }
 
-/* 4. Dark Mode — Precision-Carved Obsidian & Anodized Slate Physics */
-:root[data-theme="dark"]:not([data-surface="flat"]):not([data-palette="horror"]) {
+/* 3. Dark Mode — Precision-Carved Obsidian & Anodized Slate Physics */
+:root[data-theme="dark"]:not([data-surface="flat"]) {
   --nm-hi: color-mix(in srgb, var(--ink) 3.8%, transparent);
   --nm-hi-soft: color-mix(in srgb, var(--ink) 2.4%, transparent);
   --nm-lo: rgba(0, 0, 0, .66);
@@ -6459,8 +6103,8 @@ fieldset.field > legend.field-label,
     inset -1px -1px 2.5px rgba(255, 255, 255, .16);
 }
 
-/* 5. Subtle Surface Depth Variant ([data-surface="soft"]): attenuated whisper neomorphism */
-:root[data-surface="soft"]:not([data-palette="horror"]) {
+/* 4. Subtle Surface Depth Variant ([data-surface="soft"]): attenuated whisper neomorphism */
+:root[data-surface="soft"] {
   --nm-raise-xs:
     1.5px 1.5px 4px var(--nm-lo-soft),
     -1px -1px 3px var(--nm-hi-soft),
@@ -6488,33 +6132,33 @@ fieldset.field > legend.field-label,
     inset -1.5px -1.5px 4px var(--nm-inset-hi);
 }
 
-/* 6. Masthead (.site-header): Sculpted Top Bar & Tactile Dark-Masthead Pills */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header {
+/* 5. Masthead (.site-header): Sculpted Top Bar & Tactile Masthead Pills */
+:root:not([data-surface="flat"]) .site-header {
   border-bottom: 1px solid var(--nm-nav-edge-lo);
   box-shadow:
     0 6px 22px var(--nm-lo-soft),
     inset 0 -1px 0 var(--nm-nav-edge-hi);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a {
+:root:not([data-surface="flat"]) .site-header .main-nav a {
   border-radius: var(--r-pill);
   border-color: transparent;
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a:hover {
+  :root:not([data-surface="flat"]) .site-header .main-nav a:hover {
     box-shadow:
       2px 2px 6px var(--nm-nav-lo),
       -1.5px -1.5px 5px var(--nm-nav-hi),
       inset 1px 1px 0 var(--nm-nav-edge-hi);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a[aria-current="page"] {
+:root:not([data-surface="flat"]) .site-header .main-nav a[aria-current="page"] {
   border-color: color-mix(in srgb, var(--nav-active-line) 55%, transparent);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi),
     0 1px 0 var(--nm-nav-edge-hi);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair) {
+:root:not([data-surface="flat"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair) {
   border-color: color-mix(in srgb, var(--nav-line) 65%, transparent);
   box-shadow:
     3px 3px 8px var(--nm-nav-lo),
@@ -6523,7 +6167,7 @@ fieldset.field > legend.field-label,
     inset -1px -1px 0 var(--nm-nav-edge-lo);
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .theme-toggle {
+:root:not([data-surface="flat"]) .site-header .theme-toggle {
   border-color: color-mix(in srgb, var(--nav-line) 50%, transparent);
   background-color: var(--nav-surface);
   box-shadow:
@@ -6533,7 +6177,7 @@ fieldset.field > legend.field-label,
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
+  :root:not([data-surface="flat"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
     transform: translateY(-1px);
     box-shadow:
       4px 4px 10px var(--nm-nav-lo),
@@ -6541,39 +6185,39 @@ fieldset.field > legend.field-label,
       inset 1px 1px 0 var(--nm-nav-edge-hi);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):active {
+:root:not([data-surface="flat"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):active {
   transform: translateY(0);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .palette-hint kbd {
+:root:not([data-surface="flat"]) .site-header .palette-hint kbd {
   box-shadow:
     inset 1.5px 1.5px 3px var(--nm-nav-lo),
     inset -1px -1px 2px var(--nm-nav-hi);
 }
 
-/* 7. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn {
+/* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
+:root:not([data-surface="flat"]) .btn {
   background: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:hover {
+  :root:not([data-surface="flat"]) .btn:hover {
     background: var(--nm-grad-ctrl);
     border-color: var(--nm-border-hover);
     transform: translateY(-1.5px);
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:active {
+:root:not([data-surface="flat"]) .btn:active {
   background: var(--nm-grad-concave);
   border-color: var(--nm-border);
   transform: translateY(0.5px);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary {
+:root:not([data-surface="flat"]) .btn-primary {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
@@ -6584,7 +6228,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary:hover {
+  :root:not([data-surface="flat"]) .btn-primary:hover {
     background: linear-gradient(
       145deg,
       color-mix(in srgb, #ffffff 14%, var(--primary-hover)) 0%,
@@ -6596,51 +6240,51 @@ fieldset.field > legend.field-label,
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary:active {
+:root:not([data-surface="flat"]) .btn-primary:active {
   background: var(--primary);
   transform: translateY(0.5px);
   box-shadow: var(--nm-primary-active);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-ghost {
+:root:not([data-surface="flat"]) .btn-ghost {
   background: var(--nm-grad-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet {
+:root:not([data-surface="flat"]) .btn-quiet {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet:hover {
+  :root:not([data-surface="flat"]) .btn-quiet:hover {
     background: var(--nm-grad-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
     transform: translateY(-0.5px);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet:active {
+:root:not([data-surface="flat"]) .btn-quiet:active {
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-danger {
+:root:not([data-surface="flat"]) .btn-danger {
   border-color: color-mix(in srgb, var(--danger) 36%, var(--nm-border));
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-danger:hover {
+  :root:not([data-surface="flat"]) .btn-danger:hover {
     background: linear-gradient(
       145deg,
-      color-mix(in srgb, #ffffff 10%, var(--oxblood, var(--danger))) 0%,
-      var(--oxblood, var(--danger)) 100%
+      color-mix(in srgb, #ffffff 10%, var(--danger)) 0%,
+      var(--danger) 100%
     );
-    border-color: var(--oxblood, var(--danger));
-    color: #f6efe2;
+    border-color: var(--danger);
+    color: var(--on-primary);
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:disabled,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn[aria-disabled="true"] {
+:root:not([data-surface="flat"]) .btn:disabled,
+:root:not([data-surface="flat"]) .btn[aria-disabled="true"] {
   background: var(--fill);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
@@ -6648,21 +6292,21 @@ fieldset.field > legend.field-label,
 }
 
 /* Tactile icon buttons & send button */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn {
+:root:not([data-surface="flat"]) .icon-btn {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn:hover:not(:disabled) {
+  :root:not([data-surface="flat"]) .icon-btn:hover:not(:disabled) {
     background: var(--nm-grad-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn:active:not(:disabled) {
+:root:not([data-surface="flat"]) .icon-btn:active:not(:disabled) {
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn {
+:root:not([data-surface="flat"]) .send-btn {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 12%, var(--primary)) 0%,
@@ -6673,36 +6317,36 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:hover:not(:disabled) {
+  :root:not([data-surface="flat"]) .send-btn:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:active:not(:disabled) {
+:root:not([data-surface="flat"]) .send-btn:active:not(:disabled) {
   transform: translateY(0.5px);
   box-shadow: var(--nm-primary-active);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:disabled {
+:root:not([data-surface="flat"]) .send-btn:disabled {
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
-/* 8. Primary Surfaces: Cards, Bot Cards, Sanctuary Hero, Lore Folio, Notices, Empty States */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .card,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .lore-layout,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .empty:not(.empty-plain),
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .notice-card,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .setup-ribbon,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .recap-card {
+/* 7. Primary Surfaces: Cards, Bot Cards, Sanctuary Hero, Lore Folio, Notices, Empty States */
+:root:not([data-surface="flat"]) .card,
+:root:not([data-surface="flat"]) .lore-layout,
+:root:not([data-surface="flat"]) .empty:not(.empty-plain),
+:root:not([data-surface="flat"]) .notice-card,
+:root:not([data-surface="flat"]) .setup-ribbon,
+:root:not([data-surface="flat"]) .recap-card {
   background-color: var(--surface);
   background-image: var(--tex-laid-rule), var(--nm-grad-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
-:root[data-textures="clean"]:not([data-surface="flat"]):not([data-palette="horror"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
+:root[data-textures="clean"]:not([data-surface="flat"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
   background-image: var(--nm-grad-convex);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero {
+:root:not([data-surface="flat"]) .sanctuary-hero {
   background-color: var(--surface);
   background-image: var(--candlelight), var(--nm-grad-convex);
   border-color: var(--nm-border-strong);
@@ -6712,35 +6356,35 @@ fieldset.field > legend.field-label,
     inset 0 0 0 7px color-mix(in srgb, var(--line) 85%, transparent);
 }
 @media (max-width: 600px) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero {
+  :root:not([data-surface="flat"]) .sanctuary-hero {
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card {
+:root:not([data-surface="flat"]) .bot-card {
   background-color: var(--surface);
   background-image: var(--nm-grad-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card:hover {
+  :root:not([data-surface="flat"]) .bot-card:hover {
     border-color: var(--nm-border-hover);
     transform: translateY(-3px);
     box-shadow: var(--nm-raise-lg);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card:focus-within {
+:root:not([data-surface="flat"]) .bot-card:focus-within {
   border-color: var(--accent);
   box-shadow: var(--nm-raise-lg), 0 0 0 2px var(--accent-soft);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .new-card {
+:root:not([data-surface="flat"]) .new-card {
   background: var(--nm-grad-concave);
   border: 1px dashed var(--line-strong);
   box-shadow: var(--nm-recess);
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .new-card:hover {
+  :root:not([data-surface="flat"]) .new-card:hover {
     background: var(--nm-grad-convex);
     border-style: solid;
     border-color: var(--nm-border-hover);
@@ -6749,8 +6393,8 @@ fieldset.field > legend.field-label,
   }
 }
 
-/* 9. Sculpted Concave Form Inputs & Tactile Extruded Selects */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(
+/* 8. Sculpted Concave Form Inputs & Tactile Extruded Selects */
+:root:not([data-surface="flat"]) :is(
   input[type="text"], input[type="url"], input[type="password"],
   input[type="number"], input[type="email"], textarea
 ) {
@@ -6759,23 +6403,23 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="search"] {
+:root:not([data-surface="flat"]) input[type="search"] {
   background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) select {
+:root:not([data-surface="flat"]) select {
   background-color: var(--surface);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) select:hover:not(:disabled) {
+  :root:not([data-surface="flat"]) select:hover:not(:disabled) {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-sm);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) :where(
+:root:not([data-surface="flat"]) :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select, textarea
 ):focus-visible {
@@ -6785,15 +6429,15 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-recess-sm), 0 0 0 3px var(--accent-soft);
 }
 /* Keep nested borderless inputs seamlessly flush inside their sculpted containers */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea:focus,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea:focus-visible,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .direct-bar input[type="text"],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .direct-bar input[type="text"]:focus-visible,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .palette #pal-input,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .palette #pal-input:focus-visible,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-topbar .title-input,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-topbar .title-input:focus-visible {
+:root:not([data-surface="flat"]) .composer-box textarea,
+:root:not([data-surface="flat"]) .composer-box textarea:focus,
+:root:not([data-surface="flat"]) .composer-box textarea:focus-visible,
+:root:not([data-surface="flat"]) .direct-bar input[type="text"],
+:root:not([data-surface="flat"]) .direct-bar input[type="text"]:focus-visible,
+:root:not([data-surface="flat"]) .palette #pal-input,
+:root:not([data-surface="flat"]) .palette #pal-input:focus-visible,
+:root:not([data-surface="flat"]) .chat-topbar .title-input,
+:root:not([data-surface="flat"]) .chat-topbar .title-input:focus-visible {
   background: transparent;
   background-image: none;
   border: 0;
@@ -6808,28 +6452,28 @@ fieldset.field > legend.field-label,
   transition: none !important;
 }
 
-/* 10. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch {
+/* 9. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
+:root:not([data-surface="flat"]) .segmented,
+:root:not([data-surface="flat"]) .mode-switch {
   background: var(--nm-grad-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
   padding: 4px;
   gap: 3px;
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented span,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button {
+:root:not([data-surface="flat"]) .segmented span,
+:root:not([data-surface="flat"]) .mode-switch button {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented label:hover input:not(:checked) + span,
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button:hover:not([aria-pressed="true"]) {
+  :root:not([data-surface="flat"]) .segmented label:hover input:not(:checked) + span,
+  :root:not([data-surface="flat"]) .mode-switch button:hover:not([aria-pressed="true"]) {
     background: color-mix(in srgb, var(--surface) 55%, transparent);
     color: var(--ink);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented input:checked + span,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button[aria-pressed="true"] {
+:root:not([data-surface="flat"]) .segmented input:checked + span,
+:root:not([data-surface="flat"]) .mode-switch button[aria-pressed="true"] {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
@@ -6840,25 +6484,25 @@ fieldset.field > legend.field-label,
   box-shadow:
     2.5px 2.5px 6px var(--nm-lo),
     -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .32),
+    inset 1px 1px 1px rgba(255, 255, 255, .26),
     inset -1px -1px 1.5px rgba(0, 0, 0, .20);
 }
 
-/* 11. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"] {
+/* 10. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
+:root:not([data-surface="flat"]) input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-webkit-slider-runnable-track {
+:root:not([data-surface="flat"]) input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 999px;
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-webkit-slider-thumb {
+:root:not([data-surface="flat"]) input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 20px;
@@ -6872,22 +6516,22 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]:hover::-webkit-slider-thumb {
+:root:not([data-surface="flat"]) input[type="range"]:hover::-webkit-slider-thumb {
   border-color: var(--accent);
   transform: scale(1.07);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]:active::-webkit-slider-thumb {
+:root:not([data-surface="flat"]) input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(0.96);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-moz-range-track {
+:root:not([data-surface="flat"]) input[type="range"]::-moz-range-track {
   height: 8px;
   border-radius: 999px;
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-moz-range-thumb {
+:root:not([data-surface="flat"]) input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -6898,8 +6542,8 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="checkbox"],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"] {
+:root:not([data-surface="flat"]) input[type="checkbox"],
+:root:not([data-surface="flat"]) input[type="radio"] {
   width: 19px;
   height: 19px;
   border-radius: 6px;
@@ -6907,11 +6551,11 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"] {
+:root:not([data-surface="flat"]) input[type="radio"] {
   border-radius: 50%;
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="checkbox"]:checked,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"]:checked {
+:root:not([data-surface="flat"]) input[type="checkbox"]:checked,
+:root:not([data-surface="flat"]) input[type="radio"]:checked {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 16%, var(--accent)) 0%,
@@ -6922,45 +6566,44 @@ fieldset.field > legend.field-label,
   box-shadow:
     2px 2px 6px var(--nm-lo),
     -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .36),
+    inset 1px 1px 1px rgba(255, 255, 255, .30),
     inset -1px -1px 1px rgba(0, 0, 0, .20);
 }
 
-/* 12. Chips, Tabs, Choice Chips, Saved Look Pills & Creator Pills */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .chip {
+/* 11. Chips, Tabs, Choice Chips & Creator Pills */
+:root:not([data-surface="flat"]) .chip {
   background: var(--nm-grad-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) button.chip,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .choice-chip,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-creator-pill,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .model-chip,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .saved-look-pill {
+:root:not([data-surface="flat"]) button.chip,
+:root:not([data-surface="flat"]) .choice-chip,
+:root:not([data-surface="flat"]) .comm-creator-pill,
+:root:not([data-surface="flat"]) .model-chip {
   background: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) :is(button.chip, .choice-chip, .comm-creator-pill, .model-chip, .saved-look-pill):hover {
+  :root:not([data-surface="flat"]) :is(button.chip, .choice-chip, .comm-creator-pill, .model-chip):hover {
     border-color: var(--nm-border-hover);
     transform: translateY(-1px);
     box-shadow: var(--nm-raise-sm);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(button.chip, .choice-chip):active {
+:root:not([data-surface="flat"]) :is(button.chip, .choice-chip):active {
   transform: translateY(0);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) button.chip[aria-pressed="true"],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .series-filter button.chip[aria-pressed="true"] {
+:root:not([data-surface="flat"]) button.chip[aria-pressed="true"],
+:root:not([data-surface="flat"]) .series-filter button.chip[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg));
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
   box-shadow: var(--nm-recess-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .choice-chip.is-active {
+:root:not([data-surface="flat"]) .choice-chip.is-active {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
@@ -6970,205 +6613,202 @@ fieldset.field > legend.field-label,
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }
-/* Give horizontal chip scrollers subtle padding so extruded shadows never clip */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-creator-chips {
+:root:not([data-surface="flat"]) .comm-creator-chips {
   padding: 6px 4px 10px;
   margin: -6px -4px -4px;
 }
 
-/* 13. Sculpted Accordions, Edition Specimen Cards, Swatches & Font Pickers */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.home-disclosure,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.import-help,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .card > details.more:first-child {
+/* 12. Sculpted Accordions, Color Theme Swatches & Font Pickers */
+:root:not([data-surface="flat"]) details.more,
+:root:not([data-surface="flat"]) details.more.home-disclosure,
+:root:not([data-surface="flat"]) details.more.import-help,
+:root:not([data-surface="flat"]) .card > details.more:first-child {
   background-color: var(--surface);
   background-image: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more[open],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.home-disclosure[open],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.import-help[open],
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .card > details.more:first-child[open] {
+:root:not([data-surface="flat"]) details.more[open],
+:root:not([data-surface="flat"]) details.more.home-disclosure[open],
+:root:not([data-surface="flat"]) details.more.import-help[open],
+:root:not([data-surface="flat"]) .card > details.more:first-child[open] {
   background-image: var(--nm-grad-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more > summary::before {
+:root:not([data-surface="flat"]) details.more > summary::before {
   background: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more[open] > summary::before {
+:root:not([data-surface="flat"]) details.more[open] > summary::before {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more > summary > :is(.more-val, .count) {
+:root:not([data-surface="flat"]) details.more > summary > :is(.more-val, .count) {
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-card,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .font-card,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-card {
+:root:not([data-surface="flat"]) .swatch,
+:root:not([data-surface="flat"]) .font-card,
+:root:not([data-surface="flat"]) .fate-card {
   background-color: var(--surface);
   background-image: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
-  :root:not([data-surface="flat"]):not([data-palette="horror"]) :is(.edition-card, .swatch, .font-card, .fate-card):hover {
+  :root:not([data-surface="flat"]) :is(.swatch, .font-card, .fate-card):hover {
     border-color: var(--nm-border-hover);
     transform: translateY(-2px);
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-card.is-active,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch:has(input:checked),
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .font-card.is-active,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-card.is-selected {
+:root:not([data-surface="flat"]) .swatch:has(input:checked),
+:root:not([data-surface="flat"]) .font-card.is-active,
+:root:not([data-surface="flat"]) .fate-card.is-selected {
   border-color: var(--accent);
   background-image: var(--nm-grad-concave);
   box-shadow: var(--nm-recess), 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
   transform: none;
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-swatch,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch-chip {
+:root:not([data-surface="flat"]) .swatch-chip {
   box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .24), inset -1px -1px 3px rgba(255, 255, 255, .14);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .accent-row input[type="color"] {
+:root:not([data-surface="flat"]) .accent-row input[type="color"] {
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 14. Recessed Showcase Wells (Live Preview, Notes, Thoughts, Code, Usage Tiles, Dossier Previews) */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .text-preview,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .look-font-preview,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .usage-tile,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .note,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .thought,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .prompt-preview,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-def-pre,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .letter-dialog-body,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-preview,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .sync-callout {
+/* 13. Recessed Showcase Wells (Live Preview, Notes, Thoughts, Code, Usage Tiles, Dossier Previews) */
+:root:not([data-surface="flat"]) .text-preview,
+:root:not([data-surface="flat"]) .look-font-preview,
+:root:not([data-surface="flat"]) .usage-tile,
+:root:not([data-surface="flat"]) .note,
+:root:not([data-surface="flat"]) .thought,
+:root:not([data-surface="flat"]) .prompt-preview,
+:root:not([data-surface="flat"]) .comm-def-pre,
+:root:not([data-surface="flat"]) .letter-dialog-body,
+:root:not([data-surface="flat"]) .fate-preview,
+:root:not([data-surface="flat"]) .sync-callout {
   background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
   background-image: var(--nm-grad-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .text-preview.is-sticky-preview {
+:root:not([data-surface="flat"]) .text-preview.is-sticky-preview {
   background-color: var(--surface);
   background-image: var(--nm-grad-convex);
   box-shadow: var(--nm-raise-lg);
 }
 
-/* 15. Concentric Sculpted Avatars, Medallions, Step Marks & Keyboard Keycaps */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .avatar {
+/* 14. Concentric Sculpted Avatars, Medallions, Step Marks & Keyboard Keycaps */
+:root:not([data-surface="flat"]) .avatar {
   box-shadow:
     0 0 0 2.5px var(--surface),
     4px 4px 10px var(--nm-lo),
     -2px -2px 6px var(--nm-hi);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero-pic .avatar {
+:root:not([data-surface="flat"]) .sanctuary-hero-pic .avatar {
   box-shadow:
     0 0 0 3px var(--surface),
     0 0 0 4.5px color-mix(in srgb, var(--accent) 42%, var(--line)),
     6px 6px 15px var(--nm-lo),
     -3px -3px 9px var(--nm-hi);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .stage-portrait-wrap,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-hero-media {
+:root:not([data-surface="flat"]) .stage-portrait-wrap,
+:root:not([data-surface="flat"]) .comm-hero-media {
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .step-mark,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .notice-icon,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .tour-art {
+:root:not([data-surface="flat"]) .step-mark,
+:root:not([data-surface="flat"]) .notice-icon,
+:root:not([data-surface="flat"]) .tour-art {
   box-shadow: var(--nm-raise-xs);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .setup-steps .is-done .step-mark {
+:root:not([data-surface="flat"]) .setup-steps .is-done .step-mark {
   box-shadow: var(--nm-primary-shadow);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) kbd {
+:root:not([data-surface="flat"]) kbd {
   background: var(--nm-grad-ctrl);
   border: 1px solid var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
 
-/* 16. Lists, Studio Rows, Comments & Journal Entries */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .list-item:not(#recent-list .list-item),
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .studio-row,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-comment,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .journal-entry {
+/* 15. Lists, Studio Rows, Comments & Journal Entries */
+:root:not([data-surface="flat"]) .list-item:not(#recent-list .list-item),
+:root:not([data-surface="flat"]) .studio-row,
+:root:not([data-surface="flat"]) .comm-comment,
+:root:not([data-surface="flat"]) .journal-entry {
   background-color: var(--surface);
   background-image: var(--nm-grad-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 17. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box {
+/* 16. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
+:root:not([data-surface="flat"]) .composer-box {
   background-color: color-mix(in srgb, var(--bg) 68%, var(--surface));
   background-image: var(--nm-grad-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-deep);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box:focus-within {
+:root:not([data-surface="flat"]) .composer-box:focus-within {
   border-color: color-mix(in srgb, var(--accent) 68%, var(--line-strong));
   box-shadow: var(--nm-recess), 0 0 0 3px var(--accent-soft);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-list li.is-active,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .lore-nav a[aria-current] {
+:root:not([data-surface="flat"]) .chat-list li.is-active,
+:root:not([data-surface="flat"]) .lore-nav a[aria-current] {
   background-color: var(--surface);
   background-image: var(--nm-grad-ctrl);
   border-color: var(--nm-border-hover);
   box-shadow: var(--nm-raise-xs);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .bond-bar {
+:root:not([data-surface="flat"]) .bond-bar {
   height: 8px;
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .bond-fill {
+:root:not([data-surface="flat"]) .bond-fill {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32);
 }
-/* Tactile neomorphic bubbles when in Messages / Texting layout (Story & Novel stay calm and open) */
-:root[data-chat-layout="messages"]:not([data-surface="flat"]):not([data-palette="horror"]) .msg:not(.narrator) .msg-body,
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-main.is-texting .msg:not(.narrator) .msg-body {
+:root[data-chat-layout="messages"]:not([data-surface="flat"]) .msg:not(.narrator) .msg-body,
+:root:not([data-surface="flat"]) .chat-main.is-texting .msg:not(.narrator) .msg-body {
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 18. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
-:root:not([data-surface="flat"]):not([data-palette="horror"]) dialog {
+/* 17. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
+:root:not([data-surface="flat"]) dialog {
   background-color: var(--surface);
   background-image: var(--candlelight), var(--nm-grad-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) dialog::backdrop {
+:root:not([data-surface="flat"]) dialog::backdrop {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
+:root:not([data-surface="flat"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
   background-color: var(--surface);
   background-image: var(--nm-grad-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .toast.error {
+:root:not([data-surface="flat"]) .toast.error {
   background-image: linear-gradient(
     145deg,
-    color-mix(in srgb, #ffffff 8%, var(--oxblood)) 0%,
-    var(--oxblood) 100%
+    color-mix(in srgb, #ffffff 8%, var(--danger)) 0%,
+    var(--danger) 100%
   );
+  color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }
-:root:not([data-surface="flat"]):not([data-palette="horror"]) .pal-item[aria-selected="true"] {
+:root:not([data-surface="flat"]) .pal-item[aria-selected="true"] {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
   box-shadow: var(--nm-recess-sm);
 }
+
