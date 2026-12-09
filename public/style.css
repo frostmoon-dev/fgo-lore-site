@@ -1806,7 +1806,12 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .msg-meta { font-family: var(--font); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); min-width: 0; }
 .msg-meta .chip { white-space: nowrap; }
 .swipes { display: inline-flex; align-items: center; font-family: var(--font); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.msg-edit textarea { min-height: 112px; }
+.msg-edit textarea {
+  min-height: 112px;
+  font-family: var(--chat-font, var(--font));
+  line-height: var(--lh-read);
+  overflow-y: auto;
+}
 .msg-edit .actions { margin-top: var(--s2); justify-content: flex-end; }
 
 .composer {
@@ -4978,13 +4983,35 @@ body.in-chat.kb-open {
   max-height: var(--vvh, 100dvh);
 }
 @media (max-width: 900px) {
-  body.in-chat.kb-open .chat-stage { display: none !important; }
+  body.in-chat.kb-open .chat-stage,
+  body.in-chat.kb-open .branch-strip,
+  body.in-chat.kb-open .scene-strip { display: none !important; }
   body.in-chat.kb-open .composer {
     padding-top: var(--s2);
     padding-bottom: var(--s2);
   }
   body.in-chat.kb-open .composer-box textarea { max-height: 22svh; }
   body.in-chat.kb-open .composer-foot { margin-top: var(--s2); }
+
+  /* Inline message edit mode on mobile: free the viewport so the editor and Save/Cancel stay visible above the keyboard. */
+  body.in-chat.is-editing-msg .composer,
+  body.in-chat.is-editing-msg .branch-strip,
+  body.in-chat.is-editing-msg .scene-strip,
+  body.in-chat.is-editing-msg .chat-find,
+  body.in-chat.is-editing-msg #jump-bottom { display: none !important; }
+  body.in-chat.kb-open.is-editing-msg .site-header { display: none !important; }
+  body.in-chat.is-editing-msg .chat-log {
+    padding-top: var(--s3);
+    padding-bottom: var(--s4);
+  }
+  .msg-edit textarea {
+    font-size: max(16px, calc(var(--t-md) * var(--chat-scale)));
+    max-height: clamp(120px, 44dvh, 320px);
+  }
+  body.in-chat.kb-open.is-editing-msg .msg-edit textarea {
+    max-height: max(112px, calc(var(--vvh, 100dvh) - 185px));
+  }
+  .msg-edit .actions .hint { display: none; }
 }
 
 /* ==========================================================================

@@ -253,10 +253,30 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     });
   };
 
+  function scrollEditingIntoView() {
+    if (isGone() || !log.clientHeight) return;
+    const box = $("#edit-box", logInner);
+    if (!box) return;
+    const card = box.closest(".msg") ?? box;
+    const logRect = log.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const pad = 12;
+    if (cardRect.height >= logRect.height - pad * 2) {
+      // Taller than the visible log: align the edit header cleanly at the top.
+      const delta = cardRect.top - (logRect.top + pad);
+      if (Math.abs(delta) > 2) applyScroll(() => { log.scrollTop += delta; });
+    } else if (cardRect.bottom > logRect.bottom - pad) {
+      applyScroll(() => { log.scrollTop += cardRect.bottom - (logRect.bottom - pad); });
+    } else if (cardRect.top < logRect.top + pad) {
+      applyScroll(() => { log.scrollTop -= (logRect.top + pad) - cardRect.top; });
+    }
+  }
+
   const queueKbCheck = (delay) => {
     const id = setTimeout(() => {
       kbTimers.delete(id);
       syncVisualViewport();
+      if (isEditing()) scrollEditingIntoView();
       if (!document.body.classList.contains("kb-open")) settlePage();
     }, delay);
     kbTimers.add(id);
@@ -269,6 +289,10 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     scheduleVisualViewport();
     queueKbCheck(120);
     queueKbCheck(320);
+    if (isEditing()) {
+      requestAnimationFrame(() => scrollEditingIntoView());
+      return;
+    }
     if (pinnedToBottom || nearBottom()) scheduleRestore({ delay: 180 });
   };
   const onFocusOut = () => {
@@ -282,6 +306,10 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     if ((window.visualViewport?.scale ?? 1) > 1.02) return;
     syncVisualViewport();
     if (!document.body.classList.contains("kb-open")) settlePage();
+    if (isEditing()) {
+      requestAnimationFrame(() => scrollEditingIntoView());
+      return;
+    }
     scheduleRestore({ delay: 180 });
   };
   const onOrientation = () => {
@@ -335,6 +363,7 @@ export function createScrollAnchor({ log, logInner, getMessages, isGone, isEditi
     keepPlace,
     cancelSettle,
     settlePage,
+    scrollEditingIntoView,
     takeAttrRecords: () => attrObserver.takeRecords(),
     isPinned: () => pinnedToBottom,
     setPlace: (place) => { pinnedToBottom = !!place.bottom; scrollAnchor = place.anchor ?? null; },

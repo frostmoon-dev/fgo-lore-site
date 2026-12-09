@@ -382,14 +382,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     logInner,
     getMessages: () => chat.messages,
     isGone: gone,
-    isEditing: () => !!(editingId && document.activeElement?.id === "edit-box"),
+    isEditing: () => !!editingId,
     onScrollState: ({ distFromBottom }) => {
-      if (jumpBottomBtn) jumpBottomBtn.hidden = distFromBottom < 360;
+      if (jumpBottomBtn) jumpBottomBtn.hidden = !!editingId || distFromBottom < 360;
     },
   });
   const {
     nearBottom, syncScrollMetrics, captureAnchor, capturePlace, applyScroll,
-    toBottom, restorePlace, scheduleRestore, keepPlace, cancelSettle, settlePage,
+    toBottom, restorePlace, scheduleRestore, keepPlace, cancelSettle, settlePage, scrollEditingIntoView,
   } = scroller;
   jumpBottomBtn?.addEventListener("click", () => toBottom({ smooth: true }));
 
@@ -1030,13 +1030,16 @@ export async function render(main, [botId, chatId, jumpTo]) {
         </div></div>` : "");
     }
     opened = true;
+    document.body.classList.toggle("is-editing-msg", !!editingId);
     paintBond();
     paintStage();
     const box = $("#edit-box", logInner);
     if (box) {
       autosize(box);
-      box.focus();
+      box.focus({ preventScroll: true });
       box.setSelectionRange(box.value.length, box.value.length);
+      scrollEditingIntoView();
+      requestAnimationFrame(() => scrollEditingIntoView());
       syncScrollMetrics();
     } else if (scroll || scroller.isPinned()) {
       toBottom();
@@ -4289,7 +4292,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (settings.journal?.auto !== false && activeConn && chat.messages.length - journalFrom() >= every) journalInBackground();
       document.removeEventListener("keydown", onGlobalKey);
       main.removeEventListener("focusout", settlePage);
-      document.body.classList.remove("in-chat");
+      document.body.classList.remove("in-chat", "is-editing-msg");
       setBotLook(null);
     },
   };
