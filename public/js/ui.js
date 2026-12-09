@@ -64,11 +64,49 @@ export function html(str) {
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// ---------- Safe URL / image sanitizers (XSS & CSS-injection defense) ----------
+
+const SAFE_RASTER_DATA_RE = /^data:image\/(?:webp|png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=\s]+$/i;
+const SAFE_LOCAL_ASSET_RE = /^(?:\/?assets\/textures\/[a-zA-Z0-9._-]+\.(?:webp|png|jpe?g)|\/?(?:favicon|logo|icon-192|icon-512|apple-touch-icon|og)\.png(?:\?v=\d+)?)$/;
+
+export function safeImgSrc(raw) {
+  if (typeof raw !== "string") return "";
+  const s = raw.trim();
+  if (!s) return "";
+  if (SAFE_RASTER_DATA_RE.test(s)) return s.replace(/\s+/g, "");
+  if (s.startsWith("blob:")) return /[\s"'()\\<>]/.test(s) ? "" : s;
+  if (SAFE_LOCAL_ASSET_RE.test(s)) return s;
+  if (/[\s"'()\\<>\u0000-\u001f]/.test(s)) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:") return u.href;
+  } catch { /* invalid URL */ }
+  return "";
+}
+
+export function safeCssUrl(raw) {
+  const s = safeImgSrc(raw);
+  if (!s || /["'()\\\r\n]/.test(s)) return "";
+  return `url("${s}")`;
+}
+
+export function safeHref(raw) {
+  if (typeof raw !== "string") return "";
+  const s = raw.trim();
+  if (!s || /[\u0000-\u001f]/.test(s)) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+  } catch { /* invalid URL */ }
+  return "";
+}
+
 // ---------- Avatars ----------
 
 export function avatarHTML(src, name, size = 40, cls = "avatar") {
-  const inner = src
-    ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`
+  const safe = safeImgSrc(src);
+  const inner = safe
+    ? `<img src="${esc(safe)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : `<span class="monogram">${esc((name || "?").trim().charAt(0).toUpperCase() || "?")}</span>`;
   return `<span class="${cls}" style="--size:${size}px">${inner}</span>`;
 }

@@ -2,7 +2,7 @@
 import { getSyncState } from "../sync.js";
 import { getCreatorProfile, toggleFollowCreator, toggleBotLike, importPublishedBotToSanctuary, creatorUrlForHandle } from "../community.js";
 import { communityCardHTML } from "./explore.js";
-import { $, esc, icon, toast } from "../ui.js";
+import { $, esc, icon, toast, safeImgSrc, safeCssUrl, safeHref } from "../ui.js";
 
 export async function render(main, [handleParam]) {
   document.title = `@${handleParam} · MoonPaper`;
@@ -30,6 +30,9 @@ export async function render(main, [handleParam]) {
 
   function paint() {
     const initial = (profile.display_name || profile.handle || "?").charAt(0).toUpperCase();
+    const bannerCss = safeCssUrl(profile.banner);
+    const avatarUrl = safeImgSrc(profile.avatar);
+    const websiteUrl = safeHref(profile.website);
     main.innerHTML = `
       <div class="wrap page">
         <div class="comm-crumb">
@@ -37,7 +40,7 @@ export async function render(main, [handleParam]) {
         </div>
 
         <section class="card profile-folio" aria-label="Creator profile">
-          <div class="profile-banner${profile.banner ? " has-img" : ""}"${profile.banner ? ` style="background-image:url('${esc(profile.banner).replace(/'/g, "%27")}')"` : ""}>
+          <div class="profile-banner${bannerCss ? " has-img" : ""}"${bannerCss ? ` style="background-image:${esc(bannerCss)}"` : ""}>
             <div class="profile-banner-veil" aria-hidden="true"></div>
             <div class="profile-banner-actions">
               <button type="button" class="btn btn-sm" id="cr-share">${icon("share")} Copy link</button>
@@ -51,8 +54,8 @@ export async function render(main, [handleParam]) {
           <div class="profile-body">
             <div class="profile-top">
               <span class="avatar profile-avatar">
-                ${profile.avatar
-                  ? `<img src="${esc(profile.avatar)}" alt="" referrerpolicy="no-referrer">`
+                ${avatarUrl
+                  ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer">`
                   : `<span class="monogram" aria-hidden="true">${esc(initial)}</span>`}
               </span>
               <div class="profile-ident">
@@ -61,7 +64,7 @@ export async function render(main, [handleParam]) {
                   ${profile.pronouns ? `<span class="chip profile-pronouns">${esc(profile.pronouns)}</span>` : ""}
                 </div>
                 <p class="profile-handle">@${esc(profile.handle)}</p>
-                ${profile.website ? `<p class="hint" style="margin-top:4px"><a href="${esc(profile.website)}" target="_blank" rel="noopener noreferrer">${esc(profile.website.replace(/^https?:\/\//, ""))}</a></p>` : ""}
+                ${websiteUrl ? `<p class="hint" style="margin-top:4px"><a href="${esc(websiteUrl)}" target="_blank" rel="noopener noreferrer">${esc(websiteUrl.replace(/^https?:\/\//, ""))}</a></p>` : ""}
               </div>
             </div>
 

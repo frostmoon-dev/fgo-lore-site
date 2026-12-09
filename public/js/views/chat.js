@@ -23,16 +23,13 @@ import {
   DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
 } from "../memory.js";
 import { CHAT_FONTS, PALETTES, SEASONS, getLook, setLook, setBotLook, applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML, editionsHTML } from "../looks.js";
-import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape, createMusicPlayer } from "../ambience.js";
-import {
-  FGO_MUSIC_MOODS, detectMusicMood, pickTrackForMood, themeForCharacter, trackByFile,
-  openBackgroundGallery, openMusicGallery,
-} from "../fgo-assets.js";
+import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape } from "../ambience.js";
 import { bondChartHTML, wireBondChart } from "../chart.js";
 import { renderMarkdown, previewHTML } from "../markdown.js";
 import {
   $, $$, esc, icon, avatarHTML, toast, confirmDialog, promptDialog, openDialog, openMenu,
   download, slug, timeAgo, clock, autosize, sliderHTML, wireSlider, imagePicker, imagePickerHTML, debounce,
+  safeImgSrc, safeCssUrl,
 } from "../ui.js";
 import {
   NUDGES, nextBranchTitle, parseRoll, rollDice, rollText, newChat, directionOf,
@@ -624,55 +621,21 @@ export async function render(main, [botId, chatId, jumpTo]) {
     return /^(unknown|n\/a|none|-)?$/i.test(v) ? "" : v;
   }
 
-  // ---------- Ambient atmosphere, soundscapes & BGM ----------
+  // ---------- Ambient atmosphere & offline procedural soundscapes ----------
   const visualLayer = createVisualLayer($("#ambience", main));
   const soundscape = createSoundscape();
-  const musicPlayer = createMusicPlayer();
   let soundMuted = false;
-  let audioActivated = false; // only start streaming BGM after explicit user action
   const visualPref = () => chat.ambience?.visual ?? bot.ambience?.visual ?? "off";
   const soundPref = () => chat.ambience?.sound ?? "off";
-  const musicPref = () => chat.ambience?.music ?? "off";
-  const musicTrackPref = () => chat.ambience?.musicTrack ?? "";
-  function resolveMusicTrack() {
-    const mode = musicPref();
-    if (mode === "off") return null;
-    if (mode === "custom") return trackByFile(musicTrackPref());
-    if (mode === "theme") return themeForCharacter(bot.name) ?? pickTrackForMood(chat.id, "calm");
-    const mood = mode === "auto" ? detectMusicMood(chat.scene?.text ?? "") : mode;
-    if (mode === "auto" && (mood === "calm" || mood === "playful")) {
-      const theme = themeForCharacter(bot.name);
-      if (theme) return theme;
-    }
-    return pickTrackForMood(chat.id, mood);
-  }
-  function syncMusic({ activate = false } = {}) {
-    if (activate) audioActivated = true;
-    const mode = musicPref();
-    if (mode === "off" || soundMuted || !audioActivated) {
-      musicPlayer.stop();
-      return;
-    }
-    const track = resolveMusicTrack();
-    if (track) musicPlayer.play(track);
-    else musicPlayer.stop();
-  }
   function paintSoundButton() {
     const btn = $("#sound-toggle", main);
     if (!btn) return;
     const sMode = soundPref();
-    const mMode = musicPref();
-    const hasAudio = sMode !== "off" || mMode !== "off";
+    const hasAudio = sMode !== "off";
     btn.hidden = !hasAudio;
     if (!hasAudio) return;
-    const parts = [];
-    if (sMode !== "off") parts.push(SOUNDS.find((s) => s.key === sMode)?.label ?? "Sound");
-    if (mMode !== "off") {
-      const tr = resolveMusicTrack();
-      parts.push(tr ? `BGM: ${tr.title}` : "BGM");
-    }
-    const label = parts.join(" + ");
-    const playing = !soundMuted && (sMode !== "off" || (mMode !== "off" && audioActivated));
+    const label = SOUNDS.find((s) => s.key === sMode)?.label ?? "Sound";
+    const playing = !soundMuted;
     btn.innerHTML = icon(playing ? "volume" : "volumeOff");
     btn.classList.toggle("is-on", playing);
     btn.setAttribute("aria-pressed", String(playing));
@@ -683,19 +646,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (gone()) return;
     const v = visualPref();
     visualLayer.set(v === "auto" ? detectVisualFromScene(chat.scene?.text ?? "") : v);
-    if (audioActivated && !soundMuted && musicPref() !== "off") syncMusic();
     paintSoundButton();
   }
   $("#sound-toggle", main).addEventListener("click", () => {
-    const hasMusicWaiting = musicPref() !== "off" && !audioActivated;
-    if (hasMusicWaiting) {
-      soundMuted = false;
-      audioActivated = true;
-    } else {
-      soundMuted = !soundMuted;
-    }
+    soundMuted = !soundMuted;
     soundscape.set(soundMuted ? "off" : soundPref());
-    syncMusic();
     paintSoundButton();
   });
 
@@ -3654,22 +3609,23 @@ export async function render(main, [botId, chatId, jumpTo]) {
   function paintBackground() {
     const layer = $(".chat-bg", main);
     if (!layer) return;
-    const url = placeBackground() ?? bot.background ?? settings.chatBackground ?? null;
+    const rawUrl = placeBackground() ?? bot.background ?? settings.chatBackground ?? null;
+    const cssBg = safeCssUrl(rawUrl);
     main.style.setProperty("--bg-dim", String(settings.backgroundDim ?? 0.86));
-    if (url === shownBg) return;
+    if (cssBg === shownBg) return;
     // The old picture stays on top and fades away over the new one.
-    if (shownBg && url && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (shownBg && cssBg && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const old = document.createElement("div");
       old.className = "chat-bg chat-bg-old";
       old.setAttribute("aria-hidden", "true");
-      old.style.backgroundImage = `url("${shownBg}")`;
+      old.style.backgroundImage = shownBg;
       layer.after(old);
       setTimeout(() => old.remove(), 900);
     }
-    shownBg = url;
-    $(".chat-main", main).classList.toggle("has-bg", !!url);
-    layer.hidden = !url;
-    layer.style.backgroundImage = url ? `url("${url}")` : "";
+    shownBg = cssBg;
+    $(".chat-main", main).classList.toggle("has-bg", !!cssBg);
+    layer.hidden = !cssBg;
+    layer.style.backgroundImage = cssBg;
   }
   paintBackground();
 
@@ -3702,9 +3658,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       <div class="form-grid" data-lp="scene">
         <div class="field"><span class="field-label">Background for ${esc(bot.name)}</span>
           <div id="look-bg">${imagePickerHTML("look-bg-file", { label: "Upload background", hint: "Cropped to 16:9 and dimmed behind the text.", cls: "bg-edit" })}</div>
-          <div class="archive-btn-row">
-            <button type="button" class="btn btn-sm" id="look-bg-archive">Browse scene archive (261)</button>
-          </div>
           <p class="hint">${settings.chatBackground ? "Without one, this story uses the default background from Settings." : "Only stories with this character use it."}</p>
         </div>
         ${sliderHTML({ id: "look-dim", label: "Dim behind the text", min: 0.4, max: 0.98, step: 0.02, value: settings.backgroundDim ?? 0.86, hint: "Higher hides more of the picture. Applies to every chat." })}
@@ -3722,20 +3675,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
         </fieldset>
         <div id="look-vol-wrap" ${soundPref() === "off" ? "hidden" : ""}>
           ${sliderHTML({ id: "look-vol", label: "Soundscape volume", min: 0.05, max: 0.8, step: 0.05, value: soundscape.volume })}
-        </div>
-        <div class="field">
-          <label for="look-music">Background music (BGM)</label>
-          <div class="archive-btn-row">
-            <select id="look-music" style="flex:1;min-width:170px">
-              ${FGO_MUSIC_MOODS.map((m) => `<option value="${m.key}" ${musicPref() === m.key ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
-              <option value="custom" ${musicPref() === "custom" ? "selected" : ""}>Chosen track…</option>
-            </select>
-            <button type="button" class="btn btn-sm" id="look-music-archive">Browse 135 tracks</button>
-          </div>
-          <p class="hint" id="look-music-now"></p>
-        </div>
-        <div id="look-music-vol-wrap" ${musicPref() === "off" ? "hidden" : ""}>
-          ${sliderHTML({ id: "look-music-vol", label: "Music volume", min: 0.04, max: 0.8, step: 0.04, value: musicPlayer.volume })}
         </div>
       </div>
 
@@ -3816,7 +3755,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         preloadFontPreviews(CHAT_FONTS);
       }
     });
-    const paintLookBg = imagePicker($("#look-bg", dlg), {
+    imagePicker($("#look-bg", dlg), {
       get: () => bot.background ?? null,
       set: async (v) => {
         if (v) bot.background = v; else delete bot.background;
@@ -3824,22 +3763,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
         paintBackground();
       },
       crop: { aspect: 16 / 9, outW: 1600, outH: 900, quality: 0.82, title: "Crop the chat background" },
-      preview: (url) => (url
-        ? `<span class="bg-thumb"><img src="${esc(url)}" alt=""></span>`
-        : `<span class="bg-thumb is-empty">No background</span>`),
-    });
-    $("#look-bg-archive", dlg).addEventListener("click", () => {
-      openBackgroundGallery({
-        currentUrl: bot.background ?? "",
-        title: `Scene for ${bot.name}`,
-        onSelect: async ({ url, label }) => {
-          bot.background = url;
-          await bots.save(bot);
-          paintLookBg?.();
-          paintBackground();
-          toast(`Scene set to ${label}.`, "ok");
-        },
-      });
+      preview: (url) => {
+        const safe = safeImgSrc(url);
+        return safe
+          ? `<span class="bg-thumb"><img src="${esc(safe)}" alt="" referrerpolicy="no-referrer"></span>`
+          : `<span class="bg-thumb is-empty">No background</span>`;
+      },
     });
     const saveDim = debounce(() => saveSettings({ backgroundDim: settings.backgroundDim }), 300);
     wireSlider(dlg, "look-dim", () => {
@@ -3887,63 +3816,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     wireSlider(dlg, "look-vol", () => {
       const v = Number($("#look-vol", dlg).value);
       if (Number.isFinite(v)) soundscape.setVolume(v);
-    });
-    const paintMusicNow = () => {
-      const nowEl = $("#look-music-now", dlg);
-      if (!nowEl) return;
-      if (musicPref() === "off") {
-        nowEl.textContent = "Streams ambient VN tracks on demand; stops when you leave.";
-        return;
-      }
-      const tr = resolveMusicTrack();
-      nowEl.textContent = tr ? `Selected: ${tr.title} — ${tr.artist}` : "Pick a track from the archive.";
-    };
-    paintMusicNow();
-    $("#look-music", dlg).addEventListener("change", async (e) => {
-      const val = e.target.value;
-      if (val === "custom" && !musicTrackPref()) {
-        openMusicGallery({
-          currentFile: musicTrackPref(),
-          onSelect: async (track) => {
-            chat.ambience = { ...(chat.ambience ?? {}), music: "custom", musicTrack: track.file };
-            soundMuted = false;
-            syncMusic({ activate: true });
-            $("#look-music", dlg).value = "custom";
-            $("#look-music-vol-wrap", dlg).hidden = false;
-            paintMusicNow();
-            paintSoundButton();
-            await persist();
-          },
-        });
-        return;
-      }
-      chat.ambience = { ...(chat.ambience ?? {}), music: val };
-      soundMuted = false;
-      syncMusic({ activate: val !== "off" });
-      $("#look-music-vol-wrap", dlg).hidden = val === "off";
-      paintMusicNow();
-      paintSoundButton();
-      await persist();
-    });
-    $("#look-music-archive", dlg).addEventListener("click", () => {
-      openMusicGallery({
-        currentFile: musicTrackPref() || resolveMusicTrack()?.file || "",
-        onSelect: async (track) => {
-          chat.ambience = { ...(chat.ambience ?? {}), music: "custom", musicTrack: track.file };
-          soundMuted = false;
-          syncMusic({ activate: true });
-          $("#look-music", dlg).value = "custom";
-          $("#look-music-vol-wrap", dlg).hidden = false;
-          paintMusicNow();
-          paintSoundButton();
-          await persist();
-          toast(`Playing “${track.title}”.`, "ok");
-        },
-      });
-    });
-    wireSlider(dlg, "look-music-vol", () => {
-      const v = Number($("#look-music-vol", dlg).value);
-      if (Number.isFinite(v)) musicPlayer.setVolume(v);
     });
     const paintLookFontVal = () => {
       const el = $("#look-font-val", dlg);
@@ -4286,7 +4158,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       drafting?.abort();
       visualLayer.destroy();
       soundscape.destroy();
-      musicPlayer.destroy();
       // Leaving after a good stretch of chat: the bot writes in its journal.
       const every = Math.max(4, Number(settings.journal?.every) || 12);
       if (settings.journal?.auto !== false && activeConn && chat.messages.length - journalFrom() >= every) journalInBackground();

@@ -17,7 +17,8 @@ async function handle(request) {
   return json({
     ok: true,
     supabaseConfigured: cfg.configured,
-    authSecretSet: !!cfg.secret,
+    authSecretSet: cfg.secretStrong,
+    authSecretReady: cfg.authSecretReady,
     providers: cfg.providers,
     emailAuth: cfg.allowEmail,
     communityReady,

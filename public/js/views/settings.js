@@ -9,10 +9,9 @@ import {
   applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
   paletteSwatchesHTML, editionsHTML, contrast, isHex,
 } from "../looks.js";
-import { openBackgroundGallery } from "../fgo-assets.js";
 import {
   $, $$, esc, icon, toast, confirmDialog, openDialog, download, pickFile,
-  imagePicker, imagePickerHTML, sliderHTML, wireSlider, debounce, timeAgo,
+  imagePicker, imagePickerHTML, sliderHTML, wireSlider, debounce, timeAgo, safeImgSrc,
 } from "../ui.js";
 
 const SIZES = [["sm", "Small"], ["md", "Default"], ["lg", "Large"], ["xl", "Largest"]];
@@ -232,9 +231,6 @@ export async function render(main) {
             hint: "Dimmed behind your chats so the text stays readable.",
             cls: "bg-edit",
           })}</div>
-          <div class="archive-btn-row">
-            <button type="button" class="btn btn-sm" id="bg-archive">Browse scene archive (261)</button>
-          </div>
           ${sliderHTML({
             id: "dim", label: "Dim behind the text", min: 0.4, max: 0.98, step: 0.02,
             value: settings.backgroundDim, hint: "Higher hides more of the picture. Keep it high enough to read comfortably.",
@@ -728,25 +724,16 @@ export async function render(main) {
 
   $("#enter", main).addEventListener("change", (e) => saveSettings({ enterToSend: e.target.checked }).then(() => toast("Saved.", "ok")));
 
-  const paintBg = imagePicker($("#bg", main), {
+  imagePicker($("#bg", main), {
     get: () => settings.chatBackground,
     set: (v) => { settings.chatBackground = v; saveSettings({ chatBackground: v }).then(() => toast("Saved.", "ok")); },
     crop: { aspect: 16 / 9, outW: 1600, outH: 900, quality: 0.82, title: "Crop the chat background" },
-    preview: (url) => (url
-      ? `<span class="bg-thumb"><img src="${esc(url)}" alt=""></span>`
-      : `<span class="bg-thumb is-empty">No background</span>`),
-  });
-  $("#bg-archive", main).addEventListener("click", () => {
-    openBackgroundGallery({
-      currentUrl: settings.chatBackground ?? "",
-      title: "Default chat scene archive",
-      onSelect: async ({ url, label }) => {
-        settings.chatBackground = url;
-        await saveSettings({ chatBackground: url });
-        paintBg();
-        toast(`Scene set to ${label}.`, "ok");
-      },
-    });
+    preview: (url) => {
+      const safe = safeImgSrc(url);
+      return safe
+        ? `<span class="bg-thumb"><img src="${esc(safe)}" alt="" referrerpolicy="no-referrer"></span>`
+        : `<span class="bg-thumb is-empty">No background</span>`;
+    },
   });
   const saveDim = debounce(() => saveSettings({ backgroundDim: Number($("#dim", main).value) }), 300);
   wireSlider(main, "dim", saveDim);

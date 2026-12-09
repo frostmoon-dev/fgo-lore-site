@@ -7,7 +7,7 @@ import {
 } from "../community.js";
 import { cardPng } from "../card.js";
 import { renderMarkdown } from "../markdown.js";
-import { $, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog, download, slug as makeFileSlug } from "../ui.js";
+import { $, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog, download, slug as makeFileSlug, safeImgSrc } from "../ui.js";
 
 const RATING_LABELS = { sfw: "Safe for work", mature: "18+ Mature", explicit: "18+ Explicit" };
 
@@ -45,6 +45,7 @@ export async function render(main, [slugParam]) {
     const loreTitles = card.definitionHidden
       ? (card.bundledLoreTitles || [])
       : (Array.isArray(card.bundledLore) ? card.bundledLore.map((e) => e.title) : []);
+    const safeAvatar = safeImgSrc(bot.avatar);
 
     main.innerHTML = `
       <div class="wrap page page-narrow">
@@ -55,8 +56,8 @@ export async function render(main, [slugParam]) {
 
         <section class="card comm-hero">
           <div class="comm-hero-media">
-            ${bot.avatar
-              ? `<img src="${esc(bot.avatar)}" alt="${esc(bot.name)}">`
+            ${safeAvatar
+              ? `<img src="${esc(safeAvatar)}" alt="${esc(bot.name)}" referrerpolicy="no-referrer">`
               : `<span class="monogram" aria-hidden="true">${esc((bot.name || "?").charAt(0).toUpperCase())}</span>`}
           </div>
           <div class="comm-hero-body">
