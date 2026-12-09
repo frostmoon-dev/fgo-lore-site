@@ -1,14 +1,17 @@
-// Auth endpoint for MoonPaper (Supabase PKCE OAuth BFF).
-// - GET  /api/auth?action=session          -> { configured, providers, keyEncryption, user }
-// - GET  /api/auth?action=login&provider=google -> redirects to Supabase Google OAuth
-// - GET  /api/auth?action=callback&code=... -> exchanges PKCE code, sets HttpOnly session cookie
-// - POST /api/auth?action=logout           -> revokes session and clears cookie
+// Auth endpoint for MoonPaper (Supabase PKCE OAuth + Email/Password BFF).
+// - GET  /api/auth?action=session                -> { configured, providers, emailAuth, keyEncryption, user }
+// - GET  /api/auth?action=login&provider=google  -> redirects to Supabase OAuth
+// - GET  /api/auth?action=callback&code=...      -> exchanges PKCE code, sets HttpOnly session cookie
+// - POST /api/auth?action=email_signup           -> creates account with email + password (+ optional name)
+// - POST /api/auth?action=email_signin           -> signs in with email + password, sets HttpOnly cookie
+// - POST /api/auth?action=logout                 -> revokes session and clears cookie
 import {
   supaConfig, json, redirect, originOf, isSecureRequest,
   parseCookies, serializeCookie, encodeCookiePayload, decodeCookiePayload,
-  createPkce, packSession, supaAuthFetch, getSession,
+  createPkce, packSession, supaAuthFetch, getSession, ensureCreatorProfile,
   SESSION_COOKIE, OAUTH_COOKIE,
 } from "../lib/supabase.js";
+import { getClientIp, checkRateLimit } from "../lib/rate-limit.js";
 
 function safeNextHash(raw) {
   const s = String(raw ?? "").trim();
@@ -25,14 +28,79 @@ async function handle(request) {
   if (action === "session") {
     if (request.method !== "GET") return json({ error: "Use GET." }, 405);
     if (!cfg.configured) {
-      return json({ configured: false, providers: cfg.providers, keyEncryption: !!cfg.secret, user: null });
+      return json({ configured: false, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: !!cfg.secret, user: null });
     }
     const { session, cookies } = await getSession(request);
     return json(
-      { configured: true, providers: cfg.providers, keyEncryption: !!cfg.secret, user: session?.user ?? null },
+      { configured: true, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: !!cfg.secret, user: session?.user ?? null },
       200,
       cookies,
     );
+  }
+
+  if (action === "email_signup" || action === "email_signin") {
+    if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+    if (!cfg.configured) return json({ error: "Cloud accounts are not configured on this server yet." }, 503);
+    if (!cfg.allowEmail) return json({ error: "Email sign-in is disabled on this server." }, 403);
+
+    const rl = checkRateLimit(`auth:${action}:${getClientIp(request)}`, { limit: 12, windowMs: 60_000 });
+    if (!rl.ok) return json({ error: "Too many sign-in attempts. Please wait a minute and try again." }, 429);
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const email = String(body?.email ?? "").trim().toLowerCase();
+    const password = String(body?.password ?? "");
+    const displayName = String(body?.displayName ?? "").trim().slice(0, 60);
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: "Enter a valid email address." }, 400);
+    }
+    if (password.length < 8) {
+      return json({ error: "Password must be at least 8 characters." }, 400);
+    }
+
+    let res;
+    try {
+      res = action === "email_signup"
+        ? await supaAuthFetch(cfg, "/signup", {
+            method: "POST",
+            body: {
+              email,
+              password,
+              data: displayName ? { full_name: displayName } : undefined,
+            },
+          })
+        : await supaAuthFetch(cfg, "/token?grant_type=password", {
+            method: "POST",
+            body: { email, password },
+          });
+    } catch {
+      return json({ error: "Could not reach the sign-in service. Try again in a moment." }, 502);
+    }
+
+    const authJson = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = authJson?.error_description || authJson?.msg || authJson?.message || "Authentication failed.";
+      return json({ error: msg }, res.status === 429 ? 429 : 400);
+    }
+
+    // If Supabase requires email confirmation on sign-up, access_token won't be present yet.
+    if (!authJson?.access_token) {
+      return json({
+        ok: true,
+        needsEmailConfirm: true,
+        message: "Account created! Check your email inbox to confirm your address, then sign in.",
+      });
+    }
+
+    const session = packSession(authJson);
+    const sessionCookie = serializeCookie(
+      SESSION_COOKIE,
+      encodeCookiePayload(session, cfg.secret),
+      { maxAge: 60 * 60 * 24 * 30, secure },
+    );
+    // Best-effort public creator profile bootstrap.
+    ensureCreatorProfile(cfg, session).catch(() => {});
+    return json({ ok: true, user: session.user }, 200, [sessionCookie]);
   }
 
   if (action === "login") {
@@ -107,6 +175,7 @@ async function handle(request) {
       encodeCookiePayload(session, cfg.secret),
       { maxAge: 60 * 60 * 24 * 30, secure },
     );
+    ensureCreatorProfile(cfg, session).catch(() => {});
     const next = safeNextHash(pending.next);
     const sep = next.includes("?") ? "&" : "?";
     return redirect(`${origin}/#${next}${sep}signed_in=1`, [clearOauth, sessionCookie]);

@@ -6106,3 +6106,252 @@ fieldset.field > legend.field-label,
   color: var(--ink);
 }
 
+/* ==========================================================================
+   17. Community Explore Hub, Creator Studio, Character Showcase & Email Auth
+   ========================================================================== */
+.comm-toolbar { margin-bottom: var(--s5); padding: var(--s4); }
+.comm-toolbar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px 172px;
+  gap: var(--s3);
+  align-items: center;
+}
+.comm-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.comm-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.comm-creators-strip { margin-bottom: var(--s5); }
+.comm-creator-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--s2);
+  overflow-x: auto;
+  padding-bottom: var(--s1);
+  scrollbar-width: thin;
+}
+.comm-creator-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px var(--s3) 6px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  .comm-creator-pill:hover { border-color: var(--line-strong); background: var(--fill); }
+}
+.comm-creator-pill span { display: flex; flex-direction: column; line-height: 1.15; }
+.comm-creator-pill strong { font-size: var(--t-sm); font-weight: 600; }
+.comm-creator-pill small { font-size: 11px; color: var(--muted); }
+
+.comm-card-media { position: relative; display: block; text-decoration: none; }
+.comm-card-media .comm-rating {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  backdrop-filter: blur(8px);
+}
+.comm-rating.is-mature { background: color-mix(in srgb, var(--warn) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+.comm-rating.is-explicit { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--danger) 48%, transparent); }
+.comm-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.comm-card-head .bot-card-name { color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .comm-card-head .bot-card-name:hover { text-decoration: underline; } }
+.comm-series-chip { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comm-creator-link {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: var(--t-sm);
+  color: var(--muted);
+  text-decoration: none;
+}
+@media (hover: hover) { a.comm-creator-link:hover { color: var(--ink); text-decoration: underline; } }
+.comm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--s2);
+}
+.comm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: auto;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.comm-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.comm-stat, .comm-stat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.comm-stat svg, .comm-stat-btn svg { width: 14px; height: 14px; }
+.comm-stat-btn {
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font: inherit;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+@media (hover: hover) { .comm-stat-btn:hover { background: var(--fill); color: var(--ink); } }
+.comm-stat-btn.is-liked, #pub-like.is-liked { color: var(--accent); }
+.comm-stat-btn.is-liked svg, #pub-like.is-liked svg { fill: currentColor; }
+.comm-more-wrap { justify-content: center; margin-top: var(--s5); }
+.comm-setup-card { max-width: 680px; margin: 0 auto; }
+
+/* Published Character Showcase (#/c/:slug) */
+.comm-crumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.comm-crumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: var(--t-sm);
+}
+.comm-crumb a svg { width: 16px; height: 16px; }
+@media (hover: hover) { .comm-crumb a:hover { color: var(--ink); } }
+
+.comm-hero {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+  margin-bottom: var(--s5);
+}
+.comm-hero-media {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--fill);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.comm-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.comm-hero-media .monogram { font-size: 3rem; font-family: var(--font-display); color: var(--muted); }
+.comm-hero-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s2); }
+.comm-hero-title { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.18; }
+.comm-hero-creator { margin-top: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.comm-hero-creator a { color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .comm-hero-creator a:hover { text-decoration: underline; } }
+.comm-hero-tagline { margin-top: var(--s3); color: var(--ink); line-height: 1.55; }
+.comm-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.comm-hero-stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.comm-hero-actions { margin-top: var(--s4); }
+.comm-subhead { font-size: var(--t-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.comm-subhead:first-child { margin-top: 0; }
+.comm-def-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: var(--s3) var(--s4);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  max-height: 420px;
+  overflow-y: auto;
+}
+.comm-lore-list { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; font-size: var(--t-sm); color: var(--ink); }
+
+/* Community Comments */
+.comm-comment-form { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+.comm-comment-list { display: grid; gap: var(--s3); }
+.comm-comment {
+  padding: var(--s3);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.comm-comment-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+.comm-comment-author { font-size: var(--t-sm); font-weight: 600; color: var(--ink); text-decoration: none; }
+.comm-comment-del { margin-left: auto; font-size: 12px; }
+.comm-comment-body { margin: 0; font-size: var(--t-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Creator Studio (#/studio) */
+.studio-list { display: grid; gap: var(--s3); }
+.studio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.studio-row-main { display: flex; align-items: center; gap: var(--s3); min-width: 0; flex: 1 1 240px; }
+.studio-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.studio-row-title a { color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .studio-row-title a:hover { text-decoration: underline; } }
+
+/* Multi-user Email + OAuth Sign-In Grid */
+.auth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  gap: var(--s5);
+  align-items: start;
+}
+.auth-oauth-col { display: grid; gap: var(--s3); }
+.auth-divider { display: flex; align-items: center; gap: var(--s2); margin: 0; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+@media (max-width: 760px) {
+  .comm-toolbar-row { grid-template-columns: 1fr 1fr; }
+  .comm-search-field { grid-column: 1 / -1; }
+  .comm-hero { grid-template-columns: 1fr; }
+  .comm-hero-media { max-width: 180px; }
+  .auth-grid { grid-template-columns: 1fr; }
+}
+
+

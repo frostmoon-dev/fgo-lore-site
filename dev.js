@@ -20,6 +20,9 @@ const api = {
   "/api/card": () => import("./api/card.js"),
   "/api/auth": () => import("./api/auth.js"),
   "/api/sync": () => import("./api/sync.js"),
+  "/api/community": () => import("./api/community.js"),
+  "/api/creators": () => import("./api/creators.js"),
+  "/api/health": () => import("./api/health.js"),
 };
 
 async function handleApi(req, res, load) {

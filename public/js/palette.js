@@ -37,6 +37,8 @@ async function baseCommands() {
   const set = (title, section, keywords = "") => ({ group: "Settings", title, keywords, run: () => goToSettings(section) });
   return [
     { group: "Go to", title: "Sanctuary", hint: "Home & characters", keywords: "home library bots characters desk letters", run: go("#/") },
+    { group: "Go to", title: "Explore community bots", hint: "Discover & import", keywords: "explore community hub browse creators publish discover gallery", run: go("#/explore") },
+    { group: "Go to", title: "Creator Studio", hint: "Publish & manage bots", keywords: "studio creator publish share dashboard stats followers", run: go("#/studio") },
     { group: "Go to", title: "New character", keywords: "create bot character make", run: go("#/bot/new") },
     { group: "Go to", title: "Search all stories", keywords: "find message chats", run: go("#/search") },
     { group: "Go to", title: "Personas", keywords: "who you are me", run: go("#/personas") },
