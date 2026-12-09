@@ -10,7 +10,7 @@ const bots = loadEntries("bots").map(({ id, title, meta, content }) => ({
   id,
   name: title,
   tagline: meta.tagline ?? "",
-  avatar: meta.avatar ?? null, // e.g. "assets/portraits/morgan.webp", a file in public/
+  avatar: meta.avatar ?? null, // optional image path or data URL
   expressions: meta.expressions && typeof meta.expressions === "object" ? meta.expressions : {},
   background: meta.background ?? null,
   backgrounds: Array.isArray(meta.backgrounds) ? meta.backgrounds : [],

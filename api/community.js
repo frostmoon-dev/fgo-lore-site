@@ -8,6 +8,7 @@ import {
   makeSlug, ensureCreatorProfile, normalizeHandle,
 } from "../lib/supabase.js";
 import { getClientIp, checkRateLimit } from "../lib/rate-limit.js";
+import { verifySameOrigin, readJsonBody, isUuid, safeSearchTerm, sanitizeImageUrl } from "../lib/security.js";
 
 const VALID_RATINGS = new Set(["sfw", "mature", "explicit"]);
 const VALID_VIS = new Set(["public", "unlisted"]);
@@ -25,7 +26,7 @@ const DETAIL_COLS = `${LIST_COLS},creator_notes,card`;
 function sanitizeCardPayload(raw = {}) {
   const str = (v, max = 32000) => String(v ?? "").slice(0, max);
   const tags = (Array.isArray(raw.tags) ? raw.tags : [])
-    .map((t) => String(t ?? "").trim().slice(0, 32))
+    .map((t) => safeSearchTerm(t, 32))
     .filter(Boolean)
     .slice(0, 12);
   const altGreetings = (Array.isArray(raw.altGreetings) ? raw.altGreetings : [])
@@ -55,7 +56,7 @@ function sanitizeCardPayload(raw = {}) {
     tagline: str(raw.tagline, 220).trim(),
     series: str(raw.series, 80).trim(),
     tags,
-    avatar: str(raw.avatar, 900_000),
+    avatar: sanitizeImageUrl(raw.avatar, { maxBytes: 700_000 }),
     description: str(raw.description, 32000),
     personality: str(raw.personality, 8000),
     scenario: str(raw.scenario, 16000),
@@ -90,9 +91,9 @@ function estimateCardTokens(card) {
 }
 
 async function fetchProfilesMap(cfg, userIds) {
-  const unique = [...new Set((userIds || []).filter(Boolean))];
+  const unique = [...new Set((userIds || []).filter((id) => isUuid(id)))];
   if (!unique.length) return new Map();
-  const inList = unique.map((id) => `"${String(id).replace(/[^a-f0-9-]/gi, "")}"`).join(",");
+  const inList = unique.map((id) => `"${id}"`).join(",");
   const res = await supaPublicRestFetch(cfg, `/mp_profiles?user_id=in.(${encodeURIComponent(inList)})&select=user_id,handle,display_name,avatar,pronouns`);
   if (!res.ok) return new Map();
   const rows = await res.json().catch(() => []);
@@ -125,14 +126,20 @@ function redactHiddenCard(card) {
   };
 }
 
-function cleanFilterValue(raw, max = 80) {
-  return String(raw ?? "").trim().replace(/[(),*"']/g, "").slice(0, max);
+function cleanSlugParam(raw) {
+  const s = String(raw ?? "").trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{2,80}$/.test(s) ? s : "";
 }
 
 async function handleGet(request, { session, cookies, cfg }) {
   const url = new URL(request.url);
-  const slug = cleanFilterValue(url.searchParams.get("slug"), 90);
-  const id = cleanFilterValue(url.searchParams.get("id"), 60);
+  const slug = cleanSlugParam(url.searchParams.get("slug"));
+  const rawId = String(url.searchParams.get("id") || "").trim();
+  const id = isUuid(rawId) ? rawId : "";
+
+  if ((url.searchParams.has("slug") && !slug) || (url.searchParams.has("id") && !id)) {
+    return json({ error: "Invalid character identifier." }, 400, cookies);
+  }
 
   // ---- Single character detail ----
   if (slug || id) {
@@ -190,12 +197,12 @@ async function handleGet(request, { session, cookies, cfg }) {
   const mine = url.searchParams.get("mine") === "1";
   if (mine && !session) return json({ error: "Sign in to view your published characters." }, 401, cookies);
 
-  const q = cleanFilterValue(url.searchParams.get("q"), 80);
-  const tag = cleanFilterValue(url.searchParams.get("tag"), 40).toLowerCase();
-  const series = cleanFilterValue(url.searchParams.get("series"), 80);
+  const q = safeSearchTerm(url.searchParams.get("q"), 80);
+  const tag = safeSearchTerm(url.searchParams.get("tag"), 32).toLowerCase();
+  const series = safeSearchTerm(url.searchParams.get("series"), 80);
   const rating = String(url.searchParams.get("rating") || "sfw").toLowerCase();
   const sort = String(url.searchParams.get("sort") || "popular").toLowerCase();
-  const creatorParam = cleanFilterValue(url.searchParams.get("creator"), 60);
+  const creatorParam = String(url.searchParams.get("creator") || "").trim().slice(0, 60);
   const limit = Math.max(1, Math.min(48, Number(url.searchParams.get("limit")) || 24));
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
 
@@ -281,16 +288,17 @@ async function handleGet(request, { session, cookies, cfg }) {
 
 async function handlePost(request, { session, cookies, cfg }) {
   const ip = getClientIp(request);
-  let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400, cookies); }
+  const parsed = await readJsonBody(request, { maxBytes: MAX_PUBLISH_BYTES });
+  if (parsed.error) return json({ error: parsed.error }, parsed.status, cookies);
+  const body = parsed.data;
   const action = String(body?.action || "");
 
   // ---- Import published bot into user's Sanctuary (works signed-in or guest) ----
   if (action === "import") {
     const rl = checkRateLimit(`comm:import:${ip}`, { limit: 40, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Too many imports in a short time. Wait a moment." }, 429, cookies);
-    const botId = cleanFilterValue(body?.botId, 60);
-    if (!botId) return json({ error: "Missing botId." }, 400, cookies);
+    const botId = String(body?.botId ?? "").trim();
+    if (!isUuid(botId)) return json({ error: "Invalid botId." }, 400, cookies);
 
     const res = await supaPublicRestFetch(cfg, `/mp_published_bots?id=eq.${encodeURIComponent(botId)}&select=${DETAIL_COLS}&limit=1`, {
       accessToken: session?.at,
@@ -339,13 +347,8 @@ async function handlePost(request, { session, cookies, cfg }) {
     const rl = checkRateLimit(`comm:publish:${session.user.id}`, { limit: 20, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Publishing too quickly. Please wait a moment." }, 429, cookies);
 
-    const rawBytes = Buffer.byteLength(JSON.stringify(body), "utf8");
-    if (rawBytes > MAX_PUBLISH_BYTES) {
-      return json({ error: "This character package is too large (over 3 MB). Try a smaller portrait image." }, 413, cookies);
-    }
-
     const sourceBotId = String(body?.sourceBotId ?? "").trim().slice(0, 80);
-    if (!sourceBotId) return json({ error: "Missing character ID." }, 400, cookies);
+    if (!sourceBotId || !/^[\w.-]{1,80}$/.test(sourceBotId)) return json({ error: "Invalid character ID." }, 400, cookies);
 
     const card = sanitizeCardPayload(body?.card ?? {});
     if (!card.name) return json({ error: "Give your character a name before publishing." }, 400, cookies);
@@ -353,7 +356,7 @@ async function handlePost(request, { session, cookies, cfg }) {
       return json({ error: "Add a definition or first message before publishing." }, 400, cookies);
     }
 
-    const contentRating = VALID_RATINGS.has(body?.contentRating) ? body.contentRating : (card.contentMode === "safe" ? "sfw" : "sfw");
+    const contentRating = VALID_RATINGS.has(body?.contentRating) ? body.contentRating : "sfw";
     const visibility = VALID_VIS.has(body?.visibility) ? body.visibility : "public";
     const definitionVisible = body?.definitionVisible !== false;
 
@@ -406,8 +409,8 @@ async function handlePost(request, { session, cookies, cfg }) {
   if (action === "like") {
     const rl = checkRateLimit(`comm:like:${session.user.id}`, { limit: 60, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Slow down a little." }, 429, cookies);
-    const botId = cleanFilterValue(body?.botId, 60);
-    if (!botId) return json({ error: "Missing botId." }, 400, cookies);
+    const botId = String(body?.botId ?? "").trim();
+    if (!isUuid(botId)) return json({ error: "Invalid botId." }, 400, cookies);
 
     const uid = encodeURIComponent(session.user.id);
     const bid = encodeURIComponent(botId);
@@ -436,9 +439,9 @@ async function handlePost(request, { session, cookies, cfg }) {
   if (action === "comment") {
     const rl = checkRateLimit(`comm:comment:${session.user.id}`, { limit: 15, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Too many comments in a minute. Wait a moment." }, 429, cookies);
-    const botId = cleanFilterValue(body?.botId, 60);
+    const botId = String(body?.botId ?? "").trim();
     const text = String(body?.body ?? "").trim().slice(0, 1200);
-    if (!botId || !text) return json({ error: "Write a comment first." }, 400, cookies);
+    if (!isUuid(botId) || !text) return json({ error: "Write a comment first." }, 400, cookies);
 
     const profile = await ensureCreatorProfile(cfg, session);
     const ins = await supaRestFetch(cfg, session.at, "/mp_bot_comments", {
@@ -466,8 +469,8 @@ async function handlePost(request, { session, cookies, cfg }) {
 
   // ---- Delete a comment (author or bot creator) ----
   if (action === "delete_comment") {
-    const commentId = cleanFilterValue(body?.commentId, 60);
-    if (!commentId) return json({ error: "Missing commentId." }, 400, cookies);
+    const commentId = String(body?.commentId ?? "").trim();
+    if (!isUuid(commentId)) return json({ error: "Invalid commentId." }, 400, cookies);
     const del = await supaRestFetch(cfg, session.at, `/mp_bot_comments?id=eq.${encodeURIComponent(commentId)}`, {
       method: "DELETE",
       prefer: "return=minimal",
@@ -480,10 +483,10 @@ async function handlePost(request, { session, cookies, cfg }) {
   if (action === "report") {
     const rl = checkRateLimit(`comm:report:${session.user.id}`, { limit: 8, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Too many reports submitted. Wait a moment." }, 429, cookies);
-    const botId = cleanFilterValue(body?.botId, 60);
+    const botId = String(body?.botId ?? "").trim();
     const reason = VALID_REASONS.has(body?.reason) ? body.reason : "other";
     const details = String(body?.details ?? "").trim().slice(0, 1000);
-    if (!botId) return json({ error: "Missing botId." }, 400, cookies);
+    if (!isUuid(botId)) return json({ error: "Invalid botId." }, 400, cookies);
 
     const ins = await supaRestFetch(cfg, session.at, "/mp_bot_reports", {
       method: "POST",
@@ -500,9 +503,11 @@ async function handlePost(request, { session, cookies, cfg }) {
 async function handleDelete(request, { session, cookies, cfg }) {
   if (!session) return json({ error: "Sign in to unpublish a character." }, 401, cookies);
   const url = new URL(request.url);
-  const id = cleanFilterValue(url.searchParams.get("id"), 60);
-  const sourceBotId = cleanFilterValue(url.searchParams.get("sourceBotId"), 80);
-  if (!id && !sourceBotId) return json({ error: "Missing character id." }, 400, cookies);
+  const rawId = String(url.searchParams.get("id") || "").trim();
+  const id = isUuid(rawId) ? rawId : "";
+  const rawSource = String(url.searchParams.get("sourceBotId") || "").trim();
+  const sourceBotId = /^[\w.-]{1,80}$/.test(rawSource) ? rawSource : "";
+  if (!id && !sourceBotId) return json({ error: "Invalid character id." }, 400, cookies);
 
   const filter = id
     ? `id=eq.${encodeURIComponent(id)}&creator_id=eq.${encodeURIComponent(session.user.id)}`
@@ -517,6 +522,9 @@ async function handleDelete(request, { session, cookies, cfg }) {
 }
 
 async function handle(request) {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return json({ error: csrfErr }, 403);
+
   const { session, cookies, cfg } = await getSession(request);
   if (!cfg.configured) {
     if (request.method === "GET") return json({ configured: false, items: [], hasMore: false }, 200);

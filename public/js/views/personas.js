@@ -1,6 +1,5 @@
 import { personas, newPersona, getSettings, saveSettings } from "../store.js";
 import { estimateTokens } from "../prompt.js";
-import { openPortraitGallery } from "../fgo-assets.js";
 import { $, esc, icon, avatarHTML, imagePicker, imagePickerHTML, openDialog, openMenu, confirmDialog, toast, autosize } from "../ui.js";
 
 export async function render(main) {
@@ -51,9 +50,6 @@ export async function render(main) {
       <form method="dialog" class="dialog-body" id="p-form" novalidate>
         <h2>${existing ? "Edit persona" : "New persona"}</h2>
         <div id="pav">${imagePickerHTML("persona-file", { label: "Upload picture" })}</div>
-        <div class="archive-btn-row">
-          <button type="button" class="btn btn-sm" id="p-archive">FGO portrait archive (12)</button>
-        </div>
         <div class="field">
           <label for="p-name">Name</label>
           <input type="text" id="p-name" value="${esc(p.name)}" required autocomplete="off" aria-describedby="p-name-err">
@@ -73,18 +69,11 @@ export async function render(main) {
     const desc = $("#p-desc", dlg);
     const err = $("#p-name-err", dlg);
     const count = () => { $("#p-count", dlg).textContent = `~${estimateTokens(desc.value)} tokens`; };
-    const paintPic = imagePicker($("#pav", dlg), {
+    imagePicker($("#pav", dlg), {
       get: () => p.avatar,
       set: (v) => { p.avatar = v; },
       name: () => name.value,
       crop: { round: true, title: "Crop your picture" },
-    });
-    $("#p-archive", dlg).addEventListener("click", () => {
-      openPortraitGallery({
-        currentUrl: p.avatar || "",
-        title: "Choose a persona portrait",
-        onSelect: ({ url }) => { p.avatar = url; paintPic?.(); },
-      });
     });
     autosize(desc);
     desc.addEventListener("input", count);

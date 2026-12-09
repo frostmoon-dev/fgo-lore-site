@@ -9,6 +9,7 @@ import {
   normalizeHandle, ensureCreatorProfile,
 } from "../lib/supabase.js";
 import { checkRateLimit } from "../lib/rate-limit.js";
+import { verifySameOrigin, readJsonBody, isUuid, sanitizeImageUrl } from "../lib/security.js";
 
 const BOT_COLS = [
   "id", "slug", "creator_id", "source_bot_id", "name", "tagline", "series", "tags",
@@ -45,10 +46,10 @@ async function handleGet(request, { session, cookies, cfg }) {
   }
 
   const rawHandle = url.searchParams.get("handle") || "";
-  const rawId = url.searchParams.get("id") || "";
+  const rawId = String(url.searchParams.get("id") || "").trim();
   const handle = normalizeHandle(rawHandle);
-  const id = String(rawId).trim().replace(/[^a-f0-9-]/gi, "");
-  if (!handle && !id) return json({ error: "Specify a creator handle or id." }, 400, cookies);
+  const id = isUuid(rawId) ? rawId : "";
+  if (!handle && !id) return json({ error: "Specify a valid creator handle or id." }, 400, cookies);
 
   const filter = handle ? `handle=eq.${encodeURIComponent(handle)}` : `user_id=eq.${encodeURIComponent(id)}`;
   const pRes = await supaPublicRestFetch(cfg, `/mp_profiles?${filter}&select=user_id,handle,display_name,bio,avatar,banner,pronouns,website,created_at&limit=1`);
@@ -103,8 +104,9 @@ async function handleGet(request, { session, cookies, cfg }) {
 
 async function handlePost(request, { session, cookies, cfg }) {
   if (!session) return json({ error: "Sign in to continue." }, 401, cookies);
-  let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400, cookies); }
+  const parsed = await readJsonBody(request, { maxBytes: 1_800_000 });
+  if (parsed.error) return json({ error: parsed.error }, parsed.status, cookies);
+  const body = parsed.data;
   const action = String(body?.action || "");
 
   if (action === "profile") {
@@ -123,8 +125,8 @@ async function handlePost(request, { session, cookies, cfg }) {
       handle,
       display_name: displayName,
       bio: String(body?.bio ?? "").trim().slice(0, 320),
-      avatar: String(body?.avatar ?? "").slice(0, 600_000),
-      banner: String(body?.banner ?? "").slice(0, 900_000),
+      avatar: sanitizeImageUrl(body?.avatar, { maxBytes: 600_000 }),
+      banner: sanitizeImageUrl(body?.banner, { maxBytes: 900_000 }),
       pronouns: String(body?.pronouns ?? "").trim().slice(0, 32),
       website: safeWebsite(body?.website),
       updated_at: new Date().toISOString(),
@@ -149,8 +151,8 @@ async function handlePost(request, { session, cookies, cfg }) {
   if (action === "follow") {
     const rl = checkRateLimit(`creator:follow:${session.user.id}`, { limit: 40, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Slow down a little." }, 429, cookies);
-    const creatorId = String(body?.creatorId ?? "").trim().replace(/[^a-f0-9-]/gi, "");
-    if (!creatorId) return json({ error: "Missing creatorId." }, 400, cookies);
+    const creatorId = String(body?.creatorId ?? "").trim();
+    if (!isUuid(creatorId)) return json({ error: "Invalid creatorId." }, 400, cookies);
     if (creatorId === session.user.id) return json({ error: "You cannot follow yourself." }, 400, cookies);
 
     const fid = encodeURIComponent(session.user.id);
@@ -182,6 +184,9 @@ async function handlePost(request, { session, cookies, cfg }) {
 }
 
 async function handle(request) {
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return json({ error: csrfErr }, 403);
+
   const { session, cookies, cfg } = await getSession(request);
   if (!cfg.configured) {
     if (request.method === "GET") return json({ configured: false, creators: [], bots: [] }, 200);

@@ -3,29 +3,6 @@ title: BB
 tagline: Your adorable, slightly evil kouhai from the Moon Cell.
 series: Fate/Grand Order
 tags: [Moon Cancer]
-avatar: assets/portraits/bb.webp
-background: assets/backgrounds/chaldea-my-room-night.webp
-expressions:
-  neutral: assets/portraits/bb-neutral.webp
-  happy: assets/portraits/bb-happy.webp
-  smug: assets/portraits/bb-smug.webp
-  angry: assets/portraits/bb-angry.webp
-  sad: assets/portraits/bb-sad.webp
-  surprised: assets/portraits/bb-surprised.webp
-  flustered: assets/portraits/bb-flustered.webp
-backgrounds:
-  - id: bb-chaldea-corridor
-    url: assets/backgrounds/chaldea-corridor.webp
-    tags: corridor, hallway, hall, walk
-  - id: bb-control-room
-    url: assets/backgrounds/chaldea-control-room.webp
-    tags: command, control, chaldeas, monitor, bridge
-  - id: bb-workshop
-    url: assets/backgrounds/chaldea-workshop.webp
-    tags: workshop, da vinci, lab, infirmary
-  - id: bb-my-room-day
-    url: assets/backgrounds/chaldea-my-room.webp
-    tags: morning, day, afternoon, room
 greeting: |-
   *A screen flickers on out of nowhere, far too bright. A girl with long violet hair and a red ribbon leans into the frame, pointer stick raised.*
   "Good morning, good evening, good whatever-it-is, Senpai! You're watching BB Channel, the only show that matters. Today's topic: why you came here instead of doing something useful. Fufufu~ Don't answer too fast. I'm recording."

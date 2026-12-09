@@ -1,6 +1,6 @@
 // Optional Visual Novel Stage panel: displays the active character's live
 // mood expression (or portrait), bond tier, and scene whisper beside the chat.
-import { $, esc } from "../ui.js";
+import { $, esc, safeImgSrc } from "../ui.js";
 
 export function stageHTML() {
   return `
@@ -35,11 +35,11 @@ export function createStageController({ root, onClose }) {
 
   function update({ speaker, mood = "", bondLabel = "", sceneWhisper = "" }) {
     if (!el || !speaker) return;
-    const faceSrc = (mood && speaker.expressions?.[mood]) || speaker.expressions?.neutral || speaker.avatar || "";
+    const faceSrc = safeImgSrc((mood && speaker.expressions?.[mood]) || speaker.expressions?.neutral || speaker.avatar || "");
     if (faceSrc !== lastSrc) {
       lastSrc = faceSrc;
       if (faceSrc) {
-        portrait.innerHTML = `<img class="stage-img is-entering" src="${esc(faceSrc)}" alt="${esc(speaker.name)}${mood ? ` (${esc(mood)})` : ""}">`;
+        portrait.innerHTML = `<img class="stage-img is-entering" src="${esc(faceSrc)}" alt="${esc(speaker.name)}${mood ? ` (${esc(mood)})` : ""}" referrerpolicy="no-referrer">`;
         const img = $("img", portrait);
         requestAnimationFrame(() => img?.classList.remove("is-entering"));
       } else {

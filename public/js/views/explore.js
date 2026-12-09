@@ -5,7 +5,7 @@ import { initSync, getSyncState } from "../sync.js";
 import {
   listPublishedBots, listFeaturedCreators, toggleBotLike, importPublishedBotToSanctuary,
 } from "../community.js";
-import { $, $$, esc, icon, avatarHTML, toast, debounce } from "../ui.js";
+import { $, $$, esc, icon, avatarHTML, toast, debounce, safeImgSrc } from "../ui.js";
 
 const RATING_LABELS = { sfw: "SFW", mature: "18+ Mature", explicit: "18+ Explicit" };
 
@@ -16,12 +16,13 @@ export function communityCardHTML(b) {
     ? `<span class="chip comm-rating is-${esc(b.content_rating)}">${esc(RATING_LABELS[b.content_rating] || b.content_rating)}</span>`
     : "";
   const tags = (b.tags || []).slice(0, 4);
+  const safeAvatar = safeImgSrc(b.avatar);
 
   return `
     <article class="bot-card comm-card" data-pub-id="${esc(b.id)}" data-slug="${esc(b.slug)}">
       <a class="portrait comm-card-media" href="#/c/${encodeURIComponent(b.slug)}" aria-label="View ${esc(b.name)}">
-        ${b.avatar
-          ? `<img src="${esc(b.avatar)}" alt="" loading="lazy" decoding="async">`
+        ${safeAvatar
+          ? `<img src="${esc(safeAvatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
           : `<span class="monogram" aria-hidden="true">${esc((b.name || "?").charAt(0).toUpperCase())}</span>`}
         ${ratingBadge}
       </a>

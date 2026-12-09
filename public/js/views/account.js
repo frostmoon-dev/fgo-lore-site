@@ -1,11 +1,10 @@
 import { bots, personas, chats, lore, getSettings, saveSettings, DEFAULT_SETTINGS } from "../store.js";
 import {
   $, $$, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog,
-  imagePicker, imagePickerHTML,
+  imagePicker, imagePickerHTML, safeImgSrc, safeCssUrl,
 } from "../ui.js";
 import { getSyncState, onSyncChange, syncNow, signOut, emailSignIn, emailSignUp, setSyncKeys, deleteCloudData } from "../sync.js";
 import { savePublicCreatorProfile, normalizeCreatorHandle } from "../community.js";
-import { openPortraitGallery, openBackgroundGallery } from "../fgo-assets.js";
 import { PALETTES, HEAD_FONTS, CHAT_FONTS, getLook, captureLookSnapshot } from "../looks.js";
 
 const PROVIDER_META = {
@@ -135,9 +134,12 @@ export async function render(main) {
     const pronouns = (p.pronouns || "").trim();
     const studyTitle = (p.sanctuaryTitle || "").trim();
 
+    const bannerCss = safeCssUrl(p.banner);
+    const safeAvatar = safeImgSrc(avatar);
+
     host.innerHTML = `
       <section class="card profile-folio" aria-label="Your profile">
-        <div class="profile-banner${p.banner ? " has-img" : ""}"${p.banner ? ` style="background-image:url('${esc(p.banner).replace(/'/g, "%27")}')"` : ""}>
+        <div class="profile-banner${bannerCss ? " has-img" : ""}"${bannerCss ? ` style="background-image:${esc(bannerCss)}"` : ""}>
           <div class="profile-banner-veil" aria-hidden="true"></div>
           <div class="profile-banner-actions">
             ${st.user ? `<a class="btn btn-sm" href="#/studio">Creator Studio</a>` : ""}
@@ -152,7 +154,7 @@ export async function render(main) {
         <div class="profile-body">
           <div class="profile-top">
             <span class="avatar profile-avatar">
-              ${avatar ? `<img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="monogram" aria-hidden="true">${esc(initial)}</span>`}
+              ${safeAvatar ? `<img src="${esc(safeAvatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="monogram" aria-hidden="true">${esc(initial)}</span>`}
             </span>
             <div class="profile-ident">
               <div class="profile-name-row">
@@ -390,9 +392,6 @@ export async function render(main) {
                 label: "Upload avatar",
                 hint: "Square crop. Overrides your sign-in photo.",
               })}</div>
-              <div class="archive-btn-row">
-                <button type="button" class="btn btn-sm" id="prof-avatar-archive">Portrait archive (12)</button>
-              </div>
             </div>
 
             <div class="field">
@@ -402,9 +401,6 @@ export async function render(main) {
                 hint: "Wide banner shown behind your profile card.",
                 cls: "bg-edit",
               })}</div>
-              <div class="archive-btn-row">
-                <button type="button" class="btn btn-sm" id="prof-banner-archive">Scene archive (261)</button>
-              </div>
             </div>
           </div>
 
@@ -536,43 +532,23 @@ export async function render(main) {
       $("#prof-sanctuary", form).addEventListener("input", (e) => { draft.sanctuaryTitle = e.target.value; markDirty(); });
       $("#prof-show-bio", form).addEventListener("change", (e) => { draft.showBioOnHome = e.target.checked; markDirty(); });
 
-      const paintAvatarPicker = imagePicker($("#prof-avatar-picker", form), {
+      imagePicker($("#prof-avatar-picker", form), {
         get: () => draft.avatar,
         set: (v) => { draft.avatar = v; markDirty(); },
         name: () => draft.displayName || st.user?.name || "You",
         crop: { round: true, outW: 384, outH: 384, quality: 0.86, title: "Crop profile avatar" },
       });
-      $("#prof-avatar-archive", form)?.addEventListener("click", () => {
-        openPortraitGallery({
-          currentUrl: draft.avatar || "",
-          onSelect: ({ url, name }) => {
-            draft.avatar = url;
-            paintAvatarPicker();
-            markDirty();
-            toast(`Avatar preview set to ${name}. Save profile to keep it.`);
-          },
-        });
-      });
 
-      const paintBannerPicker = imagePicker($("#prof-banner-picker", form), {
+      imagePicker($("#prof-banner-picker", form), {
         get: () => draft.banner,
         set: (v) => { draft.banner = v; markDirty(); },
         crop: { aspect: 16 / 5, outW: 1440, outH: 450, quality: 0.82, title: "Crop profile cover banner" },
-        preview: (url) => (url
-          ? `<span class="bg-thumb"><img src="${esc(url)}" alt=""></span>`
-          : `<span class="bg-thumb is-empty">Default cover</span>`),
-      });
-      $("#prof-banner-archive", form)?.addEventListener("click", () => {
-        openBackgroundGallery({
-          currentUrl: draft.banner || "",
-          title: "Choose profile cover scene",
-          onSelect: ({ url, label }) => {
-            draft.banner = url;
-            paintBannerPicker();
-            markDirty();
-            toast(`Cover preview set to ${label}. Save profile to keep it.`);
-          },
-        });
+        preview: (url) => {
+          const safe = safeImgSrc(url);
+          return safe
+            ? `<span class="bg-thumb"><img src="${esc(safe)}" alt="" referrerpolicy="no-referrer"></span>`
+            : `<span class="bg-thumb is-empty">Default cover</span>`;
+        },
       });
 
       $("#prof-fav-q", form)?.addEventListener("input", (e) => {

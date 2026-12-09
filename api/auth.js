@@ -12,6 +12,7 @@ import {
   SESSION_COOKIE, OAUTH_COOKIE,
 } from "../lib/supabase.js";
 import { getClientIp, checkRateLimit } from "../lib/rate-limit.js";
+import { verifySameOrigin, readJsonBody, constantTimeEqual } from "../lib/security.js";
 
 function safeNextHash(raw) {
   const s = String(raw ?? "").trim();
@@ -25,14 +26,17 @@ async function handle(request) {
   const cfg = supaConfig();
   const secure = isSecureRequest(request);
 
+  const csrfErr = verifySameOrigin(request);
+  if (csrfErr) return json({ error: csrfErr }, 403);
+
   if (action === "session") {
     if (request.method !== "GET") return json({ error: "Use GET." }, 405);
     if (!cfg.configured) {
-      return json({ configured: false, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: !!cfg.secret, user: null });
+      return json({ configured: false, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: cfg.secretStrong, user: null });
     }
     const { session, cookies } = await getSession(request);
     return json(
-      { configured: true, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: !!cfg.secret, user: session?.user ?? null },
+      { configured: true, providers: cfg.providers, emailAuth: cfg.allowEmail, keyEncryption: cfg.secretStrong, user: session?.user ?? null },
       200,
       cookies,
     );
@@ -41,21 +45,23 @@ async function handle(request) {
   if (action === "email_signup" || action === "email_signin") {
     if (request.method !== "POST") return json({ error: "Use POST." }, 405);
     if (!cfg.configured) return json({ error: "Cloud accounts are not configured on this server yet." }, 503);
+    if (!cfg.authSecretReady) return json({ error: "Server AUTH_SECRET (32+ chars) must be set before signing in." }, 503);
     if (!cfg.allowEmail) return json({ error: "Email sign-in is disabled on this server." }, 403);
 
     const rl = checkRateLimit(`auth:${action}:${getClientIp(request)}`, { limit: 12, windowMs: 60_000 });
     if (!rl.ok) return json({ error: "Too many sign-in attempts. Please wait a minute and try again." }, 429);
 
-    let body;
-    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const parsed = await readJsonBody(request, { maxBytes: 16_384 });
+    if (parsed.error) return json({ error: parsed.error }, parsed.status);
+    const body = parsed.data;
     const email = String(body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
     const displayName = String(body?.displayName ?? "").trim().slice(0, 60);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ error: "Enter a valid email address." }, 400);
     }
-    if (password.length < 8) {
-      return json({ error: "Password must be at least 8 characters." }, 400);
+    if (password.length < 8 || password.length > 128) {
+      return json({ error: "Password must be 8 to 128 characters." }, 400);
     }
 
     let res;
@@ -98,7 +104,6 @@ async function handle(request) {
       encodeCookiePayload(session, cfg.secret),
       { maxAge: 60 * 60 * 24 * 30, secure },
     );
-    // Best-effort public creator profile bootstrap.
     ensureCreatorProfile(cfg, session).catch(() => {});
     return json({ ok: true, user: session.user }, 200, [sessionCookie]);
   }
@@ -108,13 +113,16 @@ async function handle(request) {
     if (!cfg.configured) {
       return redirect(`${originOf(request)}/#/account?auth_error=${encodeURIComponent("Cloud accounts are not configured on this server yet.")}`);
     }
+    if (!cfg.authSecretReady) {
+      return redirect(`${originOf(request)}/#/account?auth_error=${encodeURIComponent("Server AUTH_SECRET (32+ chars) must be set before signing in.")}`);
+    }
     const provider = (url.searchParams.get("provider") || "google").toLowerCase();
     if (!cfg.providers.includes(provider)) {
       return redirect(`${originOf(request)}/#/account?auth_error=${encodeURIComponent("That sign-in provider is not enabled.")}`);
     }
     const next = safeNextHash(url.searchParams.get("next") || "/account");
-    const { verifier, challenge } = createPkce();
-    const callbackUrl = `${originOf(request)}/api/auth?action=callback`;
+    const { verifier, challenge, state } = createPkce();
+    const callbackUrl = `${originOf(request)}/api/auth?action=callback&state=${encodeURIComponent(state)}`;
     const authUrl = new URL(`${cfg.url}/auth/v1/authorize`);
     authUrl.searchParams.set("provider", provider);
     authUrl.searchParams.set("redirect_to", callbackUrl);
@@ -124,7 +132,7 @@ async function handle(request) {
 
     const oauthCookie = serializeCookie(
       OAUTH_COOKIE,
-      encodeCookiePayload({ verifier, next, provider }, cfg.secret),
+      encodeCookiePayload({ verifier, state, next, provider }, cfg.secret),
       { maxAge: 60 * 10, secure },
     );
     return redirect(authUrl.toString(), [oauthCookie]);
@@ -139,14 +147,15 @@ async function handle(request) {
     if (errDesc) {
       return redirect(`${origin}/#/account?auth_error=${encodeURIComponent(errDesc)}`, [clearOauth]);
     }
-    if (!cfg.configured) {
+    if (!cfg.configured || !cfg.authSecretReady) {
       return redirect(`${origin}/#/account?auth_error=${encodeURIComponent("Cloud accounts are not configured on this server.")}`, [clearOauth]);
     }
     const code = url.searchParams.get("code");
+    const returnedState = url.searchParams.get("state") || "";
     const cookies = parseCookies(request);
     const pending = decodeCookiePayload(cookies[OAUTH_COOKIE], cfg.secret);
-    if (!code || !pending?.verifier) {
-      return redirect(`${origin}/#/account?auth_error=${encodeURIComponent("Sign-in session expired. Please try again.")}`, [clearOauth]);
+    if (!code || !pending?.verifier || !pending?.state || !constantTimeEqual(returnedState, pending.state)) {
+      return redirect(`${origin}/#/account?auth_error=${encodeURIComponent("Sign-in session expired or invalid. Please try again.")}`, [clearOauth]);
     }
 
     let res;
