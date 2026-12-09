@@ -3,7 +3,8 @@ import {
   $, $$, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog,
   imagePicker, imagePickerHTML,
 } from "../ui.js";
-import { getSyncState, onSyncChange, syncNow, signOut, setSyncKeys, deleteCloudData } from "../sync.js";
+import { getSyncState, onSyncChange, syncNow, signOut, emailSignIn, emailSignUp, setSyncKeys, deleteCloudData } from "../sync.js";
+import { savePublicCreatorProfile, normalizeCreatorHandle } from "../community.js";
 import { openPortraitGallery, openBackgroundGallery } from "../fgo-assets.js";
 import { PALETTES, HEAD_FONTS, CHAT_FONTS, getLook, captureLookSnapshot } from "../looks.js";
 
@@ -139,6 +140,8 @@ export async function render(main) {
         <div class="profile-banner${p.banner ? " has-img" : ""}"${p.banner ? ` style="background-image:url('${esc(p.banner).replace(/'/g, "%27")}')"` : ""}>
           <div class="profile-banner-veil" aria-hidden="true"></div>
           <div class="profile-banner-actions">
+            ${st.user ? `<a class="btn btn-sm" href="#/studio">Creator Studio</a>` : ""}
+            ${st.user && p.creatorHandle ? `<a class="btn btn-sm" href="#/u/${encodeURIComponent(p.creatorHandle)}">@${esc(p.creatorHandle)}</a>` : ""}
             ${st.user ? `<button class="btn btn-sm" type="button" id="btn-sync-now" ${st.status === "syncing" ? "disabled" : ""}>${st.status === "syncing" ? "Syncing…" : "Sync now"}</button>` : ""}
             <button class="btn btn-sm ${editing ? "" : "btn-primary"}" type="button" id="btn-toggle-edit" aria-expanded="${editing}">
               ${editing ? "Close editor" : "Edit profile"}
@@ -241,6 +244,7 @@ export async function render(main) {
               </span>
             </label>
             <div class="actions" style="margin-top:var(--s2)">
+              <a class="btn btn-primary" href="#/studio">Open Creator Studio</a>
               <button class="btn" type="button" id="btn-sign-out">Sign out</button>
               <button class="btn btn-danger" type="button" id="btn-delete-cloud">Delete cloud copy</button>
             </div>
@@ -260,28 +264,58 @@ export async function render(main) {
 
     return `
       <div class="card">
-        <h2 class="card-title">${unconfigured ? "Local Sanctuary" : "Cloud sync (optional)"}</h2>
+        <h2 class="card-title">${unconfigured ? "Local Sanctuary" : "Sign in or create an account"}</h2>
         <p class="lead">${unconfigured
-          ? "Cloud sync isn't enabled on this deployment yet. Your profile, characters, stories, and worlds stay safely in this browser."
-          : "Sign in to keep your profile, custom appearance, characters, personas, and stories synced across every device."}</p>
+          ? "Multi-user accounts aren't enabled on this deployment yet. Your profile, characters, stories, and worlds stay safely in this browser."
+          : "Sign in to sync across every device, publish characters in Creator Studio, follow creators, and leave comments on Explore."}</p>
         ${authError ? `<div class="note bad" role="alert" style="margin-bottom:var(--s3)">${esc(authError)}</div>` : ""}
         ${unconfigured ? `
-          <details class="more auth-setup-details">
-            <summary>Self-host cloud sync setup</summary>
+          <details class="more auth-setup-details" open>
+            <summary>Multi-user &amp; Creator Hub setup (Supabase + Vercel)</summary>
             <div class="auth-setup" role="status">
               <ol class="auth-steps">
-                <li>Run <code>supabase/schema.sql</code> in your Supabase SQL Editor.</li>
-                <li>Enable <strong>Google</strong> under Supabase <em>Authentication → Providers</em> and add <code>${esc(location.origin)}/api/auth?action=callback</code> to <em>Redirect URLs</em>.</li>
-                <li>Add <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, and <code>AUTH_SECRET</code> in Vercel Environment Variables, then redeploy.</li>
+                <li>Create a free Supabase project, open <strong>SQL Editor</strong>, and run <code>supabase/schema.sql</code>.</li>
+                <li>Under Supabase <em>Authentication → Providers</em>, enable <strong>Email</strong> and/or <strong>Google, Discord, GitHub</strong>. Add <code>${esc(location.origin)}/api/auth?action=callback</code> to <em>Redirect URLs</em>.</li>
+                <li>Add <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>AUTH_SECRET</code>, and <code>AUTH_PROVIDERS</code> in Vercel Environment Variables, then redeploy.</li>
               </ol>
             </div>
           </details>
         ` : `
-          <div class="auth-actions" style="max-width:340px">
-            ${providerBtns}
+          <div class="auth-grid">
+            ${st.emailAuth !== false ? `
+              <form class="auth-email-form form-grid" id="email-auth-form" data-mode="signin">
+                <div class="segmented" role="tablist" aria-label="Account mode" style="align-self:start">
+                  <button type="button" role="tab" id="tab-signin" aria-selected="true">Sign in</button>
+                  <button type="button" role="tab" id="tab-signup" aria-selected="false">Create account</button>
+                </div>
+                <div class="field" id="email-name-field" hidden>
+                  <label for="auth-name">Creator / display name</label>
+                  <input type="text" id="auth-name" maxlength="60" autocomplete="nickname" placeholder="How other users see you">
+                </div>
+                <div class="field">
+                  <label for="auth-email">Email</label>
+                  <input type="email" id="auth-email" required autocomplete="email" placeholder="you@example.com">
+                </div>
+                <div class="field">
+                  <label for="auth-pass">Password</label>
+                  <input type="password" id="auth-pass" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+                </div>
+                <div class="note bad" id="email-auth-err" role="alert" hidden></div>
+                <div class="note ok" id="email-auth-ok" role="status" hidden></div>
+                <button type="submit" class="btn btn-primary" id="email-auth-submit">Sign in with email</button>
+              </form>
+            ` : ""}
+            ${providerBtns ? `
+              <div class="auth-oauth-col">
+                ${st.emailAuth !== false ? `<p class="hint auth-divider"><span>Or continue with</span></p>` : ""}
+                <div class="auth-actions">
+                  ${providerBtns}
+                </div>
+              </div>
+            ` : ""}
           </div>
-          <p class="hint" style="margin-top:var(--s3)">
-            Prefer to stay local? You can edit your profile and download JSON backups anytime in <a href="#/settings">Settings → Your data</a>.
+          <p class="hint" style="margin-top:var(--s4)">
+            Prefer to stay local? You can use MoonPaper without an account and download JSON backups anytime in <a href="#/settings">Settings → Your data</a>.
           </p>
         `}
       </div>`;
@@ -307,13 +341,28 @@ export async function render(main) {
               <label for="prof-name">Display name</label>
               <input type="text" id="prof-name" maxlength="48" autocomplete="nickname"
                 value="${esc(draft.displayName)}" placeholder="${esc(st.user?.name || "Traveler")}">
-              <p class="hint">Shown in the top bar and on your profile card.</p>
+              <p class="hint">Shown in the top bar, on your profile card, and on bots you publish.</p>
             </div>
             <div class="field">
               <label for="prof-handle">Title or epithet</label>
               <input type="text" id="prof-handle" maxlength="64"
                 value="${esc(draft.handle)}" placeholder="e.g. Archivist of the Frostmoon">
               <p class="hint">Optional subtitle under your name.</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="prof-creator-handle">Public creator handle <span class="count">@handle</span></label>
+              <input type="text" id="prof-creator-handle" maxlength="30" autocomplete="username"
+                value="${esc(draft.creatorHandle || "")}" placeholder="e.g. frostmoon">
+              <p class="hint">Your shareable creator URL: <code>#/u/${esc(draft.creatorHandle || "your-handle")}</code></p>
+            </div>
+            <div class="field">
+              <label for="prof-website">Website or tip link <span class="count">optional</span></label>
+              <input type="url" id="prof-website" maxlength="200"
+                value="${esc(draft.website || "")}" placeholder="https://…">
+              <p class="hint">Shown on your public creator profile.</p>
             </div>
           </div>
 
@@ -482,6 +531,8 @@ export async function render(main) {
         $("#prof-bio-count", form).textContent = `${draft.bio.length}/240`;
         markDirty();
       });
+      $("#prof-creator-handle", form)?.addEventListener("input", (e) => { draft.creatorHandle = e.target.value; markDirty(); });
+      $("#prof-website", form)?.addEventListener("input", (e) => { draft.website = e.target.value; markDirty(); });
       $("#prof-sanctuary", form).addEventListener("input", (e) => { draft.sanctuaryTitle = e.target.value; markDirty(); });
       $("#prof-show-bio", form).addEventListener("change", (e) => { draft.showBioOnHome = e.target.checked; markDirty(); });
 
@@ -585,9 +636,12 @@ export async function render(main) {
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const creatorHandle = normalizeCreatorHandle(draft.creatorHandle || "");
         const cleaned = {
           displayName: (draft.displayName || "").trim().slice(0, 48),
           handle: (draft.handle || "").trim().slice(0, 64),
+          creatorHandle,
+          website: (draft.website || "").trim().slice(0, 200),
           pronouns: (draft.pronouns || "").trim().slice(0, 28),
           bio: (draft.bio || "").trim().slice(0, 240),
           avatar: draft.avatar || null,
@@ -596,13 +650,78 @@ export async function render(main) {
           showBioOnHome: !!draft.showBioOnHome,
           favoriteBotIds: (draft.favoriteBotIds || []).slice(0, 4),
         };
+        if (st.user && creatorHandle) {
+          try {
+            await savePublicCreatorProfile({
+              handle: creatorHandle,
+              display_name: cleaned.displayName || st.user.name || "Creator",
+              bio: cleaned.bio,
+              website: cleaned.website,
+              pronouns: cleaned.pronouns,
+              avatar: cleaned.avatar || st.user.avatar || "",
+              banner: cleaned.banner || "",
+            });
+          } catch (err) {
+            toast(err.message, "error");
+            return;
+          }
+        }
         settings = await saveSettings({ profile: cleaned });
         savedProfile = cloneProfile(settings.profile);
         draft = cloneProfile(settings.profile);
         editing = false;
         paint();
         window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-        toast("Profile saved.", "ok");
+        toast(st.user && creatorHandle ? `Profile & @${creatorHandle} creator page saved.` : "Profile saved.", "ok");
+      });
+    }
+
+    // Wire Email + Password sign-in / sign-up form
+    const emailForm = $("#email-auth-form", main);
+    if (emailForm) {
+      const setMode = (mode) => {
+        emailForm.dataset.mode = mode;
+        const isSignup = mode === "signup";
+        $("#tab-signin", emailForm).setAttribute("aria-selected", String(!isSignup));
+        $("#tab-signup", emailForm).setAttribute("aria-selected", String(isSignup));
+        $("#email-name-field", emailForm).hidden = !isSignup;
+        $("#auth-pass", emailForm).setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+        $("#email-auth-submit", emailForm).textContent = isSignup ? "Create account" : "Sign in with email";
+        $("#email-auth-err", emailForm).hidden = true;
+        $("#email-auth-ok", emailForm).hidden = true;
+      };
+      $("#tab-signin", emailForm).addEventListener("click", () => setMode("signin"));
+      $("#tab-signup", emailForm).addEventListener("click", () => setMode("signup"));
+      emailForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const isSignup = emailForm.dataset.mode === "signup";
+        const errBox = $("#email-auth-err", emailForm);
+        const okBox = $("#email-auth-ok", emailForm);
+        const submitBtn = $("#email-auth-submit", emailForm);
+        errBox.hidden = true;
+        okBox.hidden = true;
+        submitBtn.disabled = true;
+        try {
+          const email = $("#auth-email", emailForm).value.trim();
+          const password = $("#auth-pass", emailForm).value;
+          const displayName = $("#auth-name", emailForm).value.trim();
+          const res = isSignup
+            ? await emailSignUp({ email, password, displayName })
+            : await emailSignIn({ email, password });
+          if (res.needsEmailConfirm) {
+            okBox.textContent = res.message || "Check your email inbox to confirm your account, then sign in.";
+            okBox.hidden = false;
+            submitBtn.disabled = false;
+            return;
+          }
+          toast(isSignup ? "Welcome to MoonPaper!" : "Signed in. Syncing your Sanctuary.", "ok");
+          await loadData();
+          paint();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.hidden = false;
+          submitBtn.disabled = false;
+        }
       });
     }
 

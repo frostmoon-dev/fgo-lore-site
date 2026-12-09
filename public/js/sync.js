@@ -16,6 +16,7 @@ let state = {
   ready: false,
   configured: false,
   providers: ["google"],
+  emailAuth: true,
   keyEncryption: false,
   user: null,
   status: "idle", // idle | syncing | synced | error | offline
@@ -312,6 +313,38 @@ export async function signOut({ clearLocal = false } = {}) {
   }
 }
 
+export async function emailSignIn({ email, password }) {
+  const res = await fetch("/api/auth?action=email_signin", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || "Could not sign in.");
+  if (data.user) {
+    setState({ user: data.user, error: "" });
+    syncNow({ forceFull: true });
+  }
+  return data;
+}
+
+export async function emailSignUp({ email, password, displayName = "" }) {
+  const res = await fetch("/api/auth?action=email_signup", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, displayName }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || "Could not create account.");
+  if (data.user) {
+    setState({ user: data.user, error: "" });
+    syncNow({ forceFull: true });
+  }
+  return data;
+}
+
 export async function deleteCloudData() {
   if (!state.user) return false;
   const res = await fetch("/api/sync", { method: "DELETE", credentials: "same-origin" });
@@ -327,50 +360,53 @@ export async function deleteCloudData() {
 
 // ---------- Initialization ----------
 
-let initialized = false;
+let initPromise = null;
 
-export async function initSync() {
-  if (initialized) return getSyncState();
-  initialized = true;
-  onWrite(enqueueWrite);
+export function initSync() {
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    onWrite(enqueueWrite);
 
-  const meta = await readSyncMeta();
-  setState({ lastSyncedAt: meta.lastSyncedAt || 0, syncKeys: !!meta.syncKeys });
+    const meta = await readSyncMeta();
+    setState({ lastSyncedAt: meta.lastSyncedAt || 0, syncKeys: !!meta.syncKeys });
 
-  try {
-    const res = await fetch("/api/auth?action=session", { credentials: "same-origin" });
-    if (res.ok) {
-      const info = await res.json();
-      setState({
-        ready: true,
-        configured: !!info.configured,
-        providers: info.providers?.length ? info.providers : ["google"],
-        keyEncryption: !!info.keyEncryption,
-        user: info.user ?? null,
-      });
-      if (info.user) syncNow();
-    } else {
-      setState({ ready: true });
+    try {
+      const res = await fetch("/api/auth?action=session", { credentials: "same-origin" });
+      if (res.ok) {
+        const info = await res.json();
+        setState({
+          ready: true,
+          configured: !!info.configured,
+          providers: info.providers?.length ? info.providers : ["google"],
+          emailAuth: info.emailAuth !== false,
+          keyEncryption: !!info.keyEncryption,
+          user: info.user ?? null,
+        });
+        if (info.user) syncNow();
+      } else {
+        setState({ ready: true });
+      }
+    } catch {
+      setState({ ready: true, status: navigator.onLine ? "idle" : "offline" });
     }
-  } catch {
-    setState({ ready: true, status: navigator.onLine ? "idle" : "offline" });
-  }
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible" || !state.user) return;
-    if (Date.now() - lastFocusPull < FOCUS_THROTTLE_MS) return;
-    lastFocusPull = Date.now();
-    syncNow();
-  });
-  window.addEventListener("online", () => {
-    if (state.user) syncNow();
-  });
-  window.addEventListener("offline", () => {
-    if (state.user) setState({ status: "offline" });
-  });
-  window.addEventListener("pagehide", () => {
-    if (state.user && pending.size) flushPending();
-  });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !state.user) return;
+      if (Date.now() - lastFocusPull < FOCUS_THROTTLE_MS) return;
+      lastFocusPull = Date.now();
+      syncNow();
+    });
+    window.addEventListener("online", () => {
+      if (state.user) syncNow();
+    });
+    window.addEventListener("offline", () => {
+      if (state.user) setState({ status: "offline" });
+    });
+    window.addEventListener("pagehide", () => {
+      if (state.user && pending.size) flushPending();
+    });
 
-  return getSyncState();
+    return getSyncState();
+  })();
+  return initPromise;
 }

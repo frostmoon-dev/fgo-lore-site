@@ -11,6 +11,10 @@ import { initSync, onSyncChange, getSyncState } from "./sync.js";
 // { cleanup(), isDirty() } so the router can warn about unsaved changes.
 const routes = [
   [/^\/?$/, "home", "home", () => import("./views/home.js")],
+  [/^\/explore(?:\?.*)?$/, "explore", "explore", () => import("./views/explore.js")],
+  [/^\/studio(?:\?.*)?$/, "explore", "studio", () => import("./views/studio.js")],
+  [/^\/c\/([^/?]+)$/, "explore", "character-public", () => import("./views/character-public.js")],
+  [/^\/u\/([^/?]+)$/, "explore", "creator", () => import("./views/creator.js")],
   [/^\/bot\/new(?:\?paste)?$/, "home", "bot-edit", () => import("./views/bot-edit.js")],
   [/^\/bot\/([^/]+)$/, "home", "bot-edit", () => import("./views/bot-edit.js")],
   [/^\/chat\/([^/?]+)(?:\/([^/?]+))?(?:\?m=([^/?]+))?$/, "home", "chat", () => import("./views/chat.js")],
@@ -26,6 +30,7 @@ const routes = [
 
 // Where the Back button goes when there is no earlier page in this visit.
 const parents = [
+  [/^\/(?:c|u|studio)(?:\/.+)?$/, "#/explore"],
   [/^\/lore\/.+/, "#/lore"],
   [/^\/(?:prompt|connection)$/, "#/settings"],
   [/./, "#/"],

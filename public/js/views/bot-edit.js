@@ -6,6 +6,9 @@ import { VISUALS } from "../ambience.js";
 import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
 import { openBackgroundGallery, openPortraitGallery } from "../fgo-assets.js";
+import { getSyncState } from "../sync.js";
+import { shareUrlForSlug } from "../community.js";
+import { openPublishDialog } from "./studio.js";
 import {
   $, $$, esc, icon, imagePicker, imagePickerHTML, avatarHTML, toast, confirmDialog, openDialog, openMenu, cropImage,
   download, slug, parseTags, autosize, sliderHTML, wireSlider,
@@ -395,6 +398,8 @@ export async function render(main, [id]) {
               <button class="btn btn-primary" type="submit">Save character</button>
               <p class="save-state save-under" id="save-state" aria-live="polite"></p>
               ${isNew ? "" : `<a class="btn" href="#/chat/${bot.id}">Open story</a>`}
+              ${isNew ? "" : `<button class="btn" type="button" id="bot-publish">${icon("globe")} ${bot.published?.slug ? "Update public listing" : "Publish to Community"}</button>`}
+              ${!isNew && bot.published?.slug ? `<a class="btn btn-sm btn-quiet" href="#/c/${esc(bot.published.slug)}" id="bot-pub-link">View public page →</a>` : ""}
               ${isNew ? "" : `<button class="btn" type="button" id="bot-more-actions" aria-haspopup="menu" aria-expanded="false">More actions ▾</button>`}
             </div>
           </div>
@@ -1016,6 +1021,44 @@ export async function render(main, [id]) {
 
   // Everything the character can draw on, so the card travels complete.
   const loreFor = () => loreForBot(bot);
+  $("#bot-publish", main)?.addEventListener("click", async () => {
+    const st = getSyncState();
+    if (!st.configured) {
+      toast("Connect Supabase in Account & Setup to publish characters to Explore.", "info");
+      location.hash = "#/studio";
+      return;
+    }
+    if (!st.user) {
+      toast("Sign in to publish your character to Explore.", "info");
+      location.hash = "#/account";
+      return;
+    }
+    if (isDirty()) {
+      await save();
+      if (isDirty()) return; // validation stopped save
+    }
+    openPublishDialog(bot, null, {
+      onPublished: (pub) => {
+        bot.published = {
+          id: pub.id,
+          slug: pub.slug,
+          visibility: pub.visibility,
+          contentRating: pub.content_rating,
+          definitionVisible: pub.definition_visible !== false,
+          updatedAt: Date.now(),
+        };
+        saved = JSON.stringify(bot);
+        const btn = $("#bot-publish", main);
+        if (btn) btn.innerHTML = `${icon("globe")} Update public listing`;
+        const link = $("#bot-pub-link", main);
+        if (link) {
+          link.href = `#/c/${encodeURIComponent(pub.slug)}`;
+        } else if (btn) {
+          btn.insertAdjacentHTML("afterend", `<a class="btn btn-sm btn-quiet" href="#/c/${esc(pub.slug)}" id="bot-pub-link">View public page →</a>`);
+        }
+      },
+    });
+  });
   $("#bot-more-actions", main)?.addEventListener("click", (e) => openMenu(e.currentTarget, [
     {
       label: "Export PNG card",

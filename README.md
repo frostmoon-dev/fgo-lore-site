@@ -406,3 +406,23 @@ Bots, chats, personas, lorebooks, presets, pictures and API keys are stored by y
 browser, for this site only. Clearing site data deletes them. **Settings → Download backup** writes a JSON
 file with everything (API keys are left out unless you tick the box), and **Restore**
 reads it back.
+
+## Multi-User & Bot Creator Platform Setup (Supabase + Vercel)
+
+MoonPaper can run either locally in a single browser or as a full multi-user community site where anyone can create an account, sync across devices, claim a `@handle`, publish characters, bundle lorebooks, follow creators, star favorites, and comment.
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com).
+2. **Run the database schema**: Open **SQL Editor → New query**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and click **Run**. This creates all private sync tables (`mp_records`) and public community tables (`mp_profiles`, `mp_published_bots`, `mp_bot_likes`, `mp_creator_follows`, `mp_bot_comments`, `mp_bot_reports`) with Postgres Row-Level Security (RLS) and atomic counters.
+3. **Configure Authentication** in Supabase (**Authentication → Providers**):
+   - Keep **Email** enabled so users can sign up with email & password (no third-party account needed).
+   - Optionally enable **Google**, **Discord**, and/or **GitHub**.
+   - Under **Authentication → URL Configuration**, set **Site URL** to your deployed domain (e.g. `https://your-site.vercel.app`) and add `https://your-site.vercel.app/api/auth?action=callback` to **Redirect URLs**.
+4. **Set Vercel Environment Variables** (see [`.env.example`](.env.example)):
+   - `SUPABASE_URL` — Project Settings → API → Project URL
+   - `SUPABASE_ANON_KEY` — Project Settings → API → `anon public` key
+   - `AUTH_SECRET` — A random 32+ character string (`openssl rand -hex 32`) to encrypt HttpOnly session cookies and synced LLM API keys at rest (AES-256-GCM)
+   - `AUTH_PROVIDERS` — e.g. `google,discord,github` (only list providers you enabled in Supabase)
+   - `AUTH_ALLOW_EMAIL` — `true` (default)
+   - `RELAY_RPM` — optional per-IP requests/min limit for `/api/chat` (default `120`)
+5. **Deploy & Verify**: Redeploy on Vercel and open `/api/health` to confirm `supabaseConfigured: true`, `authSecretSet: true`, and `communityReady: true`.
+

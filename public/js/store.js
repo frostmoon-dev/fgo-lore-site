@@ -106,6 +106,8 @@ export const DEFAULT_SETTINGS = {
   profile: {
     displayName: "",
     handle: "",
+    creatorHandle: "",
+    website: "",
     pronouns: "",
     bio: "",
     avatar: null,
