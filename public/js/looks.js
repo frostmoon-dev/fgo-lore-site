@@ -191,6 +191,7 @@ export const EDITIONS = [
 ];
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
+export const SURFACE_STYLES = [["sculpted", "Neomorphic"], ["soft", "Subtle"], ["flat", "Flat"]];
 export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
 export const TEXTURES = [["fgo", "Engraved"], ["subtle", "Subtle"], ["clean", "Clean"]];
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
@@ -208,6 +209,7 @@ const PREF_DEFAULTS = {
   chatPic: "lg",
   measure: "balanced",
   textures: "fgo",
+  surfaceStyle: "sculpted",
   avatarShape: "circle",
   chatDensity: "balanced",
 };
@@ -221,6 +223,7 @@ const PREF_DATA_ATTR = {
   chatPic: "chatPic",
   measure: "measure",
   textures: "textures",
+  surfaceStyle: "surface",
   avatarShape: "avatarShape",
   chatDensity: "chatDensity",
 };
@@ -271,6 +274,7 @@ export function captureLookSnapshot() {
     chatPic: getPref("chatPic"),
     measure: getPref("measure"),
     textures: getPref("textures"),
+    surfaceStyle: getPref("surfaceStyle"),
     avatarShape: getPref("avatarShape"),
     chatDensity: getPref("chatDensity"),
   };

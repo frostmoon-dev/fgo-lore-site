@@ -3,7 +3,7 @@ import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
 import {
-  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, PALETTES, SEASONS, EDITIONS,
+  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES, SEASONS, EDITIONS,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
   applyEdition, activeEdition, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
@@ -74,10 +74,16 @@ export async function render(main) {
         <h2 class="card-title">Appearance</h2>
         <p class="lead">Applied straight away and synced across your devices when sync is on.</p>
         <div class="form-grid">
-          <fieldset class="field">
-            <legend class="field-label">Theme</legend>
-            ${segmentedHTML("theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
-          </fieldset>
+          <div class="form-row">
+            <fieldset class="field">
+              <legend class="field-label">Theme</legend>
+              ${segmentedHTML("theme", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], themePref)}
+            </fieldset>
+            <fieldset class="field" id="surface-style-field">
+              <legend class="field-label">Surface depth</legend>
+              ${segmentedHTML("surface-style", SURFACE_STYLES, getPref("surfaceStyle"))}
+            </fieldset>
+          </div>
           <fieldset class="field">
             <legend class="field-label">Curated editions <span class="count">Palette + font pairings</span></legend>
             ${editionsHTML()}
@@ -505,7 +511,11 @@ export async function render(main) {
     const pref = r.value;
     try { pref === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", pref); } catch {}
     const dark = pref === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : pref === "dark";
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    root.dataset.theme = dark ? "dark" : "light";
+    void root.offsetHeight;
+    requestAnimationFrame(() => root.classList.remove("theme-switching"));
     $("#theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
     persistAppearanceSnapshot();
   }));
@@ -566,6 +576,7 @@ export async function render(main) {
     setRadio("chat-pic", getPref("chatPic"));
     setRadio("measure", getPref("measure"));
     setRadio("textures", getPref("textures"));
+    setRadio("surface-style", getPref("surfaceStyle"));
     setRadio("avatar-shape", getPref("avatarShape"));
     setRadio("chat-density", getPref("chatDensity"));
     paintEditions();
@@ -710,6 +721,7 @@ export async function render(main) {
   wirePref("chat-actions", "chatActions");
   wirePref("measure", "measure");
   wirePref("textures", "textures");
+  wirePref("surface-style", "surfaceStyle");
   wirePref("avatar-shape", "avatarShape");
   wirePref("chat-density", "chatDensity");
 
@@ -974,9 +986,14 @@ export async function render(main) {
   paintSyncCallout();
   const stopSync = onSyncChange(paintSyncCallout);
 
+  const themeObserver = new MutationObserver(() => {
+    setRadio("theme", readPref("theme", document.documentElement.dataset.theme || "dark"));
+  });
+  themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+
   // Opened from the command palette or a reminder: go straight to a section.
   let focus = null;
   try { focus = sessionStorage.getItem("settingsFocus"); sessionStorage.removeItem("settingsFocus"); } catch {}
   if (focus) requestAnimationFrame(() => focusSection($(`#set-${focus}`, main)));
-  return { cleanup: () => { stopInstall(); stopSync(); } };
+  return { cleanup: () => { stopInstall(); stopSync(); themeObserver.disconnect(); } };
 }

@@ -1589,11 +1589,11 @@ body.in-chat .site-footer { display: none; }
 /* Rows line up with the New chat button above them (16px in from each side). */
 .chat-list {
   list-style: none; flex: 1 1 auto; min-height: 0;
-  overflow-y: auto; overscroll-behavior: contain;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; touch-action: pan-y;
-  padding: var(--s3) var(--s4); display: grid; align-content: start; gap: 4px;
+  padding: var(--s3) var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px;
 }
-.chat-list li { border-radius: var(--r-md); border: 1px solid transparent; }
+.chat-list li { min-width: 0; border-radius: var(--r-md); border: 1px solid transparent; }
 @media (hover: hover) { .chat-list li:hover { background: var(--fill); } }
 .chat-list li.is-active { background: var(--surface); border-color: var(--line); box-shadow: var(--card-shine, none), var(--shadow-1); }
 .chat-list li { display: flex; align-items: center; gap: var(--s1); padding-right: var(--s1); }
@@ -1608,7 +1608,7 @@ body.in-chat .site-footer { display: none; }
 .chat-list li.is-branch[data-depth="3"] { margin-left: 36px; }
 .chat-list .branch-glyph { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-right: 2px; }
 .chat-list .t { display: block; font-size: var(--t-ui); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-list .d { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.chat-list .d { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .chat-main { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .chat-topbar {
@@ -6257,4 +6257,918 @@ fieldset.field > legend.field-label,
   .auth-grid { grid-template-columns: 1fr; }
 }
 
+/* ==========================================================================
+   18. Premium Neomorphism — Tactile Dual-Light Sculpted Surface System
+   Unified 135° directional lighting (top-left specular catchlight + grounded
+   bottom-right cast shadow + subtle convexity gradients + carved concave wells).
+   Palette-adaptive via color-mix() across all 14 palettes in Light & Dark modes.
+   Controlled via Settings → Appearance → Surface depth (Neomorphic / Subtle / Flat);
+   Horror Story preserves its bespoke hand-inked aesthetic.
+   ========================================================================== */
 
+/* 1. Default Dark Magic Academia tonal kinship calibration for crisp sculpted depth */
+:root:not([data-palette]):not([data-surface="flat"]) {
+  --bg-desk: #ebe3d3;
+  --bg: #ece4d5;
+  --surface: #efe8da;
+  --raised: #f4eee2;
+  --fill: #e3d9c6;
+  --fill-strong: #d8ccb5;
+}
+:root[data-theme="dark"]:not([data-palette]):not([data-surface="flat"]) {
+  --bg-desk: #141210;
+  --bg: #141210;
+  --surface: #191614;
+  --raised: #201c19;
+  --fill: #1c1916;
+  --fill-strong: #25211d;
+  --muted: #a49887;
+}
+
+/* 2. Refined precision-milled default radii when Corners is at default */
+:root:not([data-surface="flat"]):not([data-palette="horror"]):not([data-corners]) {
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-pill: 12px;
+  --r-pill-inner: 8px;
+}
+
+/* 3. Palette-adaptive dual-light & bevel tokens (Light Mode — Sculpted Porcelain/Linen) */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) {
+  --nm-hi: color-mix(in srgb, #ffffff 88%, var(--surface));
+  --nm-hi-soft: color-mix(in srgb, #ffffff 66%, transparent);
+  --nm-lo: color-mix(in srgb, var(--ink) 16%, transparent);
+  --nm-lo-soft: color-mix(in srgb, var(--ink) 10%, transparent);
+  --nm-edge-hi: color-mix(in srgb, #ffffff 84%, transparent);
+  --nm-edge-lo: color-mix(in srgb, var(--ink) 10%, transparent);
+  --nm-inset-lo: color-mix(in srgb, var(--ink) 17%, transparent);
+  --nm-inset-hi: color-mix(in srgb, #ffffff 90%, var(--surface));
+  --nm-border: color-mix(in srgb, var(--ink) 7%, transparent);
+  --nm-border-strong: color-mix(in srgb, var(--ink) 14%, transparent);
+  --nm-border-hover: color-mix(in srgb, var(--accent) 44%, var(--line));
+
+  --nm-grad-convex: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 34%, var(--surface)) 0%,
+    var(--surface) 54%,
+    color-mix(in srgb, var(--bg) 56%, var(--surface)) 100%
+  );
+  --nm-grad-ctrl: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 44%, var(--raised)) 0%,
+    var(--surface) 60%,
+    color-mix(in srgb, var(--bg) 42%, var(--surface)) 100%
+  );
+  --nm-grad-concave: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--bg) 72%, var(--fill)) 0%,
+    color-mix(in srgb, var(--surface) 76%, var(--bg)) 100%
+  );
+
+  /* Masthead-scoped dark neomorphic tokens (all non-horror mastheads use dark --nav-bg) */
+  --nm-nav-hi: rgba(255, 255, 255, .10);
+  --nm-nav-lo: rgba(0, 0, 0, .44);
+  --nm-nav-edge-hi: rgba(255, 255, 255, .16);
+  --nm-nav-edge-lo: rgba(0, 0, 0, .34);
+
+  /* 5 Elevation Primitives */
+  --nm-raise-xs:
+    2.5px 2.5px 6px var(--nm-lo-soft),
+    -2px -2px 5px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-sm:
+    4px 4px 10px var(--nm-lo),
+    -3.5px -3.5px 9px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-md:
+    8px 8px 18px var(--nm-lo),
+    -6px -6px 16px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-lg:
+    12px 12px 28px var(--nm-lo),
+    -9px -9px 24px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-recess:
+    inset 3px 3px 7px var(--nm-inset-lo),
+    inset -3px -3px 7px var(--nm-inset-hi);
+  --nm-recess-sm:
+    inset 2px 2px 5px var(--nm-inset-lo),
+    inset -2px -2px 5px var(--nm-inset-hi);
+  --nm-recess-deep:
+    inset 4px 4px 10px var(--nm-inset-lo),
+    inset -3.5px -3.5px 9px var(--nm-inset-hi);
+  --nm-primary-shadow:
+    4px 4px 12px var(--nm-lo),
+    -3px -3px 9px var(--nm-hi),
+    inset 1px 1px 1px rgba(255, 255, 255, .34),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, .24);
+  --nm-primary-hover:
+    6px 6px 16px var(--nm-lo),
+    -4px -4px 11px var(--nm-hi),
+    0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent),
+    inset 1px 1px 1px rgba(255, 255, 255, .40),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, .26);
+  --nm-primary-active:
+    inset 2.5px 2.5px 6px rgba(0, 0, 0, .34),
+    inset -1.5px -1.5px 4px rgba(255, 255, 255, .20);
+}
+
+/* 4. Dark Mode — Precision-Carved Obsidian & Anodized Slate Physics */
+:root[data-theme="dark"]:not([data-surface="flat"]):not([data-palette="horror"]) {
+  --nm-hi: color-mix(in srgb, var(--ink) 8.5%, transparent);
+  --nm-hi-soft: color-mix(in srgb, var(--ink) 5.5%, transparent);
+  --nm-lo: rgba(0, 0, 0, .70);
+  --nm-lo-soft: rgba(0, 0, 0, .48);
+  --nm-edge-hi: color-mix(in srgb, var(--ink) 12%, transparent);
+  --nm-edge-lo: rgba(0, 0, 0, .54);
+  --nm-inset-lo: rgba(0, 0, 0, .68);
+  --nm-inset-hi: color-mix(in srgb, var(--ink) 9%, transparent);
+  --nm-border: color-mix(in srgb, var(--ink) 7%, transparent);
+  --nm-border-strong: color-mix(in srgb, var(--ink) 13%, transparent);
+  --nm-border-hover: color-mix(in srgb, var(--accent) 52%, transparent);
+
+  --nm-grad-convex: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--raised) 82%, var(--surface)) 0%,
+    var(--surface) 58%,
+    color-mix(in srgb, var(--bg) 50%, var(--surface)) 100%
+  );
+  --nm-grad-ctrl: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--raised) 96%, var(--ink) 2%) 0%,
+    color-mix(in srgb, var(--surface) 92%, #000000 8%) 100%
+  );
+  --nm-grad-concave: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--bg) 86%, #000000) 0%,
+    color-mix(in srgb, var(--surface) 64%, var(--bg)) 100%
+  );
+
+  --nm-nav-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 9%, transparent);
+  --nm-nav-lo: rgba(0, 0, 0, .62);
+  --nm-nav-edge-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 14%, transparent);
+  --nm-nav-edge-lo: rgba(0, 0, 0, .48);
+
+  --nm-raise-xs:
+    2.5px 2.5px 6px var(--nm-lo-soft),
+    -2px -2px 5px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-sm:
+    4px 4px 11px var(--nm-lo),
+    -3px -3px 8px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-md:
+    8px 8px 20px var(--nm-lo),
+    -6px -6px 16px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-raise-lg:
+    12px 12px 30px var(--nm-lo),
+    -8px -8px 22px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -1px 0 var(--nm-edge-lo);
+  --nm-recess:
+    inset 3px 3px 8px var(--nm-inset-lo),
+    inset -2.5px -2.5px 6px var(--nm-inset-hi);
+  --nm-recess-sm:
+    inset 2px 2px 5px var(--nm-inset-lo),
+    inset -2px -2px 4px var(--nm-inset-hi);
+  --nm-recess-deep:
+    inset 4px 4px 11px var(--nm-inset-lo),
+    inset -3px -3px 8px var(--nm-inset-hi);
+  --nm-primary-shadow:
+    4px 4px 14px var(--nm-lo),
+    -2.5px -2.5px 8px var(--nm-hi),
+    inset 1px 1px 1px rgba(255, 255, 255, .42),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, .28);
+  --nm-primary-hover:
+    6px 6px 18px var(--nm-lo),
+    -3.5px -3.5px 10px var(--nm-hi),
+    0 0 18px color-mix(in srgb, var(--accent) 18%, transparent),
+    inset 1px 1px 1px rgba(255, 255, 255, .48),
+    inset -1.5px -1.5px 2px rgba(0, 0, 0, .30);
+  --nm-primary-active:
+    inset 2.5px 2.5px 6px rgba(0, 0, 0, .38),
+    inset -1px -1px 3px rgba(255, 255, 255, .24);
+}
+
+/* 5. Subtle Surface Depth Variant ([data-surface="soft"]): attenuated whisper neomorphism */
+:root[data-surface="soft"]:not([data-palette="horror"]) {
+  --nm-raise-xs:
+    1.5px 1.5px 4px var(--nm-lo-soft),
+    -1.5px -1.5px 4px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
+  --nm-raise-sm:
+    2.5px 2.5px 7px var(--nm-lo-soft),
+    -2px -2px 6px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
+  --nm-raise-md:
+    5px 5px 12px var(--nm-lo-soft),
+    -4px -4px 10px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
+  --nm-raise-lg:
+    8px 8px 20px var(--nm-lo-soft),
+    -6px -6px 16px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
+  --nm-recess:
+    inset 2px 2px 5px var(--nm-inset-lo),
+    inset -2px -2px 5px var(--nm-inset-hi);
+  --nm-recess-sm:
+    inset 1.5px 1.5px 3.5px var(--nm-inset-lo),
+    inset -1.5px -1.5px 3.5px var(--nm-inset-hi);
+  --nm-recess-deep:
+    inset 2.5px 2.5px 6px var(--nm-inset-lo),
+    inset -2px -2px 5px var(--nm-inset-hi);
+}
+
+/* 6. Masthead (.site-header): Sculpted Top Bar & Tactile Dark-Masthead Pills */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header {
+  border-bottom: 1px solid var(--nm-nav-edge-lo);
+  box-shadow:
+    0 6px 22px var(--nm-lo-soft),
+    inset 0 -1px 0 var(--nm-nav-edge-hi);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a {
+  border-radius: var(--r-pill);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a:hover {
+    box-shadow:
+      2px 2px 6px var(--nm-nav-lo),
+      -1.5px -1.5px 5px var(--nm-nav-hi),
+      inset 1px 1px 0 var(--nm-nav-edge-hi);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .main-nav a[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--nav-active-line) 55%, transparent);
+  box-shadow:
+    inset 2px 2px 5px var(--nm-nav-lo),
+    inset -1.5px -1.5px 4px var(--nm-nav-hi),
+    0 1px 0 var(--nm-nav-edge-hi);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair) {
+  border-color: color-mix(in srgb, var(--nav-line) 65%, transparent);
+  box-shadow:
+    3px 3px 8px var(--nm-nav-lo),
+    -2px -2px 6px var(--nm-nav-hi),
+    inset 1px 1px 0 var(--nm-nav-edge-hi),
+    inset -1px -1px 0 var(--nm-nav-edge-lo);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .theme-toggle {
+  border-color: color-mix(in srgb, var(--nav-line) 50%, transparent);
+  background-color: var(--nav-surface);
+  box-shadow:
+    2.5px 2.5px 7px var(--nm-nav-lo),
+    -2px -2px 5px var(--nm-nav-hi),
+    inset 1px 1px 0 var(--nm-nav-edge-hi);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
+    transform: translateY(-1px);
+    box-shadow:
+      4px 4px 10px var(--nm-nav-lo),
+      -2.5px -2.5px 7px var(--nm-nav-hi),
+      inset 1px 1px 0 var(--nm-nav-edge-hi);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):active {
+  transform: translateY(0);
+  box-shadow:
+    inset 2px 2px 5px var(--nm-nav-lo),
+    inset -1.5px -1.5px 4px var(--nm-nav-hi);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .site-header .palette-hint kbd {
+  box-shadow:
+    inset 1.5px 1.5px 3px var(--nm-nav-lo),
+    inset -1px -1px 2px var(--nm-nav-hi);
+}
+
+/* 7. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn {
+  background: var(--nm-grad-ctrl);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-sm);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:hover {
+    background: var(--nm-grad-ctrl);
+    border-color: var(--nm-border-hover);
+    transform: translateY(-1.5px);
+    box-shadow: var(--nm-raise-md);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:active {
+  background: var(--nm-grad-concave);
+  border-color: var(--nm-border);
+  transform: translateY(0.5px);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
+    var(--primary) 55%,
+    color-mix(in srgb, #000000 12%, var(--primary)) 100%
+  );
+  border-color: color-mix(in srgb, var(--primary) 82%, transparent);
+  box-shadow: var(--nm-primary-shadow);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary:hover {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, #ffffff 14%, var(--primary-hover)) 0%,
+      var(--primary-hover) 55%,
+      color-mix(in srgb, #000000 10%, var(--primary-hover)) 100%
+    );
+    border-color: var(--primary-hover);
+    transform: translateY(-1.5px);
+    box-shadow: var(--nm-primary-hover);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-primary:active {
+  background: var(--primary);
+  transform: translateY(0.5px);
+  box-shadow: var(--nm-primary-active);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-ghost {
+  background: var(--nm-grad-convex);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-xs);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet:hover {
+    background: var(--nm-grad-ctrl);
+    border-color: var(--nm-border);
+    box-shadow: var(--nm-raise-xs);
+    transform: translateY(-0.5px);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-quiet:active {
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+  transform: translateY(0);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-danger {
+  border-color: color-mix(in srgb, var(--danger) 36%, var(--nm-border));
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .btn-danger:hover {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, #ffffff 10%, var(--oxblood, var(--danger))) 0%,
+      var(--oxblood, var(--danger)) 100%
+    );
+    border-color: var(--oxblood, var(--danger));
+    color: #f6efe2;
+    box-shadow: var(--nm-primary-hover);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn:disabled,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .btn[aria-disabled="true"] {
+  background: var(--fill);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess-sm);
+  opacity: .68;
+}
+
+/* Tactile icon buttons & send button */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn {
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn:hover:not(:disabled) {
+    background: var(--nm-grad-ctrl);
+    border-color: var(--nm-border);
+    box-shadow: var(--nm-raise-xs);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .icon-btn:active:not(:disabled) {
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 12%, var(--primary)) 0%,
+    var(--primary) 60%,
+    color-mix(in srgb, #000000 12%, var(--primary)) 100%
+  );
+  border-color: transparent;
+  box-shadow: var(--nm-primary-shadow);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--nm-primary-hover);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+  box-shadow: var(--nm-primary-active);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .send-btn:disabled {
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+}
+
+/* 8. Primary Surfaces: Cards, Bot Cards, Sanctuary Hero, Lore Folio, Notices, Empty States */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .card,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .lore-layout,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .empty:not(.empty-plain),
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .notice-card,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .setup-ribbon,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .recap-card {
+  background-color: var(--surface);
+  background-image: var(--tex-laid-rule), var(--nm-grad-convex);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-md);
+}
+:root[data-textures="clean"]:not([data-surface="flat"]):not([data-palette="horror"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
+  background-image: var(--nm-grad-convex);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero {
+  background-color: var(--surface);
+  background-image: var(--candlelight), var(--nm-grad-convex);
+  border-color: var(--nm-border-strong);
+  box-shadow:
+    var(--nm-raise-lg),
+    inset 0 0 0 6px color-mix(in srgb, var(--surface) 78%, transparent),
+    inset 0 0 0 7px color-mix(in srgb, var(--line) 85%, transparent);
+}
+@media (max-width: 600px) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero {
+    box-shadow: var(--nm-raise-md);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-convex);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-md);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card:hover {
+    border-color: var(--nm-border-hover);
+    transform: translateY(-3px);
+    box-shadow: var(--nm-raise-lg);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .bot-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--nm-raise-lg), 0 0 0 2px var(--accent-soft);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .new-card {
+  background: var(--nm-grad-concave);
+  border: 1px dashed var(--line-strong);
+  box-shadow: var(--nm-recess);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .new-card:hover {
+    background: var(--nm-grad-convex);
+    border-style: solid;
+    border-color: var(--nm-border-hover);
+    box-shadow: var(--nm-raise-md);
+    transform: translateY(-2px);
+  }
+}
+
+/* 9. Sculpted Concave Form Inputs & Tactile Extruded Selects */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(
+  input[type="text"], input[type="url"], input[type="password"],
+  input[type="number"], input[type="email"], textarea
+) {
+  background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  background-image: var(--nm-grad-concave);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="search"] {
+  background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) select {
+  background-color: var(--surface);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-xs);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) select:hover:not(:disabled) {
+    border-color: var(--nm-border-hover);
+    box-shadow: var(--nm-raise-sm);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, textarea
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  box-shadow: var(--nm-recess-sm), 0 0 0 3px var(--accent-soft);
+}
+/* Keep nested borderless inputs seamlessly flush inside their sculpted containers */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea:focus,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box textarea:focus-visible,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .direct-bar input[type="text"],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .direct-bar input[type="text"]:focus-visible,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .palette #pal-input,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .palette #pal-input:focus-visible,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-topbar .title-input,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-topbar .title-input:focus-visible {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Suppress cross-theme shadow/color ghosting during instant light <-> dark switches */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
+}
+
+/* 10. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch {
+  background: var(--nm-grad-concave);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess);
+  padding: 4px;
+  gap: 3px;
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented span,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button {
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented label:hover input:not(:checked) + span,
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button:hover:not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    color: var(--ink);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .segmented input:checked + span,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .mode-switch button[aria-pressed="true"] {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
+    var(--primary) 62%,
+    color-mix(in srgb, #000000 10%, var(--primary)) 100%
+  );
+  color: var(--on-primary);
+  box-shadow:
+    2.5px 2.5px 6px var(--nm-lo),
+    -1.5px -1.5px 4px var(--nm-hi-soft),
+    inset 1px 1px 1px rgba(255, 255, 255, .32),
+    inset -1px -1px 1.5px rgba(0, 0, 0, .20);
+}
+
+/* 11. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+  border: 1px solid var(--nm-border);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
+    var(--nm-grad-ctrl);
+  border: 1px solid var(--nm-border-strong);
+  box-shadow: var(--nm-raise-sm);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]:hover::-webkit-slider-thumb {
+  border-color: var(--accent);
+  transform: scale(1.07);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(0.96);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+  border: 1px solid var(--nm-border);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
+    var(--nm-grad-ctrl);
+  border: 1px solid var(--nm-border-strong);
+  box-shadow: var(--nm-raise-sm);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="checkbox"],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"] {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: var(--nm-grad-concave);
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"] {
+  border-radius: 50%;
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="checkbox"]:checked,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) input[type="radio"]:checked {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 16%, var(--accent)) 0%,
+    var(--accent) 60%,
+    color-mix(in srgb, #000000 16%, var(--accent)) 100%
+  );
+  border-color: var(--accent);
+  box-shadow:
+    2px 2px 6px var(--nm-lo),
+    -1.5px -1.5px 4px var(--nm-hi-soft),
+    inset 1px 1px 1px rgba(255, 255, 255, .36),
+    inset -1px -1px 1px rgba(0, 0, 0, .20);
+}
+
+/* 12. Chips, Tabs, Choice Chips, Saved Look Pills & Creator Pills */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .chip {
+  background: var(--nm-grad-concave);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) button.chip,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .choice-chip,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-creator-pill,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .model-chip,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .saved-look-pill {
+  background: var(--nm-grad-ctrl);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-xs);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) :is(button.chip, .choice-chip, .comm-creator-pill, .model-chip, .saved-look-pill):hover {
+    border-color: var(--nm-border-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--nm-raise-sm);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(button.chip, .choice-chip):active {
+  transform: translateY(0);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) button.chip[aria-pressed="true"],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .series-filter button.chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  box-shadow: var(--nm-recess-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .choice-chip.is-active {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
+    var(--primary) 100%
+  );
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--nm-primary-shadow);
+}
+/* Give horizontal chip scrollers subtle padding so extruded shadows never clip */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-creator-chips {
+  padding: 6px 4px 10px;
+  margin: -6px -4px -4px;
+}
+
+/* 13. Sculpted Accordions, Edition Specimen Cards, Swatches & Font Pickers */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.home-disclosure,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.import-help,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .card > details.more:first-child {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-ctrl);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-sm);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more[open],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.home-disclosure[open],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more.import-help[open],
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .card > details.more:first-child[open] {
+  background-image: var(--nm-grad-convex);
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-raise-md);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more > summary::before {
+  background: var(--nm-grad-ctrl);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-xs);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more[open] > summary::before {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: var(--nm-recess-sm);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) details.more > summary > :is(.more-val, .count) {
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+}
+
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-card,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .font-card,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-card {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-ctrl);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-sm);
+}
+@media (hover: hover) {
+  :root:not([data-surface="flat"]):not([data-palette="horror"]) :is(.edition-card, .swatch, .font-card, .fate-card):hover {
+    border-color: var(--nm-border-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--nm-raise-md);
+  }
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-card.is-active,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch:has(input:checked),
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .font-card.is-active,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-card.is-selected {
+  border-color: var(--accent);
+  background-image: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess), 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  transform: none;
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .edition-swatch,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .swatch-chip {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .24), inset -1px -1px 3px rgba(255, 255, 255, .14);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .accent-row input[type="color"] {
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-raise-sm);
+}
+
+/* 14. Recessed Showcase Wells (Live Preview, Notes, Thoughts, Code, Usage Tiles, Dossier Previews) */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .text-preview,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .look-font-preview,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .usage-tile,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .note,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .thought,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .prompt-preview,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-def-pre,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .letter-dialog-body,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .fate-preview,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .sync-callout {
+  background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
+  background-image: var(--nm-grad-concave);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-recess);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .text-preview.is-sticky-preview {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-convex);
+  box-shadow: var(--nm-raise-lg);
+}
+
+/* 15. Concentric Sculpted Avatars, Medallions, Step Marks & Keyboard Keycaps */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .avatar {
+  box-shadow:
+    0 0 0 2.5px var(--surface),
+    4px 4px 10px var(--nm-lo),
+    -3px -3px 8px var(--nm-hi);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .sanctuary-hero-pic .avatar {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 4.5px color-mix(in srgb, var(--accent) 42%, var(--line)),
+    6px 6px 16px var(--nm-lo),
+    -5px -5px 14px var(--nm-hi);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .stage-portrait-wrap,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-hero-media {
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-raise-md);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .step-mark,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .notice-icon,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .tour-art {
+  box-shadow: var(--nm-raise-xs);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .setup-steps .is-done .step-mark {
+  box-shadow: var(--nm-primary-shadow);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) kbd {
+  background: var(--nm-grad-ctrl);
+  border: 1px solid var(--nm-border);
+  box-shadow: var(--nm-raise-xs);
+}
+
+/* 16. Lists, Studio Rows, Comments & Journal Entries */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .list-item:not(#recent-list .list-item),
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .studio-row,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .comm-comment,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .journal-entry {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-convex);
+  border-color: var(--nm-border);
+  box-shadow: var(--nm-raise-sm);
+}
+
+/* 17. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box {
+  background-color: color-mix(in srgb, var(--bg) 68%, var(--surface));
+  background-image: var(--nm-grad-concave);
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-recess-deep);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .composer-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--line-strong));
+  box-shadow: var(--nm-recess), 0 0 0 3px var(--accent-soft);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-list li.is-active,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .lore-nav a[aria-current] {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-ctrl);
+  border-color: var(--nm-border-hover);
+  box-shadow: var(--nm-raise-xs);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .bond-bar {
+  height: 8px;
+  background: var(--nm-grad-concave);
+  box-shadow: var(--nm-recess-sm);
+  border: 1px solid var(--nm-border);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .bond-fill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32);
+}
+/* Tactile neomorphic bubbles when in Messages / Texting layout (Story & Novel stay calm and open) */
+:root[data-chat-layout="messages"]:not([data-surface="flat"]):not([data-palette="horror"]) .msg:not(.narrator) .msg-body,
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .chat-main.is-texting .msg:not(.narrator) .msg-body {
+  box-shadow: var(--nm-raise-sm);
+}
+
+/* 18. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
+:root:not([data-surface="flat"]):not([data-palette="horror"]) dialog {
+  background-color: var(--surface);
+  background-image: var(--candlelight), var(--nm-grad-convex);
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-raise-lg);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) dialog::backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
+  background-color: var(--surface);
+  background-image: var(--nm-grad-convex);
+  border-color: var(--nm-border-strong);
+  box-shadow: var(--nm-raise-lg);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .toast.error {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, #ffffff 8%, var(--oxblood)) 0%,
+    var(--oxblood) 100%
+  );
+  box-shadow: var(--nm-primary-shadow);
+}
+:root:not([data-surface="flat"]):not([data-palette="horror"]) .pal-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  box-shadow: var(--nm-recess-sm);
+}
