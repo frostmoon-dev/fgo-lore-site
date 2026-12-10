@@ -200,7 +200,8 @@ export function epigraph() {
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
 export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"], ["sculpted", "Neomorphic"]];
 export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
-export const TEXTURES = [["fgo", "Engraved"], ["subtle", "Subtle"], ["clean", "Clean"]];
+// Keys stay as stored in older saves; the labels describe the page ruling.
+export const TEXTURES = [["fgo", "Ruled"], ["subtle", "Faint"], ["clean", "Clean"]];
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
 export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 

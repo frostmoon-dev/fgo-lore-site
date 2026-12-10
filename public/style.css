@@ -24,7 +24,6 @@
   /* folio cards, dialogs */
   /* architectural buttons, chips, segmented controls */
   /* concentric inner pills inside segmented/nav/badges */
-  /* Subtle organic cotton-rag paper noise overlay. */
   /* ========================================================================
      1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
      All derived structural tokens (--bg-desk, --line-*, --accent-soft)
@@ -67,7 +66,6 @@
   --r-pill-inner: 2px; /* r-pill minus the 4px track padding, so nested arcs stay concentric */
   --ease: cubic-bezier(.22, 1, .36, 1);
   --dur: 160ms;
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   --bg: #efe8da;
   --surface: #f7f2e8;
   --raised: #fcf9f2;
@@ -476,22 +474,6 @@ body {
   text-rendering: optimizeLegibility;
   min-height: 100svh; display: flex; flex-direction: column;
 }
-/* Subtle fixed viewport paper grain so dark obsidian feels like dyed cotton rag
-   and light paper carries hue-neutral cotton-rag tooth without yellowing cool palettes. */
-:root body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
-  background-image: var(--paper-grain); opacity: .03;
-}
-:root[data-theme="light"] body::after {
-  mix-blend-mode: multiply;
-  opacity: .075;
-}
-:root[data-theme="light"][data-textures="subtle"] body::after {
-  opacity: .04;
-}
-:root[data-textures="clean"] body::after {
-  display: none;
-}
 img { display: block; max-width: 100%; }
 a { color: var(--accent); text-underline-offset: 3px; }
 @media (hover: hover) { a:hover { color: var(--accent-hover); } }
@@ -576,17 +558,6 @@ small { font-size: var(--t-sm); }
   background-color: var(--accent-soft);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .24);
   border: 1px solid var(--line-strong);
-}
-.main-nav a[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  left: var(--s3);
-  right: var(--s3);
-  bottom: 3px;
-  height: 2px;
-  background: var(--nav-active-line);
-  border-radius: 1px;
-  display: none;
 }
 
 .header-status {
@@ -740,7 +711,8 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 @media (hover: hover) { .btn-ghost:hover { background: var(--fill-strong); border-color: var(--line-strong); } }
 .btn-quiet { border-color: transparent; background: none; color: var(--muted); box-shadow: none; }
 @media (hover: hover) { .btn-quiet:hover { background: var(--fill); border-color: transparent; color: var(--ink); } }
-.btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+/* Danger buttons share every other button's outline; only the label or icon is red. */
+.btn-danger { color: var(--danger); }
 @media (hover: hover) {
   .btn-danger:hover {
     background: var(--danger); border-color: var(--danger); color: var(--on-primary);
@@ -3321,11 +3293,11 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
 /* ==========================================================================
    Canvas texture
-   One texture on the page canvas (laid ruling on light, bookcloth on dark),
-   no glow. Cards, dialogs and focal folios stay plain.
+   One texture on the page canvas: fine laid ruling, in light and dark.
+   No grain or noise. Cards, dialogs and focal folios stay plain.
    ========================================================================== */
 
-/* Laid ruling (light) or bookcloth (dark). */
+/* Laid ruling. */
 :root body {
   isolation: isolate;
   background-color: var(--bg);
@@ -3333,14 +3305,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-size: auto;
   background-repeat: repeat;
   background-blend-mode: normal;
-}
-/* The dark masthead carries the same grain, so header and page read as one surface. */
-:root[data-theme="dark"] :is(body, .site-header) {
-  background-image: url("assets/textures/bookcloth-dark.webp");
-  background-size: 512px 512px;
-  /* Luminosity takes only the cloth's grain; hue and tone stay the palette's --bg.
-     (Soft-light with this dark image crushed every dark page to near-black.) */
-  background-blend-mode: luminosity;
 }
 
 /* Focal folios clip their portraits and stage art to the frame. */
@@ -3394,8 +3358,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   border-radius: var(--avatar-r);
 }
 
-:root[data-textures="clean"] :is(body, .site-header) { background-image: none; }
-:root[data-textures="clean"] .site-header { background-image: none; }
 
 /* 2. Profile Folio Card & Live Editor (#/account) */
 .profile-folio {
@@ -3673,6 +3635,7 @@ body.in-chat .header-status { display: none !important; }
 }
 
 .home-story-acts { gap: 8px; }
+.home-story-acts .btn-danger { aspect-ratio: 1; padding: 0; }
 
 /* 3. Balanced Page Header & Hairline Clearance */
 
@@ -3820,8 +3783,12 @@ body.in-chat .header-status { display: none !important; }
   z-index: 45;
   padding: var(--s3) var(--s4) var(--s4);
   background-color: var(--nav-bg, var(--surface));
+  /* Same ruling as the bar above, so the open menu continues the header without a seam. */
+  background-image: var(--tex-laid-rule);
   border-bottom: 1px solid var(--nav-line, var(--line-strong));
   box-shadow: var(--shadow-2);
+  /* Let the shadow fall below the menu only; upward it would draw a band under the bar. */
+  clip-path: inset(0 0 -48px 0);
   animation: nav-drop .16s var(--ease);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4133,6 +4100,12 @@ body.in-chat.kb-open {
   color: var(--nav-ink);
   box-shadow: none;
 }
+/* With the menu open, header and menu read as one block: the only line is
+   the menu's own bottom edge, not a second rule between the bar and the links. */
+:root .site-header.is-nav-collapsed.is-nav-open {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
 :root .site-header .brand {
   color: var(--nav-ink);
 }
@@ -4148,14 +4121,13 @@ body.in-chat.kb-open {
     background-color: var(--nav-surface);
   }
 }
-/* Active page: ink text on a soft neutral fill, marked by a thin accent underline. */
+/* Active page: ink text on a soft neutral fill. No underline. */
 :root .site-header .main-nav a[aria-current="page"] {
   color: var(--nav-active-ink);
   background-color: var(--nav-active-bg);
   border-color: transparent;
   box-shadow: none;
 }
-:root .site-header .main-nav a[aria-current="page"]::after { display: block; }
 :root .site-header .header-status {
   color: var(--nav-muted);
 }
@@ -4267,12 +4239,27 @@ body.in-chat.kb-open {
    refined story colophon, and restrained opening-paragraph Marcellus drop cap.
    ========================================================================== */
 
-/* 1. Fine cotton-rag ruling (1.5% on dark obsidian, 3.4% on light paper for matched Weber-law contrast) */
+/* 1. Fine ruling, the only page texture: 1.5% ink on dark, 3.4% on light (matched
+   perceived contrast). "Faint" halves it; "Clean" removes it. */
 
 :root[data-theme="light"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--ink) 3.4%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-textures="subtle"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) .8%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-theme="light"][data-textures="subtle"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 1.7%, transparent) 0 1px,
     transparent 1px 4px
   );
 }
@@ -4387,13 +4374,15 @@ details.more.home-disclosure[open] > summary {
 .card details.more[open] { padding-bottom: var(--s4); }
 .card > details.more:first-child { border-top: 0; }
 .card details.more + details.more { margin-top: 0; }
+/* The row's hover fill reaches 12px past the text on both sides, so the title keeps
+   its alignment with the content below but never touches the fill's edge. */
 .card details.more > summary {
-  margin: 0;
-  padding: var(--s3) var(--s7) var(--s3) 0;
-  border-radius: 0;
+  margin: 0 calc(-1 * var(--s3));
+  padding: var(--s3) calc(var(--s7) + var(--s3)) var(--s3) var(--s3);
+  border-radius: var(--r-sm);
 }
 .card details.more[open] > summary { border-bottom: 0; background-color: transparent; }
-.card details.more > summary::after { right: 0; }
+.card details.more > summary::after { right: var(--s3); }
 @media (hover: hover) {
   details.more > summary:hover {
     background-color: color-mix(in srgb, var(--fill-strong) 65%, var(--fill));
@@ -5255,9 +5244,6 @@ fieldset.field > legend.field-label,
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
-}
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger {
-  border-color: color-mix(in srgb, var(--danger) 36%, var(--nm-border));
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger:hover {
