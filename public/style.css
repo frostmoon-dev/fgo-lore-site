@@ -1193,6 +1193,67 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .45; cu
 .form-grid > .check { padding-bottom: 0; }
 .check input { margin-top: 3px; flex: none; }
 .check small { display: block; color: var(--muted); }
+
+/* Pick cards: a checkbox card for choosing items (cast, lorebooks). The round check
+   sits in the top-left corner and the card's corner is cut in a rounded notch around
+   it. Every size below comes from the check size (--k), the gap (--g) and the joint
+   rounding (--j), in em, so the cut scales with the text size. */
+.pick-list { display: grid; gap: var(--s3); }
+.pick-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.pick-card {
+  --k: 1.6; --g: .35; --j: .35;
+  --c: calc(var(--k) / 2);
+  --R: calc(var(--c) + var(--g));
+  --d: sqrt(pow(var(--R) + var(--j), 2) - pow(var(--c) - var(--j), 2));
+  --fx: calc(var(--c) + var(--d));
+  --ux: calc(var(--d) / (var(--R) + var(--j)));
+  --uy: calc((var(--j) - var(--c)) / (var(--R) + var(--j)));
+  --p: var(--r-md);
+  --edge: var(--line);
+  --paper: var(--surface);
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; gap: var(--s3);
+  min-height: calc(var(--fx) * 1em + var(--s4));
+  padding: var(--s3) var(--s4) var(--s3) calc(var(--fx) * 1em + var(--s1));
+  cursor: pointer; font-weight: 400;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--shadow-ink) 10%, transparent));
+}
+.pick-card::before, .pick-card::after { content: ""; position: absolute; z-index: -1; transition: background-color var(--dur) var(--ease); }
+.pick-card::before { inset: 0; border-radius: var(--p); background: var(--edge); }
+.pick-card::after { inset: 1px; border-radius: calc(var(--p) - 1px); background: var(--paper); }
+/* The notched outline: straight edges and corners, then a small convex joint, the
+   concave arc around the check, and the joint back to the top edge. --i insets the
+   fill layer by 1px, so the edge layer behind it shows as a 1px border. */
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .pick-card::before, .pick-card::after {
+    --i: 0px; inset: 0; border-radius: 0;
+    clip-path: shape(from calc(var(--fx) * 1em) var(--i),
+      hline to calc(100% - var(--p)),
+      arc to calc(100% - var(--i)) var(--p) of calc(var(--p) - var(--i)) cw,
+      vline to calc(100% - var(--p)),
+      arc to calc(100% - var(--p)) calc(100% - var(--i)) of calc(var(--p) - var(--i)) cw,
+      hline to var(--p),
+      arc to var(--i) calc(100% - var(--p)) of calc(var(--p) - var(--i)) cw,
+      vline to calc(var(--fx) * 1em),
+      arc to calc(var(--c) * 1em + (var(--R) * 1em + var(--i)) * var(--uy)) calc(var(--c) * 1em + (var(--R) * 1em + var(--i)) * var(--ux)) of calc(var(--j) * 1em - var(--i)) cw,
+      arc to calc(var(--c) * 1em + (var(--R) * 1em + var(--i)) * var(--ux)) calc(var(--c) * 1em + (var(--R) * 1em + var(--i)) * var(--uy)) of calc(var(--R) * 1em + var(--i)) ccw,
+      arc to calc(var(--fx) * 1em) var(--i) of calc(var(--j) * 1em - var(--i)) cw,
+      close);
+  }
+  .pick-card::after { --i: 1px; }
+}
+.pick-card > input[type="checkbox"] {
+  position: absolute; top: 0; left: 0; z-index: 1; margin: 0;
+  width: calc(var(--k) * 1em); height: calc(var(--k) * 1em); border-radius: 50%;
+}
+.pick-card > input[type="checkbox"]:checked::after { width: calc(var(--k) * .5em); height: calc(var(--k) * .5em); }
+@media (hover: hover) { .pick-card:hover { --edge: var(--line-hover); } }
+.pick-card:has(input:checked) { --edge: var(--accent); --paper: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.pick-card:has(input:disabled) { cursor: default; --edge: var(--line); }
+.pick-card .grow { flex: 1; min-width: 0; display: grid; }
+.pick-card .t { font-weight: 500; }
+.pick-card small { color: var(--muted); }
+.pick-card .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .input-group { display: flex; gap: var(--s2); }
 .input-group > input, .input-group > select { flex: 1; min-width: 0; }
 .slider-row { display: flex; gap: var(--s3); align-items: center; }
@@ -5397,6 +5458,18 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
+/* Pick cards are a cut shape, so box-shadow would draw a plain rectangle: a pair of
+   drop-shadows follows the notch instead. */
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card {
+  --edge: var(--nm-border); --paper: var(--nm-convex);
+  filter: drop-shadow(4px 4px 7px var(--nm-lo-soft)) drop-shadow(-2px -2px 5px var(--nm-hi-soft));
+}
+@media (hover: hover) {
+  :root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card:hover { --edge: var(--nm-border-hover); }
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card:has(input:checked) {
+  --edge: var(--accent); --paper: color-mix(in srgb, var(--accent) 8%, var(--nm-convex));
+}
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
   background-image: none;
   background-color: var(--nm-convex);
@@ -5595,6 +5668,9 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"] {
   border-radius: 50%;
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card > input[type="checkbox"] {
+  width: calc(var(--k) * 1em); height: calc(var(--k) * 1em); border-radius: 50%;
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="checkbox"]:checked,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"]:checked {
