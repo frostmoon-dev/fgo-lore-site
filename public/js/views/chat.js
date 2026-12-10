@@ -2676,11 +2676,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
           shows ${esc(bot.name)}'s and opens all of them. The chat stays in ${esc(bot.name)}'s list. Pick who replies next under the message box, or leave it on Auto.</p>
         ${candidates.length ? `<div class="cast-scroll">${castGroups(candidates).map((g) => `
           ${g.title ? `<h3 class="cast-group">${esc(g.title)}</h3>` : ""}
-          <div class="cast-list">${g.bots.map((b) => `
-          <label class="cast-row">
+          <div class="pick-list">${g.bots.map((b) => `
+          <label class="pick-card">
             <input type="checkbox" value="${b.id}" ${chat.castIds.includes(b.id) ? "checked" : ""}>
             ${avatarHTML(b.avatar, b.name, 36)}
-            <span class="grow"><span class="t">${esc(b.name)}</span><small>${esc(b.tagline || "")}</small></span>
+            <span class="grow"><span class="t">${esc(b.name)}</span>${b.tagline ? `<small class="clip">${esc(b.tagline)}</small>` : ""}</span>
           </label>`).join("")}</div>`).join("")}</div>` : `<p class="note">${icon("info")}<span>There are no other bots yet. <a href="#/bot/new">Make one</a> first.</span></p>`}
         <div class="dialog-actions">
           <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
