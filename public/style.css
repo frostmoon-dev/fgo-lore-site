@@ -73,11 +73,11 @@
   --raised: #fcf9f2;
   --fill: #e6ddcb;
   --fill-strong: #dbd0ba;
-  --ink: #1b1613;
+  --ink: #1a1612;
   --narration: #3d342d;
   --muted: #615447;
-  --primary: #3b261d;
-  --primary-hover: #503428;
+  --primary: #392819;
+  --primary-hover: #4d3622;
   --on-primary: #f7f2e8;
   --accent: #7a5822;
   --accent-hover: #5e4217;
@@ -172,20 +172,20 @@
 
 /* 2. Storm & Study — Midnight navy masthead, misty slate canvas, cool paper folios & slate-blue accent */
 :root[data-palette="storm"] {
-  --bg: #dde2e8;
+  --bg: #e4e9ef;
   --surface: #eef0f3;
   --raised: #f6f7f9;
-  --fill: #d4dae2;
-  --fill-strong: #c5cdd8;
+  --fill: #dbe1e9;
+  --fill-strong: #cbd3df;
   --ink: #1a1e29;
   --narration: #32394a;
   --muted: #50586b;
   --primary: #1d294d;
   --primary-hover: #283868;
-  --on-primary: #f2ede5;
+  --on-primary: #eaeef3;
   --accent: #3d5a80;
   --accent-hover: #2f4766;
-  --on-accent: #f7f3ec;
+  --on-accent: #f0f4f9;
   --danger: #8c2a30;
   --ok: #2e5947;
   --scrim: rgba(20, 24, 36, .52);
@@ -196,11 +196,11 @@
   --raised: #242832;
   --fill: #20242e;
   --fill-strong: #2a303d;
-  --ink: #e8e4dc;
+  --ink: #dfe5ec;
   --narration: #c6cad4;
   --muted: #98a0b0;
-  --primary: #e2dcd0;
-  --primary-hover: #f2ede4;
+  --primary: #d5dde8;
+  --primary-hover: #e8eef7;
   --on-primary: #15171c;
   --accent: #9bb4d4;
   --accent-hover: #b4c9e4;
@@ -292,11 +292,11 @@
 
 /* 5. Avalon — Deep forest moss, botanical linen & old gold */
 :root[data-palette="avalon"] {
-  --bg: #eaeee6;
-  --surface: #f5f8f2;
-  --raised: #fcfdf9;
-  --fill: #dfe6d9;
-  --fill-strong: #d0dbc8;
+  --bg: #e8efe8;
+  --surface: #f3f8f4;
+  --raised: #fafefa;
+  --fill: #dbe7dc;
+  --fill-strong: #cbdccd;
   --ink: #162018;
   --narration: #344437;
   --muted: #536455;
