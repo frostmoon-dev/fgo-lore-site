@@ -70,13 +70,13 @@ export const PALETTES = [
         bg: "#efe8da", surface: "#f7f2e8", raised: "#fcf9f2",
         ink: "#1b1613", narration: "#3d342d", muted: "#615447",
         primary: "#3b261d", accent: "#7a5822",
-        navBg: "#261b17", sidebarBg: "#e7decb", danger: "#8c2c38", ok: "#385c3b",
+        danger: "#8c2c38", ok: "#385c3b",
       },
       dark: {
         bg: "#12100e", surface: "#181513", raised: "#201c19",
         ink: "#ece3d2", narration: "#c5b9a6", muted: "#9e9180",
         primary: "#ece3d2", accent: "#c8a668",
-        navBg: "#100e0d", sidebarBg: "#141110", danger: "#e0828b", ok: "#94b58c",
+        danger: "#e0828b", ok: "#94b58c",
       },
     },
   },
@@ -91,13 +91,13 @@ export const PALETTES = [
         bg: "#dde2e8", surface: "#eef0f3", raised: "#f6f7f9",
         ink: "#1a1e29", narration: "#32394a", muted: "#50586b",
         primary: "#1d294d", accent: "#3d5a80",
-        navBg: "#1b2646", sidebarBg: "#d7dde5", danger: "#8c2a30", ok: "#2e5947",
+        danger: "#8c2a30", ok: "#2e5947",
       },
       dark: {
         bg: "#15171c", surface: "#1c1f26", raised: "#242832",
         ink: "#e8e4dc", narration: "#c6cad4", muted: "#98a0b0",
         primary: "#e2dcd0", accent: "#9bb4d4",
-        navBg: "#18223b", sidebarBg: "#131722", danger: "#e48b8d", ok: "#91bea3",
+        danger: "#e48b8d", ok: "#91bea3",
       },
     },
   },
@@ -112,13 +112,13 @@ export const PALETTES = [
         bg: "#eaeff7", surface: "#f5f8fd", raised: "#fcfdff",
         ink: "#131a29", narration: "#313d57", muted: "#505e7a",
         primary: "#1d2b4d", accent: "#3948a8",
-        navBg: "#1b2744", sidebarBg: "#e2e9f4", danger: "#9e2d40", ok: "#29664d",
+        danger: "#9e2d40", ok: "#29664d",
       },
       dark: {
         bg: "#0f1420", surface: "#151c2c", raised: "#1d263b",
         ink: "#e8effa", narration: "#c2cfe6", muted: "#93a4c2",
         primary: "#dce8ff", accent: "#8cb8ff",
-        navBg: "#121a2d", sidebarBg: "#0d121d", danger: "#ee8998", ok: "#84c7a6",
+        danger: "#ee8998", ok: "#84c7a6",
       },
     },
   },
@@ -133,13 +133,13 @@ export const PALETTES = [
         bg: "#f1eaed", surface: "#f9f5f6", raised: "#fefcfd",
         ink: "#22161c", narration: "#48343d", muted: "#69545e",
         primary: "#4b2133", accent: "#7a3e6c",
-        navBg: "#361624", sidebarBg: "#eadfe4", danger: "#99293d", ok: "#366346",
+        danger: "#99293d", ok: "#366346",
       },
       dark: {
         bg: "#161114", surface: "#1e171b", raised: "#271e23",
         ink: "#f0e7eb", narration: "#d2c0c8", muted: "#a9959e",
         primary: "#f0e7eb", accent: "#e296b1",
-        navBg: "#24131c", sidebarBg: "#140f12", danger: "#eb8e9c", ok: "#93bf9c",
+        danger: "#eb8e9c", ok: "#93bf9c",
       },
     },
   },
@@ -154,13 +154,13 @@ export const PALETTES = [
         bg: "#eaeee6", surface: "#f5f8f2", raised: "#fcfdf9",
         ink: "#162018", narration: "#344437", muted: "#536455",
         primary: "#1e3b2a", accent: "#7a5208",
-        navBg: "#1c3627", sidebarBg: "#e1e8db", danger: "#913135", ok: "#2b6340",
+        danger: "#913135", ok: "#2b6340",
       },
       dark: {
         bg: "#111612", surface: "#171e18", raised: "#1f2820",
         ink: "#e9efe6", narration: "#c4d1c1", muted: "#98a896",
         primary: "#e9efe6", accent: "#dab056",
-        navBg: "#15221a", sidebarBg: "#0f1410", danger: "#e48b8c", ok: "#8dc497",
+        danger: "#e48b8c", ok: "#8dc497",
       },
     },
   },
@@ -175,13 +175,13 @@ export const PALETTES = [
         bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
         ink: "#121212", narration: "#383838", muted: "#595959",
         primary: "#141414", accent: "#262626",
-        navBg: "#141414", sidebarBg: "#e7e7e7", danger: "#9b2c2c", ok: "#2f6b45",
+        danger: "#9b2c2c", ok: "#2f6b45",
       },
       dark: {
         bg: "#111111", surface: "#181818", raised: "#202020",
         ink: "#f0f0f0", narration: "#c7c7c7", muted: "#9a9a9a",
         primary: "#f0f0f0", accent: "#d9d9d9",
-        navBg: "#151515", sidebarBg: "#0e0e0e", danger: "#e48b8b", ok: "#8fc4a0",
+        danger: "#e48b8b", ok: "#8fc4a0",
       },
     },
   },
@@ -258,10 +258,11 @@ const normHex = (v) => {
   return "";
 };
 const onColor = (bgHex) => (contrast(bgHex, "#ffffff") >= contrast(bgHex, "#111111") ? "#ffffff" : "#111111");
-const isDarkHex = (hex) => luminance(hex) < 0.28;
 
 // ---------- Custom Themes (moonpaper-theme v1 JSON) ----------
 const REQUIRED_MODE_KEYS = ["bg", "surface", "raised", "ink", "muted", "primary", "accent"];
+// navBg and sidebarBg are still accepted so older theme files import, but chrome
+// colours are now derived from bg/surface/ink (see the --nav-* tokens in style.css).
 const OPTIONAL_MODE_KEYS = ["narration", "navBg", "sidebarBg", "danger", "ok"];
 
 function slugifyThemeId(raw, fallback = "custom-theme") {
@@ -431,17 +432,6 @@ export function resolvePaletteKey(raw) {
 function buildModeVars(tokens, mode) {
   const isDark = mode === "dark";
   const narration = tokens.narration || (isDark ? `color-mix(in srgb, ${tokens.ink} 82%, ${tokens.bg})` : `color-mix(in srgb, ${tokens.ink} 78%, ${tokens.bg})`);
-  const navBg = tokens.navBg || (isDark ? `color-mix(in srgb, ${tokens.bg} 86%, #000000)` : `color-mix(in srgb, ${tokens.primary} 88%, #000000)`);
-  const navIsDark = isDarkHex(navBg);
-  const navInk = navIsDark ? "#f2f2f2" : "#141414";
-  const navMuted = navIsDark ? "rgba(242, 242, 242, .72)" : "rgba(20, 20, 20, .68)";
-  const navSurface = navIsDark ? "rgba(255, 255, 255, .09)" : "rgba(0, 0, 0, .06)";
-  const navSurfaceHover = navIsDark ? "rgba(255, 255, 255, .16)" : "rgba(0, 0, 0, .12)";
-  const navLine = `color-mix(in srgb, ${tokens.accent} 32%, ${navIsDark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.16)"})`;
-  const navActiveBg = `color-mix(in srgb, ${tokens.accent} ${navIsDark ? "24%" : "18%"}, ${navBg})`;
-  const navActiveInk = navIsDark ? "#ffffff" : "#111111";
-  const navActiveLine = tokens.accent;
-  const sidebarBg = tokens.sidebarBg || (isDark ? `color-mix(in srgb, ${tokens.bg} 90%, #000000)` : `color-mix(in srgb, ${tokens.bg} 92%, ${tokens.ink})`);
   const danger = tokens.danger || (isDark ? "#e68595" : "#962a3b");
   const ok = tokens.ok || (isDark ? "#8ec7a7" : "#2f6444");
   const fill = isDark
@@ -476,16 +466,6 @@ function buildModeVars(tokens, mode) {
     `--accent-soft: ${accentSoft};`,
     `--danger: ${danger};`,
     `--ok: ${ok};`,
-    `--nav-bg: ${navBg};`,
-    `--nav-ink: ${navInk};`,
-    `--nav-muted: ${navMuted};`,
-    `--nav-surface: ${navSurface};`,
-    `--nav-surface-hover: ${navSurfaceHover};`,
-    `--nav-line: ${navLine};`,
-    `--nav-active-bg: ${navActiveBg};`,
-    `--nav-active-ink: ${navActiveInk};`,
-    `--nav-active-line: ${navActiveLine};`,
-    `--sidebar-bg: ${sidebarBg};`,
   ].join(" ");
 }
 

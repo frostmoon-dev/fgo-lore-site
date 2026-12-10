@@ -106,16 +106,20 @@
     color-mix(in srgb, var(--ink) 1.5%, transparent) 0 1px,
     transparent 1px 4px
   );
-  --nav-bg: #261b17;
-  --nav-ink: #f1eadc;
-  --nav-muted: #c9bcaa;
-  --nav-surface: rgba(241, 234, 220, .10);
-  --nav-surface-hover: rgba(241, 234, 220, .17);
-  --nav-line: rgba(196, 162, 101, .34);
-  --nav-active-bg: rgba(196, 162, 101, .24);
-  --nav-active-ink: #f6efe3;
-  --nav-active-line: #c4a265;
-  --sidebar-bg: #e7decb;
+
+  /* Chrome: the header and nav are the page itself and the sidebars sit one step
+     towards --surface, with a 1px divider. No coloured band. Every palette and
+     custom theme derives these from its own tokens, in light and dark alike. */
+  --nav-bg: var(--bg);
+  --nav-ink: var(--ink);
+  --nav-muted: var(--muted);
+  --nav-surface: color-mix(in srgb, var(--ink) 6%, transparent);
+  --nav-surface-hover: color-mix(in srgb, var(--ink) 10%, transparent);
+  --nav-line: var(--line);
+  --nav-active-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+  --nav-active-ink: var(--ink);
+  --nav-active-line: var(--accent);
+  --sidebar-bg: color-mix(in srgb, var(--surface) 50%, var(--bg));
 }
 :root[data-theme="dark"] {
   --bg: #12100e;
@@ -147,16 +151,6 @@
   --inset-lip: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
   --scrim: rgba(6, 5, 4, .72);
   color-scheme: dark;
-  --nav-bg: #100e0d;
-  --nav-ink: #eae1d0;
-  --nav-muted: #bba99c;
-  --nav-surface: rgba(234, 225, 208, .08);
-  --nav-surface-hover: rgba(234, 225, 208, .15);
-  --nav-line: rgba(196, 162, 101, .28);
-  --nav-active-bg: color-mix(in srgb, var(--nav-active-line) 22%, var(--nav-bg));
-  --nav-active-ink: #f4ece0;
-  --nav-active-line: #c4a265;
-  --sidebar-bg: #141110;
 }
 
 /* Re-derive structural & ambient tokens on every named or custom palette so zero
@@ -195,16 +189,6 @@
   --danger: #8c2a30;
   --ok: #2e5947;
   --scrim: rgba(20, 24, 36, .52);
-  --nav-bg: #1b2646;
-  --nav-ink: #ede6da;
-  --nav-muted: #b4c2d8;
-  --nav-surface: rgba(237, 230, 218, .10);
-  --nav-surface-hover: rgba(237, 230, 218, .18);
-  --nav-line: rgba(180, 194, 216, .34);
-  --nav-active-bg: color-mix(in srgb, var(--nav-active-line) 22%, var(--nav-bg));
-  --nav-active-ink: #f4efe6;
-  --nav-active-line: #9eb3ce;
-  --sidebar-bg: #d7dde5;
 }
 :root[data-palette="storm"][data-theme="dark"] {
   --bg: #15171c;
@@ -224,16 +208,6 @@
   --danger: #e48b8d;
   --ok: #91bea3;
   --scrim: rgba(10, 12, 16, .70);
-  --nav-bg: #18223b;
-  --nav-ink: #ede6da;
-  --nav-muted: #b0bfcf;
-  --nav-surface: rgba(237, 230, 218, .09);
-  --nav-surface-hover: rgba(237, 230, 218, .17);
-  --nav-line: rgba(158, 179, 206, .34);
-  --nav-active-bg: color-mix(in srgb, var(--nav-active-line) 22%, var(--nav-bg));
-  --nav-active-ink: #f4efe6;
-  --nav-active-line: #9eb3ce;
-  --sidebar-bg: #131722;
 }
 
 /* 3. Frostmoon — Midnight indigo, cool winter silver & moonlight blue */
@@ -255,16 +229,6 @@
   --danger: #9e2d40;
   --ok: #29664d;
   --scrim: rgba(15, 20, 38, .48);
-  --nav-bg: #1b2744;
-  --nav-ink: #edf1f7;
-  --nav-muted: #bac8e0;
-  --nav-surface: rgba(237, 241, 247, .10);
-  --nav-surface-hover: rgba(237, 241, 247, .18);
-  --nav-line: rgba(140, 184, 255, .36);
-  --nav-active-bg: rgba(140, 184, 255, .22);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #8cb8ff;
-  --sidebar-bg: #e2e9f4;
 }
 :root[data-palette="frostmoon"][data-theme="dark"] {
   --bg: #0f1420;
@@ -284,16 +248,6 @@
   --danger: #ee8998;
   --ok: #84c7a6;
   --scrim: rgba(6, 9, 18, .68);
-  --nav-bg: #121a2d;
-  --nav-ink: #d9e6ff;
-  --nav-muted: #9eb4d6;
-  --nav-surface: rgba(217, 230, 255, .09);
-  --nav-surface-hover: rgba(217, 230, 255, .16);
-  --nav-line: rgba(140, 184, 255, .30);
-  --nav-active-bg: rgba(63, 74, 166, .45);
-  --nav-active-ink: #f3f7ff;
-  --nav-active-line: #8cb8ff;
-  --sidebar-bg: #0d121d;
 }
 
 /* 4. Baobhan Sith — Rose parchment & matte aubergine velvet with desaturated tea-rose accent */
@@ -315,16 +269,6 @@
   --danger: #99293d;
   --ok: #366346;
   --scrim: rgba(24, 12, 18, .48);
-  --nav-bg: #361624;
-  --nav-ink: #f6eff1;
-  --nav-muted: #d9bac6;
-  --nav-surface: rgba(246, 239, 241, .10);
-  --nav-surface-hover: rgba(246, 239, 241, .18);
-  --nav-line: rgba(226, 149, 176, .36);
-  --nav-active-bg: rgba(148, 53, 86, .52);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #e295b0;
-  --sidebar-bg: #eadfe4;
 }
 :root[data-palette="sith"][data-theme="dark"] {
   --bg: #161114;
@@ -344,16 +288,6 @@
   --danger: #eb8e9c;
   --ok: #93bf9c;
   --scrim: rgba(8, 4, 6, .66);
-  --nav-bg: #24131c;
-  --nav-ink: #efe6ea;
-  --nav-muted: #c8adba;
-  --nav-surface: rgba(239, 230, 234, .09);
-  --nav-surface-hover: rgba(239, 230, 234, .16);
-  --nav-line: rgba(226, 149, 176, .30);
-  --nav-active-bg: rgba(148, 53, 86, .46);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #e295b0;
-  --sidebar-bg: #140f12;
 }
 
 /* 5. Avalon — Deep forest moss, botanical linen & old gold */
@@ -375,16 +309,6 @@
   --danger: #913135;
   --ok: #2b6340;
   --scrim: rgba(16, 22, 17, .48);
-  --nav-bg: #1c3627;
-  --nav-ink: #f2f5ee;
-  --nav-muted: #bfd0c3;
-  --nav-surface: rgba(242, 245, 238, .10);
-  --nav-surface-hover: rgba(242, 245, 238, .18);
-  --nav-line: rgba(224, 180, 90, .36);
-  --nav-active-bg: rgba(224, 180, 90, .24);
-  --nav-active-ink: #fbfcf8;
-  --nav-active-line: #e0b45a;
-  --sidebar-bg: #e1e8db;
 }
 :root[data-palette="avalon"][data-theme="dark"] {
   --bg: #111612;
@@ -404,16 +328,6 @@
   --danger: #e48b8c;
   --ok: #8dc497;
   --scrim: rgba(6, 10, 7, .68);
-  --nav-bg: #15221a;
-  --nav-ink: #e9efe6;
-  --nav-muted: #a9baa8;
-  --nav-surface: rgba(233, 239, 230, .09);
-  --nav-surface-hover: rgba(233, 239, 230, .16);
-  --nav-line: rgba(224, 180, 90, .30);
-  --nav-active-bg: rgba(224, 180, 90, .20);
-  --nav-active-ink: #f6f9f4;
-  --nav-active-line: #e0b45a;
-  --sidebar-bg: #0f1410;
 }
 
 /* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma) */
@@ -435,16 +349,6 @@
   --danger: #9b2c2c;
   --ok: #2f6b45;
   --scrim: rgba(0, 0, 0, .48);
-  --nav-bg: #141414;
-  --nav-ink: #f4f4f4;
-  --nav-muted: #bcbcbc;
-  --nav-surface: rgba(244, 244, 244, .10);
-  --nav-surface-hover: rgba(244, 244, 244, .18);
-  --nav-line: rgba(244, 244, 244, .28);
-  --nav-active-bg: rgba(244, 244, 244, .20);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #ffffff;
-  --sidebar-bg: #e7e7e7;
 }
 :root[data-palette="mono"][data-theme="dark"] {
   --bg: #111111;
@@ -464,16 +368,6 @@
   --danger: #e48b8b;
   --ok: #8fc4a0;
   --scrim: rgba(0, 0, 0, .68);
-  --nav-bg: #151515;
-  --nav-ink: #f0f0f0;
-  --nav-muted: #b0b0b0;
-  --nav-surface: rgba(240, 240, 240, .09);
-  --nav-surface-hover: rgba(240, 240, 240, .16);
-  --nav-line: rgba(240, 240, 240, .24);
-  --nav-active-bg: rgba(240, 240, 240, .18);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #f0f0f0;
-  --sidebar-bg: #0e0e0e;
 }
 
 /* Corners (Settings → Appearance). Crisp Stationery (4–8px) is the default above.
@@ -686,11 +580,11 @@ small { font-size: var(--t-sm); }
 .main-nav a[aria-current="page"]::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 1px;
-  background: var(--accent);
+  left: var(--s3);
+  right: var(--s3);
+  bottom: 3px;
+  height: 2px;
+  background: var(--nav-active-line);
   border-radius: 1px;
   display: none;
 }
@@ -3440,10 +3334,13 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-repeat: repeat;
   background-blend-mode: normal;
 }
-:root[data-theme="dark"] body {
+/* The dark masthead carries the same grain, so header and page read as one surface. */
+:root[data-theme="dark"] :is(body, .site-header) {
   background-image: url("assets/textures/bookcloth-dark.webp");
   background-size: 512px 512px;
-  background-blend-mode: soft-light;
+  /* Luminosity takes only the cloth's grain; hue and tone stay the palette's --bg.
+     (Soft-light with this dark image crushed every dark page to near-black.) */
+  background-blend-mode: luminosity;
 }
 
 /* Focal folios clip their portraits and stage art to the frame. */
@@ -3497,7 +3394,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   border-radius: var(--avatar-r);
 }
 
-:root[data-textures="clean"] body { background-image: none; }
+:root[data-textures="clean"] :is(body, .site-header) { background-image: none; }
 :root[data-textures="clean"] .site-header { background-image: none; }
 
 /* 2. Profile Folio Card & Live Editor (#/account) */
@@ -4225,17 +4122,16 @@ body.in-chat.kb-open {
 }
 
 /* ==========================================================================
-   12. Multi-Tone Color Harmony & Contrasting Navigation Bar (All Themes)
-   Breaks monochromatic washes by giving the masthead (.site-header) and
-   navigation sidebars a distinct, harmonizing companion tone from each theme.
+   12. Masthead & sidebars
+   The header is the page colour with a 1px divider; sidebars sit one step
+   towards --surface. The --nav-* tokens are derived once, in :root.
    ========================================================================== */
 
-/* Masthead and sidebars take the palette's --nav-* companion tones (defined in each palette block). */
 :root .site-header {
-  background-color: color-mix(in srgb, var(--nav-bg) 95%, transparent);
+  background-color: var(--nav-bg);
   border-bottom-color: var(--nav-line);
   color: var(--nav-ink);
-  box-shadow: var(--shadow-1);
+  box-shadow: none;
 }
 :root .site-header .brand {
   color: var(--nav-ink);
@@ -4252,11 +4148,14 @@ body.in-chat.kb-open {
     background-color: var(--nav-surface);
   }
 }
+/* Active page: ink text on a soft neutral fill, marked by a thin accent underline. */
 :root .site-header .main-nav a[aria-current="page"] {
   color: var(--nav-active-ink);
   background-color: var(--nav-active-bg);
-  border-color: var(--nav-active-line);
+  border-color: transparent;
+  box-shadow: none;
 }
+:root .site-header .main-nav a[aria-current="page"]::after { display: block; }
 :root .site-header .header-status {
   color: var(--nav-muted);
 }
@@ -4293,7 +4192,7 @@ body.in-chat.kb-open {
   :root .site-header .header-account:hover {
     color: var(--nav-ink);
     background-color: var(--nav-surface-hover);
-    border-color: var(--nav-active-line);
+    border-color: var(--line-hover);
   }
 }
 :root .site-header .palette-hint kbd {
@@ -4303,7 +4202,7 @@ body.in-chat.kb-open {
 }
 :root .site-header .header-account[aria-current="page"] {
   background: var(--nav-active-bg);
-  border-color: var(--nav-active-line);
+  border-color: var(--line-strong);
   color: var(--nav-active-ink);
 }
 :root .site-header .account-dot {
@@ -4382,9 +4281,9 @@ body.in-chat.kb-open {
 }
 
 
-/* 4. Stepped tonal planes inside Chat */
+/* 4. Chat title bar and composer strip sit on the page colour */
 :root body.in-chat .chat-topbar {
-  background-color: color-mix(in srgb, var(--nav-bg, var(--bg)) 22%, var(--bg));
+  background-color: var(--bg);
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
 }
 :root[data-theme="light"] body.in-chat .chat-log {
@@ -4395,7 +4294,7 @@ body.in-chat.kb-open {
   background-image: none;
 }
 :root body.in-chat .composer {
-  background-color: color-mix(in srgb, var(--bg) 96%, var(--nav-bg, var(--bg)));
+  background-color: var(--bg);
   border-top-color: color-mix(in srgb, var(--line) 82%, transparent);
 }
 
@@ -5061,11 +4960,11 @@ fieldset.field > legend.field-label,
   --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
   --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
 
-  /* Masthead-scoped dark neomorphic tokens */
-  --nm-nav-hi: rgba(255, 255, 255, .045);
-  --nm-nav-lo: rgba(0, 0, 0, .42);
-  --nm-nav-edge-hi: rgba(255, 255, 255, .085);
-  --nm-nav-edge-lo: rgba(0, 0, 0, .34);
+  /* The masthead is the page colour, so it shares the page's shadow pair. */
+  --nm-nav-hi: var(--nm-hi);
+  --nm-nav-lo: var(--nm-lo);
+  --nm-nav-edge-hi: var(--nm-edge-hi);
+  --nm-nav-edge-lo: var(--nm-edge-lo);
 
   /* 5 Elevation Primitives */
   --nm-raise-xs:
@@ -5125,10 +5024,6 @@ fieldset.field > legend.field-label,
   --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
   --nm-concave: color-mix(in srgb, var(--bg) 90%, #000000);
 
-  --nm-nav-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 3.8%, transparent);
-  --nm-nav-lo: rgba(0, 0, 0, .58);
-  --nm-nav-edge-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 8%, transparent);
-  --nm-nav-edge-lo: rgba(0, 0, 0, .46);
 
   --nm-raise-xs:
     2.5px 2.5px 6px var(--nm-lo-soft),
@@ -5217,7 +5112,7 @@ fieldset.field > legend.field-label,
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--nav-active-line) 55%, transparent);
+  border-color: var(--nm-border);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi),
