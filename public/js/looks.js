@@ -261,6 +261,12 @@ const normHex = (v) => {
   return "";
 };
 const onColor = (bgHex) => (contrast(bgHex, "#ffffff") >= contrast(bgHex, "#111111") ? "#ffffff" : "#111111");
+// Label colour for a filled button: the theme's own paper or ink, so the label is
+// tinted like the rest of the theme; pure white or black only if neither reads.
+const onTone = (bgHex, paper, ink) => {
+  const best = [paper, ink].filter(isHex).sort((a, b) => contrast(bgHex, b) - contrast(bgHex, a))[0];
+  return best && contrast(bgHex, best) >= 4.5 ? best : onColor(bgHex);
+};
 
 // ---------- Custom Themes (moonpaper-theme v1 JSON) ----------
 const REQUIRED_MODE_KEYS = ["bg", "surface", "raised", "ink", "muted", "primary", "accent"];
@@ -487,10 +493,10 @@ function buildModeVars(raw, mode) {
     `--line-strong: color-mix(in srgb, ${tokens.ink} ${isDark ? "34%" : "32%"}, transparent);`,
     `--primary: ${tokens.primary};`,
     `--primary-hover: ${primaryHover};`,
-    `--on-primary: ${onColor(tokens.primary)};`,
+    `--on-primary: ${onTone(tokens.primary, tokens.raised, tokens.ink)};`,
     `--accent: ${tokens.accent};`,
     `--accent-hover: ${accentHover};`,
-    `--on-accent: ${onColor(tokens.accent)};`,
+    `--on-accent: ${onTone(tokens.accent, tokens.raised, tokens.ink)};`,
     `--accent-soft: ${accentSoft};`,
     `--danger: ${danger};`,
     `--ok: ${ok};`,
@@ -651,7 +657,10 @@ function accentVars(hex, modes) {
     "--accent": pair(light, dark),
     "--accent-hover": "color-mix(in srgb, var(--accent) 78%, var(--ink))",
     "--accent-soft": "color-mix(in srgb, var(--accent) 16%, var(--surface))",
-    "--on-accent": pair(onColor(light), onColor(dark)),
+    "--on-accent": pair(
+      onTone(light, modes?.light?.raised, modes?.light?.ink),
+      onTone(dark, modes?.dark?.raised, modes?.dark?.ink),
+    ),
   };
 }
 
