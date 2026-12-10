@@ -387,7 +387,7 @@
 :root:is([data-corners="soft"], [data-corners="round"]) details.more > summary > :is(.more-val, .count),
 :root:is([data-corners="soft"], [data-corners="round"]) .field-live { padding-inline: var(--s3); }
 @media (min-width: 1000px) {
-  :root:is([data-corners="soft"], [data-corners="round"]) .palette-btn { padding: 0 var(--s3) 0 var(--s4); }
+  :root:is([data-corners="soft"], [data-corners="round"]) .palette-btn { padding: 0 var(--s4); }
 }
 @media (min-width: 721px) {
   :root:is([data-corners="soft"], [data-corners="round"]) .header-account { padding-inline: var(--s4); }
@@ -2260,10 +2260,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .palette-btn { width: auto; padding: 0 var(--s2); gap: var(--s2); }
 .palette-hint { display: none; }
 @media (min-width: 1000px) {
-  .palette-btn { padding: 0 var(--s2) 0 var(--s3); border: 1px solid var(--line); }
+  .palette-btn { padding: 0 var(--s3); border: 1px solid var(--line); }
   .palette-hint { display: inline-flex; }
-  /* Inside the pill the key is a pill too, the same distance from every edge. */
-  .palette-hint kbd { height: 20px; padding: 0 var(--s2); border-radius: var(--r-pill-inner); border-bottom: 0; }
 }
 kbd {
   display: inline-flex; align-items: center; min-width: 20px; height: 20px; padding: 0 var(--s1); justify-content: center;
@@ -4168,9 +4166,17 @@ body.in-chat.kb-open {
   }
 }
 :root .site-header .palette-hint kbd {
-  background: var(--nav-surface-hover);
-  color: var(--nav-ink);
-  border-bottom-color: transparent;
+  /* The shortcut is quiet text inside the search button, not a second box in it. */
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--t-xs);
+  color: var(--nav-muted);
 }
 :root .site-header .header-account[aria-current="page"] {
   background: var(--nav-active-bg);
@@ -5139,12 +5145,6 @@ fieldset.field > legend.field-label,
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .palette-hint kbd {
-  box-shadow:
-    inset 1.5px 1.5px 3px var(--nm-nav-lo),
-    inset -1px -1px 2px var(--nm-nav-hi);
-}
-
 /* 5b. Shadow room for sideways-scrolling pill strips.
    overflow-x: auto also clips vertically, so a strip exactly as tall as its pills
    cuts their drop shadow flat. Pad the scroll box and pull the padding back out
