@@ -385,7 +385,7 @@ export async function render(main, [id]) {
               <p class="save-state save-under" id="save-state" aria-live="polite"></p>
               ${isNew ? "" : `<a class="btn" href="#/chat/${bot.id}">Open story</a>`}
               ${isNew ? "" : `<button class="btn" type="button" id="bot-publish">${icon("globe")} ${bot.published?.slug ? "Update public listing" : "Publish to Community"}</button>`}
-              ${!isNew && bot.published?.slug ? `<a class="btn btn-sm btn-quiet" href="#/c/${esc(bot.published.slug)}" id="bot-pub-link">View public page →</a>` : ""}
+              ${!isNew && bot.published?.slug ? `<a class="btn btn-sm btn-quiet" href="#/c/${esc(bot.published.slug)}" id="bot-pub-link">View public page</a>` : ""}
               ${isNew ? "" : `<button class="btn" type="button" id="bot-more-actions" aria-haspopup="menu" aria-expanded="false">More actions ${icon("down")}</button>`}
             </div>
           </div>
@@ -1009,7 +1009,7 @@ export async function render(main, [id]) {
         if (link) {
           link.href = `#/c/${encodeURIComponent(pub.slug)}`;
         } else if (btn) {
-          btn.insertAdjacentHTML("afterend", `<a class="btn btn-sm btn-quiet" href="#/c/${esc(pub.slug)}" id="bot-pub-link">View public page →</a>`);
+          btn.insertAdjacentHTML("afterend", `<a class="btn btn-sm btn-quiet" href="#/c/${esc(pub.slug)}" id="bot-pub-link">View public page</a>`);
         }
       },
     });

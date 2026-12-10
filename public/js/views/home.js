@@ -234,7 +234,7 @@ export async function render(main) {
         <div class="dialog-actions">
           <button class="btn btn-ghost" type="button" id="ltr-close">Close</button>
           <a class="btn" href="#/scrapbook/${letter.bot.id}" id="ltr-dossier">Open dossier</a>
-          <a class="btn btn-primary" href="#/chat/${letter.bot.id}/${letter.chat.id}" id="ltr-go">Step into story →</a>
+          <a class="btn btn-primary" href="#/chat/${letter.bot.id}/${letter.chat.id}" id="ltr-go">Step into story</a>
         </div>
       </div>
     `);

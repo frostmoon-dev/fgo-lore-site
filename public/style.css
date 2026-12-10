@@ -1458,7 +1458,6 @@ body.in-chat .site-footer { display: none; }
 .chat-list li.is-branch { margin-left: var(--s4); border-left: 1px solid var(--line); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .chat-list li.is-branch[data-depth="2"] { margin-left: var(--s6); }
 .chat-list li.is-branch[data-depth="3"] { margin-left: var(--s7); }
-.chat-list .branch-glyph { color: var(--muted); font-family: var(--mono); font-size: var(--t-xs); margin-right: 2px; }
 .chat-list .t { display: block; font-size: var(--t-ui); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-list .d { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -3075,7 +3074,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 .branch-strip strong { color: var(--ink); font-weight: 600; }
-.branch-strip-ico { font-family: var(--mono); color: var(--accent); font-size: var(--t-sm); }
+.branch-strip-ico { flex: none; width: 14px; height: 14px; color: var(--muted); }
 .branch-strip-go { margin-left: auto; color: var(--accent); font-weight: 500; white-space: nowrap; }
 @media (hover: hover) { .branch-strip:hover { background: var(--fill-strong); color: var(--ink); } }
 :root[data-chat-read="on"] .branch-strip { display: none; }
@@ -3086,6 +3085,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   background: var(--fill); color: var(--ink); font-size: var(--t-xs); font-weight: 500; cursor: pointer;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
+.branch-pill svg { flex: none; width: 13px; height: 13px; }
 .msg-foot > .branch-pill:first-child { margin-left: 8px; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-foot > .branch-pill:first-child { margin-left: 0; }
 @media (hover: hover) { .branch-pill:hover { background: var(--fill-strong); border-color: var(--ink); } }

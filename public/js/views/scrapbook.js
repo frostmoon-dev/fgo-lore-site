@@ -84,7 +84,7 @@ export async function render(main, [id]) {
         return `<li class="${depth > 0 ? "is-branch" : ""}"${depth > 0 ? ` data-depth="${depth}"` : ""}>
           <a href="#/chat/${bot.id}/${c.id}">
             <div class="dossier-tl-head">
-              <strong>${depth > 0 ? '<span class="branch-glyph" aria-hidden="true">└</span> ' : ""}${esc(c.title)}</strong>
+              <strong>${esc(c.title)}</strong>
               <span class="hint">${c.messages.length} entr${c.messages.length === 1 ? "y" : "ies"}${childCount ? ` · ${childCount} branch${childCount === 1 ? "" : "es"}` : ""} · ${timeAgo(c.updatedAt)}</span>
             </div>
             <p class="dossier-tl-preview">${line}</p>

@@ -193,7 +193,7 @@ export async function render(main) {
         <section class="comm-creators-strip" aria-label="Active creators">
           <div class="comm-strip-head">
             <h2 class="sub">Creators</h2>
-            ${st.user ? `<a class="link-btn" href="#/studio">Your Studio →</a>` : `<a class="link-btn" href="#/account">Become a creator →</a>`}
+            ${st.user ? `<a class="link-btn" href="#/studio">Your Studio</a>` : `<a class="link-btn" href="#/account">Become a creator</a>`}
           </div>
           <div class="comm-creator-chips">
             ${res.creators.slice(0, 12).map((c) => `
