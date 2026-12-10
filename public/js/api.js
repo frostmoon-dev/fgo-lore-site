@@ -88,7 +88,8 @@ function request(conn, path, body, signal) {
   const connection = conn.mode === "server"
     ? { server: true, accessCode: conn.accessCode ?? "" }
     : { baseUrl: normalizeBaseUrl(conn.baseUrl), apiKey: conn.apiKey, headers: parseHeaders(conn.headers) };
-  return fetch(`/api/${path === "models" ? "models" : "chat"}`, {
+  const route = { models: "models", "tools/search": "search" }[path] ?? "chat";
+  return fetch(`/api/${route}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ connection, body }),
@@ -97,6 +98,32 @@ function request(conn, path, body, signal) {
     if (err.name === "AbortError") throw err;
     throw new Error("Could not reach this site's relay. Are you offline?");
   });
+}
+
+// ---------- Web search (DeepSeek) ----------
+// DeepSeek's search endpoint (POST /v1/tools/search) takes the same key as its
+// chat API. It is used only to build a character's canon sheet, never per reply.
+export function searchConnection(list, active) {
+  const ok = (c) => c && c.mode !== "server" && providerOf(c) === "deepseek" && c.apiKey;
+  return ok(active) ? active : list.find(ok) ?? null;
+}
+
+export async function webSearch(conn, { query, count = 8, signal } = {}) {
+  const q = String(query ?? "").replace(/\s+/g, " ").trim().slice(0, 128);
+  if (!q) throw new Error("Type what to search for.");
+  const r = await request(conn, "tools/search", { query: q, count: Math.max(1, Math.min(20, count)) }, signal);
+  if (!r.ok) throw new Error(friendly(r.status, await r.text()));
+  const data = await r.json();
+  const text = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  return (Array.isArray(data?.results) ? data.results : [])
+    .filter((x) => /^https?:\/\//i.test(String(x?.url ?? "")))
+    .map((x) => ({
+      title: text(x.title, 200) || x.url, url: String(x.url).slice(0, 500),
+      site: text(x.site_name, 80), date: text(x.date, 40),
+      snippet: text(x.snippet, 300), summary: text(x.summary, 1200),
+      score: Number.isFinite(x.rerank_score) ? x.rerank_score : null,
+      authority: Number.isFinite(x.authority) ? x.authority : null,
+    }));
 }
 
 export async function listModels(conn) {

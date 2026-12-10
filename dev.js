@@ -16,6 +16,7 @@ const TYPES = {
 const api = {
   "/api/chat": () => import("./api/chat.js"),
   "/api/models": () => import("./api/models.js"),
+  "/api/search": () => import("./api/search.js"),
   "/api/config": () => import("./api/config.js"),
   "/api/card": () => import("./api/card.js"),
   "/api/auth": () => import("./api/auth.js"),

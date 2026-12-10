@@ -7,6 +7,13 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.10.1",
+    items: [
+      ["Canon sheet", "On a character's page, open Canon sheet and press Build from the web. It searches the web with DeepSeek, you tick the pages to trust, and it writes a short sheet of checked facts, how they speak, and what they would never do. Read it through, then save: it is sent with every reply, and Check character uses it too."],
+      ["Search uses DeepSeek", "Web search needs a DeepSeek connection with its key (about a tenth of a cent a search). You can keep chatting with any other connection."],
+    ],
+  },
+  {
     version: "2026.12.10",
     items: [
       ["Clipboard", "Save any message with its ⋯ menu → Save to clipboard, then paste it into another chat from + → Paste from clipboard, or type /paste. It keeps your last 30 saves and syncs between devices when you're signed in."],
