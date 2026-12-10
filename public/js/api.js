@@ -114,7 +114,8 @@ export async function webSearch(conn, { query, count = 8, signal } = {}) {
   const r = await request(conn, "tools/search", { query: q, count: Math.max(1, Math.min(20, count)) }, signal);
   if (!r.ok) throw new Error(friendly(r.status, await r.text()));
   const data = await r.json();
-  const text = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  // Wiki pages come back with Markdown marks ("## Summary", "[]"); drop them for display.
+  const text = (v, n) => String(v ?? "").replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/\[\]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
   return (Array.isArray(data?.results) ? data.results : [])
     .filter((x) => /^https?:\/\//i.test(String(x?.url ?? "")))
     .map((x) => ({
