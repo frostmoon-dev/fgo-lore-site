@@ -505,7 +505,7 @@
 :root[data-corners="round"] .toast { padding: var(--s2) var(--s3) var(--s2) 20px; }
 :root[data-corners="round"] :is(
   .text-preview, .look-font-preview, .note, .thought, .list-item, .pal-item, .ad-mem-row,
-  .cast-row, .archive-track-row, .pin-row, .usage-tile, .recap-card, .translation,
+  .archive-track-row, .pin-row, .usage-tile, .recap-card, .translation,
   .fate-card, .fate-preview, .prompt-preview, .journal-entry, .letter-dialog-body,
   .scrap-ungathered, .sync-callout, .memory-status, .ad-status-bar, .ad-controls,
   .ad-voice-editor, .narrator-card
@@ -2150,18 +2150,10 @@ button.check-chip.bad {
 .issue-list { padding-left: 1.2em; display: grid; gap: var(--s1); }
 
 /* Cast picker */
-.cast-list { display: grid; gap: var(--s1); }
-.cast-scroll { display: grid; gap: var(--s2); max-height: 50svh; overflow-y: auto; }
+/* Padded so the pick cards' shadows and corner checks aren't cut off by the scroll box. */
+.cast-scroll { display: grid; gap: var(--s2); max-height: 50svh; overflow-y: auto; padding: var(--s2) var(--s3) var(--s3); margin: calc(-1 * var(--s2)) calc(-1 * var(--s3)) 0; }
 .cast-group { margin-top: var(--s2); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cast-group:first-child { margin-top: 0; }
-.cast-row {
-  display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3);
-  border-radius: var(--r-md); cursor: pointer;
-}
-@media (hover: hover) { .cast-row:hover { background: var(--fill); } }
-.cast-row .grow { flex: 1; min-width: 0; display: grid; }
-.cast-row .t { font-weight: 500; }
-.cast-row small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Lore suggestions */
 .sugg-list { display: grid; gap: var(--s3); max-height: 56svh; overflow-y: auto; padding-right: var(--s1); }

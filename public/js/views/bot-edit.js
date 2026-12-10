@@ -246,10 +246,10 @@ export async function render(main, [id]) {
               <fieldset class="field">
                 <legend class="field-label">Lorebooks</legend>
                 <p class="hint">World knowledge this character can draw on. <a href="#/lore">Manage worlds</a>.</p>
-                <div id="books">${books.map((bk) => `
-                  <label class="check">
+                <div id="books" class="pick-list pick-grid">${books.map((bk) => `
+                  <label class="pick-card">
                     <input type="checkbox" data-book="${esc(bk.id)}" ${bk.global ? "checked disabled" : (bot.lorebookIds.includes(bk.id) ? "checked" : "")}>
-                    <span>${esc(bk.name)}${bk.global ? "<small>Used with every character.</small>" : (bk.description ? `<small>${esc(bk.description)}</small>` : "")}</span>
+                    <span class="grow"><span class="t">${esc(bk.name)}</span>${bk.global ? "<small>Used with every character.</small>" : (bk.description ? `<small>${esc(bk.description)}</small>` : "")}</span>
                   </label>`).join("")}</div>
               </fieldset>
 
@@ -754,8 +754,8 @@ export async function render(main, [id]) {
       await saveLorebooks(books);
       for (const e of pendingLore.entries) await lore.save({ ...e, bookId: book.id });
       // A ticked box, so later reads of the form keep the link.
-      $("#books", main).insertAdjacentHTML("beforeend", `<label class="check">
-        <input type="checkbox" data-book="${esc(book.id)}" checked><span>${esc(book.name)}<small>${esc(book.description)}</small></span></label>`);
+      $("#books", main).insertAdjacentHTML("beforeend", `<label class="pick-card">
+        <input type="checkbox" data-book="${esc(book.id)}" checked><span class="grow"><span class="t">${esc(book.name)}</span><small>${esc(book.description)}</small></span></label>`);
       bot.lorebookIds.push(book.id);
       pendingLore = null;
     }
