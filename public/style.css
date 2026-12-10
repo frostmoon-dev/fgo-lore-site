@@ -5335,6 +5335,48 @@ fieldset.field > legend.field-label,
     inset -1px -1px 2px var(--nm-nav-hi);
 }
 
+/* 5b. Shadow room for sideways-scrolling pill strips.
+   overflow-x: auto also clips vertically, so a strip exactly as tall as its pills
+   cuts their drop shadow flat. Pad the scroll box and pull the padding back out
+   with negative margins: pills stay put, shadows get room to fade. */
+@media (min-width: 701px) {
+  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav ul {
+    padding: 10px 12px;
+    margin: -10px -12px;
+  }
+  :root:is([data-surface="sculpted"], [data-surface="soft"]) .settings-jump {
+    padding: 10px 12px;
+    margin: -10px -12px calc(var(--s4) - 10px);
+  }
+}
+
+/* 5c. Dark mode: a black drop shadow vanishes into a near-black page, leaving only
+   the hard 1px bottom bevel, which reads as a shadow cut off. Swap the bevel for a
+   soft one and add a centred ambient shadow so the pill visibly lifts. */
+:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair):not(:hover, :active) {
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, .75),
+    3px 3px 8px var(--nm-nav-lo),
+    -2px -2px 6px var(--nm-nav-hi),
+    inset 1px 1px 0 var(--nm-nav-edge-hi),
+    inset -1px -2px 3px -1px var(--nm-nav-edge-lo);
+}
+:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .theme-toggle:not(:hover, :active) {
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, .75),
+    2.5px 2.5px 7px var(--nm-nav-lo),
+    -2px -2px 5px var(--nm-nav-hi),
+    inset 1px 1px 0 var(--nm-nav-edge-hi);
+}
+:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .page-head .actions .btn:not(.btn-primary, .btn-quiet, :hover, :active) {
+  box-shadow:
+    0 8px 16px -6px rgba(0, 0, 0, .9),
+    0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent),
+    -2px -2px 6px var(--nm-hi),
+    inset 1px 1px 0 var(--nm-edge-hi),
+    inset -1px -2px 3px -1px var(--nm-edge-lo);
+}
+
 /* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn {
   background: var(--nm-grad-ctrl);
