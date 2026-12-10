@@ -3,6 +3,8 @@
 // Changing a Color Theme never alters fonts, corners, or reading layout;
 // changing a Font never alters colors.
 
+import { readable, mixHex, TARGETS } from "./contrast.js";
+
 const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
@@ -64,19 +66,19 @@ export const PALETTES = [
     label: "Dark Magic Academia",
     about: "Warm obsidian and cotton parchment, aged ivory, antique brass, and oxblood.",
     swatch: ["#efe8da", "#392819", "#7a5822"],
-    dark: ["#141210", "#ece3d2", "#c8a668"],
+    dark: ["#141210", "#ece3d2", "#e2bf80"],
     modes: {
       light: {
         bg: "#efe8da", surface: "#f7f2e8", raised: "#fcf9f2",
         ink: "#1a1612", narration: "#3d342d", muted: "#615447",
-        primary: "#392819", accent: "#7a5822",
+        primary: "#392819", accent: "#78561f",
         danger: "#8c2c38", ok: "#385c3b",
       },
       dark: {
         bg: "#141210", surface: "#1d1a18", raised: "#272320",
-        ink: "#ece3d2", narration: "#c5b9a6", muted: "#9e9180",
-        primary: "#ece3d2", accent: "#c8a668",
-        danger: "#e0828b", ok: "#94b58c",
+        ink: "#ece3d2", narration: "#dbcfbb", muted: "#c7baa8",
+        primary: "#ece3d2", accent: "#e2bf80",
+        danger: "#fea2a9", ok: "#a3c49b",
       },
     },
   },
@@ -85,7 +87,7 @@ export const PALETTES = [
     label: "Storm & Study",
     about: "Midnight navy masthead, misty slate canvas, cool paper folios, and a slate-blue accent.",
     swatch: ["#eef0f3", "#1d294d", "#3d5a80"],
-    dark: ["#111317", "#d5dde8", "#9bb4d4"],
+    dark: ["#111317", "#d5dde8", "#acc6e6"],
     modes: {
       light: {
         bg: "#e4e9ef", surface: "#eef0f3", raised: "#f6f7f9",
@@ -95,9 +97,9 @@ export const PALETTES = [
       },
       dark: {
         bg: "#111317", surface: "#181b21", raised: "#20242e",
-        ink: "#dfe5ec", narration: "#c6cad4", muted: "#98a0b0",
-        primary: "#d5dde8", accent: "#9bb4d4",
-        danger: "#e48b8d", ok: "#91bea3",
+        ink: "#dfe5ec", narration: "#ccd0db", muted: "#b4bccc",
+        primary: "#d5dde8", accent: "#acc6e6",
+        danger: "#ffa3a4", ok: "#98c6aa",
       },
     },
   },
@@ -106,7 +108,7 @@ export const PALETTES = [
     label: "Frostmoon",
     about: "Midnight indigo, winter silver, and cool moonlight blue for late-night reading.",
     swatch: ["#eaeff7", "#1d2b4d", "#3948a8"],
-    dark: ["#0d121e", "#dce8ff", "#8cb8ff"],
+    dark: ["#0d121e", "#dce8ff", "#a2c5fe"],
     modes: {
       light: {
         bg: "#eaeff7", surface: "#f5f8fd", raised: "#fcfdff",
@@ -116,9 +118,9 @@ export const PALETTES = [
       },
       dark: {
         bg: "#0d121e", surface: "#131a2a", raised: "#1b2338",
-        ink: "#e8effa", narration: "#c2cfe6", muted: "#93a4c2",
-        primary: "#dce8ff", accent: "#8cb8ff",
-        danger: "#ee8998", ok: "#84c7a6",
+        ink: "#e8effa", narration: "#c5d2e9", muted: "#abbddc",
+        primary: "#dce8ff", accent: "#a2c5fe",
+        danger: "#fda2ae", ok: "#87caa8",
       },
     },
   },
@@ -127,7 +129,7 @@ export const PALETTES = [
     label: "Baobhan Sith",
     about: "Rose parchment and matte aubergine velvet with desaturated tea-rose accents.",
     swatch: ["#f1eaed", "#4b2133", "#7a3e6c"],
-    dark: ["#161114", "#f0e7eb", "#e296b1"],
+    dark: ["#161114", "#f0e7eb", "#fbadc8"],
     modes: {
       light: {
         bg: "#f1eaed", surface: "#f9f5f6", raised: "#fefcfd",
@@ -137,9 +139,9 @@ export const PALETTES = [
       },
       dark: {
         bg: "#161114", surface: "#1f181c", raised: "#2a2126",
-        ink: "#f0e7eb", narration: "#d2c0c8", muted: "#a9959e",
-        primary: "#f0e7eb", accent: "#e296b1",
-        danger: "#eb8e9c", ok: "#93bf9c",
+        ink: "#f0e7eb", narration: "#deccd4", muted: "#cbb6c0",
+        primary: "#f0e7eb", accent: "#fbadc8",
+        danger: "#fca3b0", ok: "#99c6a2",
       },
     },
   },
@@ -148,7 +150,7 @@ export const PALETTES = [
     label: "Avalon",
     about: "Deep forest moss, botanical linen paper, and tarnished old gold.",
     swatch: ["#e8efe8", "#1e3b2a", "#7a5208"],
-    dark: ["#0f1410", "#e9efe6", "#dab056"],
+    dark: ["#0f1410", "#e9efe6", "#e8be64"],
     modes: {
       light: {
         bg: "#e8efe8", surface: "#f3f8f4", raised: "#fafefa",
@@ -158,9 +160,9 @@ export const PALETTES = [
       },
       dark: {
         bg: "#0f1410", surface: "#161d17", raised: "#1e271f",
-        ink: "#e9efe6", narration: "#c4d1c1", muted: "#98a896",
-        primary: "#e9efe6", accent: "#dab056",
-        danger: "#e48b8c", ok: "#8dc497",
+        ink: "#e9efe6", narration: "#c7d4c4", muted: "#b0c0ae",
+        primary: "#e9efe6", accent: "#e8be64",
+        danger: "#ffa3a3", ok: "#92c99c",
       },
     },
   },
@@ -169,7 +171,7 @@ export const PALETTES = [
     label: "Mono",
     about: "Strict achromatic ink and paper with zero chroma.",
     swatch: ["#eeeeee", "#141414", "#595959"],
-    dark: ["#131313", "#f0f0f0", "#9a9a9a"],
+    dark: ["#131313", "#f0f0f0", "#bcbcbc"],
     modes: {
       light: {
         bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
@@ -179,9 +181,9 @@ export const PALETTES = [
       },
       dark: {
         bg: "#131313", surface: "#1b1b1b", raised: "#242424",
-        ink: "#f0f0f0", narration: "#c7c7c7", muted: "#9a9a9a",
+        ink: "#f0f0f0", narration: "#d0d0d0", muted: "#bcbcbc",
         primary: "#f0f0f0", accent: "#d9d9d9",
-        danger: "#e48b8b", ok: "#8fc4a0",
+        danger: "#ffa3a2", ok: "#93c8a4",
       },
     },
   },
@@ -259,6 +261,12 @@ const normHex = (v) => {
   return "";
 };
 const onColor = (bgHex) => (contrast(bgHex, "#ffffff") >= contrast(bgHex, "#111111") ? "#ffffff" : "#111111");
+// Label colour for a filled button: the theme's own paper or ink, so the label is
+// tinted like the rest of the theme; pure white or black only if neither reads.
+const onTone = (bgHex, paper, ink) => {
+  const best = [paper, ink].filter(isHex).sort((a, b) => contrast(bgHex, b) - contrast(bgHex, a))[0];
+  return best && contrast(bgHex, best) >= 4.5 ? best : onColor(bgHex);
+};
 
 // ---------- Custom Themes (moonpaper-theme v1 JSON) ----------
 const REQUIRED_MODE_KEYS = ["bg", "surface", "raised", "ink", "muted", "primary", "accent"];
@@ -430,11 +438,36 @@ export function resolvePaletteKey(raw) {
   return DEFAULTS.palette;
 }
 
-function buildModeVars(tokens, mode) {
+/**
+ * Text colours that read on their theme. Each keeps its hue; only its lightness
+ * moves, and only as far as it must to pass WCAG 4.5:1 and the APCA target on
+ * the page, panel, card and fill colours. A theme that already reads is untouched.
+ */
+function guardTokens(t, mode) {
+  if (![t.bg, t.surface, t.raised, t.ink].every(isHex)) return t;
   const isDark = mode === "dark";
-  const narration = tokens.narration || (isDark ? `color-mix(in srgb, ${tokens.ink} 82%, ${tokens.bg})` : `color-mix(in srgb, ${tokens.ink} 78%, ${tokens.bg})`);
-  const danger = tokens.danger || (isDark ? "#e68595" : "#962a3b");
-  const ok = tokens.ok || (isDark ? "#8ec7a7" : "#2f6444");
+  // Approximates the derived --fill (see buildModeVars) so text on fills is checked too.
+  const fill = isDark ? mixHex(t.surface, t.raised, 0.62) : mixHex(t.ink, t.bg, 0.06);
+  const surfaces = [t.bg, t.surface, t.raised, fill];
+  const out = { ...t, ink: readable(t.ink, surfaces, TARGETS.ink) };
+  if (isHex(t.narration)) out.narration = readable(t.narration, surfaces, TARGETS.narration);
+  if (isHex(t.muted)) out.muted = readable(t.muted, surfaces, TARGETS.muted);
+  if (isHex(t.accent)) out.accent = readable(t.accent, [...surfaces, mixHex(t.accent, t.surface, isDark ? 0.18 : 0.13)], TARGETS.accent);
+  for (const k of ["danger", "ok"]) if (isHex(t[k])) out[k] = readable(t[k], surfaces, TARGETS.status);
+  return out;
+}
+
+function buildModeVars(raw, mode) {
+  const isDark = mode === "dark";
+  const canMix = isHex(raw.ink) && isHex(raw.bg);
+  const tokens = guardTokens({
+    ...raw,
+    narration: raw.narration || (canMix ? mixHex(raw.ink, raw.bg, isDark ? 0.82 : 0.78) : ""),
+    danger: raw.danger || (isDark ? "#e68595" : "#962a3b"),
+    ok: raw.ok || (isDark ? "#8ec7a7" : "#2f6444"),
+  }, mode);
+  const narration = tokens.narration || `color-mix(in srgb, ${tokens.ink} ${isDark ? "82%" : "78%"}, ${tokens.bg})`;
+  const { danger, ok } = tokens;
   const fill = isDark
     ? `color-mix(in srgb, ${tokens.surface} 62%, ${tokens.raised})`
     : `color-mix(in srgb, ${tokens.bg} 74%, ${tokens.ink} 6%)`;
@@ -460,10 +493,10 @@ function buildModeVars(tokens, mode) {
     `--line-strong: color-mix(in srgb, ${tokens.ink} ${isDark ? "34%" : "32%"}, transparent);`,
     `--primary: ${tokens.primary};`,
     `--primary-hover: ${primaryHover};`,
-    `--on-primary: ${onColor(tokens.primary)};`,
+    `--on-primary: ${onTone(tokens.primary, tokens.raised, tokens.ink)};`,
     `--accent: ${tokens.accent};`,
     `--accent-hover: ${accentHover};`,
-    `--on-accent: ${onColor(tokens.accent)};`,
+    `--on-accent: ${onTone(tokens.accent, tokens.raised, tokens.ink)};`,
     `--accent-soft: ${accentSoft};`,
     `--danger: ${danger};`,
     `--ok: ${ok};`,
@@ -614,12 +647,20 @@ export function setLook(key, value) {
 }
 
 // ---------- Accent override ----------
-function accentVars(hex) {
+// A picked accent is checked against the active theme in each mode, so a pale pick
+// still reads in light mode and a deep one in dark mode; light-dark() chooses.
+function accentVars(hex, modes) {
+  const per = (mode) => (modes?.[mode] ? guardTokens({ ...modes[mode], accent: hex }, mode).accent : hex);
+  const light = per("light"), dark = per("dark");
+  const pair = (a, b) => (a === b ? a : `light-dark(${a}, ${b})`);
   return {
-    "--accent": hex,
-    "--accent-hover": `color-mix(in srgb, ${hex} 78%, var(--ink))`,
-    "--accent-soft": `color-mix(in srgb, ${hex} 16%, var(--surface))`,
-    "--on-accent": onColor(hex),
+    "--accent": pair(light, dark),
+    "--accent-hover": "color-mix(in srgb, var(--accent) 78%, var(--ink))",
+    "--accent-soft": "color-mix(in srgb, var(--accent) 16%, var(--surface))",
+    "--on-accent": pair(
+      onTone(light, modes?.light?.raised, modes?.light?.ink),
+      onTone(dark, modes?.dark?.raised, modes?.dark?.ink),
+    ),
   };
 }
 
@@ -652,7 +693,10 @@ export function applyLooks() {
   if (chat.key !== DEFAULTS.chatFont) vars["--chat-font"] = chat.stack;
   if (head.key !== DEFAULTS.headFont) vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
   const accent = botLook ? "" : getLook("accent");
-  if (isHex(accent)) Object.assign(vars, accentVars(accent));
+  if (isHex(accent)) {
+    const modes = customTheme?.modes ?? PALETTES.find((p) => p.key === palette)?.modes;
+    Object.assign(vars, accentVars(accent, modes && { light: modes.light ?? modes.dark, dark: modes.dark ?? modes.light }));
+  }
   for (const k of VARS) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 

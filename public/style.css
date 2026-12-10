@@ -77,7 +77,7 @@
   --primary: #392819;
   --primary-hover: #4d3622;
   --on-primary: #f7f2e8;
-  --accent: #7a5822;
+  --accent: #78561f;
   --accent-hover: #5e4217;
   --on-accent: #fbf7ef;
   --danger: #8c2c38;
@@ -126,16 +126,16 @@
   --fill: #24201c;
   --fill-strong: #2f2a26;
   --ink: #ece3d2;
-  --narration: #c5b9a6;
-  --muted: #9e9180;
+  --narration: #dbcfbb;
+  --muted: #c7baa8;
   --primary: #ece3d2;
   --primary-hover: #f6f0e4;
   --on-primary: #141210;
-  --accent: #c8a668;
-  --accent-hover: #d9ba80;
+  --accent: #e2bf80;
+  --accent-hover: #e5ca99;
   --on-accent: #141210;
-  --danger: #e0828b;
-  --ok: #94b58c;
+  --danger: #fea2a9;
+  --ok: #a3c49b;
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
   --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
@@ -195,16 +195,16 @@
   --fill: #1c202a;
   --fill-strong: #252b38;
   --ink: #dfe5ec;
-  --narration: #c6cad4;
-  --muted: #98a0b0;
+  --narration: #ccd0db;
+  --muted: #b4bccc;
   --primary: #d5dde8;
   --primary-hover: #e8eef7;
   --on-primary: #111317;
-  --accent: #9bb4d4;
-  --accent-hover: #b4c9e4;
+  --accent: #acc6e6;
+  --accent-hover: #bbcfe8;
   --on-accent: #131824;
-  --danger: #e48b8d;
-  --ok: #91bea3;
+  --danger: #ffa3a4;
+  --ok: #98c6aa;
   --scrim: rgba(10, 12, 16, .70);
 }
 
@@ -235,16 +235,16 @@
   --fill: #172033;
   --fill-strong: #1f2b43;
   --ink: #e8effa;
-  --narration: #c2cfe6;
-  --muted: #93a4c2;
+  --narration: #c5d2e9;
+  --muted: #abbddc;
   --primary: #dce8ff;
   --primary-hover: #f0f5ff;
   --on-primary: #0d121e;
-  --accent: #8cb8ff;
-  --accent-hover: #abccff;
+  --accent: #a2c5fe;
+  --accent-hover: #b7d2fd;
   --on-accent: #0b1324;
-  --danger: #ee8998;
-  --ok: #84c7a6;
+  --danger: #fda2ae;
+  --ok: #87caa8;
   --scrim: rgba(6, 9, 18, .68);
 }
 
@@ -275,16 +275,16 @@
   --fill: #261e23;
   --fill-strong: #33282e;
   --ink: #f0e7eb;
-  --narration: #d2c0c8;
-  --muted: #a9959e;
+  --narration: #deccd4;
+  --muted: #cbb6c0;
   --primary: #f0e7eb;
   --primary-hover: #faf4f7;
   --on-primary: #1e151a;
-  --accent: #e296b1;
-  --accent-hover: #edaac2;
+  --accent: #fbadc8;
+  --accent-hover: #f8bed2;
   --on-accent: #211017;
-  --danger: #eb8e9c;
-  --ok: #93bf9c;
+  --danger: #fca3b0;
+  --ok: #99c6a2;
   --scrim: rgba(8, 4, 6, .66);
 }
 
@@ -315,16 +315,16 @@
   --fill: #1b231c;
   --fill-strong: #242f26;
   --ink: #e9efe6;
-  --narration: #c4d1c1;
-  --muted: #98a896;
+  --narration: #c7d4c4;
+  --muted: #b0c0ae;
   --primary: #e9efe6;
   --primary-hover: #f5f9f3;
   --on-primary: #0f1410;
-  --accent: #dab056;
-  --accent-hover: #e8c474;
+  --accent: #e8be64;
+  --accent-hover: #e8cd8b;
   --on-accent: #191408;
-  --danger: #e48b8c;
-  --ok: #8dc497;
+  --danger: #ffa3a3;
+  --ok: #92c99c;
   --scrim: rgba(6, 10, 7, .68);
 }
 
@@ -355,16 +355,16 @@
   --fill: #202020;
   --fill-strong: #2b2b2b;
   --ink: #f0f0f0;
-  --narration: #c7c7c7;
-  --muted: #9a9a9a;
+  --narration: #d0d0d0;
+  --muted: #bcbcbc;
   --primary: #f0f0f0;
   --primary-hover: #ffffff;
   --on-primary: #131313;
   --accent: #d9d9d9;
-  --accent-hover: #ffffff;
+  --accent-hover: #e0e0e0;
   --on-accent: #131313;
-  --danger: #e48b8b;
-  --ok: #8fc4a0;
+  --danger: #ffa3a2;
+  --ok: #93c8a4;
   --scrim: rgba(0, 0, 0, .68);
 }
 
@@ -387,7 +387,7 @@
 :root:is([data-corners="soft"], [data-corners="round"]) details.more > summary > :is(.more-val, .count),
 :root:is([data-corners="soft"], [data-corners="round"]) .field-live { padding-inline: var(--s3); }
 @media (min-width: 1000px) {
-  :root:is([data-corners="soft"], [data-corners="round"]) .palette-btn { padding: 0 var(--s3) 0 var(--s4); }
+  :root:is([data-corners="soft"], [data-corners="round"]) .palette-btn { padding: 0 var(--s4); }
 }
 @media (min-width: 721px) {
   :root:is([data-corners="soft"], [data-corners="round"]) .header-account { padding-inline: var(--s4); }
@@ -1419,7 +1419,7 @@ body.in-chat .site-footer { display: none; }
 }
 .msg-head { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .msg-name { font-family: var(--font-display); font-size: var(--t-md); font-weight: 400; color: var(--ink); font-synthesis: none; letter-spacing: .03em; }
-.msg-time { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); line-height: 1.4; opacity: .62; letter-spacing: .04em; }
+.msg-time { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); line-height: 1.4; letter-spacing: .04em; }
 .msg-body { font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-md) * var(--chat-scale)); line-height: var(--lh-read); font-optical-sizing: auto; font-feature-settings: "kern" 1, "liga" 1, "calt" 1; overflow-wrap: anywhere; max-width: 36em; }
 /* Chat font (Chat look, or Settings → Appearance): system faces, nothing extra to load. */
 :root[data-chat-font="serif"] { --chat-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
@@ -1500,7 +1500,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .msg-foot { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; min-height: 36px; margin-top: var(--s3); margin-left: -8px; }
 /* Kept in the tab order at opacity 0, so keyboard focus reveals them. */
 .msg-tools { display: flex; opacity: 0; transition: opacity var(--dur) var(--ease); }
-.msg.is-last .msg-tools { opacity: .48; }
+/* Resting tools stay at 3:1 or better (WCAG 1.4.11), just quieter than on hover. */
+.msg.is-last .msg-tools { opacity: .8; }
 .msg:focus-within .msg-tools { opacity: 1; }
 @media (hover: hover) { .msg:hover .msg-tools { opacity: 1; } }
 /* Touch screens have no hover. Tools show on the latest reply and on the
@@ -1712,7 +1713,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .series-filter + .tag-filter { margin-top: 0; }
 .series-filter button.chip { height: 32px; font-size: var(--t-ui); gap: var(--s2); }
 .series-filter button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.chip .n { font-variant-numeric: tabular-nums; font-weight: 400; opacity: .82; }
+.chip .n { font-variant-numeric: tabular-nums; font-weight: 400; }
 /* On narrow viewports, series scroll smoothly sideways with soft edge fades instead of clipping harshly. */
 @media (max-width: 700px) {
   .series-filter {
@@ -1733,7 +1734,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .series-head:first-child { margin-top: 0; }
 .series-head .n, .series-head .count, .scrap-section .card-title .n, .card-title .count {
   font-family: var(--mono); font-size: var(--t-xs); font-weight: 400; letter-spacing: .04em;
-  color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 6px; vertical-align: .1em; opacity: .85;
+  color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 6px; vertical-align: .1em;
 }
 .span-all { grid-column: 1 / -1; }
 
@@ -2260,10 +2261,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .palette-btn { width: auto; padding: 0 var(--s2); gap: var(--s2); }
 .palette-hint { display: none; }
 @media (min-width: 1000px) {
-  .palette-btn { padding: 0 var(--s2) 0 var(--s3); border: 1px solid var(--line); }
+  .palette-btn { padding: 0 var(--s3); border: 1px solid var(--line); }
   .palette-hint { display: inline-flex; }
-  /* Inside the pill the key is a pill too, the same distance from every edge. */
-  .palette-hint kbd { height: 20px; padding: 0 var(--s2); border-radius: var(--r-pill-inner); border-bottom: 0; }
 }
 kbd {
   display: inline-flex; align-items: center; min-width: 20px; height: 20px; padding: 0 var(--s1); justify-content: center;
@@ -2710,7 +2709,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 }
 .chapter-rule { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); color: var(--accent); }
 .chapter-rule span { flex: 1; height: 1px; background: var(--line); }
-.chapter-rule i { font-style: normal; font-size: var(--t-sm); line-height: 1; opacity: .85; }
+.chapter-rule i { font-style: normal; font-size: var(--t-sm); line-height: 1; }
 .chapter-title {
   font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink);
   letter-spacing: .02em; line-height: var(--lh-tight);
@@ -4168,9 +4167,17 @@ body.in-chat.kb-open {
   }
 }
 :root .site-header .palette-hint kbd {
-  background: var(--nav-surface-hover);
-  color: var(--nav-ink);
-  border-bottom-color: transparent;
+  /* The shortcut is quiet text inside the search button, not a second box in it. */
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--t-xs);
+  color: var(--nav-muted);
 }
 :root .site-header .header-account[aria-current="page"] {
   background: var(--nav-active-bg);
@@ -4239,13 +4246,14 @@ body.in-chat.kb-open {
    refined story colophon, and restrained opening-paragraph Marcellus drop cap.
    ========================================================================== */
 
-/* 1. Fine ruling, the only page texture: 1.5% ink on dark, 3.4% on light (matched
-   perceived contrast). "Faint" halves it; "Clean" removes it. */
+/* 1. Fine ruling, the only page texture, on the page canvas (never behind chat text
+   or cards): 1.5% ink on dark, 2.2% on light, kept below text. "Faint" halves it;
+   "Clean" removes it. */
 
 :root[data-theme="light"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ink) 3.4%, transparent) 0 1px,
+    color-mix(in srgb, var(--ink) 2.2%, transparent) 0 1px,
     transparent 1px 4px
   );
 }
@@ -4259,7 +4267,7 @@ body.in-chat.kb-open {
 :root[data-theme="light"][data-textures="subtle"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ink) 1.7%, transparent) 0 1px,
+    color-mix(in srgb, var(--ink) 1.1%, transparent) 0 1px,
     transparent 1px 4px
   );
 }
@@ -4272,13 +4280,6 @@ body.in-chat.kb-open {
 :root body.in-chat .chat-topbar {
   background-color: var(--bg);
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
-}
-:root[data-theme="light"] body.in-chat .chat-log {
-  background-image: var(--tex-laid-rule);
-  background-repeat: repeat;
-}
-:root[data-textures="clean"] body.in-chat .chat-log {
-  background-image: none;
 }
 :root body.in-chat .composer {
   background-color: var(--bg);
@@ -5139,12 +5140,6 @@ fieldset.field > legend.field-label,
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .palette-hint kbd {
-  box-shadow:
-    inset 1.5px 1.5px 3px var(--nm-nav-lo),
-    inset -1px -1px 2px var(--nm-nav-hi);
-}
-
 /* 5b. Shadow room for sideways-scrolling pill strips.
    overflow-x: auto also clips vertically, so a strip exactly as tall as its pills
    cuts their drop shadow flat. Pad the scroll box and pull the padding back out
@@ -5302,14 +5297,10 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .notice-card,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-ribbon,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .recap-card {
-  background-image: var(--tex-laid-rule);
+  /* Reading surfaces stay plain; the ruling belongs to the page canvas only. */
   background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
-}
-:root[data-textures="clean"]:is([data-surface="sculpted"], [data-surface="soft"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
-  background-image: none;
-  background-color: var(--nm-convex);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
   background-image: none;
