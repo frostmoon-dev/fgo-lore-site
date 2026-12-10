@@ -24,7 +24,6 @@
   /* folio cards, dialogs */
   /* architectural buttons, chips, segmented controls */
   /* concentric inner pills inside segmented/nav/badges */
-  /* Subtle organic cotton-rag paper noise overlay. */
   /* ========================================================================
      1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
      All derived structural tokens (--bg-desk, --line-*, --accent-soft)
@@ -67,7 +66,6 @@
   --r-pill-inner: 2px; /* r-pill minus the 4px track padding, so nested arcs stay concentric */
   --ease: cubic-bezier(.22, 1, .36, 1);
   --dur: 160ms;
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
   --bg: #efe8da;
   --surface: #f7f2e8;
   --raised: #fcf9f2;
@@ -475,22 +473,6 @@ body {
   font-size: var(--t-base); line-height: var(--lh-ui); -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100svh; display: flex; flex-direction: column;
-}
-/* Subtle fixed viewport paper grain so dark obsidian feels like dyed cotton rag
-   and light paper carries hue-neutral cotton-rag tooth without yellowing cool palettes. */
-:root body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
-  background-image: var(--paper-grain); opacity: .03;
-}
-:root[data-theme="light"] body::after {
-  mix-blend-mode: multiply;
-  opacity: .075;
-}
-:root[data-theme="light"][data-textures="subtle"] body::after {
-  opacity: .04;
-}
-:root[data-textures="clean"] body::after {
-  display: none;
 }
 img { display: block; max-width: 100%; }
 a { color: var(--accent); text-underline-offset: 3px; }
@@ -3321,11 +3303,11 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
 /* ==========================================================================
    Canvas texture
-   One texture on the page canvas (laid ruling on light, bookcloth on dark),
-   no glow. Cards, dialogs and focal folios stay plain.
+   One texture on the page canvas: fine laid ruling, in light and dark.
+   No grain or noise. Cards, dialogs and focal folios stay plain.
    ========================================================================== */
 
-/* Laid ruling (light) or bookcloth (dark). */
+/* Laid ruling. */
 :root body {
   isolation: isolate;
   background-color: var(--bg);
@@ -3333,14 +3315,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-size: auto;
   background-repeat: repeat;
   background-blend-mode: normal;
-}
-/* The dark masthead carries the same grain, so header and page read as one surface. */
-:root[data-theme="dark"] :is(body, .site-header) {
-  background-image: url("assets/textures/bookcloth-dark.webp");
-  background-size: 512px 512px;
-  /* Luminosity takes only the cloth's grain; hue and tone stay the palette's --bg.
-     (Soft-light with this dark image crushed every dark page to near-black.) */
-  background-blend-mode: luminosity;
 }
 
 /* Focal folios clip their portraits and stage art to the frame. */
