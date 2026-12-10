@@ -1,7 +1,7 @@
 import {
   bots, chats, lore, personas, getSettings, saveSettings, getActiveConnection, getActivePreset,
   getLorebooks, saveLorebooks, newLorebook, newLore, loreForBot, bondTier, bondLevels, BOND_KINDS, moodsOf, uid, now,
-  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints,
+  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints, saveToClipboard,
 } from "../store.js";
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
@@ -38,6 +38,7 @@ import {
 import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
+import { openClipboard } from "../chat/clipboard.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
 
 export { parseRoll, rollDice };
@@ -3007,6 +3008,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     { label: "Narrator / world event", hint: "Describe what happens around you · /narrate", onSelect: () => openNarratorDialog() },
     { label: "Roll dice", hint: "A fair roll the reply has to respect · /roll d20", onSelect: openDice },
     { heading: "Drafting" },
+    { label: "Paste from clipboard", hint: "A reply you saved from any chat · /paste", onSelect: pasteFromClipboard },
     ...(narrow.matches ? [{ label: "Ideas for what to say", hint: "Three options for your next move · Alt+S", onSelect: showIdeas }] : []),
     { label: `Translate my message into ${chatLanguage()}`, hint: "Write in any language, check, then send · Alt+T", onSelect: translateOutgoing },
   ], { align: "end" }));
@@ -3174,7 +3176,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     hideDraftBar();
     closeIdeas();
-    // Slash commands for story immersion: /card, /chat, /story, /chapter, /skip, /narrate, /roll.
+    // Slash commands for story immersion: /card, /chat, /story, /chapter, /skip, /narrate, /roll, /paste.
+    if (/^\/paste\s*$/i.test(text)) {
+      input.value = ""; clearDraft(chat.id); fitInput();
+      pasteFromClipboard();
+      return;
+    }
     if (/^\/(card|cards|fate)\s*$/i.test(text)) {
       input.value = ""; clearDraft(chat.id); fitInput();
       openCards();
@@ -3286,6 +3293,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     { cmd: "/skip", insert: "/skip ", hint: "Time skip divider · /skip Three days later" },
     { cmd: "/narrate", insert: "/narrate ", hint: "Third-person world event not spoken by you" },
     { cmd: "/roll", insert: "/roll d20 ", hint: "Roll dice the character respects · /roll 2d6+1" },
+    { cmd: "/paste", run: () => pasteFromClipboard(), hint: "Paste a reply you saved to your clipboard" },
   ];
   const slashMenu = $("#slash-menu", main);
   let slashItems = [];
@@ -3298,6 +3306,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   }
   function applySlash(item) {
     if (!item) return;
+    if (item.run) { input.value = ""; clearDraft(chat.id); closeSlash(); fitInput(); item.run(); return; }
     input.value = item.insert;
     closeSlash();
     fitInput();
@@ -3418,6 +3427,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       openMenu(btn, [
         ...(isBot && i === chat.messages.length - 1 ? [{ label: "Continue this reply", hint: "Write more from where it ends", disabled: busy, onSelect: () => generate("continue") }] : []),
         { label: "Copy", onSelect: () => copyMessage(m) },
+        { label: "Save to clipboard", hint: "Paste it into any chat later", onSelect: () => clipMessage(m) },
         { label: hasTr ? "Hide translation" : `Translate into ${myLanguage()}`, onSelect: () => (hasTr ? hideTranslation(m) : translateMessage(m)) },
         ...(isBot ? [{ label: "Check character", hint: "Does this stay true to the definition?", disabled: checking.has(m.id), onSelect: () => runCheck(m) }] : []),
         { label: "Branch from here", hint: "A new chat that continues from this message", disabled: busy, onSelect: () => branchFrom(i) },
@@ -3474,6 +3484,33 @@ export async function render(main, [botId, chatId, jumpTo]) {
       }
     }
   });
+
+  // ---------- Clipboard: save a reply here, paste it into any chat ----------
+  async function clipMessage(m) {
+    const text = currentText(m).trim();
+    if (!text) { toast("There is nothing in this message to save."); return; }
+    const { moved } = await saveToClipboard({ text, from: nameOf(m), fromRole: m.role === "user" ? "user" : "assistant", chatTitle: chat.title || "" });
+    toast(moved ? "Already in your clipboard. Moved it to the top." : "Saved to clipboard. Paste it in any chat from the + menu or /paste.", "ok");
+  }
+  // Swaps names toward whoever replies next: the chosen speaker, else this chat's character.
+  function pasteFromClipboard() {
+    const chosen = $("#speaker", main)?.value;
+    const current = (chosen && chosen !== "auto" ? botById.get(chosen) : null)?.name || bot.name;
+    openClipboard({ current, onPaste: insertIntoComposer });
+  }
+  function insertIntoComposer(text) {
+    const v = input.value;
+    const start = input.selectionStart ?? v.length;
+    const end = input.selectionEnd ?? v.length;
+    const before = v.slice(0, start);
+    const gap = before.trim() ? (/\n\s*$/.test(before) ? "" : "\n\n") : "";
+    input.value = (before.trim() ? before : "") + gap + text + v.slice(end);
+    const caret = input.value.length - v.slice(end).length;
+    fitInput();
+    saveDraft(chat.id, input.value);
+    input.focus();
+    input.setSelectionRange(caret, caret);
+  }
 
   async function copyMessage(m) {
     try { await navigator.clipboard.writeText(currentText(m)); toast("Copied."); }
@@ -4093,6 +4130,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     return [
       c("New chat", () => $("#new-chat", main).click(), "start fresh"),
       c("Draw a Turning Point card", openCards, "fate tarot deck twist spark prompt card", "/card"),
+      c("Paste from clipboard", pasteFromClipboard, "clipboard saved reply paste snippet", "/paste"),
       c(stageOn() ? "Hide character stage" : "Show character stage", toggleStage, "visual novel portrait sprite stage side", "Alt+V"),
       c("Find in this chat", () => chatFind.open(), "search filter jump message", "Ctrl+F"),
       c("Memory", openMemory, "summary remember"),

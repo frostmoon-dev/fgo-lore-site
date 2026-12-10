@@ -3,10 +3,10 @@
 // (via Supabase OAuth + RLS), local writes are debounced and synced per-record,
 // and remote changes are pulled on load, tab focus, and reconnect.
 import { db, onWrite } from "./db.js";
-import { notifyChange, wipeAll, seed } from "./store.js";
+import { notifyChange, wipeAll, seed, mergeClipboard } from "./store.js";
 
 const SYNC_STORES = ["bots", "personas", "chats", "lore"];
-const SYNC_KV_KEYS = new Set(["settings", "connections", "presets", "lorebooks", "botPersonas"]);
+const SYNC_KV_KEYS = new Set(["settings", "connections", "presets", "lorebooks", "botPersonas", "clipboard"]);
 const MAX_BATCH_BYTES = 2_400_000; // safely below Vercel's 4.5 MB request body cap
 const MAX_BATCH_COUNT = 80;
 const PUSH_DEBOUNCE_MS = 700;
@@ -175,6 +175,15 @@ async function applyRemoteRecords(records) {
         const existing = await db.getKV("connections", []);
         const localById = new Map(existing.map((c) => [c.id, c]));
         nextVal = nextVal.map((c) => ({ ...c, apiKey: c.apiKey || localById.get(c.id)?.apiKey || "" }));
+      }
+      // The clipboard merges instead of replacing, so saves made on two devices
+      // both survive. If the merge holds something the cloud lacks, push it back.
+      if (r.record_id === "clipboard") {
+        const merged = mergeClipboard(await db.getKV("clipboard", null), nextVal);
+        const same = JSON.stringify(merged) === JSON.stringify(mergeClipboard(nextVal, null));
+        await db.setKV("clipboard", merged, { silent: same });
+        changed = true;
+        continue;
       }
       await db.setKV(r.record_id, nextVal, { silent: true });
       changed = true;
