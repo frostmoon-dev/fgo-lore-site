@@ -9,7 +9,7 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are preloaded in index.html.
+// Instrument Serif, Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are preloaded in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
   { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
@@ -33,9 +33,9 @@ export const CHAT_FONTS = [
 export const SITE_FONTS = CHAT_FONTS.filter((f) => ["sourcesans", "publicsans", "alegreyasans", "karla", "clear", "plain"].includes(f.key));
 
 export const HEAD_FONTS = [
+  { key: "instrument", label: "Instrument Serif (tall editorial serif)", stack: `"Instrument Serif", ${SERIF}` },
   { key: "marcellus", label: "Marcellus (classical flared serif)", stack: `"Marcellus", "Piazzolla", ${SERIF}` },
   { key: "piazzolla", label: "Piazzolla (literary press serif)", stack: `"Piazzolla", ${SERIF}` },
-  { key: "instrument", label: "Instrument Serif (tall editorial serif)", stack: `"Instrument Serif", ${SERIF}`, href: gf("Instrument+Serif:ital@0;1") },
   { key: "baskervville", label: "Baskervville (engraved print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
   { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
   { key: "alegreya", label: "Alegreya (calligraphic literary)", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
@@ -61,6 +61,27 @@ const LEGACY_FONT_KEY = {
 // 6 distinct, zero-overlap built-in Color Themes (pure color — never override fonts or corners).
 // Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
+  {
+    key: "nightshade",
+    label: "Nightshade",
+    about: "Dusk violet and rose-pale ink, with antique gold for dialogue. The default look.",
+    swatch: ["#efebf2", "#2a2238", "#8c3d6a"],
+    dark: ["#16131f", "#f0d9e4", "#f4c3da"],
+    modes: {
+      light: {
+        bg: "#efebf2", surface: "#f8f5f9", raised: "#ffffff",
+        ink: "#1e1828", narration: "#3d3448", muted: "#5f5469",
+        primary: "#2a2238", accent: "#8c3d6a", spark: "#6e4a0a",
+        danger: "#9b2c3e", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#16131f", surface: "#1f1b29", raised: "#251f2f",
+        ink: "#f3dce7", narration: "#e3cad6", muted: "#cdb7c5",
+        primary: "#f0d9e4", accent: "#f4c3da", spark: "#ebc98a",
+        danger: "#fda2ae", ok: "#93c9a8",
+      },
+    },
+  },
   {
     key: "paper",
     label: "Dark Magic Academia",
@@ -207,7 +228,8 @@ export const TEXTURES = [["fgo", "Ruled"], ["subtle", "Faint"], ["clean", "Clean
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
 export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 
-const DEFAULTS = { palette: "paper", chatFont: "newsreader", siteFont: "sourcesans", headFont: "marcellus", corners: "sharp", accent: "" };
+// What a browser gets when it has saved nothing (keep in step with theme-init.js).
+const DEFAULTS = { palette: "nightshade", chatFont: "newsreader", siteFont: "sourcesans", headFont: "instrument", corners: "round", accent: "" };
 const PREF_DEFAULTS = {
   theme: "dark",
   textSize: "md",
@@ -219,7 +241,7 @@ const PREF_DEFAULTS = {
   chatPic: "lg",
   measure: "balanced",
   textures: "fgo",
-  surfaceStyle: "flat",
+  surfaceStyle: "sculpted",
   avatarShape: "circle",
   chatDensity: "balanced",
 };
@@ -432,7 +454,8 @@ export function allThemes() {
 
 export function resolvePaletteKey(raw) {
   const key = String(raw ?? "").trim();
-  if (!key || key === "academia" || key === "default") return DEFAULTS.palette;
+  if (key === "academia") return "paper";
+  if (!key || key === "default") return DEFAULTS.palette;
   if (BUILTIN_KEYS.has(key)) return key;
   if (getCustomThemes().some((t) => t.id === key)) return key;
   return DEFAULTS.palette;
@@ -583,9 +606,20 @@ export function setPref(key, value) {
   }
   const attr = PREF_DATA_ATTR[key];
   if (attr) {
-    if (next === def) delete root.dataset[attr];
+    // The stylesheet's own default is "no attribute"; the surface default is
+    // Neomorphic, which the stylesheet only draws with the attribute set.
+    if (next === def && key !== "surfaceStyle") delete root.dataset[attr];
     else root.dataset[attr] = next;
   }
+}
+
+/** Back to the default look: colour theme, accent, fonts and layout. Mode and imported themes stay. */
+export function resetLooks() {
+  for (const k of Object.keys(DEFAULTS)) {
+    try { localStorage.removeItem(k); } catch { /* private mode */ }
+  }
+  for (const k of Object.keys(PREF_DEFAULTS)) if (k !== "theme") setPref(k, PREF_DEFAULTS[k]);
+  applyLooks();
 }
 
 export function captureLookSnapshot() {
