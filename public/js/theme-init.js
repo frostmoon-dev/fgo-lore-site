@@ -1,6 +1,8 @@
 // Runs before paint so the saved theme, custom theme CSS, and text sizes apply without a flash.
 const root = document.documentElement;
-const BUILTIN_PALETTES = new Set(["paper", "storm", "frostmoon", "sith", "avalon", "mono"]);
+// Defaults for a browser that has saved nothing: keep in step with DEFAULTS in looks.js.
+const DEFAULT_PALETTE = "nightshade";
+const BUILTIN_PALETTES = new Set(["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono"]);
 try {
   const t = localStorage.getItem("theme");
   const dark = t ? t === "dark" : true;
@@ -9,8 +11,8 @@ try {
   const chatText = localStorage.getItem("chatTextSize");
 
   // Validate saved palette (built-in or imported custom theme); gracefully migrate retired IDs to default.
-  const rawPalette = localStorage.getItem("palette") ?? "paper";
-  let palette = "paper";
+  const rawPalette = localStorage.getItem("palette") ?? DEFAULT_PALETTE;
+  let palette = DEFAULT_PALETTE;
   if (BUILTIN_PALETTES.has(rawPalette)) {
     palette = rawPalette;
   } else {
@@ -41,14 +43,13 @@ try {
   if (chatRead) root.dataset.chatRead = chatRead;
   const chatStage = localStorage.getItem("chatStage");
   if (chatStage) root.dataset.chatStage = chatStage;
-  const corners = localStorage.getItem("corners");
-  if (corners) root.dataset.corners = corners;
+  const corners = localStorage.getItem("corners") ?? "round";
+  if (corners !== "sharp") root.dataset.corners = corners;
   const measure = localStorage.getItem("measure");
   if (measure) root.dataset.measure = measure;
   const textures = localStorage.getItem("textures");
   if (textures) root.dataset.textures = textures;
-  const surfaceStyle = localStorage.getItem("surfaceStyle");
-  if (surfaceStyle) root.dataset.surface = surfaceStyle;
+  root.dataset.surface = localStorage.getItem("surfaceStyle") ?? "sculpted";
   const avatarShape = localStorage.getItem("avatarShape");
   if (avatarShape) root.dataset.avatarShape = avatarShape;
   const chatDensity = localStorage.getItem("chatDensity");

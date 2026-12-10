@@ -5,7 +5,7 @@ import { getSyncState, onSyncChange } from "../sync.js";
 import {
   CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
-  allThemes, getCustomThemes, saveCustomTheme, deleteCustomTheme, parseThemeJSON, exportCurrentThemeJSON,
+  allThemes, getCustomThemes, saveCustomTheme, deleteCustomTheme, parseThemeJSON, exportCurrentThemeJSON, resetLooks,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
   fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
   paletteSwatchesHTML, contrast, isHex,
@@ -213,6 +213,11 @@ export async function render(main) {
             <input type="checkbox" id="sync-looks-set" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
             <span>Sync appearance preferences across devices<small>Mirrors your color theme, imported custom themes, fonts, and layout choices into your synced library.</small></span>
           </label>
+
+          <div class="field">
+            <div class="actions"><button type="button" class="btn btn-sm" id="reset-looks">Reset to default look</button></div>
+            <p class="hint">Puts the color theme, accent, fonts, and layout back to Nightshade's defaults. Light or dark mode and your imported themes stay.</p>
+          </div>
         </div>
       </div>
 
@@ -582,6 +587,19 @@ export async function render(main) {
     paintAccent();
     persistAppearanceSnapshot();
     toast(`Removed theme “${target.name}”.`);
+  });
+
+  $("#reset-looks", main).addEventListener("click", async () => {
+    const ok = await confirmDialog({
+      title: "Reset to the default look?",
+      body: "Color theme, accent, fonts, and layout go back to the defaults. Your characters and stories are not touched.",
+      confirm: "Reset look",
+    });
+    if (!ok) return;
+    resetLooks();
+    persistAppearanceSnapshot();
+    await render(main);
+    toast("Back to the default look.", "ok");
   });
 
   $("#export-theme-btn", main).addEventListener("click", () => {

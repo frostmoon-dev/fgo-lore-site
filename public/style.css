@@ -32,7 +32,7 @@
      ======================================================================== */
   /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
   --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Marcellus", "Piazzolla", Georgia, "Times New Roman", serif;
+  --font-display: "Instrument Serif", "Marcellus", Georgia, "Times New Roman", serif;
   --chat-font: "Newsreader", Georgia, "Times New Roman", serif;
   --mono: "Courier Prime", ui-monospace, "SF Mono", Consolas, monospace;
   --s1: 4px;
@@ -185,6 +185,52 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+/* 1b. Nightshade (default) — dusk violet, rose-pale ink and antique gold.
+   The site's default look: Instrument Serif headings, round corners and the
+   Neomorphic surface are its defaults too (see theme-init.js and looks.js). */
+:root[data-palette="nightshade"] {
+  --bg: #efebf2;
+  --surface: #f8f5f9;
+  --raised: #ffffff;
+  --fill: #e6e0eb;
+  --fill-strong: #dad2e1;
+  --ink: #1e1828;
+  --narration: #3d3448;
+  --muted: #5f5469;
+  --primary: #2a2238;
+  --primary-hover: #3a3050;
+  --on-primary: #f8f5f9;
+  --accent: #8c3d6a;
+  --accent-hover: #73305a;
+  --on-accent: #ffffff;
+  --danger: #9b2c3e;
+  --ok: #2f6646;
+  --spark: #6e4a0a;
+  --spark-tint: #f6ead6;
+  --scrim: rgba(18, 12, 28, .5);
+}
+:root[data-palette="nightshade"][data-theme="dark"] {
+  --bg: #16131f;
+  --surface: #1f1b29;
+  --raised: #251f2f;
+  --fill: #221d2c;
+  --fill-strong: #2c2638;
+  --ink: #f3dce7;
+  --narration: #e3cad6;
+  --muted: #cdb7c5;
+  --primary: #f0d9e4;
+  --primary-hover: #f8e8ef;
+  --on-primary: #241e2e;
+  --accent: #f4c3da;
+  --accent-hover: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  --on-accent: #241e2e;
+  --danger: #fda2ae;
+  --ok: #93c9a8;
+  --spark: #ebc98a;
+  --spark-tint: #30271a;
+  --scrim: rgba(8, 6, 14, .7);
 }
 
 /* 2. Storm & Study — Midnight navy masthead, misty slate canvas, cool paper folios & slate-blue accent */
