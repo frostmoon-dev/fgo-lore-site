@@ -4245,13 +4245,14 @@ body.in-chat.kb-open {
    refined story colophon, and restrained opening-paragraph Marcellus drop cap.
    ========================================================================== */
 
-/* 1. Fine ruling, the only page texture: 1.5% ink on dark, 3.4% on light (matched
-   perceived contrast). "Faint" halves it; "Clean" removes it. */
+/* 1. Fine ruling, the only page texture, on the page canvas (never behind chat text
+   or cards): 1.5% ink on dark, 2.2% on light, kept below text. "Faint" halves it;
+   "Clean" removes it. */
 
 :root[data-theme="light"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ink) 3.4%, transparent) 0 1px,
+    color-mix(in srgb, var(--ink) 2.2%, transparent) 0 1px,
     transparent 1px 4px
   );
 }
@@ -4265,7 +4266,7 @@ body.in-chat.kb-open {
 :root[data-theme="light"][data-textures="subtle"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ink) 1.7%, transparent) 0 1px,
+    color-mix(in srgb, var(--ink) 1.1%, transparent) 0 1px,
     transparent 1px 4px
   );
 }
@@ -4278,13 +4279,6 @@ body.in-chat.kb-open {
 :root body.in-chat .chat-topbar {
   background-color: var(--bg);
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
-}
-:root[data-theme="light"] body.in-chat .chat-log {
-  background-image: var(--tex-laid-rule);
-  background-repeat: repeat;
-}
-:root[data-textures="clean"] body.in-chat .chat-log {
-  background-image: none;
 }
 :root body.in-chat .composer {
   background-color: var(--bg);
@@ -5302,14 +5296,10 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .notice-card,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-ribbon,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .recap-card {
-  background-image: var(--tex-laid-rule);
+  /* Reading surfaces stay plain; the ruling belongs to the page canvas only. */
   background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
-}
-:root[data-textures="clean"]:is([data-surface="sculpted"], [data-surface="soft"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
-  background-image: none;
-  background-color: var(--nm-convex);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
   background-image: none;
