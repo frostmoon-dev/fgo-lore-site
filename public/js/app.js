@@ -51,7 +51,28 @@ let currentHash = location.hash;
 let skipNext = false;
 
 let hasRouted = false;
+let routeSeq = 0;
+let lastPageKey = null;
+let slideSeq = 0;
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Page slide between routes, using the browser's view transitions. Only <main>
+// moves; the header and footer stay still. Browsers without view transitions,
+// and anyone who asks for less motion, keep the plain fade (.route-in).
+const canSlide = () => typeof document.startViewTransition === "function" && !prefersReducedMotion() && !document.hidden;
+async function slidePage(dir, update) {
+  const root = document.documentElement;
+  const mine = ++slideSeq;
+  const clear = () => { if (mine === slideSeq) delete root.dataset.pageSlide; };
+  root.dataset.pageSlide = dir;
+  let t;
+  try { t = document.startViewTransition(update); }
+  catch { clear(); return update(); }
+  t.finished.catch(() => {}).finally(clear);
+  t.ready.catch(() => {});
+  await t.updateCallbackDone.catch(() => {});
+}
 const announceRoute = (text) => {
   const el = $("#route-announce");
   if (!el) return;
@@ -78,10 +99,14 @@ async function route() {
     if (!leave) { skipNext = true; location.hash = currentHash; return; }
   }
   const fromNav = hasRouted && (document.activeElement === document.body || document.activeElement?.closest(".site-header, .site-footer"));
+  const firstRoute = !hasRouted;
   hasRouted = true;
   currentHash = location.hash;
+  const seq = ++routeSeq;
   setNavOpen(false);
+  const prevDepth = depth;
   trackDepth();
+  const dir = depth < prevDepth ? "back" : "forward";
   document.title = "MoonPaper";
   current?.cleanup?.();
   current = null;
@@ -106,19 +131,39 @@ async function route() {
   const activeNav = $(`[data-nav="${match.nav}"]`);
   activeNav?.setAttribute("aria-current", "page");
   activeNav?.scrollIntoView({ inline: "center", block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  main.innerHTML = "";
-  // Only show a placeholder when loading is slow enough to notice.
-  const slow = setTimeout(() => { main.innerHTML = skeletonHTML(match.nav); }, 120);
-  try {
-    const view = await match.load();
-    current = (await view.render(main, match.m.slice(1))) ?? null;
-  } catch (err) {
-    console.error(err);
-    main.innerHTML = `<div class="wrap page"><div class="note bad" role="alert">${esc(err.message)}</div></div>`;
+  // Start loading the page's code. If it arrives quickly, the old page
+  // slides out and the new one in; if not, show a placeholder as before.
+  const loading = match.load();
+  const key = path.replace(/\?.*$/, "");
+  const animate = !firstRoute && key !== lastPageKey && canSlide()
+    && await Promise.race([loading.then(() => true, () => true), wait(150).then(() => false)]);
+  lastPageKey = key;
+  if (seq !== routeSeq) return; // a newer navigation took over while this one waited
+
+  const swap = async () => {
+    main.innerHTML = "";
+    // Only show a placeholder when loading is slow enough to notice.
+    const slow = setTimeout(() => { main.innerHTML = skeletonHTML(match.nav); }, 120);
+    try {
+      const view = await loading;
+      current = (await view.render(main, match.m.slice(1))) ?? null;
+    } catch (err) {
+      console.error(err);
+      main.innerHTML = `<div class="wrap page"><div class="note bad" role="alert">${esc(err.message)}</div></div>`;
+    }
+    clearTimeout(slow);
+    if (!path.startsWith("/chat")) window.scrollTo({ top: 0 });
+  };
+  if (animate) {
+    let job;
+    // The screen holds still while the update runs, so cap that wait: a slow page
+    // slides in with whatever it has shown so far and finishes in place.
+    await slidePage(dir, () => Promise.race([job = swap(), wait(220)]));
+    await job;
+  } else {
+    await swap();
+    main.firstElementChild?.classList.add("route-in");
   }
-  clearTimeout(slow);
-  main.firstElementChild?.classList.add("route-in");
-  if (!path.startsWith("/chat")) window.scrollTo({ top: 0 });
   if (fromNav || document.activeElement === document.body) main.focus({ preventScroll: true });
   const heading = $("h1", main)?.textContent?.trim() || document.title;
   if (fromNav && heading) announceRoute(heading);

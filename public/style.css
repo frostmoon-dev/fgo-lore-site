@@ -2075,9 +2075,20 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
   .msg.flash .msg-body { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
 }
 
-/* Each page fades in when it is ready. Opacity only, so fixed panels inside keep their place. */
+/* Each page fades in when it is ready. Opacity only, so fixed panels inside keep their place.
+   Where the browser has view transitions, app.js slides the page instead: only <main> moves
+   (forward from the right, Back from the left) and the header and footer stay still. The
+   reduced-motion rule above turns these off too; app.js also skips the slide there. */
 .route-in { animation: route-in 180ms var(--ease); }
 @keyframes route-in { from { opacity: 0; } }
+:root[data-page-slide] #main { view-transition-name: page; }
+::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation: page-out 110ms ease-out both; }
+::view-transition-new(page) { animation: page-in 260ms var(--ease) both; }
+:root[data-page-slide="back"]::view-transition-new(page) { animation-name: page-in-back; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateX(18px); } }
+@keyframes page-in-back { from { opacity: 0; transform: translateX(-18px); } }
 .nav-pair .icon-btn:disabled { color: var(--line-strong); background: none; }
 .nav-pair .icon-btn[aria-current="page"] { background: var(--raised); box-shadow: var(--shadow-1); }
 
