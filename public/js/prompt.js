@@ -645,9 +645,15 @@ export function buildPrompt({
   const parts = [mainInst];
   const about = [bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n");
   if (about) parts.push(`## ${names.char}\n${m(about)}`);
+  // The canon sheet: checked facts and rules, built once from the web and read
+  // by the person. It sits in the stable front of the prompt, so providers that
+  // cache repeated prompts send it again for very little.
+  const canon = !asUser && bot.canon?.trim() ? clip(bot.canon.trim(), 4000) : "";
+  if (canon) parts.push(`## ${names.char}: canon sheet (checked facts and rules; when anything else disagrees, follow this)\n${m(canon)}`);
   if (group) {
     parts.push("## Others in the scene\n" + cast.map((c) =>
-      `### ${c.name}\n${m(clip([c.description, c.personality && `Personality: ${c.personality}`].filter(Boolean).join("\n\n"), 1600))}`).join("\n\n"));
+      `### ${c.name}\n${m(clip([c.description, c.personality && `Personality: ${c.personality}`].filter(Boolean).join("\n\n"), 1600))}` +
+      (c.canon?.trim() ? `\n\nCanon sheet:\n${m(clip(c.canon.trim(), 1200))}` : "")).join("\n\n"));
   }
   // Prevent default card scenario era/location bleed once Anti-Drift tracks an active setting
   // or the chat has advanced beyond the opening sliding window.
@@ -771,6 +777,7 @@ export function buildPrompt({
       "(for example one bold, one careful, one that changes direction). Never mention them in the story."].join("\n\n");
   }
   post = [post, avoidRule(settings), DASH_HYGIENE_RULE].filter(Boolean).join("\n\n");
+  if (canon) post = [post, `Stay true to ${names.char}'s canon sheet: never contradict its facts or break its rules.`].join("\n\n");
   if (antiDrift && continuation && !asUser) {
     post = [post, CONTINUE_GROUNDING_RULE].join("\n\n");
   }

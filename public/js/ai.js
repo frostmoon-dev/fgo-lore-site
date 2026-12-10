@@ -249,6 +249,35 @@ export async function extractVoiceAnchorAI({ bot, model = "", names, signal }) {
   return clean;
 }
 
+// ---------- Canon sheet ----------
+// Boils chosen web search results down into a short sheet of checked facts
+// and rules. It is built once, read by the person, and then sent with every
+// reply, so it stays short and only states what the sources support.
+export const CANON_MAX = 4000;
+export async function writeCanonSheet({ bot, model = "", sources, focus = "", signal }) {
+  const name = bot.name || "the character";
+  const system =
+    `You write a canon sheet for ${name}, used to keep a roleplay character accurate. ` +
+    "Use only facts the sources support; when sources disagree, prefer the most authoritative and leave out what is unclear. " +
+    "Never invent facts. Leave out plot spoilers past the character's introduction unless the focus asks for them. " +
+    "Write plain text, 200 to 450 words, with exactly these headings, each on its own line, followed by short lines that start with \"- \":\n" +
+    "Core facts\nPersonality\nHow they speak\nRelationships\nNever\n" +
+    "Core facts: identity, age or era, role, abilities, appearance markers. How they speak: tone, forms of address, verbal habits, words they would never use. " +
+    "Never: hard rules that would break the character (for example a title they always use, or a thing they would never do). " +
+    "Use {{user}} for the person they talk to. No intro, no notes, no sources list.";
+  const user = [
+    `Character: ${name}${bot.series ? ` (${bot.series})` : ""}`,
+    focus.trim() && `Focus: ${focus.trim()}`,
+    bot.description?.trim() && `Current definition (may be thin or wrong; the sources win when they disagree):\n${clip(bot.description, 2500)}`,
+    "Sources:\n" + sources.map((s, i) => `[${i + 1}] ${s.title}${s.site ? ` · ${s.site}` : ""}\n${s.summary || s.snippet}`).join("\n\n"),
+  ].filter(Boolean).join("\n\n");
+  const text = await ask([{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: 1200, temperature: 0.2, signal });
+  const sheet = text.replace(/^```\w*\n?|```$/g, "").trim().slice(0, CANON_MAX);
+  if (!/core facts/i.test(sheet) || sheet.length < 80) throw new Error("The model did not write a usable canon sheet. Try again, or pick different sources.");
+  return sheet;
+}
+
 // ---------- Lore suggestions ----------
 
 export async function suggestLore({ bot, model = "", names, lines, existing, signal }) {
@@ -366,13 +395,16 @@ export async function sortDefinition({ text, signal }) {
 
 export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", signal }) {
   const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
+  const canon = bot.canon?.trim() ? applyMacros(bot.canon, names) : "";
   const system =
     `You are an editor checking whether a roleplay reply stays true to ${names.char}. ` +
-    "Compare the reply with the character definition, active world state, and the recent context. Flag only real breaks: out-of-character behaviour or voice, " +
+    "Compare the reply with the character definition, the canon sheet if there is one (checked facts and rules that win over the definition), " +
+    "active world state, and the recent context. Flag only real breaks: out-of-character behaviour or voice, breaking a canon rule, " +
     `contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences. ` +
     'Answer with JSON only: {"ok": true or false, "issues": [short strings, at most 4], "fix": "one sentence on how to fix it, or empty"}.';
   const user = [
     `Character definition:\n${clip(definition, 6000)}`,
+    canon && `Canon sheet:\n${clip(canon, 4000)}`,
     voiceAnchorXml && `Voice Anchor (target cadence):\n${voiceAnchorXml}`,
     worldStateXml && `Current state ledger:\n${worldStateXml}`,
     `Recent context:\n${clip(context, 3000)}`,

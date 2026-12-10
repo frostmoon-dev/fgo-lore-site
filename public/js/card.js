@@ -97,6 +97,12 @@ function fromCard(json) {
     ...(ext.contentMode === "safe" ? { contentMode: "safe" } : {}),
     ...(typeof ext.look?.palette === "string" ? { look: { palette: ext.look.palette, ...(ext.look.season ? { season: String(ext.look.season) } : {}) } } : {}),
     ...(ext.bondKind ? { bondKind: ext.bondKind, bondLevels: ext.bondLevels ?? null, bondMilestones: ext.bondMilestones !== false } : {}),
+    ...(typeof ext.canon === "string" && ext.canon.trim() ? {
+      canon: ext.canon.trim().slice(0, 4000),
+      canonSources: (Array.isArray(ext.canonSources) ? ext.canonSources : [])
+        .filter((x) => /^https?:\/\//i.test(String(x?.url ?? ""))).slice(0, 12)
+        .map((x) => ({ title: String(x.title ?? x.url).slice(0, 200), url: String(x.url).slice(0, 500) })),
+    } : {}),
   });
   const lore = (d.character_book?.entries ?? []).map((e, i) =>
     newLore({
@@ -210,6 +216,7 @@ export function toCard(bot, loreEntries = []) {
         tagline: bot.tagline, series: bot.series ?? "", model: bot.model, gen: bot.gen,
         character_voice_anchor: Array.isArray(bot.character_voice_anchor) ? bot.character_voice_anchor.filter(Boolean).slice(0, 3) : [],
         bondKind: bot.bondKind, bondLevels: bot.bondLevels, bondMilestones: bot.bondMilestones, contentMode: bot.contentMode, look: bot.look ?? undefined,
+        ...(bot.canon?.trim() ? { canon: bot.canon.trim(), canonSources: bot.canonSources ?? [] } : {}),
       } },
     },
   };

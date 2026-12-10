@@ -4,6 +4,7 @@ import { estimateTokens } from "../prompt.js";
 import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
 import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
+import { openCanonBuilder, hostOf } from "../canon.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
 import { getSyncState } from "../sync.js";
 import { shareUrlForSlug } from "../community.js";
@@ -35,6 +36,7 @@ const CARD_PARTS = [
   { key: "greetings", label: "First message and alternate openings", fields: ["greeting", "altGreetings"],
     has: (c) => !!(c.greeting.trim() || c.altGreetings.length) },
   { key: "examples", label: "Example dialogue", fields: ["examples"], tokens: true },
+  { key: "canon", label: "Canon sheet", fields: ["canon", "canonSources"], has: (c) => !!c.canon?.trim(), tokens: true },
   { key: "prompts", label: "System prompt and post-history overrides", fields: ["systemPrompt", "postHistory"] },
   { key: "creatorNotes", label: "Creator notes", fields: ["creatorNotes"] },
   { key: "avatar", label: "Picture", fields: ["avatar"], only: (c) => !!c.avatar },
@@ -60,6 +62,8 @@ export async function render(main, [id]) {
   bot.series ??= "";
   bot.realTime ??= false;
   bot.thoughts ??= false;
+  bot.canon ??= "";
+  bot.canonSources ??= [];
   bot.trackerLines ??= [];
   bot.character_voice_anchor = normalizeVoiceAnchor(bot.character_voice_anchor ?? []);
   bot.look = validLook(bot.look);
@@ -197,6 +201,21 @@ export async function render(main, [id]) {
                     <input type="text" id="va-1" value="${esc(bot.character_voice_anchor[1] ?? "")}" placeholder="Line 2: *Grounded physical beat showing guarded pride or tension*" autocomplete="off">
                     <input type="text" id="va-2" value="${esc(bot.character_voice_anchor[2] ?? "")}" placeholder="Line 3: Blunt, unpolished line showing how they speak under pressure" autocomplete="off">
                   </div>
+                </div>
+              </details>
+
+              <details class="more" id="canon-box" ${bot.canon.trim() ? "open" : ""}>
+                <summary>Canon sheet <span class="count" id="canon-count"></span></summary>
+                <div class="field" style="margin-top:var(--s3)">
+                  <div class="field-head">
+                    <label class="field-label" for="canon">Checked facts and rules</label>
+                    <div class="actions" style="gap:var(--s2)">
+                      <button type="button" class="btn btn-sm btn-quiet" id="canon-build">Build from the web</button>
+                    </div>
+                  </div>
+                  <p class="hint" id="canon-hint">Sent with every reply so this character stays accurate, and used by Check character. Build it from the web, then read it through: anything here wins over the definition.</p>
+                  <textarea id="canon" class="tall" maxlength="4000" aria-describedby="canon-hint" placeholder="Core facts, personality, how they speak, relationships, and what they would never do.">${esc(bot.canon)}</textarea>
+                  <p class="hint canon-sources" id="canon-sources"></p>
                 </div>
               </details>
 
@@ -467,6 +486,40 @@ export async function render(main, [id]) {
     }
   });
 
+  // ---- Canon sheet ----
+  function paintCanon() {
+    const text = val("#canon").trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    $("#canon-count", main).textContent = words ? `${words} words` : "none";
+    const src = text ? bot.canonSources : [];
+    const el = $("#canon-sources", main);
+    el.hidden = !src.length;
+    el.innerHTML = src.length ? `Sources: ${src.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.title)}">${esc(hostOf(x.url) || x.title)}</a>`).join(" · ")}` : "";
+  }
+  $("#canon", main).addEventListener("input", paintCanon);
+  $("#canon-build", main).addEventListener("click", () => {
+    collect();
+    openCanonBuilder({
+      bot,
+      onDone: async (sheet, sources) => {
+        const box = $("#canon", main);
+        if (box.value.trim() && !(await confirmDialog({
+          title: "Replace the canon sheet?",
+          body: "The new sheet takes the place of the one in the box. You can still leave without saving to keep the old one.",
+          confirm: "Replace",
+        }))) return;
+        box.value = sheet;
+        bot.canonSources = sources;
+        $("#canon-box", main).open = true;
+        paintCanon(); update();
+        box.focus({ preventScroll: true });
+        box.scrollIntoView({ block: "center" });
+        toast("Canon sheet written. Read it through, fix anything wrong, then save.", "ok");
+      },
+    });
+  });
+  paintCanon();
+
   // ---- Read form into bot ----
   function collect() {
     bot.name = val("#name").trim();
@@ -477,6 +530,8 @@ export async function render(main, [id]) {
     bot.series = seriesNames.find((n) => n.toLowerCase() === bot.series.toLowerCase()) ?? bot.series;
     for (const k of ["description", "greeting", "scenario", "examples", "personality", "systemPrompt", "postHistory", "creatorNotes"]) bot[k] = val(`#${k}`);
     bot.character_voice_anchor = normalizeVoiceAnchor([val("#va-0"), val("#va-1"), val("#va-2")]);
+    bot.canon = val("#canon").trim().slice(0, 4000);
+    if (!bot.canon) bot.canonSources = [];
     bot.model = val("#model").trim();
     bot.lorebookIds = $$("[data-book]", main).filter((c) => c.checked && !c.disabled).map((c) => c.dataset.book);
     bot.bondEnabled = $("#bond-on", main).checked;
@@ -866,6 +921,7 @@ export async function render(main, [id]) {
     if (on("prompts")) { set("systemPrompt", src.systemPrompt); set("postHistory", src.postHistory); }
     if (on("greetings")) { set("greeting", src.greeting); bot.altGreetings = [...src.altGreetings]; paintAlts(); }
     if (on("avatar")) { bot.avatar = src.avatar; paintAvatar(); }
+    if (on("canon")) { bot.canonSources = [...(src.canonSources ?? [])]; set("canon", src.canon); }
     if (on("settings")) {
       set("model", src.model);
       for (const k of ["temperature", "max_tokens", "top_k", "repetition_penalty"]) {
@@ -903,8 +959,9 @@ export async function render(main, [id]) {
       if (p.key === "greetings") return `First message${card.altGreetings.length ? ` and ${card.altGreetings.length} more opening${card.altGreetings.length === 1 ? "" : "s"}` : ""}. Replaces all openings here.`;
       if (p.key === "avatar") return "The card's picture.";
       if (p.tokens) {
-        const was = p.fields.map((f) => bot[f]).join("");
-        return `${tok(p.fields.map((f) => card[f]).join(""))}${was.trim() ? `, replacing ${tok(was)}` : ""}`;
+        const text = (o) => p.fields.map((f) => (typeof o[f] === "string" ? o[f] : "")).join("");
+        const was = text(bot);
+        return `${tok(text(card))}${was.trim() ? `, replacing ${tok(was)}` : ""}`;
       }
       return "";
     };
