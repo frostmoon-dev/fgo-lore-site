@@ -78,7 +78,7 @@ export async function openCanonBuilder({ bot, onDone }) {
     const start = new Set(order.filter(([, s], k) => k < PICK_FIRST && (s >= 1 || order.every(([, x]) => !x))).map(([i]) => i));
     box.innerHTML = `
       <p class="hint">Tick the pages to trust. Leave out pages about other characters, fan theories or spoilers you do not want.</p>
-      <div class="pick-list">${results.map((r, i) => `
+      <div class="canon-scroll"><div class="pick-list">${results.map((r, i) => `
         <label class="pick-card">
           <input type="checkbox" data-src="${i}" ${start.has(i) ? "checked" : ""}>
           <span class="grow">
@@ -86,7 +86,7 @@ export async function openCanonBuilder({ bot, onDone }) {
             <small>${esc([r.site || hostOf(r.url), r.date && r.date.slice(0, 10)].filter(Boolean).join(" · "))}</small>
             ${r.snippet ? `<small class="canon-snippet">${esc(r.snippet)}</small>` : ""}
           </span>
-        </label>`).join("")}</div>`;
+        </label>`).join("")}</div></div>`;
     paintCount();
   }
 
