@@ -3,8 +3,9 @@ import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { estimateTokens } from "../prompt.js";
 import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
-import { draftBot, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
+import { draftBot, draftCanonBot, writeCanonSheet, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
 import { openCanonBuilder, hostOf } from "../canon.js";
+import { openSourcePicker } from "../sources.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
 import { getSyncState } from "../sync.js";
 import { shareUrlForSlug } from "../community.js";
@@ -87,11 +88,15 @@ export async function render(main, [id]) {
     <details class="more" id="idea-box" ${isNew && !pasting ? "open" : ""}>
       <summary>Start from an idea</summary>
       <div class="form-grid" style="margin-top:var(--s3)">
-        <p class="hint">Describe the character in a line or two. The model drafts the name, definition, scenario,
+        <div class="segmented" role="radiogroup" aria-label="Kind of character">
+          <label><input type="radio" name="idea-kind" value="original" checked><span>Original</span></label>
+          <label><input type="radio" name="idea-kind" value="story"><span>From a story</span></label>
+        </div>
+        <p class="hint" id="idea-hint">Describe the character in a line or two. The model drafts the name, definition, scenario,
           first message and example dialogue for you to edit. Nothing is saved until you press Save.</p>
         <div class="field">
-          <label for="idea">Idea</label>
-          <textarea id="idea" placeholder="A tired knight who guards a cursed library and hates visitors"></textarea>
+          <label for="idea" id="idea-label">Idea</label>
+          <textarea id="idea" aria-describedby="idea-hint" placeholder="A tired knight who guards a cursed library and hates visitors"></textarea>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="draft">Draft character</button>
@@ -826,32 +831,99 @@ export async function render(main, [id]) {
   form.addEventListener("submit", (e) => { e.preventDefault(); save(); });
 
   // ---- Draft from an idea ----
+  // "From a story" looks the character up instead of inventing them: the
+  // person picks pages, then one pass writes the card and another the canon sheet.
+  const ideaKind = () => main.querySelector('input[name="idea-kind"]:checked')?.value ?? "original";
+  const IDEA_COPY = {
+    original: {
+      label: "Idea", button: "Draft character",
+      placeholder: "A tired knight who guards a cursed library and hates visitors",
+      hint: "Describe the character in a line or two. The model drafts the name, definition, scenario, first message and example dialogue for you to edit. Nothing is saved until you press Save.",
+    },
+    story: {
+      label: "Character and series", button: "Find and fill",
+      placeholder: "Morgan, Fate/Grand Order",
+      hint: "Name an existing character and where they are from. You pick the pages to read, then it fills the definition, first message, Voice Anchor and canon sheet from them. Nothing is saved until you press Save.",
+    },
+  };
+  for (const r of main.querySelectorAll('input[name="idea-kind"]')) {
+    r.addEventListener("change", () => {
+      const c = IDEA_COPY[ideaKind()];
+      $("#idea-label", main).textContent = c.label;
+      $("#idea", main).placeholder = c.placeholder;
+      $("#idea-hint", main).textContent = c.hint;
+      $("#draft", main).textContent = c.button;
+      $("#draft-state", main).textContent = "";
+    });
+  }
+
+  function fillDraft(d) {
+    const set = (id, v) => { if (v) { const el = $(`#${id}`, main); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
+    if (!val("#name").trim()) set("name", d.name);
+    if (d.series && !val("#series").trim()) set("series", d.series);
+    for (const k of ["tagline", "tags", "description", "personality", "scenario", "greeting", "examples"]) set(k, d[k]);
+    if (d.bondKind) { $("#bond-kind", main).value = d.bondKind; $("#bond-kind", main).dispatchEvent(new Event("change")); }
+    if (d.voice?.length) d.voice.forEach((line, i) => set(`va-${i}`, line));
+  }
+
+  async function draftFromStory(who) {
+    const state = $("#draft-state", main);
+    await openSourcePicker({
+      title: "Find the character",
+      intro: "Pick the pages that describe them best: wiki pages and character profiles work well. It writes the card and a canon sheet from these pages only.",
+      startWords: who,
+      placeholder: "Character name and series",
+      writeLabel: "Fill the character",
+      countLabel: "Fill",
+      onWrite: async (sources, { focus, signal }) => {
+        state.textContent = "Writing the character and canon sheet. This can take a minute.";
+        try {
+          const [d, sheet] = await Promise.all([
+            draftCanonBot({ who, sources, focus, signal }),
+            writeCanonSheet({ bot: { ...bot, name: bot.name || who }, sources, focus, model: String(settings.memory?.utilityModel ?? "").trim(), signal }),
+          ]);
+          fillDraft(d);
+          $("#canon", main).value = sheet;
+          bot.canonSources = sources.map((x) => ({ title: x.title, url: x.url }));
+          $("#canon-box", main).open = true;
+          paintCanon(); update();
+          state.textContent = "Filled from the pages you picked. Read it through, fix anything wrong, then save.";
+          $("#name", main).scrollIntoView({ behavior: "smooth", block: "center" });
+          toast(`Filled ${d.name || who} from ${sources.length} page${sources.length === 1 ? "" : "s"}. Nothing is saved yet.`, "ok");
+        } catch (err) {
+          state.textContent = "";
+          throw err;
+        }
+      },
+    });
+  }
+
   async function draftFromIdea() {
     const idea = val("#idea").trim();
     const btn = $("#draft", main);
     const state = $("#draft-state", main);
-    if (!idea) { $("#idea", main).focus(); state.textContent = "Write an idea first."; return; }
+    const story = ideaKind() === "story";
+    if (!idea) { $("#idea", main).focus(); state.textContent = story ? "Name the character first." : "Write an idea first."; return; }
     collect();
-    if ([bot.description, bot.greeting, bot.scenario, bot.examples].some((v) => v.trim())) {
+    if ([bot.description, bot.greeting, bot.scenario, bot.examples, ...(story ? [bot.canon] : [])].some((v) => v.trim())) {
       const ok = await confirmDialog({
         title: "Replace what is written?",
-        body: "The draft fills the definition, scenario, first message and example dialogue, replacing what is there now. You can still leave without saving.",
-        confirm: "Replace with a draft",
+        body: story
+          ? "Filling from a story replaces the definition, scenario, first message, example dialogue, Voice Anchor and canon sheet. You can still leave without saving."
+          : "The draft fills the definition, scenario, first message and example dialogue, replacing what is there now. You can still leave without saving.",
+        confirm: story ? "Replace" : "Replace with a draft",
       });
       if (!ok) return;
     }
+    if (story) { draftFromStory(idea); return; }
     btn.classList.add("is-loading");
     btn.setAttribute("aria-busy", "true");
     state.textContent = "Drafting. This can take a little while.";
     try {
-      const d = await draftBot({ idea });
-      const set = (id, v) => { if (v) { const el = $(`#${id}`, main); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } };
-      if (!val("#name").trim()) set("name", d.name);
-      for (const k of ["tagline", "tags", "description", "personality", "scenario", "greeting", "examples"]) set(k, d[k]);
-      if (d.bondKind) { $("#bond-kind", main).value = d.bondKind; $("#bond-kind", main).dispatchEvent(new Event("change")); }
+      fillDraft(await draftBot({ idea }));
       state.textContent = "Draft ready. Read it through, change anything, then save.";
       $("#name", main).scrollIntoView({ behavior: "smooth", block: "center" });
-      toast(`Drafted ${d.name || "a bot"}. Nothing is saved yet.`, "ok");
+      toast(`Drafted ${val("#name").trim() || "a bot"}. Nothing is saved yet.`, "ok");
     } catch (err) {
       state.textContent = "";
       toast(err.message, "error");
