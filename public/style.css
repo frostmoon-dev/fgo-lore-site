@@ -711,7 +711,8 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 @media (hover: hover) { .btn-ghost:hover { background: var(--fill-strong); border-color: var(--line-strong); } }
 .btn-quiet { border-color: transparent; background: none; color: var(--muted); box-shadow: none; }
 @media (hover: hover) { .btn-quiet:hover { background: var(--fill); border-color: transparent; color: var(--ink); } }
-.btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+/* Danger buttons share every other button's outline; only the label or icon is red. */
+.btn-danger { color: var(--danger); }
 @media (hover: hover) {
   .btn-danger:hover {
     background: var(--danger); border-color: var(--danger); color: var(--on-primary);
@@ -3636,6 +3637,7 @@ body.in-chat .header-status { display: none !important; }
 }
 
 .home-story-acts { gap: 8px; }
+.home-story-acts .btn-danger { aspect-ratio: 1; padding: 0; }
 
 /* 3. Balanced Page Header & Hairline Clearance */
 
@@ -5227,9 +5229,6 @@ fieldset.field > legend.field-label,
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
-}
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger {
-  border-color: color-mix(in srgb, var(--danger) 36%, var(--nm-border));
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger:hover {

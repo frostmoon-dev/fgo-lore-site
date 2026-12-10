@@ -183,7 +183,7 @@ export async function render(main) {
                 <span class="sub">${timeAgo(c.updatedAt)}</span>
                 <div class="actions home-story-acts">
                   <a class="btn btn-sm" href="#/chat/${b.id}/${c.id}">Open<span class="sr-only"> story with ${esc(b.name)}</span></a>
-                  <button class="icon-btn btn-danger" type="button" data-del-chat="${c.id}" aria-label="Delete story with ${esc(b.name)}: ${esc(c.title)}" title="Delete story">${icon("trash")}</button>
+                  <button class="btn btn-sm btn-danger" type="button" data-del-chat="${c.id}" aria-label="Delete story with ${esc(b.name)}: ${esc(c.title)}" title="Delete story">${icon("trash")}</button>
                 </div>
               </li>`;
             }).join("")}
