@@ -47,8 +47,8 @@
 
   /* ========================================================================
      1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
-     All derived structural tokens (--bg-desk, --line-*, --ink-dim, --accent-soft,
-     --candlelight, --ambient-secondary) compute from each theme's core tokens
+     All derived structural tokens (--bg-desk, --line-*, --accent-soft,
+     --candlelight) compute from each theme's core tokens
      via color-mix() so no palette ever leaks brass or oxblood into another.
      ======================================================================== */
   --bg: #efe8da;
@@ -73,20 +73,17 @@
 
   /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
   --bg-desk: color-mix(in srgb, var(--bg) 93%, var(--ink));
-  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
   --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
   --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
-  --ambient-secondary: rgba(122, 46, 58, .06);
 
   --shadow-1: 0 1px 2px rgba(26, 21, 18, .05), 0 4px 12px rgba(26, 21, 18, .05);
   --shadow-2: 0 6px 14px rgba(26, 21, 18, .07), 0 20px 44px rgba(26, 21, 18, .13);
   --shadow-press: 0 1px 2px rgba(26, 21, 18, .14), inset 0 1px 0 rgba(255, 255, 255, .16);
   --card-shine: inset 0 1px 0 rgba(255, 255, 255, .60);
   --inset-lip: 0 1px 0 rgba(255, 255, 255, .52);
-  --shadow-sheet: 0 1px 2px rgba(26, 21, 18, .06), 0 12px 32px rgba(26, 21, 18, .08);
   --scrim: rgba(14, 12, 11, .52);
   color-scheme: light;
 }
@@ -112,20 +109,17 @@
   --ok: #94b58c;
 
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
-  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
   --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
   --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
-  --ambient-secondary: rgba(122, 46, 58, .12);
 
   --shadow-1: 0 2px 4px rgba(0, 0, 0, .32), 0 8px 20px rgba(0, 0, 0, .24);
   --shadow-2: 0 10px 24px rgba(0, 0, 0, .48), 0 24px 56px rgba(0, 0, 0, .54);
   --shadow-press: 0 1px 2px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .20);
   --card-shine: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   --inset-lip: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
-  --shadow-sheet: 0 4px 12px rgba(0, 0, 0, .36), 0 18px 44px rgba(0, 0, 0, .42);
   --scrim: rgba(6, 5, 4, .72);
   color-scheme: dark;
 }
@@ -134,23 +128,19 @@
    default brass/oxblood tokens ever leak across themes. */
 :root[data-palette] {
   --bg-desk: color-mix(in srgb, var(--bg) 93%, var(--ink));
-  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
   --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
   --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
-  --ambient-secondary: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 :root[data-palette][data-theme="dark"] {
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
-  --ink-dim: color-mix(in srgb, var(--muted) 78%, var(--bg));
   --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
   --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
-  --ambient-secondary: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 /* 2. Storm & Study — Midnight Navy masthead, misty slate canvas, warm linen & oxblood mahogany */
@@ -171,7 +161,6 @@
   --on-accent: #f7f3ec;
   --danger: #8c2a30;
   --ok: #2e5947;
-  --ambient-secondary: rgba(110, 49, 51, .06);
   --scrim: rgba(20, 24, 36, .52);
 }
 :root[data-palette="storm"][data-theme="dark"] {
@@ -191,7 +180,6 @@
   --on-accent: #131824;
   --danger: #e48b8d;
   --ok: #91bea3;
-  --ambient-secondary: rgba(92, 46, 48, .12);
   --scrim: rgba(10, 12, 16, .70);
 }
 
@@ -334,7 +322,6 @@
   --danger: #404040;
   --ok: #333333;
   --candlelight: none;
-  --ambient-secondary: transparent;
   --scrim: rgba(0, 0, 0, .48);
 }
 :root[data-palette="mono"][data-theme="dark"] {
@@ -355,7 +342,6 @@
   --danger: #d4d4d4;
   --ok: #bfbfbf;
   --candlelight: none;
-  --ambient-secondary: transparent;
   --scrim: rgba(0, 0, 0, .68);
 }
 
@@ -441,7 +427,6 @@
   :root[data-corners="round"] .composer-foot select { padding-left: 12px; padding-right: 26px; background-position: calc(100% - 8px) center; }
 }
 
-
 /* Text size (Settings > Appearance). Applied before paint by theme-init.js. */
 html { font-size: 100%; }
 :root[data-text="sm"] { font-size: 93.75%; }
@@ -468,18 +453,18 @@ body {
 }
 /* Subtle fixed viewport paper grain so dark obsidian feels like dyed cotton rag
    and light paper carries hue-neutral cotton-rag tooth without yellowing cool palettes. */
-:root:not([data-palette="horror"]) body::after {
+:root body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999;
   background-image: var(--paper-grain); opacity: .03;
 }
-:root[data-theme="light"]:not([data-palette="horror"]) body::after {
+:root[data-theme="light"] body::after {
   mix-blend-mode: multiply;
   opacity: .075;
 }
-:root[data-theme="light"][data-textures="subtle"]:not([data-palette="horror"]) body::after {
+:root[data-theme="light"][data-textures="subtle"] body::after {
   opacity: .04;
 }
-:root[data-textures="clean"]:not([data-palette="horror"]) body::after {
+:root[data-textures="clean"] body::after {
   display: none;
 }
 img { display: block; max-width: 100%; }
@@ -710,11 +695,11 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 @media (hover: hover) {
   .btn-danger:hover {
-    background: var(--oxblood, var(--danger)); border-color: var(--oxblood, var(--danger)); color: #eae1d0;
+    background: var(--danger); border-color: var(--danger); color: var(--on-primary);
   }
 }
 .btn-quiet.btn-danger { border-color: transparent; }
-@media (hover: hover) { .btn-quiet.btn-danger:hover { background: color-mix(in srgb, var(--oxblood, var(--danger)) 22%, transparent); border-color: transparent; color: var(--danger); } }
+@media (hover: hover) { .btn-quiet.btn-danger:hover { background: color-mix(in srgb, var(--danger) 22%, transparent); border-color: transparent; color: var(--danger); } }
 .btn-sm { height: 32px; padding: 0 var(--s3); font-size: var(--t-sm); }
 .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--muted); background: var(--fill); border-color: var(--line); box-shadow: none; transform: none; }
 /* Busy: keeps its width, swaps the label for a spinner. */
@@ -804,8 +789,6 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .edition-card:hover { border-color: var(--line-strong); transform: translateY(-1px); box-shadow: var(--shadow-1); }
 }
 .edition-card.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-1); }
-:root[data-palette="horror"] .edition-card { border: 1.5px solid var(--line-strong); background: var(--surface); }
-:root[data-palette="horror"] .edition-card.is-active { border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent); }
 
 /* Colour swatches (Settings → Appearance, Chat look): tactile paper stock samples. */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--s2); }
@@ -1229,8 +1212,7 @@ dialog::backdrop { background: var(--scrim); }
 .toast .icon-btn { color: var(--muted); }
 @media (hover: hover) { .toast .icon-btn:hover { color: var(--ink); background: var(--fill); border-color: transparent; } }
 .toast .link-btn { color: var(--accent); font-weight: 600; text-decoration: underline; }
-.toast.error { background: var(--oxblood); border-color: color-mix(in srgb, var(--danger) 55%, var(--oxblood)); color: #f6efe3; }
-:root[data-theme="dark"] .toast.error { color: #eae1d0; }
+.toast.error { background: var(--danger); border-color: var(--danger); color: var(--on-primary); }
 @media (max-width: 600px) { .toasts { right: var(--s4); left: var(--s4); bottom: var(--s4); width: auto; } }
 
 /* ---------- Chat ---------- */
@@ -1515,7 +1497,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .send-btn:active { transform: translateY(0); box-shadow: none; }
 .send-btn:disabled { background: var(--fill); border-color: var(--line); color: var(--muted); cursor: not-allowed; box-shadow: none; transform: none; }
 .send-btn svg { width: 18px; height: 18px; }
-.send-btn.stop { background: var(--oxblood, var(--danger)); border-color: var(--oxblood, var(--danger)); color: #eae1d0; }
+.send-btn.stop { background: var(--danger); border-color: var(--danger); color: var(--on-primary); }
 .composer-foot { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; margin-top: var(--s3); padding: 0 var(--s1); font-size: var(--t-sm); color: var(--muted); }
 #composer-hint { margin-left: auto; font-family: var(--mono); font-size: 11px; }
 /* The persona picker is a crisp stationery chip beside the message box. */
@@ -1543,8 +1525,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 }
 @media (hover: hover) { .mode-switch button:hover { color: var(--ink); } }
 .mode-switch button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-1); }
-:root[data-palette="horror"] .mode-switch { border: 1px solid var(--line-strong); background: var(--surface); }
-:root[data-palette="horror"] .mode-switch button { text-transform: uppercase; letter-spacing: .04em; }
+
 @media (max-width: 600px) {
   .composer-foot { justify-content: space-between; gap: var(--s2); margin-top: var(--s3); padding: 0 2px; }
   .persona-pick { gap: 6px; }
@@ -2006,8 +1987,8 @@ button.check-chip.bad {
 .icon-btn.is-on { color: var(--accent); }
 .icon-btn.is-on svg { fill: currentColor; fill-opacity: .18; }
 .pinned-chip {
-  background: color-mix(in srgb, var(--oxblood, var(--accent)) 28%, transparent);
-  border-color: color-mix(in srgb, var(--oxblood, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--ink);
 }
 .msg.flash .msg-body { animation: flash 1.6s var(--ease); border-radius: var(--r-sm); }
@@ -2556,259 +2537,10 @@ html { -webkit-tap-highlight-color: transparent; }
 .import-help { padding-top: var(--s4); border-top: 1px solid var(--line); }
 .import-help .steps-list { margin: var(--s3) 0; font-size: var(--t-ui); }
 
-/* ---------- Horror Story ----------
-   A whole look, not only colours, after American Horror Story: aged case-file
-   paper by day, a dark house by night. Typewritten labels (Special Elite),
-   antique print for headings and the story (IM Fell English), hand-inked
-   borders, square corners, film grain, a vignette, faded photographs, and a
-   title that flickers now and then. Fonts load with the theme (looks.js), and
-   a font picked in Settings still wins. Text 7:1, muted text and accent 4.5:1. */
-:root[data-palette="horror"] {
-  --bg: #e6dcc8; --surface: #efe7d6; --raised: #f6f0e3;
-  --ink: #1b1311; --muted: #5e4f45; --narration: #4d4039;
-  --line: #cfc2a9; --line-strong: #7c6b5c; --fill: #ddd1ba; --fill-strong: #d2c4aa;
-  --primary: #7d0d12; --primary-hover: #5e090d; --on-primary: #f6efe2;
-  --accent: #8f1218; --accent-hover: #6d0d12; --on-accent: #ffffff; --accent-soft: #ecc9c0;
-  --danger: #8f1218; --ok: #3f5a2c;
-  --shadow-1: 3px 3px 0 color-mix(in srgb, var(--accent) 18%, transparent);
-  --shadow-2: 6px 6px 0 rgba(27, 19, 17, .2), 0 18px 40px rgba(27, 19, 17, .25);
-  --scrim: rgba(20, 8, 6, .55);
-  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%234a3a32%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-  --grain: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0 0.03 0 0 0 0.5 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url%28%23n%29%27/%3E%3C/svg%3E");
-  --vignette: none;
-}
-:root[data-palette="horror"][data-theme="dark"] {
-  --bg: #0d0b0a; --surface: #15110f; --raised: #1c1714;
-  --ink: #e9dfcc; --muted: #a39783; --narration: #cbbfa9;
-  --line: #2c2420; --line-strong: #75685a; --fill: #221c18; --fill-strong: #2e2520;
-  --primary: #a3161c; --primary-hover: #c01f26; --on-primary: #f3ead9;
-  --accent: #ef5a52; --accent-hover: #f57a72; --on-accent: #120707; --accent-soft: #2e1110;
-  --danger: #ff6b5e; --ok: #9db88a;
-  --shadow-1: 3px 3px 0 color-mix(in srgb, var(--accent) 30%, transparent);
-  --shadow-2: 6px 6px 0 color-mix(in srgb, var(--accent) 25%, transparent), 0 18px 48px rgba(0, 0, 0, .7);
-  --scrim: rgba(0, 0, 0, .72);
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%237a6b5b%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-  --grain: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0.95 0 0 0 0 0.9 0 0 0 0 0.82 0 0 0 0.35 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url%28%23n%29%27/%3E%3C/svg%3E");
-  --vignette: none;
-}
-/* Keep Horror mobile header controls on the active Horror season tokens (never inherit default gold --nav-line). */
-:root[data-palette="horror"],
-:root[data-palette="horror"][data-theme] {
-  --nav-line: var(--line-strong);
-  --nav-surface: var(--surface);
-  --nav-ink: var(--ink);
-}
-:root[data-palette="horror"] .account-dot { border-radius: 0; }
-/* Film grain and a vignette over everything; clicks go straight through. */
-:root[data-palette="horror"] body::before,
-:root[data-palette="horror"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; }
-:root[data-palette="horror"] body::before { background: var(--vignette); }
-:root[data-palette="horror"] body::after { background-image: var(--grain); opacity: .18; mix-blend-mode: multiply; }
-:root[data-palette="horror"][data-theme="dark"] body::after { mix-blend-mode: screen; opacity: .14; }
-/* Hand-inked borders: square, uneven, flush to the layout grid (0px outset). */
-:root[data-palette="horror"] :is(.card, dialog, .btn, .segmented, .composer-box, .bot-card, .drop-zone, .toast, .menu,
-  input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea) {
-  border-style: solid; border-width: 2px; border-color: transparent;
-  border-image: var(--rough) 8 / 6px / 0px round;
-}
-:root[data-palette="horror"] :is(input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"], .btn-danger) {
-  border-image: none; border-color: var(--danger);
-}
-:root[data-palette="horror"] .composer-box textarea,
-:root[data-palette="horror"] .title-input { border-image: none; border-color: transparent; }
-:root[data-palette="horror"] .segmented { background: var(--surface); }
-:root[data-palette="horror"] .swatch { border: 1.5px solid var(--line-strong); background: var(--surface); }
-:root[data-palette="horror"] .swatch:has(input:checked) { border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent); }
-/* Typewritten labels: buttons, choices and names. Chips under a message
-   (lore titles, moods) stay in normal case: in capitals they crowd the row. */
-:root[data-palette="horror"] :is(.btn, .segmented span, .msg-name, .field-label, .field > label:not(.check), .tool-label, .main-nav a) {
-  text-transform: uppercase; letter-spacing: .07em; font-weight: 400;
-}
-@media (max-width: 480px) {
-  :root[data-palette="horror"] .segmented span { letter-spacing: .02em; font-size: var(--t-sm); }
-}
-:root[data-palette="horror"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: .02em; }
-:root[data-palette="horror"] h1 { animation: horror-flicker 9s steps(1, end) infinite; }
-@keyframes horror-flicker {
-  0%, 91%, 93%, 95.5%, 100% { opacity: 1; }
-  92% { opacity: .35; } 94% { opacity: .75; } 95% { opacity: .2; }
-}
-/* Faded photographs. */
-:root[data-palette="horror"] :is(.avatar img, .portrait img, .expr-face img, .bg-thumb img) {
-  filter: sepia(.35) saturate(.8) contrast(1.08);
-}
-:root[data-palette="horror"] ::selection { background: var(--primary); color: var(--on-primary); }
-:root[data-palette="horror"] { scrollbar-color: var(--primary) var(--bg); }
-:root[data-palette="horror"] .msg-body .caret,
-:root[data-palette="horror"] .msg-body .typing i { background: var(--accent); }
-:root[data-palette="horror"][data-theme="dark"] .msg-body { font-weight: 400; }
-/* Speech in a pale blood tint, not full red: long passages stay easy on the
-   eyes, and red is kept for initials, buttons and the cursor. */
-:root[data-palette="horror"] .msg-body .q { color: color-mix(in srgb, var(--accent) 35%, var(--ink)); }
-:root[data-palette="horror"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
-
-/* ---------- Horror Story, after research into the show ----------
-   The logo is ITC Willow, after Charles Rennie Mackintosh's Art Nouveau
-   lettering: tall, condensed, scratchy, blood red on black. Aubrey (free,
-   condensed Art Nouveau) stands in, roughened by an SVG filter. The opening
-   titles were shot on grainy Super 16mm, so the grain moves like film. */
-:root[data-palette="horror"] :is(h1, h2, h3) { text-transform: uppercase; letter-spacing: .04em; line-height: 1.05; }
-:root[data-palette="horror"] h1 { color: var(--accent); font-size: calc(var(--t-2xl) * 1.25); letter-spacing: .03em; word-spacing: .08em; filter: url(#mp-scratch); }
-:root[data-palette="horror"] .card-title { letter-spacing: .06em; }
-/* The typewriter face runs wide; the header keeps room for everything. */
-:root[data-palette="horror"] .main-nav a { letter-spacing: .02em; }
-/* Phones: a tap flashes the season's colour, not the system grey. */
-:root[data-palette="horror"] { -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent); }
-/* A line the fandom quotes, one a day, under the home page title. */
+/* A theme epigraph (looks.js THEME_EPIGRAPHS) under the home page title. */
 .epigraph { margin: var(--s2) 0 var(--s3); font-family: var(--chat-font, var(--font)); font-style: italic; color: var(--narration); font-size: var(--t-md); }
 .epigraph span { display: block; margin-top: 2px; font-family: var(--font); font-style: normal; font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .epigraph span::before { content: "— "; }
-/* Film grain that moves, a few frames a second, like Super 16mm. */
-:root[data-palette="horror"] body::after { inset: -50%; animation: horror-grain .5s steps(5) infinite; }
-@keyframes horror-grain {
-  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
-  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
-}
-/* Asylum: Briarcliff's institutional green and rust; cards ruled like case files. */
-:root[data-palette="horror"][data-season="asylum"] {
-  --bg: #dfe2d6;
-  --surface: #e9ebe1;
-  --raised: #f3f4ec;
-  --ink: #141a16;
-  --muted: #4f5a52;
-  --narration: #434d46;
-  --line: #c6ccbc;
-  --line-strong: #6f7a70;
-  --fill: #d4d9ca;
-  --fill-strong: #c8cfbd;
-  --primary: #3c4f43;
-  --primary-hover: #2d3c33;
-  --on-primary: #eef1e8;
-  --accent: #8a2b12;
-  --accent-hover: #6c210d;
-  --on-accent: #ffffff;
-  --accent-soft: #e8cfc2;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%234a5a4e%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="asylum"][data-theme="dark"] {
-  --bg: #0b0f0d;
-  --surface: #121815;
-  --raised: #18201c;
-  --ink: #dfe6dc;
-  --muted: #96a297;
-  --narration: #c3cdc2;
-  --line: #232c27;
-  --line-strong: #66736a;
-  --fill: #1c2420;
-  --fill-strong: #26302a;
-  --primary: #7a9a83;
-  --primary-hover: #8fae97;
-  --on-primary: #0b0f0d;
-  --accent: #d9714f;
-  --accent-hover: #e58b6d;
-  --on-accent: #120805;
-  --accent-soft: #33201a;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%236c7a6f%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-/* Coven: black lace and white with a witch's violet; cards edged with a fine inner rule like lace trim. */
-:root[data-palette="horror"][data-season="coven"] {
-  --bg: #ebeae8;
-  --surface: #f5f4f2;
-  --raised: #fbfaf9;
-  --ink: #0f0e10;
-  --muted: #55525a;
-  --narration: #47444b;
-  --line: #d5d3d6;
-  --line-strong: #7a7680;
-  --fill: #e1dfe2;
-  --fill-strong: #d5d2d7;
-  --primary: #141215;
-  --primary-hover: #2a272c;
-  --on-primary: #f5f4f2;
-  --accent: #5b3a78;
-  --accent-hover: #472d5e;
-  --on-accent: #ffffff;
-  --accent-soft: #e2d8eb;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%232a272c%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="coven"][data-theme="dark"] {
-  --bg: #070708;
-  --surface: #0f0f11;
-  --raised: #161618;
-  --ink: #ecebee;
-  --muted: #a29fa8;
-  --narration: #cfccd4;
-  --line: #222125;
-  --line-strong: #6f6c75;
-  --fill: #1b1a1e;
-  --fill-strong: #252428;
-  --primary: #ecebee;
-  --primary-hover: #ffffff;
-  --on-primary: #0f0e10;
-  --accent: #c3a6e0;
-  --accent-hover: #d4bdea;
-  --on-accent: #160d1e;
-  --accent-soft: #2a2133;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%237a7680%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-/* Hotel: the Cortez's art deco crimson and gold; titles glow like neon and sit on a gold double rule. */
-:root[data-palette="horror"][data-season="hotel"] {
-  --bg: #eadfd0;
-  --surface: #f3eadd;
-  --raised: #f8f2e8;
-  --ink: #1c1210;
-  --muted: #5e4a41;
-  --narration: #4f3d36;
-  --line: #d6c6b2;
-  --line-strong: #7f6a5a;
-  --fill: #e2d4c1;
-  --fill-strong: #d8c6b0;
-  --primary: #6e0f1c;
-  --primary-hover: #530b15;
-  --on-primary: #f8f2e8;
-  --accent: #714e0a;
-  --accent-hover: #583c07;
-  --on-accent: #ffffff;
-  --accent-soft: #efdfbd;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%236a4a2a%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="hotel"][data-theme="dark"] {
-  --bg: #0f0708;
-  --surface: #170c0e;
-  --raised: #1f1113;
-  --ink: #f1e4d4;
-  --muted: #b09c8c;
-  --narration: #d9c9b8;
-  --line: #2e1b1e;
-  --line-strong: #7d6560;
-  --fill: #24151a;
-  --fill-strong: #301c22;
-  --primary: #a3122a;
-  --primary-hover: #c0183a;
-  --on-primary: #fbefe0;
-  --accent: #e3b75a;
-  --accent-hover: #efca7c;
-  --on-accent: #1a1205;
-  --accent-soft: #3a2a10;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%238a6a4a%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="asylum"] .card {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--line) 75%, transparent) 27px 28px);
-}
-:root[data-palette="horror"][data-season="coven"] .card,
-:root[data-palette="horror"][data-season="coven"] dialog {
-  box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--line-strong), var(--shadow-1);
-}
-:root[data-palette="horror"][data-season="coven"] dialog { box-shadow: inset 0 0 0 5px var(--raised), inset 0 0 0 6px var(--line-strong), var(--shadow-2); }
-:root[data-palette="horror"][data-season="hotel"] h1 { padding-bottom: var(--s2); border-bottom: 4px double var(--accent); filter: none; }
-:root[data-palette="horror"][data-season="hotel"][data-theme="dark"] h1 {
-  color: #ffd98a;
-  text-shadow: 0 0 4px rgba(227, 183, 90, .9), 0 0 14px rgba(192, 24, 58, .75), 0 0 32px rgba(192, 24, 58, .45);
-  animation: horror-neon 7s steps(1, end) infinite;
-}
-@keyframes horror-neon { 0%, 88%, 90%, 100% { opacity: 1; } 89% { opacity: .55; } 91% { opacity: .8; } }
-
 /* ---------- Text-message bubbles ----------
    The Messages layout (Settings or Chat look), and any chat in Text messages
    mode. Each paragraph is its own bubble; yours on the right in the primary
@@ -2853,101 +2585,17 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body { max-width: 86%; }
   :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg { --pic: 28px; }
 }
-:root[data-palette="horror"] { --bubble-r: 3px; }
 
 /* Dialogue only (Chat narration: Hide, Messages layout, or Text messages mode):
    paragraphs that are all actions go, and so do actions beside speech; emphasis inside a quote stays. */
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > p.act { display: none; }
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body em:not(.q em) { display: none; }
 
-/* ---------- Horror Story: Apocalypse (Outpost 3) ----------
-   Warm fallout ash, candlelit umber and muted antique brass. Analogous warm
-   harmony with uniform matte luminance, no radial-gradient glare, and no
-   red-vs-yellow chromostereopsis. Contrast: ink > 12.5:1, muted & accent > 5:1. */
-:root[data-palette="horror"][data-season="apocalypse"] {
-  --bg: #e7e1d6; --surface: #f1ece2; --raised: #f8f4ec;
-  --ink: #1e1915; --muted: #5a4f44; --narration: #4d4339;
-  --line: #d4cbbb; --line-strong: #7d7061; --fill: #dfd7c9; --fill-strong: #d3c9b8;
-  --primary: #4a3728; --primary-hover: #38291d; --on-primary: #f8f4ec;
-  --accent: #724d16; --accent-hover: #593c10; --on-accent: #ffffff; --accent-soft: #eadcc4;
-  --danger: #8a2c22; --ok: #4b5d34;
-  --shadow-1: 0 1px 2px rgba(30, 25, 21, .07);
-  --shadow-2: 0 12px 32px rgba(30, 25, 21, .16);
-  --vignette: none;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%23635546%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="apocalypse"][data-theme="dark"] {
-  --bg: #141210; --surface: #1c1916; --raised: #24201c;
-  --ink: #e8e0d3; --muted: #a39888; --narration: #cbc1b1;
-  --line: #2e2924; --line-strong: #837668; --fill: #27221e; --fill-strong: #332c26;
-  --primary: #cbb082; --primary-hover: #d8c096; --on-primary: #181410;
-  --accent: #d4ad6e; --accent-hover: #dfc08a; --on-accent: #181410; --accent-soft: #33281a;
-  --danger: #e28475; --ok: #9cb588;
-  --shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --vignette: none;
-  --rough: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2748%27 height=%2748%27 viewBox=%270 0 48 48%27 fill=%27none%27 stroke=%27%236b5e50%27 stroke-linecap=%27round%27%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 4.6C9 3.7 17 5.4 25 4.4S39 5 47.4 3.9%27/%3E %3Cpath stroke-width=%27.7%27 d=%27M2 6.2C14 5.6 30 6.6 46 5.7%27 opacity=%27.55%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M4.3.6C3.5 10 5.2 19 4.2 28S4.9 40 3.8 47.4%27/%3E %3Cpath stroke-width=%271.7%27 d=%27M.6 43.5C10 44.6 20 42.9 31 44.2S42 43.3 47.4 44.4%27/%3E %3Cpath stroke-width=%271.5%27 d=%27M43.6.6C44.5 11 43 22 44.3 32S43.4 41 44.5 47.4%27/%3E %3Cpath stroke-width=%27.6%27 d=%27M41.5 2.2l4.6 3.9M2.4 41.6l3.7 4.4%27 opacity=%27.6%27/%3E %3C/svg%3E");
-}
-:root[data-palette="horror"][data-season="apocalypse"][data-theme="dark"] h1 {
-  color: var(--accent);
-  text-shadow: none;
-}
-
-/* ---------- Frostmoon ----------
-   Midnight indigo, winter silver and moonlight, crafted for quiet late-night
-   story reading. Contrast: ink > 15:1, muted > 6:1, accent > 6.7:1. */
-:root[data-palette="frostmoon"] {
-  --bg: #edf1f7; --surface: #f7f9fd; --raised: #ffffff;
-  --ink: #141926; --muted: #505b73; --narration: #444e66;
-  --line: #d8e0ec; --line-strong: #73809b; --fill: #e3e9f3; --fill-strong: #d4deed;
-  --primary: #1f2b48; --primary-hover: #2c3d66; --on-primary: #f5f8ff;
-  --accent: #3f4aa6; --accent-hover: #313b8c; --on-accent: #ffffff; --accent-soft: #dfe4fa;
-  --danger: #a32c3d; --ok: #2e6b4f;
-  --shadow-1: 0 1px 3px rgba(20, 28, 52, .07);
-  --shadow-2: 0 14px 36px rgba(20, 28, 52, .16);
-  --scrim: rgba(15, 20, 38, .48);
-}
-:root[data-palette="frostmoon"][data-theme="dark"] {
-  --bg: #0e131d; --surface: #141b29; --raised: #1b2436;
-  --ink: #e8effa; --muted: #9aa9c4; --narration: #c8d4ea;
-  --line: #232e45; --line-strong: #627396; --fill: #1d263a; --fill-strong: #26324c;
-  --primary: #d9e6ff; --primary-hover: #ffffff; --on-primary: #0d1424;
-  --accent: #8cb8ff; --accent-hover: #adcfff; --on-accent: #091324; --accent-soft: #1c2c4c;
-  --danger: #f58b99; --ok: #88cba9;
-  --shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
-  --shadow-2: 0 16px 40px rgba(0, 0, 0, .58);
-  --scrim: rgba(5, 8, 16, .68);
-}
+/* ---------- Frostmoon ---------- */
 :root[data-palette="frostmoon"] .msg-body .q { color: color-mix(in srgb, var(--accent) 42%, var(--ink)); }
 :root[data-palette="frostmoon"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
 
-/* ---------- Baobhan Sith (Fate/Grand Order) ----------
-   Fairy Knight Tristan: warm rose-parchment and matte aubergine velvet,
-   desaturated tea-rose accents, and quiet bookbinding inner rules with
-   uniform background luminance (no radial gradients or neon glare).
-   Contrast: ink ~12.8:1, muted > 5.5:1, accent > 5.5:1. */
-:root[data-palette="sith"] {
-  --bg: #f3ecee; --surface: #faf6f7; --raised: #ffffff;
-  --ink: #22171c; --muted: #6c5861; --narration: #5a4750;
-  --line: #e6d8dd; --line-strong: #8c737e; --fill: #ece0e5; --fill-strong: #e0d0d7;
-  --primary: #4c2233; --primary-hover: #612c42; --on-primary: #faf6f7;
-  --accent: #943556; --accent-hover: #7a2a46; --on-accent: #ffffff; --accent-soft: #f2dde4;
-  --danger: #96283b; --ok: #386646;
-  --shadow-1: 0 1px 2px rgba(34, 23, 28, .06);
-  --shadow-2: 0 12px 32px rgba(34, 23, 28, .15);
-  --scrim: rgba(24, 12, 18, .48);
-}
-:root[data-palette="sith"][data-theme="dark"] {
-  --bg: #161114; --surface: #1e171b; --raised: #261e23;
-  --ink: #efe6ea; --muted: #ad99a2; --narration: #d4c4cb;
-  --line: #31262c; --line-strong: #7c6872; --fill: #2b2127; --fill-strong: #372b32;
-  --primary: #efe6ea; --primary-hover: #ffffff; --on-primary: #22171c;
-  --accent: #e295b0; --accent-hover: #eba9c0; --on-accent: #211017; --accent-soft: #38222b;
-  --danger: #eb8f9c; --ok: #98c29e;
-  --shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .55);
-  --scrim: rgba(8, 4, 6, .62);
-}
+/* ---------- Baobhan Sith ---------- */
 /* Quiet bookbinding inner rule on cards and dialogs. */
 :root[data-palette="sith"] :is(.card, dialog) {
   border-color: var(--line);
@@ -2982,7 +2630,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   .chapter-tools { position: static; opacity: 1; margin-top: var(--s2); justify-content: center; }
 }
 :root[data-chat-read="on"] .chapter-tools { display: none; }
-:root[data-palette="horror"] .chapter-title { text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+
 :root[data-palette="sith"] .chapter-rule i { color: var(--accent); }
 
 /* Narrator / world event beat: centered third-person card, never confused with persona speech. */
@@ -3589,7 +3237,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
 /* 1. Atmospheric Canvas Depth: woven bookcloth (dark) / laid cotton rag paper (light)
    plus warm top-down candlelight & subtle peripheral vignette — never flat plastic. */
-:root:not([data-palette="horror"]) body {
+:root body {
   isolation: isolate;
   background-color: var(--bg);
   background-image:
@@ -3602,7 +3250,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-attachment: fixed, fixed, fixed, scroll;
   background-blend-mode: normal, normal, normal, normal;
 }
-:root[data-theme="dark"]:not([data-palette="horror"]) body {
+:root[data-theme="dark"] body {
   background-image:
     radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 62%),
     radial-gradient(ellipse 66% 48% at 88% 106%, color-mix(in srgb, var(--oxblood, var(--accent)) 14%, transparent) 0%, transparent 64%),
@@ -3615,7 +3263,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 /* 2. Theme-Adaptive Engraved Diamond Lattice across the study desk canvas.
    Scoped strictly to celestial/sci-fi palettes (Chaldea, Moon Cell, Frostmoon)
    so Dark Magic Academia stays pure cotton-rag bookcloth & candlelight. */
-:root:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) body::before {
+:root[data-palette="frostmoon"] body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -3630,11 +3278,11 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
-:root[data-theme="dark"]:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) body::before {
+:root[data-theme="dark"][data-palette="frostmoon"] body::before {
   opacity: .058;
 }
 /* Keep chat reading canvas calm & distraction-free when inside a conversation. */
-:root:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) body.in-chat::before {
+:root[data-palette="frostmoon"] body.in-chat::before {
   opacity: .02;
 }
 
@@ -3643,7 +3291,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   isolation: isolate;
   background-image: var(--tex-laid-rule);
 }
-:root:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) .site-header::after {
+:root[data-palette="frostmoon"] .site-header::after {
   content: "";
   position: absolute;
   inset: 0 0 0 auto;
@@ -3696,7 +3344,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   opacity: .56;
   mix-blend-mode: soft-light;
 }
-:root:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) :is(.sanctuary-hero, .auth-card, .chat-stage)::after {
+:root[data-palette="frostmoon"] :is(.sanctuary-hero, .auth-card, .chat-stage)::after {
   content: "";
   position: absolute;
   right: -6px;
@@ -3716,7 +3364,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   -webkit-mask-position: right bottom;
   mask-position: right bottom;
 }
-:root[data-theme="dark"]:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) :is(.sanctuary-hero, .auth-card, .chat-stage)::after {
+:root[data-theme="dark"][data-palette="frostmoon"] :is(.sanctuary-hero, .auth-card, .chat-stage)::after {
   opacity: .12;
 }
 
@@ -3771,12 +3419,12 @@ dialog {
   border-radius: var(--avatar-r);
 }
 
-:root[data-textures="subtle"]:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) body::before { opacity: .022; }
+:root[data-textures="subtle"][data-palette="frostmoon"] body::before { opacity: .022; }
 :root[data-textures="subtle"] :is(.auth-card, .chat-stage)::before { opacity: .22; }
-:root[data-textures="subtle"]:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) :is(.sanctuary-hero, .auth-card, .chat-stage, .site-header)::after { opacity: .045; }
+:root[data-textures="subtle"][data-palette="frostmoon"] :is(.sanctuary-hero, .auth-card, .chat-stage, .site-header)::after { opacity: .045; }
 
-:root[data-textures="clean"]:not([data-palette="horror"]) body { background-image: none; }
-:root[data-textures="clean"]:is([data-palette="chaldea"], [data-palette="moon"], [data-palette="frostmoon"]) body::before { display: none; }
+:root[data-textures="clean"] body { background-image: none; }
+:root[data-textures="clean"][data-palette="frostmoon"] body::before { display: none; }
 :root[data-textures="clean"] .site-header,
 :root[data-textures="clean"] .card,
 :root[data-textures="clean"] .lore-layout,
@@ -3797,7 +3445,7 @@ dialog {
   background-color: color-mix(in srgb, var(--accent) 16%, var(--bg));
   background-image:
     radial-gradient(ellipse 85% 95% at 15% 0%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 90% at 88% 100%, color-mix(in srgb, var(--oxblood, var(--accent)) 28%, transparent) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 90% at 88% 100%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 66%),
     var(--tex-laid-rule);
   background-size: cover;
   background-position: center;
@@ -4183,11 +3831,7 @@ body.in-chat .header-status { display: none !important; }
     text-align: center;
     white-space: nowrap;
   }
-  :root[data-palette="horror"] .main-nav a {
-    font-size: 11px;
-    letter-spacing: .01em;
-    padding: 0 var(--s2);
-  }
+  
 
   .settings-jump {
     position: static;
@@ -4302,15 +3946,7 @@ body.in-chat .header-status { display: none !important; }
 :root[data-corners="round"] .site-header.is-nav-collapsed.is-nav-open .main-nav a {
   padding-inline: var(--s4);
 }
-:root[data-palette="horror"] .site-header.is-nav-collapsed.is-nav-open .main-nav {
-  background-color: var(--surface);
-  border-bottom-color: var(--line-strong);
-}
-:root[data-palette="horror"] .site-header.is-nav-collapsed.is-nav-open .main-nav a {
-  font-size: var(--t-ui);
-  letter-spacing: .04em;
-  padding: var(--s2) var(--s3);
-}
+
 /* Ensure hamburger drawer still opens cleanly when tapped inside a mobile chat */
 body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: block; }
 
@@ -4589,7 +4225,7 @@ body.in-chat.kb-open {
 
 /* Dark Academia (default :root) */
 :root {
-  --nav-bg: #2c1f1a;
+  --nav-bg: #261b17;
   --nav-ink: #f1eadc;
   --nav-muted: #c9bcaa;
   --nav-surface: rgba(241, 234, 220, .10);
@@ -4601,7 +4237,7 @@ body.in-chat.kb-open {
   --sidebar-bg: #e7decb;
 }
 :root[data-theme="dark"] {
-  --nav-bg: #120f0e;
+  --nav-bg: #100e0d;
   --nav-ink: #eae1d0;
   --nav-muted: #bba99c;
   --nav-surface: rgba(234, 225, 208, .08);
@@ -4610,12 +4246,12 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(122, 46, 58, .55);
   --nav-active-ink: #f4ece0;
   --nav-active-line: #c4a265;
-  --sidebar-bg: #141111;
+  --sidebar-bg: #141110;
 }
 
 /* Storm & Study (Midnight Navy nav + Oxblood active + Mist Blue & Linen harmony) */
 :root[data-palette="storm"] {
-  --nav-bg: #1d294d;
+  --nav-bg: #1b2646;
   --nav-ink: #ede6da;
   --nav-muted: #b4c2d8;
   --nav-surface: rgba(237, 230, 218, .10);
@@ -4624,10 +4260,10 @@ body.in-chat.kb-open {
   --nav-active-bg: #632e2d;
   --nav-active-ink: #f4efe6;
   --nav-active-line: #9eb3ce;
-  --sidebar-bg: #dce1e7;
+  --sidebar-bg: #d7dde5;
 }
 :root[data-palette="storm"][data-theme="dark"] {
-  --nav-bg: #1c2744;
+  --nav-bg: #18223b;
   --nav-ink: #ede6da;
   --nav-muted: #b0bfcf;
   --nav-surface: rgba(237, 230, 218, .09);
@@ -4636,90 +4272,12 @@ body.in-chat.kb-open {
   --nav-active-bg: #5c2e2c;
   --nav-active-ink: #f4efe6;
   --nav-active-line: #9eb3ce;
-  --sidebar-bg: #172036;
-}
-
-/* Ink & Burgundy (Ink Navy nav in daylight; Burgundy Leather nav at night) */
-:root[data-palette="burgundy"] {
-  --nav-bg: #1b2a3d;
-  --nav-ink: #ede3c8;
-  --nav-muted: #b6c2d1;
-  --nav-surface: rgba(237, 227, 200, .10);
-  --nav-surface-hover: rgba(237, 227, 200, .18);
-  --nav-line: rgba(237, 227, 200, .30);
-  --nav-active-bg: #5c1f2e;
-  --nav-active-ink: #ede3c8;
-  --nav-active-line: #ede3c8;
-  --sidebar-bg: #ddd0b2;
-}
-:root[data-palette="burgundy"][data-theme="dark"] {
-  --nav-bg: #451824;
-  --nav-ink: #ede3c8;
-  --nav-muted: #d7bcc2;
-  --nav-surface: rgba(27, 42, 61, .45);
-  --nav-surface-hover: rgba(27, 42, 61, .72);
-  --nav-line: rgba(237, 227, 200, .30);
-  --nav-active-bg: #1b2a3d;
-  --nav-active-ink: #ede3c8;
-  --nav-active-line: #df96a4;
-  --sidebar-bg: #1c151b;
-}
-
-/* Coloratura (Espresso spine in daylight; Slate Midnight header at night) */
-:root[data-palette="coloratura"] {
-  --nav-bg: #3a2c29;
-  --nav-ink: #eae4da;
-  --nav-muted: #c7bdb0;
-  --nav-surface: rgba(234, 228, 218, .10);
-  --nav-surface-hover: rgba(234, 228, 218, .18);
-  --nav-line: rgba(182, 194, 214, .32);
-  --nav-active-bg: #465368;
-  --nav-active-ink: #f1ece3;
-  --nav-active-line: #b6c2d6;
-  --sidebar-bg: #d1c8b9;
-}
-:root[data-palette="coloratura"][data-theme="dark"] {
-  --nav-bg: #29303d;
-  --nav-ink: #ece6dc;
-  --nav-muted: #b8c2d2;
-  --nav-surface: rgba(236, 230, 220, .09);
-  --nav-surface-hover: rgba(236, 230, 220, .16);
-  --nav-line: rgba(182, 194, 214, .30);
-  --nav-active-bg: #4d3b37;
-  --nav-active-ink: #f7f2ea;
-  --nav-active-line: #b6c2d6;
-  --sidebar-bg: #2e2524;
-}
-
-/* Warm Oat & Slate (Coastal Slate header in daylight; Deep Umber Slate at night) */
-:root[data-palette="oat"] {
-  --nav-bg: #2c3a4e;
-  --nav-ink: #efeae2;
-  --nav-muted: #bdc6d4;
-  --nav-surface: rgba(239, 234, 226, .10);
-  --nav-surface-hover: rgba(239, 234, 226, .18);
-  --nav-line: rgba(223, 215, 202, .32);
-  --nav-active-bg: rgba(223, 215, 202, .22);
-  --nav-active-ink: #f7f3ec;
-  --nav-active-line: #dfd7ca;
-  --sidebar-bg: #ccc2b2;
-}
-:root[data-palette="oat"][data-theme="dark"] {
-  --nav-bg: #20242e;
-  --nav-ink: #efeae2;
-  --nav-muted: #b8c0cd;
-  --nav-surface: rgba(239, 234, 226, .09);
-  --nav-surface-hover: rgba(239, 234, 226, .16);
-  --nav-line: rgba(223, 215, 202, .28);
-  --nav-active-bg: #3d4557;
-  --nav-active-ink: #faf6f0;
-  --nav-active-line: #dfd7ca;
-  --sidebar-bg: #242934;
+  --sidebar-bg: #131722;
 }
 
 /* Avalon (Forest Moss spine + Antique Gold active trim) */
 :root[data-palette="avalon"] {
-  --nav-bg: #1f3a2b;
+  --nav-bg: #1c3627;
   --nav-ink: #f2f5ee;
   --nav-muted: #bfd0c3;
   --nav-surface: rgba(242, 245, 238, .10);
@@ -4728,10 +4286,10 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(224, 180, 90, .24);
   --nav-active-ink: #fbfcf8;
   --nav-active-line: #e0b45a;
-  --sidebar-bg: #e2e8db;
+  --sidebar-bg: #e1e8db;
 }
 :root[data-palette="avalon"][data-theme="dark"] {
-  --nav-bg: #18251d;
+  --nav-bg: #15221a;
   --nav-ink: #e9efe6;
   --nav-muted: #a9baa8;
   --nav-surface: rgba(233, 239, 230, .09);
@@ -4740,113 +4298,12 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(224, 180, 90, .20);
   --nav-active-ink: #f6f9f4;
   --nav-active-line: #e0b45a;
-  --sidebar-bg: #131b15;
+  --sidebar-bg: #0f1410;
 }
 
-/* Chaldea (Command Navy header + Holographic Blue trim) */
-:root[data-palette="chaldea"] {
-  --nav-bg: #172a45;
-  --nav-ink: #f4f7fb;
-  --nav-muted: #b6c8e0;
-  --nav-surface: rgba(244, 247, 251, .10);
-  --nav-surface-hover: rgba(244, 247, 251, .18);
-  --nav-line: rgba(111, 176, 240, .36);
-  --nav-active-bg: rgba(111, 176, 240, .22);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #6fb0f0;
-  --sidebar-bg: #e2e8f0;
-}
-:root[data-palette="chaldea"][data-theme="dark"] {
-  --nav-bg: #141f30;
-  --nav-ink: #e8edf4;
-  --nav-muted: #a6b7ce;
-  --nav-surface: rgba(232, 237, 244, .09);
-  --nav-surface-hover: rgba(232, 237, 244, .16);
-  --nav-line: rgba(111, 176, 240, .30);
-  --nav-active-bg: rgba(111, 176, 240, .20);
-  --nav-active-ink: #f8fbff;
-  --nav-active-line: #6fb0f0;
-  --sidebar-bg: #121824;
-}
-
-/* Moon Cell, Sakura, Ember, Frostmoon, Baobhan Sith, Mono */
-:root[data-palette="moon"] {
-  --nav-bg: #2b1e3f;
-  --nav-ink: #faf8fc;
-  --nav-muted: #cbbfe0;
-  --nav-surface: rgba(250, 248, 252, .10);
-  --nav-surface-hover: rgba(250, 248, 252, .18);
-  --nav-line: rgba(240, 126, 162, .36);
-  --nav-active-bg: rgba(168, 35, 75, .52);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #f07ea2;
-  --sidebar-bg: #e7dff0;
-}
-:root[data-palette="moon"][data-theme="dark"] {
-  --nav-bg: #221732;
-  --nav-ink: #efeaf6;
-  --nav-muted: #b8adc9;
-  --nav-surface: rgba(239, 234, 246, .09);
-  --nav-surface-hover: rgba(239, 234, 246, .16);
-  --nav-line: rgba(240, 126, 162, .32);
-  --nav-active-bg: rgba(168, 35, 75, .48);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #f07ea2;
-  --sidebar-bg: #171222;
-}
-
-:root[data-palette="sakura"] {
-  --nav-bg: #4a1f35;
-  --nav-ink: #fdf8f9;
-  --nav-muted: #e3c2d1;
-  --nav-surface: rgba(253, 248, 249, .11);
-  --nav-surface-hover: rgba(253, 248, 249, .19);
-  --nav-line: rgba(243, 154, 191, .36);
-  --nav-active-bg: rgba(243, 154, 191, .24);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #f39abf;
-  --sidebar-bg: #efe0e6;
-}
-:root[data-palette="sakura"][data-theme="dark"] {
-  --nav-bg: #2b1621;
-  --nav-ink: #f6e9ee;
-  --nav-muted: #cbaab7;
-  --nav-surface: rgba(246, 233, 238, .09);
-  --nav-surface-hover: rgba(246, 233, 238, .16);
-  --nav-line: rgba(243, 154, 191, .30);
-  --nav-active-bg: rgba(176, 48, 106, .42);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #f39abf;
-  --sidebar-bg: #1d1318;
-}
-
-:root[data-palette="ember"] {
-  --nav-bg: #2a1d1b;
-  --nav-ink: #f6f1ef;
-  --nav-muted: #d1bfb9;
-  --nav-surface: rgba(246, 241, 239, .10);
-  --nav-surface-hover: rgba(246, 241, 239, .18);
-  --nav-line: rgba(255, 138, 122, .34);
-  --nav-active-bg: rgba(179, 38, 30, .52);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #ff8a7a;
-  --sidebar-bg: #e9e2e0;
-}
-:root[data-palette="ember"][data-theme="dark"] {
-  --nav-bg: #251515;
-  --nav-ink: #f3ecea;
-  --nav-muted: #c7b0ac;
-  --nav-surface: rgba(243, 236, 234, .09);
-  --nav-surface-hover: rgba(243, 236, 234, .16);
-  --nav-line: rgba(255, 138, 122, .30);
-  --nav-active-bg: rgba(179, 38, 30, .44);
-  --nav-active-ink: #ffffff;
-  --nav-active-line: #ff8a7a;
-  --sidebar-bg: #1a1212;
-}
-
+/* Frostmoon, Baobhan Sith, Mono */
 :root[data-palette="frostmoon"] {
-  --nav-bg: #1f2b48;
+  --nav-bg: #1b2744;
   --nav-ink: #edf1f7;
   --nav-muted: #bac8e0;
   --nav-surface: rgba(237, 241, 247, .10);
@@ -4855,10 +4312,10 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(140, 184, 255, .22);
   --nav-active-ink: #ffffff;
   --nav-active-line: #8cb8ff;
-  --sidebar-bg: #e1e8f3;
+  --sidebar-bg: #e2e9f4;
 }
 :root[data-palette="frostmoon"][data-theme="dark"] {
-  --nav-bg: #131c30;
+  --nav-bg: #121a2d;
   --nav-ink: #d9e6ff;
   --nav-muted: #9eb4d6;
   --nav-surface: rgba(217, 230, 255, .09);
@@ -4867,11 +4324,11 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(63, 74, 166, .45);
   --nav-active-ink: #f3f7ff;
   --nav-active-line: #8cb8ff;
-  --sidebar-bg: #0f1524;
+  --sidebar-bg: #0d121d;
 }
 
 :root[data-palette="sith"] {
-  --nav-bg: #3a1726;
+  --nav-bg: #361624;
   --nav-ink: #f6eff1;
   --nav-muted: #d9bac6;
   --nav-surface: rgba(246, 239, 241, .10);
@@ -4880,10 +4337,10 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(148, 53, 86, .52);
   --nav-active-ink: #ffffff;
   --nav-active-line: #e295b0;
-  --sidebar-bg: #eae0e4;
+  --sidebar-bg: #eadfe4;
 }
 :root[data-palette="sith"][data-theme="dark"] {
-  --nav-bg: #26141d;
+  --nav-bg: #24131c;
   --nav-ink: #efe6ea;
   --nav-muted: #c8adba;
   --nav-surface: rgba(239, 230, 234, .09);
@@ -4892,7 +4349,7 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(148, 53, 86, .46);
   --nav-active-ink: #ffffff;
   --nav-active-line: #e295b0;
-  --sidebar-bg: #1b1318;
+  --sidebar-bg: #140f12;
 }
 
 :root[data-palette="mono"] {
@@ -4905,10 +4362,10 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(244, 244, 244, .20);
   --nav-active-ink: #ffffff;
   --nav-active-line: #ffffff;
-  --sidebar-bg: #e8e8e8;
+  --sidebar-bg: #e7e7e7;
 }
 :root[data-palette="mono"][data-theme="dark"] {
-  --nav-bg: #191919;
+  --nav-bg: #151515;
   --nav-ink: #f0f0f0;
   --nav-muted: #b0b0b0;
   --nav-surface: rgba(240, 240, 240, .09);
@@ -4917,72 +4374,47 @@ body.in-chat.kb-open {
   --nav-active-bg: rgba(240, 240, 240, .18);
   --nav-active-ink: #ffffff;
   --nav-active-line: #f0f0f0;
-  --sidebar-bg: #131313;
+  --sidebar-bg: #0e0e0e;
 }
 
-:root[data-palette="lilac"] {
-  --nav-bg: #17191d;
-  --nav-ink: #f2ebf0;
-  --nav-muted: #c2b1bc;
-  --nav-surface: rgba(212, 188, 200, .10);
-  --nav-surface-hover: rgba(212, 188, 200, .18);
-  --nav-line: rgba(212, 188, 200, .30);
-  --nav-active-bg: rgba(212, 188, 200, .20);
-  --nav-active-ink: #fdfbfc;
-  --nav-active-line: #d4bcc8;
-  --sidebar-bg: #e5dae0;
-}
-:root[data-palette="lilac"][data-theme="dark"] {
-  --nav-bg: #1f1b22;
-  --nav-ink: #ede6ea;
-  --nav-muted: #b5a8b1;
-  --nav-surface: rgba(212, 188, 200, .09);
-  --nav-surface-hover: rgba(212, 188, 200, .16);
-  --nav-line: rgba(212, 188, 200, .28);
-  --nav-active-bg: rgba(212, 188, 200, .18);
-  --nav-active-ink: #f5eff2;
-  --nav-active-line: #d4bcc8;
-  --sidebar-bg: #14161a;
-}
-
-/* Apply harmonized navigation masthead & sidebar tones (Horror Story retains its own seasons) */
-:root:not([data-palette="horror"]) .site-header {
+/* Apply harmonized navigation masthead & sidebar tones */
+:root .site-header {
   background-color: color-mix(in srgb, var(--nav-bg) 95%, transparent);
   border-bottom-color: var(--nav-line);
   color: var(--nav-ink);
 }
-:root:not([data-palette="horror"]) .site-header .brand {
+:root .site-header .brand {
   color: var(--nav-ink);
 }
-:root:not([data-palette="horror"]) .site-header .main-nav a {
+:root .site-header .main-nav a {
   color: var(--nav-muted);
 }
 @media (hover: hover) {
-  :root:not([data-palette="horror"]) .site-header .brand:hover {
+  :root .site-header .brand:hover {
     color: var(--nav-active-line);
   }
-  :root:not([data-palette="horror"]) .site-header .main-nav a:hover {
+  :root .site-header .main-nav a:hover {
     color: var(--nav-ink);
     background-color: var(--nav-surface);
   }
 }
-:root:not([data-palette="horror"]) .site-header .main-nav a[aria-current="page"] {
+:root .site-header .main-nav a[aria-current="page"] {
   color: var(--nav-active-ink);
   background-color: var(--nav-active-bg);
   border-color: var(--nav-active-line);
 }
-:root:not([data-palette="horror"]) .site-header .header-status {
+:root .site-header .header-status {
   color: var(--nav-muted);
 }
-:root:not([data-palette="horror"]) .site-header .icon-toggle,
-:root:not([data-palette="horror"]) .site-header .palette-btn,
-:root:not([data-palette="horror"]) .site-header .header-account,
-:root:not([data-palette="horror"]) .site-header .nav-pair .icon-btn {
+:root .site-header .icon-toggle,
+:root .site-header .palette-btn,
+:root .site-header .header-account,
+:root .site-header .nav-pair .icon-btn {
   color: var(--nav-ink);
   border-color: var(--nav-line);
   background-color: var(--nav-surface);
 }
-:root:not([data-palette="horror"]) .site-header .theme-toggle {
+:root .site-header .theme-toggle {
   color: var(--nav-ink);
   background-color: var(--nav-surface);
   border: 1px solid var(--nav-line);
@@ -4990,57 +4422,50 @@ body.in-chat.kb-open {
 /* Quiet desktop theme toggle at rest; keep Search (.palette-btn) and Account (.header-account)
    clearly bounded with subtle resting hairline + fill for immediate scannability. */
 @media (min-width: 701px) {
-  :root:not([data-palette="horror"]) .site-header .theme-toggle {
+  :root .site-header .theme-toggle {
     background-color: transparent;
     border-color: transparent;
   }
-  :root:not([data-palette="horror"]) .site-header .theme-toggle:focus-visible {
+  :root .site-header .theme-toggle:focus-visible {
     background-color: var(--nav-surface);
     border-color: var(--nav-active-line);
   }
 }
 @media (hover: hover) {
-  :root:not([data-palette="horror"]) .site-header .header-status:hover,
-  :root:not([data-palette="horror"]) .site-header .icon-toggle:hover,
-  :root:not([data-palette="horror"]) .site-header .palette-btn:hover,
-  :root:not([data-palette="horror"]) .site-header .theme-toggle:hover,
-  :root:not([data-palette="horror"]) .site-header .header-account:hover {
+  :root .site-header .header-status:hover,
+  :root .site-header .icon-toggle:hover,
+  :root .site-header .palette-btn:hover,
+  :root .site-header .theme-toggle:hover,
+  :root .site-header .header-account:hover {
     color: var(--nav-ink);
     background-color: var(--nav-surface-hover);
     border-color: var(--nav-active-line);
   }
 }
-:root:not([data-palette="horror"]) .site-header .palette-hint kbd {
+:root .site-header .palette-hint kbd {
   background: var(--nav-surface-hover);
   color: var(--nav-ink);
   border-bottom-color: transparent;
 }
-:root:not([data-palette="horror"]) .site-header .header-account[aria-current="page"] {
+:root .site-header .header-account[aria-current="page"] {
   background: var(--nav-active-bg);
   border-color: var(--nav-active-line);
   color: var(--nav-active-ink);
 }
-:root:not([data-palette="horror"]) .site-header .account-dot {
+:root .site-header .account-dot {
   border-color: var(--nav-bg);
 }
-:root:not([data-palette="horror"]) .chat-sidebar,
-:root:not([data-palette="horror"]) .lore-nav {
+:root .chat-sidebar,
+:root .lore-nav {
   background-color: var(--sidebar-bg);
 }
 
-/* Storm & Study, Ink & Burgundy, and Slate & Lilac secondary dialogue tint */
+/* Storm & Study secondary dialogue tint */
 :root[data-palette="storm"] .msg-body .q {
   color: color-mix(in srgb, var(--accent) 42%, var(--ink));
 }
-:root[data-palette="burgundy"] .msg-body .q {
-  color: color-mix(in srgb, var(--accent) 44%, var(--ink));
-}
-:root[data-palette="lilac"] .msg-body .q {
-  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
-}
-:root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q,
-:root[data-palette="burgundy"][data-chat-quotes="plain"] .msg-body .q,
-:root[data-palette="lilac"][data-chat-quotes="plain"] .msg-body .q {
+
+:root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q {
   color: inherit;
 }
 
@@ -5182,11 +4607,11 @@ select {
 }
 
 /* 4. Atmospheric reading light & stepped tonal planes inside Chat */
-:root:not([data-palette="horror"]) body.in-chat .chat-topbar {
+:root body.in-chat .chat-topbar {
   background-color: color-mix(in srgb, var(--nav-bg, var(--bg)) 22%, var(--bg));
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
 }
-:root:not([data-palette="horror"]) body.in-chat .chat-log {
+:root body.in-chat .chat-log {
   background-image: radial-gradient(
     ellipse 76% 42% at 50% 0%,
     color-mix(in srgb, var(--accent) 5.5%, transparent) 0%,
@@ -5194,17 +4619,17 @@ select {
   );
   background-repeat: no-repeat;
 }
-:root[data-theme="light"]:not([data-palette="horror"]) body.in-chat .chat-log {
+:root[data-theme="light"] body.in-chat .chat-log {
   background-image:
     radial-gradient(ellipse 80% 44% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 72%),
     radial-gradient(ellipse 110% 95% at 50% 50%, transparent 58%, color-mix(in srgb, var(--ink) 5%, transparent) 100%),
     var(--tex-laid-rule);
   background-repeat: no-repeat, no-repeat, repeat;
 }
-:root[data-textures="clean"]:not([data-palette="horror"]) body.in-chat .chat-log {
+:root[data-textures="clean"] body.in-chat .chat-log {
   background-image: none;
 }
-:root:not([data-palette="horror"]) body.in-chat .composer {
+:root body.in-chat .composer {
   background-color: color-mix(in srgb, var(--bg) 96%, var(--nav-bg, var(--bg)));
   border-top-color: color-mix(in srgb, var(--line) 82%, transparent);
 }
@@ -5215,7 +4640,7 @@ select {
       (c) Restrained Marcellus drop cap on the opening assistant paragraph (Story & Read only;
           disabled on accessibility/sans fonts clear & plain)
       (d) Soft mat depth on character portraits */
-:root:not([data-palette="horror"]) .site-header {
+:root .site-header {
   box-shadow: 0 4px 20px rgba(0, 0, 0, .14);
 }
 .chat-log-inner::before {
@@ -5392,18 +4817,7 @@ details.more[open] > summary::after {
   content: "";
   transform: translateY(-50%) rotate(180deg);
 }
-:root[data-palette="horror"] details.more,
-:root[data-palette="horror"] details.more[open],
-:root[data-palette="horror"] details.more.home-disclosure,
-:root[data-palette="horror"] details.more.home-disclosure[open] {
-  border-style: solid;
-  border-width: 2px;
-  border-color: transparent;
-  border-image: var(--rough) 8 / 6px / 0px round;
-}
-:root[data-palette="horror"] details.more > summary::before {
-  border-radius: 0;
-}
+
 details.more[open] > * + * {
   margin-top: var(--s3);
 }
@@ -5733,7 +5147,7 @@ fieldset.field > legend.field-label,
   right: var(--s2);
   backdrop-filter: blur(8px);
 }
-.comm-rating.is-mature { background: color-mix(in srgb, var(--warn) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+.comm-rating.is-mature { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--accent) 48%, transparent); }
 .comm-rating.is-explicit { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--danger) 48%, transparent); }
 .comm-card-head {
   display: flex;
@@ -6306,7 +5720,7 @@ fieldset.field > legend.field-label,
   background: var(--nm-grad-concave);
   box-shadow: var(--nm-recess-sm);
 }
-:root:not([data-surface="flat"]) .send-btn {
+:root:not([data-surface="flat"]) .send-btn:not(.stop) {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, #ffffff 12%, var(--primary)) 0%,
