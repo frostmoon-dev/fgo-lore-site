@@ -386,7 +386,7 @@ export async function render(main, [id]) {
               ${isNew ? "" : `<a class="btn" href="#/chat/${bot.id}">Open story</a>`}
               ${isNew ? "" : `<button class="btn" type="button" id="bot-publish">${icon("globe")} ${bot.published?.slug ? "Update public listing" : "Publish to Community"}</button>`}
               ${!isNew && bot.published?.slug ? `<a class="btn btn-sm btn-quiet" href="#/c/${esc(bot.published.slug)}" id="bot-pub-link">View public page →</a>` : ""}
-              ${isNew ? "" : `<button class="btn" type="button" id="bot-more-actions" aria-haspopup="menu" aria-expanded="false">More actions ▾</button>`}
+              ${isNew ? "" : `<button class="btn" type="button" id="bot-more-actions" aria-haspopup="menu" aria-expanded="false">More actions ${icon("down")}</button>`}
             </div>
           </div>
         </aside>

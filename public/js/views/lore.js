@@ -37,7 +37,7 @@ export async function render(main, [id]) {
             <select id="book-pick"></select>
           </div>
           <div class="actions">
-            <button class="btn btn-sm" type="button" id="book-more" aria-haspopup="menu" aria-expanded="false">Book options ▾</button>
+            <button class="btn btn-sm" type="button" id="book-more" aria-haspopup="menu" aria-expanded="false">Book options ${icon("down")}</button>
           </div>
         </div>
         <div class="book-bar-meta">
@@ -192,8 +192,9 @@ export async function render(main, [id]) {
       $("#l-state", box).classList.toggle("dirty", dirty || unsavedNew);
       $("#l-state", box).textContent = dirty ? "Unsaved changes" : unsavedNew ? "Not saved yet" : "Saved";
       const test = $("#l-test", box).value;
-      $("#l-test-out", box).textContent = !test ? "" : matchLore([{ ...entry, constant: false, enabled: true }], test, 1).length
-        ? "✓ This entry would be added." : "✗ No keyword matched.";
+      const hit = test && matchLore([{ ...entry, constant: false, enabled: true }], test, 1).length;
+      $("#l-test-out", box).innerHTML = !test ? "" : hit
+        ? `${icon("check")} This entry would be added.` : `${icon("x")} No keyword matched.`;
     };
     form.addEventListener("input", update);
     form.addEventListener("submit", async (e) => {
