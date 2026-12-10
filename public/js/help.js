@@ -7,6 +7,14 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.10",
+    items: [
+      ["Clipboard", "Save any message with its ⋯ menu → Save to clipboard, then paste it into another chat from + → Paste from clipboard, or type /paste. It keeps your last 30 saves and syncs between devices when you're signed in."],
+      ["Name swap", "When you paste a reply from another character, their name is changed to this chat's character (full name, first name and surname). Untick Swap names to paste it as it was."],
+      ["Notched pick cards", "Choosing characters for a group scene, and lorebooks on a character's page, now uses cards with the check set into the corner."],
+    ],
+  },
+  {
     version: "2026.11.27.1",
     items: [
       ["Three new looks: Frostmoon, Baobhan Sith & Apocalypse", "Frostmoon (midnight indigo, winter silver and moonlight), Baobhan Sith (porcelain and obsidian velvet with crimson-rose heels and lace-trimmed frames, after Fairy Knight Tristan), and Apocalypse as a fifth Horror Story season (Outpost 3 fallout ash, sulphur gold and hellfire ember)."],

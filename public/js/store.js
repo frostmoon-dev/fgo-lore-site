@@ -350,6 +350,56 @@ export async function saveLorebooks(list) {
   emit("lore");
 }
 
+// ---------- Clipboard ----------
+// Replies saved from any chat to paste into another. One kv record that syncs
+// like settings; `gone` remembers removed ids so a merge with another device
+// doesn't bring them back.
+export const CLIPBOARD_MAX = 30;
+const GONE_MAX = 200;
+
+function normClipboard(v) {
+  return {
+    items: Array.isArray(v?.items) ? v.items.filter((i) => i?.id && typeof i.text === "string") : [],
+    gone: Array.isArray(v?.gone) ? v.gone.filter((id) => typeof id === "string") : [],
+  };
+}
+
+// Newest first, capped; anything past the cap is remembered as gone.
+function trimClipboard(items, gone) {
+  const sorted = [...items].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  const dropped = sorted.slice(CLIPBOARD_MAX).map((i) => i.id);
+  return { items: sorted.slice(0, CLIPBOARD_MAX), gone: [...new Set([...dropped, ...gone])].slice(0, GONE_MAX) };
+}
+
+export async function getClipboard() {
+  return normClipboard(await db.getKV("clipboard", null)).items;
+}
+
+// Saving text that is already there moves it to the top instead of adding a copy.
+export async function saveToClipboard({ text, from = "", fromRole = "assistant", chatTitle = "" }) {
+  const c = normClipboard(await db.getKV("clipboard", null));
+  const same = c.items.filter((i) => i.text === text);
+  const item = { id: uid(), text, from, fromRole, chatTitle, savedAt: now() };
+  const next = trimClipboard([item, ...c.items.filter((i) => i.text !== text)], [...same.map((i) => i.id), ...c.gone]);
+  await db.setKV("clipboard", next);
+  return { item, moved: same.length > 0 };
+}
+
+export async function removeFromClipboard(id) {
+  const c = normClipboard(await db.getKV("clipboard", null));
+  await db.setKV("clipboard", trimClipboard(c.items.filter((i) => i.id !== id), [id, ...c.gone]));
+}
+
+// Union of two copies (this device and the cloud), minus anything either removed.
+export function mergeClipboard(a, b) {
+  const A = normClipboard(a), B = normClipboard(b);
+  const gone = [...new Set([...A.gone, ...B.gone])];
+  const goneSet = new Set(gone);
+  const byId = new Map();
+  for (const i of [...A.items, ...B.items]) if (!goneSet.has(i.id) && !byId.has(i.id)) byId.set(i.id, i);
+  return trimClipboard([...byId.values()], gone);
+}
+
 // The entries a given bot should be matched against.
 // Strictly ignores orphaned/deleted lorebook IDs and unlinked books, and orders
 // the bot's own linked books ahead of global books so fresher/linked entries
