@@ -1,6 +1,7 @@
 // Turning Point cards: a letterpress deck of story prompts for when a scene
 // stalls or wants an unexpected turn. Pure typography, zero dependencies.
-import { $, esc, openDialog } from "../ui.js";
+import { $, $$, esc, openDialog } from "../ui.js";
+import { deal, pop } from "../motion.js";
 
 export const TURNING_CARDS = [
   {
@@ -142,7 +143,9 @@ export function openTurningPointDeck({ onUse, onSendNow, formatPrompt = (t) => t
   const preview = $("#fate-preview", dlg);
   const toggleBtn = $("#fate-toggle", dlg);
 
-  function paint() {
+  // dealt: the hand was just drawn, so the cards turn over one by one.
+  // picked: the card just chosen gets a small press.
+  function paint({ dealt = false, picked = null } = {}) {
     const cards = showAll ? TURNING_CARDS : hand;
     if (!cards.some((c) => c.id === selected?.id)) selected = cards[0];
     grid.classList.toggle("is-all", showAll);
@@ -157,25 +160,28 @@ export function openTurningPointDeck({ onUse, onSendNow, formatPrompt = (t) => t
       ? `<span class="fate-preview-k">Direction for next reply</span><p>${esc(formatPrompt(selected.prompt))}</p>`
       : "";
     toggleBtn.textContent = showAll ? "Show drawn 3" : "Browse all 12";
+    if (dealt) deal($$(".fate-card", grid));
+    if (picked) pop($(`[data-card="${picked}"]`, grid), 1.03);
   }
 
   grid.addEventListener("click", (e) => {
     const b = e.target.closest("[data-card]");
     if (!b) return;
     selected = TURNING_CARDS.find((c) => c.id === b.dataset.card) ?? selected;
-    paint();
+    paint({ picked: selected?.id });
+    $(`[data-card="${selected?.id}"]`, grid)?.focus({ preventScroll: true });
   });
 
   $("#fate-shuffle", dlg).addEventListener("click", () => {
     showAll = false;
     hand = drawRandom(3, new Set(hand.map((c) => c.id)));
     selected = hand[0];
-    paint();
+    paint({ dealt: true });
   });
 
   toggleBtn.addEventListener("click", () => {
     showAll = !showAll;
-    paint();
+    paint({ dealt: !showAll });
   });
 
   $("#fate-close", dlg).addEventListener("click", () => dlg.close());
@@ -192,5 +198,5 @@ export function openTurningPointDeck({ onUse, onSendNow, formatPrompt = (t) => t
     onSendNow?.(card);
   });
 
-  paint();
+  paint({ dealt: true });
 }

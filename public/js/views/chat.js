@@ -39,6 +39,7 @@ import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
+import { animate, burst, lift, pop } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
 
 export { parseRoll, rollDice };
@@ -486,6 +487,16 @@ export async function render(main, [botId, chatId, jumpTo]) {
     btn.dataset.level = String(index);
   }
 
+  // A level gained gets a spring and a burst of sparks; a level lost sinks a
+  // little. Only when the meter shows the person whose bond changed.
+  function flourishBond(who, up) {
+    paintBond();
+    const btn = $("#bond", main);
+    if (!btn || btn.hidden || bondTarget()?.id !== who.id) return;
+    if (up) { pop(btn, 1.08); burst(btn); }
+    else animate(btn, [{ transform: "none" }, { transform: "translateY(2px)", opacity: .7, offset: .4 }, { transform: "none" }], { duration: 520, easing: "ease-in-out" });
+  }
+
   // The meter opens every bond in the chat: where it stands, how it moved,
   // and where it starts. Existing replies keep their changes on top.
   function openBonds() {
@@ -769,7 +780,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const drawnAt = new Map();
   const faces = new Map(); // id → { src, at }
   let opened = false;
-  const ANIM_MS = 320;
+  const ANIM_MS = 560; // matches .msg.is-arriving in style.css
   const animStyle = (at) => (at && performance.now() - at < ANIM_MS ? `--anim-delay:-${Math.round(performance.now() - at)}ms` : "");
 
   function messageHTML(m, i) {
@@ -1306,6 +1317,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         target.meta[si].milestone = change;
         chat.pendingMilestones[speaker.id] = change;
         toast(`${speaker.name}: ${change.from} \u2192 ${change.to}`);
+        flourishBond(speaker, change.up);
       } else if (withBond && kind === "swipe") {
         // A new version that no longer crosses a level takes the milestone back.
         delete chat.pendingMilestones[speaker.id];
@@ -3491,6 +3503,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (!text) { toast("There is nothing in this message to save."); return; }
     const { moved } = await saveToClipboard({ text, from: nameOf(m), fromRole: m.role === "user" ? "user" : "assistant", chatTitle: chat.title || "" });
     toast(moved ? "Already in your clipboard. Moved it to the top." : "Saved to clipboard. Paste it in any chat from the + menu or /paste.", "ok");
+    lift($(`[data-id="${m.id}"] .msg-body`, logInner));
   }
   // Swaps names toward whoever replies next: the chosen speaker, else this chat's character.
   function pasteFromClipboard() {

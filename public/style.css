@@ -66,6 +66,9 @@
   --r-pill-inner: 2px; /* r-pill minus the 4px track padding, so nested arcs stay concentric */
   --ease: cubic-bezier(.22, 1, .36, 1);
   --dur: 160ms;
+  /* A soft spring (about 7% overshoot) for things that arrive or celebrate. The cubic
+     curve is the fallback; browsers with linear() get the real spring just below. */
+  --spring: cubic-bezier(.34, 1.3, .64, 1);
   --bg: #efe8da;
   --surface: #f7f2e8;
   --raised: #fcf9f2;
@@ -125,6 +128,9 @@
   --nav-active-ink: var(--on-primary);
   --nav-active-line: var(--spark-tint);
   --sidebar-bg: color-mix(in srgb, var(--surface) 50%, var(--bg));
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, 0.058, 0.195, 0.366, 0.539, 0.696, 0.825, 0.924, 0.993, 1.036, 1.059, 1.067, 1.065, 1.056, 1.045, 1.033, 1.022, 1.013, 1.006, 1.001, 0.998, 0.996, 0.996, 0.996, 0.996, 0.997, 0.998, 0.998, 1); }
 }
 :root[data-theme="dark"] {
   --bg: #141210;
@@ -1609,8 +1615,11 @@ body.in-chat .site-footer { display: none; }
 .msg-body .typing i:nth-child(2) { animation-delay: .15s; }
 .msg-body .typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes typing { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
-/* A message that just arrived eases in; a face that changes fades across. */
-.msg.is-arriving { animation: fade-in 320ms var(--ease) var(--anim-delay, 0ms) both; }
+/* A message that just arrived rises in on a soft spring (560ms, ANIM_MS in chat.js);
+   a face that changes fades across. The negative delay lets a repaint pick up mid-rise. */
+.msg.is-arriving, .story-chapter.is-arriving { animation: msg-rise 560ms var(--spring) var(--anim-delay, 0ms) both; transform-origin: 0 100%; }
+.msg.user.is-arriving { transform-origin: 100% 100%; }
+@keyframes msg-rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 .msg.face-changed .expr-face img { animation: face-in 320ms var(--ease) var(--anim-delay, 0ms) both; }
 @keyframes face-in { from { opacity: 0; transform: scale(.97); } }
 /* A hidden thought, opened with the "thought" chip under a reply. */
@@ -2049,6 +2058,9 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 .bond-fill { display: block; height: 100%; width: 0; background: var(--spark); border-radius: var(--r-pill); transition: width 400ms var(--ease); }
 .bond[data-level="0"] .bond-fill { background: var(--danger); }
 .bond[data-level="1"] .bond-fill { background: var(--muted); }
+/* Sparks when a bond level is gained (motion.js burst). A fixed, click-through layer, removed when done. */
+.spark-burst { position: fixed; z-index: 70; width: 0; height: 0; pointer-events: none; }
+.spark-burst i { position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 8px color-mix(in srgb, var(--spark) 70%, transparent); }
 .bond-read { font-size: var(--t-ui); color: var(--ink); }
 .bond-chip { color: var(--muted); }
 .bond-chip.up { color: var(--ok); }
