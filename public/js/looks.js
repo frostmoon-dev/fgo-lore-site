@@ -3,7 +3,7 @@
 // Changing a Color Theme never alters fonts, corners, or reading layout;
 // changing a Font never alters colors.
 
-import { readable, mixHex, TARGETS } from "./contrast.js";
+import { readable, mixHex, spinHue, tone, lightness, TARGETS } from "./contrast.js";
 
 const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -71,13 +71,13 @@ export const PALETTES = [
       light: {
         bg: "#efe8da", surface: "#f7f2e8", raised: "#fcf9f2",
         ink: "#1a1612", narration: "#3d342d", muted: "#615447",
-        primary: "#392819", accent: "#78561f",
+        primary: "#392819", accent: "#78561f", spark: "#135450",
         danger: "#8c2c38", ok: "#385c3b",
       },
       dark: {
         bg: "#141210", surface: "#1d1a18", raised: "#272320",
         ink: "#ece3d2", narration: "#dbcfbb", muted: "#c7baa8",
-        primary: "#ece3d2", accent: "#e2bf80",
+        primary: "#ece3d2", accent: "#e2bf80", spark: "#94d7cd",
         danger: "#fea2a9", ok: "#a3c49b",
       },
     },
@@ -92,13 +92,13 @@ export const PALETTES = [
       light: {
         bg: "#e4e9ef", surface: "#eef0f3", raised: "#f6f7f9",
         ink: "#1a1e29", narration: "#32394a", muted: "#50586b",
-        primary: "#1d294d", accent: "#3d5a80",
+        primary: "#1d294d", accent: "#3d5a80", spark: "#81390a",
         danger: "#8c2a30", ok: "#2e5947",
       },
       dark: {
         bg: "#111317", surface: "#181b21", raised: "#20242e",
         ink: "#dfe5ec", narration: "#ccd0db", muted: "#b4bccc",
-        primary: "#d5dde8", accent: "#acc6e6",
+        primary: "#d5dde8", accent: "#acc6e6", spark: "#feba8f",
         danger: "#ffa3a4", ok: "#98c6aa",
       },
     },
@@ -111,15 +111,15 @@ export const PALETTES = [
     dark: ["#0d121e", "#dce8ff", "#a2c5fe"],
     modes: {
       light: {
-        bg: "#eaeff7", surface: "#f5f8fd", raised: "#fcfdff",
+        bg: "#e6ecf5", surface: "#f5f8fd", raised: "#ffffff",
         ink: "#131a29", narration: "#313d57", muted: "#505e7a",
-        primary: "#1d2b4d", accent: "#3948a8",
+        primary: "#1d2b4d", accent: "#3948a8", spark: "#764f0a",
         danger: "#9e2d40", ok: "#29664d",
       },
       dark: {
         bg: "#0d121e", surface: "#131a2a", raised: "#1b2338",
         ink: "#e8effa", narration: "#c5d2e9", muted: "#abbddc",
-        primary: "#dce8ff", accent: "#a2c5fe",
+        primary: "#dce8ff", accent: "#a2c5fe", spark: "#f1c674",
         danger: "#fda2ae", ok: "#87caa8",
       },
     },
@@ -134,13 +134,13 @@ export const PALETTES = [
       light: {
         bg: "#f1eaed", surface: "#f9f5f6", raised: "#fefcfd",
         ink: "#22161c", narration: "#48343d", muted: "#69545e",
-        primary: "#4b2133", accent: "#7a3e6c",
+        primary: "#4b2133", accent: "#7a3e6c", spark: "#6b4501",
         danger: "#99293d", ok: "#366346",
       },
       dark: {
         bg: "#161114", surface: "#1f181c", raised: "#2a2126",
         ink: "#f0e7eb", narration: "#deccd4", muted: "#cbb6c0",
-        primary: "#f0e7eb", accent: "#fbadc8",
+        primary: "#f0e7eb", accent: "#fbadc8", spark: "#ebc57f",
         danger: "#fca3b0", ok: "#99c6a2",
       },
     },
@@ -155,13 +155,13 @@ export const PALETTES = [
       light: {
         bg: "#e8efe8", surface: "#f3f8f4", raised: "#fafefa",
         ink: "#162018", narration: "#344437", muted: "#536455",
-        primary: "#1e3b2a", accent: "#7a5208",
+        primary: "#1e3b2a", accent: "#7a5208", spark: "#7a3a6c",
         danger: "#913135", ok: "#2b6340",
       },
       dark: {
         bg: "#0f1410", surface: "#161d17", raised: "#1e271f",
         ink: "#e9efe6", narration: "#c7d4c4", muted: "#b0c0ae",
-        primary: "#e9efe6", accent: "#e8be64",
+        primary: "#e9efe6", accent: "#e8be64", spark: "#eeb8e1",
         danger: "#ffa3a3", ok: "#92c99c",
       },
     },
@@ -176,13 +176,13 @@ export const PALETTES = [
       light: {
         bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
         ink: "#121212", narration: "#383838", muted: "#595959",
-        primary: "#141414", accent: "#262626",
+        primary: "#141414", accent: "#262626", spark: "#2e2e2e",
         danger: "#9b2c2c", ok: "#2f6b45",
       },
       dark: {
         bg: "#131313", surface: "#1b1b1b", raised: "#242424",
         ink: "#f0f0f0", narration: "#d0d0d0", muted: "#bcbcbc",
-        primary: "#f0f0f0", accent: "#d9d9d9",
+        primary: "#f0f0f0", accent: "#d9d9d9", spark: "#d4d4d4",
         danger: "#ffa3a2", ok: "#93c8a4",
       },
     },
@@ -272,7 +272,7 @@ const onTone = (bgHex, paper, ink) => {
 const REQUIRED_MODE_KEYS = ["bg", "surface", "raised", "ink", "muted", "primary", "accent"];
 // navBg and sidebarBg are still accepted so older theme files import, but chrome
 // colours are now derived from bg/surface/ink (see the --nav-* tokens in style.css).
-const OPTIONAL_MODE_KEYS = ["narration", "navBg", "sidebarBg", "danger", "ok"];
+const OPTIONAL_MODE_KEYS = ["narration", "spark", "navBg", "sidebarBg", "danger", "ok"];
 
 function slugifyThemeId(raw, fallback = "custom-theme") {
   const base = String(raw ?? "")
@@ -454,6 +454,12 @@ function guardTokens(t, mode) {
   if (isHex(t.muted)) out.muted = readable(t.muted, surfaces, TARGETS.muted);
   if (isHex(t.accent)) out.accent = readable(t.accent, [...surfaces, mixHex(t.accent, t.surface, isDark ? 0.18 : 0.13)], TARGETS.accent);
   for (const k of ["danger", "ok"]) if (isHex(t[k])) out[k] = readable(t[k], surfaces, TARGETS.status);
+  if (isHex(t.spark)) {
+    // The tint is the spark's hue at a lightness just off the surface, so it stays a colour, not a grey.
+    const L = lightness(t.surface) + (isDark ? 0.07 : -0.04);
+    out.sparkTint = tone(t.spark, L, isDark ? 0.035 : 0.045);
+    out.spark = readable(t.spark, [...surfaces, out.sparkTint], TARGETS.spark);
+  }
   return out;
 }
 
@@ -465,6 +471,8 @@ function buildModeVars(raw, mode) {
     narration: raw.narration || (canMix ? mixHex(raw.ink, raw.bg, isDark ? 0.82 : 0.78) : ""),
     danger: raw.danger || (isDark ? "#e68595" : "#962a3b"),
     ok: raw.ok || (isDark ? "#8ec7a7" : "#2f6444"),
+    // No second colour given: take the accent's opposite on the colour wheel.
+    spark: raw.spark || spinHue(raw.accent, 180),
   }, mode);
   const narration = tokens.narration || `color-mix(in srgb, ${tokens.ink} ${isDark ? "82%" : "78%"}, ${tokens.bg})`;
   const { danger, ok } = tokens;
@@ -500,6 +508,7 @@ function buildModeVars(raw, mode) {
     `--accent-soft: ${accentSoft};`,
     `--danger: ${danger};`,
     `--ok: ${ok};`,
+    ...(isHex(tokens.spark) ? [`--spark: ${tokens.spark};`, `--spark-tint: ${tokens.sparkTint};`] : []),
   ].join(" ");
 }
 

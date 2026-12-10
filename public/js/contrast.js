@@ -80,8 +80,31 @@ export const TARGETS = {
   narration: { lc: 75, ratio: 4.5 },
   muted: { lc: 63, ratio: 4.5 },
   accent: { lc: 63, ratio: 4.5 },
+  // Dialogue is read as body text, so the second colour sits between narration and accent.
+  spark: { lc: 70, ratio: 4.5 },
   status: { lc: 63, ratio: 4.5 },
 };
+
+/** A colour with hex's hue at OKLCH lightness L, chroma capped at maxC (for tints). */
+export function tone(hex, L, maxC) {
+  if (!isHex(hex)) return hex;
+  const [, C0, H] = rgbToOklch(hexToRgb(hex));
+  let C = Math.min(C0, maxC), rgb = oklchToRgb(L, C, H);
+  while (rgb.some((c) => c < -0.0005 || c > 1.0005) && C > 0.0005) { C *= 0.94; rgb = oklchToRgb(L, C, H); }
+  return rgbToHex(rgb);
+}
+
+export const lightness = (hex) => rgbToOklch(hexToRgb(hex))[0];
+
+/** Turn a colour around the OKLCH hue wheel by deg, keeping its lightness and chroma. */
+export function spinHue(hex, deg) {
+  if (!isHex(hex)) return hex;
+  const [L, C0, H] = rgbToOklch(hexToRgb(hex));
+  const h = H + (deg * Math.PI) / 180;
+  let C = C0, rgb = oklchToRgb(L, C, h);
+  while (rgb.some((c) => c < -0.0005 || c > 1.0005) && C > 0.0005) { C *= 0.94; rgb = oklchToRgb(L, C, h); }
+  return rgbToHex(rgb);
+}
 
 export const meets = (fg, bgs, { lc, ratio }) => bgs.every((b) => wcag(fg, b) >= ratio && apca(fg, b) >= lc);
 

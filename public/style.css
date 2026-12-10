@@ -82,6 +82,11 @@
   --on-accent: #fbf7ef;
   --danger: #8c2c38;
   --ok: #385c3b;
+  /* Second colour (the 10% in 60-30-10): dialogue, your own turns and small
+     highlights. Each palette picks a hue across the wheel from its accent. */
+  --spark: #135450;
+  --spark-tint: #dcebe7;
+  --spark-line: color-mix(in srgb, var(--spark) 30%, transparent);
   --bg-desk: color-mix(in srgb, var(--bg) 93%, var(--ink));
   --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
@@ -105,18 +110,20 @@
     transparent 1px 4px
   );
 
-  /* Chrome: the header and nav are the page itself and the sidebars sit one step
-     towards --surface, with a 1px divider. No coloured band. Every palette and
-     custom theme derives these from its own tokens, in light and dark alike. */
-  --nav-bg: var(--bg);
-  --nav-ink: var(--ink);
-  --nav-muted: var(--muted);
-  --nav-surface: color-mix(in srgb, var(--ink) 6%, transparent);
-  --nav-surface-hover: color-mix(in srgb, var(--ink) 10%, transparent);
-  --nav-line: var(--line);
-  --nav-active-bg: color-mix(in srgb, var(--ink) 8%, transparent);
-  --nav-active-ink: var(--ink);
-  --nav-active-line: var(--accent);
+  /* Chrome: in light mode the header is a band of the palette's deep --primary
+     (the 30% in 60-30-10), so a light page is not all light; in dark mode it is
+     one accent-tinted step above the page. Sidebars sit one step towards
+     --surface. Every palette and custom theme derives these from its own tokens. */
+  --nav-bg: var(--primary);
+  --nav-ink: var(--on-primary);
+  --nav-muted: color-mix(in srgb, var(--on-primary) 74%, var(--primary));
+  --nav-surface: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  --nav-surface-hover: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  --nav-line: color-mix(in srgb, var(--on-primary) 20%, transparent);
+  --nav-line-hover: color-mix(in srgb, var(--on-primary) 42%, transparent);
+  --nav-active-bg: color-mix(in srgb, var(--on-primary) 14%, transparent);
+  --nav-active-ink: var(--on-primary);
+  --nav-active-line: var(--spark-tint);
   --sidebar-bg: color-mix(in srgb, var(--surface) 50%, var(--bg));
 }
 :root[data-theme="dark"] {
@@ -136,6 +143,8 @@
   --on-accent: #141210;
   --danger: #fea2a9;
   --ok: #a3c49b;
+  --spark: #94d7cd;
+  --spark-tint: #152b28;
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
   --line-quiet: color-mix(in srgb, var(--ink) 9%, transparent);
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
@@ -149,6 +158,16 @@
   --inset-lip: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
   --scrim: rgba(6, 5, 4, .72);
   color-scheme: dark;
+  --nav-bg: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --nav-ink: var(--ink);
+  --nav-muted: var(--muted);
+  --nav-surface: color-mix(in srgb, var(--ink) 6%, transparent);
+  --nav-surface-hover: color-mix(in srgb, var(--ink) 10%, transparent);
+  --nav-line: var(--line);
+  --nav-line-hover: var(--line-hover);
+  --nav-active-bg: color-mix(in srgb, var(--ink) 8%, transparent);
+  --nav-active-ink: var(--ink);
+  --nav-active-line: var(--accent);
 }
 
 /* Re-derive structural & ambient tokens on every named or custom palette so zero
@@ -186,6 +205,8 @@
   --on-accent: #f0f4f9;
   --danger: #8c2a30;
   --ok: #2e5947;
+  --spark: #81390a;
+  --spark-tint: #f5e3d6;
   --scrim: rgba(20, 24, 36, .52);
 }
 :root[data-palette="storm"][data-theme="dark"] {
@@ -205,14 +226,16 @@
   --on-accent: #131824;
   --danger: #ffa3a4;
   --ok: #98c6aa;
+  --spark: #feba8f;
+  --spark-tint: #33241b;
   --scrim: rgba(10, 12, 16, .70);
 }
 
 /* 3. Frostmoon — Midnight indigo, cool winter silver & moonlight blue */
 :root[data-palette="frostmoon"] {
-  --bg: #eaeff7;
+  --bg: #e6ecf5;
   --surface: #f5f8fd;
-  --raised: #fcfdff;
+  --raised: #ffffff;
   --fill: #dfe7f3;
   --fill-strong: #cfdbed;
   --ink: #131a29;
@@ -226,6 +249,8 @@
   --on-accent: #ffffff;
   --danger: #9e2d40;
   --ok: #29664d;
+  --spark: #764f0a;
+  --spark-tint: #f5ead2;
   --scrim: rgba(15, 20, 38, .48);
 }
 :root[data-palette="frostmoon"][data-theme="dark"] {
@@ -245,6 +270,8 @@
   --on-accent: #0b1324;
   --danger: #fda2ae;
   --ok: #87caa8;
+  --spark: #f1c674;
+  --spark-tint: #2e2717;
   --scrim: rgba(6, 9, 18, .68);
 }
 
@@ -266,6 +293,8 @@
   --on-accent: #ffffff;
   --danger: #99293d;
   --ok: #366346;
+  --spark: #6b4501;
+  --spark-tint: #f3e6cf;
   --scrim: rgba(24, 12, 18, .48);
 }
 :root[data-palette="sith"][data-theme="dark"] {
@@ -285,6 +314,8 @@
   --on-accent: #211017;
   --danger: #fca3b0;
   --ok: #99c6a2;
+  --spark: #ebc57f;
+  --spark-tint: #2f2518;
   --scrim: rgba(8, 4, 6, .66);
 }
 
@@ -306,6 +337,8 @@
   --on-accent: #ffffff;
   --danger: #913135;
   --ok: #2b6340;
+  --spark: #7a3a6c;
+  --spark-tint: #f0e1ec;
   --scrim: rgba(16, 22, 17, .48);
 }
 :root[data-palette="avalon"][data-theme="dark"] {
@@ -325,6 +358,8 @@
   --on-accent: #191408;
   --danger: #ffa3a3;
   --ok: #92c99c;
+  --spark: #eeb8e1;
+  --spark-tint: #2f2030;
   --scrim: rgba(6, 10, 7, .68);
 }
 
@@ -346,6 +381,8 @@
   --on-accent: #ffffff;
   --danger: #9b2c2c;
   --ok: #2f6b45;
+  --spark: #2e2e2e;
+  --spark-tint: #e9e9e9;
   --scrim: rgba(0, 0, 0, .48);
 }
 :root[data-palette="mono"][data-theme="dark"] {
@@ -365,6 +402,8 @@
   --on-accent: #131313;
   --danger: #ffa3a2;
   --ok: #93c8a4;
+  --spark: #d4d4d4;
+  --spark-tint: #262626;
   --scrim: rgba(0, 0, 0, .68);
 }
 
@@ -1022,7 +1061,7 @@ button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color:
 .avatar img, .portrait img { width: 100%; height: 100%; object-fit: cover; }
 .monogram {
   display: grid; place-items: center; width: 100%; height: 100%;
-  background: var(--fill); color: var(--muted); font-family: var(--font-display);
+  background: var(--accent-soft); color: var(--accent); font-family: var(--font-display);
   font-size: calc(var(--size, 40px) * .44); font-weight: 400; font-synthesis: none; line-height: 1;
 }
 .portrait { display: block; width: 100%; height: 100%; background: var(--fill); overflow: hidden; }
@@ -1435,16 +1474,26 @@ body.in-chat .site-footer { display: none; }
 :root[data-chat-font="serif"] .msg-body { max-width: 32em; }
 .msg-body > * + * { margin-top: .85em; }
 .msg.user .msg-body { color: var(--narration); }
+.msg.assistant .msg-name { color: var(--accent); }
+/* Story and novel layouts: your own turns sit on a soft panel of the second
+   colour, so the page alternates between two colours instead of one. */
+:root:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
+  background: var(--spark-tint);
+  border: 1px solid var(--spark-line);
+  border-radius: var(--r-lg);
+  padding: var(--s3) var(--s4);
+  margin-inline: calc(var(--s2) * -1);
+}
 .msg-body em { font-style: italic; color: var(--narration); }
 .msg.user .msg-body em { color: inherit; }
 .msg-body pre { background: var(--fill); border: 1px solid var(--line); padding: var(--s3); border-radius: var(--r-sm); overflow-x: auto; }
 .msg-body ul, .msg-body ol { padding-left: 1.3em; }
 .msg-body blockquote { border-left: 2px solid var(--line-strong); padding-left: var(--s3); color: var(--narration); font-style: italic; }
 .msg-body.error { color: var(--danger); }
-/* Spoken lines: a touch of the accent, so speech stands apart from narration
-   (Settings → Appearance → Chat dialogue). Mixed toward the ink, so it reads
-   at least as well as the accent itself. */
-.msg-body .q { color: color-mix(in srgb, var(--accent) 62%, var(--ink)); }
+/* Spoken lines take the palette's second colour, so speech stands apart from
+   narration (Settings → Appearance → Chat dialogue). --spark is set per palette
+   to read as body text (APCA Lc 70+) on every surface and on --spark-tint. */
+.msg-body .q { color: var(--spark); }
 :root[data-chat-quotes="plain"] .msg-body .q { color: inherit; }
 .msg-body em .q, .msg-body .q em { color: inherit; }
 /* Waiting for the first word: three soft dots instead of an empty bubble. */
@@ -1890,7 +1939,7 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .34), var(--inset-lip);
   overflow: hidden;
 }
-.bond-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: var(--r-pill); transition: width 400ms var(--ease); }
+.bond-fill { display: block; height: 100%; width: 0; background: var(--spark); border-radius: var(--r-pill); transition: width 400ms var(--ease); }
 .bond[data-level="0"] .bond-fill { background: var(--danger); }
 .bond[data-level="1"] .bond-fill { background: var(--muted); }
 .bond-read { font-size: var(--t-ui); color: var(--ink); }
@@ -2661,10 +2710,10 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > * + * { margin-top: 0; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing) {
-  padding: 8px 14px; border-radius: var(--bubble-r, 12px); background: var(--fill); color: var(--ink); border: 1px solid var(--line);
+  padding: 8px 14px; border-radius: var(--bubble-r, 12px); background: var(--accent-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
 }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > :is(ul, ol) { padding-left: 2em; }
-:is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user .msg-body > :is(p:not(.act), ul, ol, blockquote) { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+:is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.user .msg-body > :is(p:not(.act), ul, ol, blockquote) { background: var(--spark-tint); border-color: var(--spark-line); color: var(--ink); }
 /* Inside a bubble everything is speech already: no tint. */
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body :is(p:not(.act), li) :is(.q, em) { color: inherit; }
 /* The bubble nearest the sender gets a small corner, like a tail. */
@@ -2689,18 +2738,12 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > p.act { display: none; }
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body em:not(.q em) { display: none; }
 
-/* ---------- Frostmoon ---------- */
-:root[data-palette="frostmoon"] .msg-body .q { color: color-mix(in srgb, var(--accent) 42%, var(--ink)); }
-:root[data-palette="frostmoon"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
-
 /* ---------- Baobhan Sith ---------- */
 /* Quiet bookbinding inner rule on cards and dialogs. */
 :root[data-palette="sith"] :is(.card, dialog) {
   border-color: var(--line);
 }
 :root[data-palette="sith"] h1 { letter-spacing: .01em; font-weight: 400; font-synthesis: none; }
-:root[data-palette="sith"] .msg-body .q { color: color-mix(in srgb, var(--accent) 45%, var(--ink)); }
-:root[data-palette="sith"][data-chat-quotes="plain"] .msg-body .q { color: inherit; }
 
 /* ---------- Story chapter breaks & narrator beats ---------- */
 .story-chapter {
@@ -4089,8 +4132,9 @@ body.in-chat.kb-open {
 
 /* ==========================================================================
    12. Masthead & sidebars
-   The header is the page colour with a 1px divider; sidebars sit one step
-   towards --surface. The --nav-* tokens are derived once, in :root.
+   The header is a deep --primary band in light mode and a tinted step above
+   the page in dark mode; sidebars sit one step towards --surface. The --nav-*
+   tokens are derived once, in :root.
    ========================================================================== */
 
 :root .site-header {
@@ -4107,6 +4151,10 @@ body.in-chat.kb-open {
 }
 :root .site-header .brand {
   color: var(--nav-ink);
+}
+/* The mark is a black cat; on the deep band a hairline of the band's ink keeps its outline. */
+:root .site-header .brand-mark {
+  filter: drop-shadow(0 0 .6px var(--nav-ink)) drop-shadow(0 0 1.5px color-mix(in srgb, var(--nav-ink) 45%, transparent));
 }
 :root .site-header .main-nav a {
   color: var(--nav-muted);
@@ -4163,7 +4211,7 @@ body.in-chat.kb-open {
   :root .site-header .header-account:hover {
     color: var(--nav-ink);
     background-color: var(--nav-surface-hover);
-    border-color: var(--line-hover);
+    border-color: var(--nav-line-hover);
   }
 }
 :root .site-header .palette-hint kbd {
@@ -4181,7 +4229,7 @@ body.in-chat.kb-open {
 }
 :root .site-header .header-account[aria-current="page"] {
   background: var(--nav-active-bg);
-  border-color: var(--line-strong);
+  border-color: var(--nav-line-hover);
   color: var(--nav-active-ink);
 }
 :root .site-header .account-dot {
@@ -4190,15 +4238,6 @@ body.in-chat.kb-open {
 :root .chat-sidebar,
 :root .lore-nav {
   background-color: var(--sidebar-bg);
-}
-
-/* Storm & Study secondary dialogue tint */
-:root[data-palette="storm"] .msg-body .q {
-  color: color-mix(in srgb, var(--accent) 42%, var(--ink));
-}
-
-:root[data-palette="storm"][data-chat-quotes="plain"] .msg-body .q {
-  color: inherit;
 }
 
 /* ==========================================================================
@@ -4950,11 +4989,12 @@ fieldset.field > legend.field-label,
   --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
   --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
 
-  /* The masthead is the page colour, so it shares the page's shadow pair. */
-  --nm-nav-hi: var(--nm-hi);
-  --nm-nav-lo: var(--nm-lo);
-  --nm-nav-edge-hi: var(--nm-edge-hi);
-  --nm-nav-edge-lo: var(--nm-edge-lo);
+  /* The light masthead is a deep band: highlights come from its own light ink,
+     not white paper light. Dark mode, below, shares the page's pair. */
+  --nm-nav-hi: color-mix(in srgb, var(--nav-ink) 9%, transparent);
+  --nm-nav-lo: rgba(0, 0, 0, .34);
+  --nm-nav-edge-hi: color-mix(in srgb, var(--nav-ink) 14%, transparent);
+  --nm-nav-edge-lo: rgba(0, 0, 0, .24);
 
   /* 5 Elevation Primitives */
   --nm-raise-xs:
@@ -5013,6 +5053,11 @@ fieldset.field > legend.field-label,
   --nm-convex: var(--surface);
   --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
   --nm-concave: color-mix(in srgb, var(--bg) 90%, #000000);
+
+  --nm-nav-hi: var(--nm-hi);
+  --nm-nav-lo: var(--nm-lo);
+  --nm-nav-edge-hi: var(--nm-edge-hi);
+  --nm-nav-edge-lo: var(--nm-edge-lo);
 
 
   --nm-raise-xs:
@@ -5102,7 +5147,7 @@ fieldset.field > legend.field-label,
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a[aria-current="page"] {
-  border-color: var(--nm-border);
+  border-color: var(--nav-line);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi),
