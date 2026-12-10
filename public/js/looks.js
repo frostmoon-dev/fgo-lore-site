@@ -64,7 +64,7 @@ export const PALETTES = [
     label: "Dark Magic Academia",
     about: "Warm obsidian and cotton parchment, aged ivory, antique brass, and oxblood.",
     swatch: ["#efe8da", "#392819", "#7a5822"],
-    dark: ["#12100e", "#ece3d2", "#c8a668"],
+    dark: ["#141210", "#ece3d2", "#c8a668"],
     modes: {
       light: {
         bg: "#efe8da", surface: "#f7f2e8", raised: "#fcf9f2",
@@ -73,7 +73,7 @@ export const PALETTES = [
         danger: "#8c2c38", ok: "#385c3b",
       },
       dark: {
-        bg: "#12100e", surface: "#181513", raised: "#201c19",
+        bg: "#141210", surface: "#1d1a18", raised: "#272320",
         ink: "#ece3d2", narration: "#c5b9a6", muted: "#9e9180",
         primary: "#ece3d2", accent: "#c8a668",
         danger: "#e0828b", ok: "#94b58c",
@@ -85,7 +85,7 @@ export const PALETTES = [
     label: "Storm & Study",
     about: "Midnight navy masthead, misty slate canvas, cool paper folios, and a slate-blue accent.",
     swatch: ["#eef0f3", "#1d294d", "#3d5a80"],
-    dark: ["#15171c", "#d5dde8", "#9bb4d4"],
+    dark: ["#111317", "#d5dde8", "#9bb4d4"],
     modes: {
       light: {
         bg: "#e4e9ef", surface: "#eef0f3", raised: "#f6f7f9",
@@ -94,7 +94,7 @@ export const PALETTES = [
         danger: "#8c2a30", ok: "#2e5947",
       },
       dark: {
-        bg: "#15171c", surface: "#1c1f26", raised: "#242832",
+        bg: "#111317", surface: "#181b21", raised: "#20242e",
         ink: "#dfe5ec", narration: "#c6cad4", muted: "#98a0b0",
         primary: "#d5dde8", accent: "#9bb4d4",
         danger: "#e48b8d", ok: "#91bea3",
@@ -106,7 +106,7 @@ export const PALETTES = [
     label: "Frostmoon",
     about: "Midnight indigo, winter silver, and cool moonlight blue for late-night reading.",
     swatch: ["#eaeff7", "#1d2b4d", "#3948a8"],
-    dark: ["#0f1420", "#dce8ff", "#8cb8ff"],
+    dark: ["#0d121e", "#dce8ff", "#8cb8ff"],
     modes: {
       light: {
         bg: "#eaeff7", surface: "#f5f8fd", raised: "#fcfdff",
@@ -115,7 +115,7 @@ export const PALETTES = [
         danger: "#9e2d40", ok: "#29664d",
       },
       dark: {
-        bg: "#0f1420", surface: "#151c2c", raised: "#1d263b",
+        bg: "#0d121e", surface: "#131a2a", raised: "#1b2338",
         ink: "#e8effa", narration: "#c2cfe6", muted: "#93a4c2",
         primary: "#dce8ff", accent: "#8cb8ff",
         danger: "#ee8998", ok: "#84c7a6",
@@ -136,7 +136,7 @@ export const PALETTES = [
         danger: "#99293d", ok: "#366346",
       },
       dark: {
-        bg: "#161114", surface: "#1e171b", raised: "#271e23",
+        bg: "#161114", surface: "#1f181c", raised: "#2a2126",
         ink: "#f0e7eb", narration: "#d2c0c8", muted: "#a9959e",
         primary: "#f0e7eb", accent: "#e296b1",
         danger: "#eb8e9c", ok: "#93bf9c",
@@ -148,7 +148,7 @@ export const PALETTES = [
     label: "Avalon",
     about: "Deep forest moss, botanical linen paper, and tarnished old gold.",
     swatch: ["#e8efe8", "#1e3b2a", "#7a5208"],
-    dark: ["#111612", "#e9efe6", "#dab056"],
+    dark: ["#0f1410", "#e9efe6", "#dab056"],
     modes: {
       light: {
         bg: "#e8efe8", surface: "#f3f8f4", raised: "#fafefa",
@@ -157,7 +157,7 @@ export const PALETTES = [
         danger: "#913135", ok: "#2b6340",
       },
       dark: {
-        bg: "#111612", surface: "#171e18", raised: "#1f2820",
+        bg: "#0f1410", surface: "#161d17", raised: "#1e271f",
         ink: "#e9efe6", narration: "#c4d1c1", muted: "#98a896",
         primary: "#e9efe6", accent: "#dab056",
         danger: "#e48b8c", ok: "#8dc497",
@@ -169,7 +169,7 @@ export const PALETTES = [
     label: "Mono",
     about: "Strict achromatic ink and paper with zero chroma.",
     swatch: ["#eeeeee", "#141414", "#595959"],
-    dark: ["#111111", "#f0f0f0", "#9a9a9a"],
+    dark: ["#131313", "#f0f0f0", "#9a9a9a"],
     modes: {
       light: {
         bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
@@ -178,7 +178,7 @@ export const PALETTES = [
         danger: "#9b2c2c", ok: "#2f6b45",
       },
       dark: {
-        bg: "#111111", surface: "#181818", raised: "#202020",
+        bg: "#131313", surface: "#1b1b1b", raised: "#242424",
         ink: "#f0f0f0", narration: "#c7c7c7", muted: "#9a9a9a",
         primary: "#f0f0f0", accent: "#d9d9d9",
         danger: "#e48b8b", ok: "#8fc4a0",
