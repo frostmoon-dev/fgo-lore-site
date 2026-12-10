@@ -4374,13 +4374,15 @@ details.more.home-disclosure[open] > summary {
 .card details.more[open] { padding-bottom: var(--s4); }
 .card > details.more:first-child { border-top: 0; }
 .card details.more + details.more { margin-top: 0; }
+/* The row's hover fill reaches 12px past the text on both sides, so the title keeps
+   its alignment with the content below but never touches the fill's edge. */
 .card details.more > summary {
-  margin: 0;
-  padding: var(--s3) var(--s7) var(--s3) 0;
-  border-radius: 0;
+  margin: 0 calc(-1 * var(--s3));
+  padding: var(--s3) calc(var(--s7) + var(--s3)) var(--s3) var(--s3);
+  border-radius: var(--r-sm);
 }
 .card details.more[open] > summary { border-bottom: 0; background-color: transparent; }
-.card details.more > summary::after { right: 0; }
+.card details.more > summary::after { right: var(--s3); }
 @media (hover: hover) {
   details.more > summary:hover {
     background-color: color-mix(in srgb, var(--fill-strong) 65%, var(--fill));
