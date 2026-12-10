@@ -5775,6 +5775,32 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
+/* Inside a card the flat theme draws a disclosure as a ruled row with no insets.
+   Neomorphic raises it into its own card, so it needs the same insets as a standalone accordion. */
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more {
+  --acc-pad: var(--s4);
+  padding: 0 var(--acc-pad);
+  border: 1px solid var(--nm-border);
+  border-radius: var(--r-md);
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more[open] {
+  padding-bottom: var(--acc-pad);
+  border-color: var(--nm-border-strong);
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more + details.more { margin-top: var(--s3); }
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary {
+  margin: 0 calc(-1 * var(--acc-pad));
+  padding: var(--s3) calc(var(--acc-pad) + 36px) var(--s3) var(--acc-pad);
+  border-radius: calc(var(--r-md) - 1px);
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more[open] > summary {
+  border-bottom: 1px solid var(--line);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background-color: color-mix(in srgb, var(--fill) 55%, var(--surface));
+}
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary::after { right: var(--acc-pad); }
+:root[data-corners="round"]:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more { --acc-pad: 20px; }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary::before {
   background: var(--nm-grad-ctrl);
   border-color: var(--nm-border);
