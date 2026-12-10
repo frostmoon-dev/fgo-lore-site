@@ -269,7 +269,7 @@ export async function writeCanonSheet({ bot, model = "", sources, focus = "", si
     `Character: ${name}${bot.series ? ` (${bot.series})` : ""}`,
     focus.trim() && `Focus: ${focus.trim()}`,
     bot.description?.trim() && `Current definition (may be thin or wrong; the sources win when they disagree):\n${clip(bot.description, 2500)}`,
-    "Sources:\n" + sources.map((s, i) => `[${i + 1}] ${s.title}${s.site ? ` · ${s.site}` : ""}\n${s.summary || s.snippet}`).join("\n\n"),
+    sourcesText(sources),
   ].filter(Boolean).join("\n\n");
   const text = await ask([{ role: "system", content: system }, { role: "user", content: user }],
     { bot, model, maxTokens: 1200, temperature: 0.2, signal });
@@ -289,17 +289,52 @@ export async function suggestLore({ bot, model = "", names, lines, existing, sig
     '"keywords" (2 to 5 lowercase words or names that would appear in text about it), and "content" (2 to 4 factual sentences). ' +
     "Return [] if nothing is worth saving.";
   const user = `Existing lore titles: ${existing.length ? existing.join(", ") : "none"}\n\nChat between ${names.user} and ${names.char}:\n\n${lines}`;
-  const list = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 1400, signal }));
+  return loreList(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 1400, signal })));
+}
+
+const LORE_CATEGORIES = ["Place", "Person", "Group", "Object", "Event", "Rule", "Other"];
+function loreList(list) {
   if (!Array.isArray(list)) throw new Error("The model did not return a list of entries.");
   return list
     .filter((e) => e && typeof e.title === "string" && typeof e.content === "string" && e.title.trim() && e.content.trim())
     .map((e) => ({
       title: e.title.trim().slice(0, 80),
-      category: ["Place", "Person", "Group", "Object", "Event", "Rule", "Other"].includes(e.category) ? e.category : "Other",
+      category: LORE_CATEGORIES.includes(e.category) ? e.category : "Other",
       keywords: (Array.isArray(e.keywords) ? e.keywords : String(e.keywords ?? "").split(","))
         .map((k) => String(k).trim().toLowerCase()).filter(Boolean).slice(0, 6),
       content: e.content.trim(),
     }));
+}
+
+// Web sources as the model reads them: numbered, with the summary written for models.
+const sourcesText = (sources) => "Sources:\n" + sources.map((s, i) => `[${i + 1}] ${s.title}${s.site ? ` · ${s.site}` : ""}\n${s.summary || s.snippet}`).join("\n\n");
+
+// ---------- World lorebook from the web ----------
+// Lasting facts about a world, from pages the person picked. Entries are
+// only sent when their keywords come up, so a big book costs nothing per reply.
+export async function writeLoreEntries({ world, sources, focus = "", existing = [], model = "", signal }) {
+  const system =
+    `You build a lorebook for roleplay stories set in ${world || "this world"}. Using only facts the sources support, ` +
+    "write 5 to 15 entries for lasting facts a story might touch: places, groups and factions, notable people, objects, " +
+    "terms and rules of the world, and key events. Each entry stands on its own. Leave out the main characters' personal " +
+    "details unless the focus asks for them, and leave out spoilers the focus rules out. Never invent facts. " +
+    "Answer with JSON only: an array of objects with keys " +
+    '"title" (short, the usual name), "category" (one of Place, Person, Group, Object, Event, Rule, Other), ' +
+    '"keywords" (2 to 5 lowercase words or names a story would use when it comes up, including other names for it), and ' +
+    '"content" (2 to 4 factual sentences, written as facts of the world in present tense, never "according to the wiki"). ' +
+    "Skip anything already covered by an existing title.";
+  const user = [
+    `World: ${world}`,
+    focus.trim() && `Focus: ${focus.trim()}`,
+    `Existing titles: ${existing.length ? existing.slice(0, 200).join(", ") : "none"}`,
+    sourcesText(sources),
+  ].filter(Boolean).join("\n\n");
+  const list = loreList(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }],
+    { model, maxTokens: 3200, temperature: 0.25, signal })));
+  const have = new Set(existing.map((t) => t.toLowerCase()));
+  const out = list.filter((e) => !have.has(e.title.toLowerCase()));
+  if (!out.length) throw new Error(list.length ? "Everything it found is already in your lore." : "The model found nothing to save. Try other pages.");
+  return out.slice(0, 15);
 }
 
 // ---------- Bot drafting ----------
@@ -315,7 +350,10 @@ export async function draftBot({ idea, signal }) {
     '"examples" (two short example exchanges, each starting with <START>, lines prefixed {{user}}: and {{char}}:); ' +
     '"bondKind" (how a relationship with {{user}} would grow: one of affection, romance, rivalry, loyalty, fear). ' +
     "Give the character a specific voice, a contradiction, and a flaw. Avoid generic traits. Do not write for {{user}} beyond the examples.";
-  const draft = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: `Idea: ${idea}` }], { maxTokens: 2200, temperature: 0.8, signal }));
+  return draftFields(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: `Idea: ${idea}` }], { maxTokens: 2200, temperature: 0.8, signal })));
+}
+
+function draftFields(draft) {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) throw new Error("The model did not return a character.");
   const str = (v) => (Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v.trim() : "");
   return {
@@ -323,6 +361,35 @@ export async function draftBot({ idea, signal }) {
     description: str(draft.description), personality: str(draft.personality), scenario: str(draft.scenario),
     greeting: str(draft.greeting), examples: str(draft.examples),
     bondKind: ["affection", "romance", "rivalry", "loyalty", "fear"].includes(draft.bondKind) ? draft.bondKind : "",
+  };
+}
+
+// An existing character from a story, written from web pages the person
+// picked rather than invented: the same fields as a draft, plus the series
+// and three voice lines for the Voice Anchor.
+export async function draftCanonBot({ who, sources, focus = "", signal }) {
+  const system =
+    "You write a roleplay character definition for an existing character from a story, faithful to the sources. " +
+    "Use only what the sources support; where they are silent, stay general instead of inventing. " +
+    "Leave out spoilers the focus rules out. Answer with JSON only, an object with these keys: " +
+    '"name" (their usual full name); "series" (the work they come from, as fans write it); ' +
+    '"tagline" (one line, under 120 characters); "tags" (3 to 6 comma-separated lowercase tags); ' +
+    '"description" (who they are, their history up to the chosen point, how they think and talk, and 4 to 6 behaviour rules, ' +
+    "written with {{char}} and {{user}}, 250 to 400 words, plain text with short sections); " +
+    '"personality" (a short trait list); "scenario" (a first scene with {{user}} that fits canon, 1 to 3 sentences; ' +
+    "{{user}} is someone new to them unless the focus says otherwise); " +
+    '"greeting" (the opening message in {{char}}\'s voice, 60 to 150 words, actions in *asterisks*); ' +
+    '"examples" (two short example exchanges, each starting with <START>, lines prefixed {{user}}: and {{char}}:); ' +
+    '"voice" (an array of exactly 3 short lines in their exact cadence: a signature line, a *physical beat*, and how they speak under pressure); ' +
+    '"bondKind" (one of affection, romance, rivalry, loyalty, fear).';
+  const user = [`Character: ${who}`, focus.trim() && `Focus: ${focus.trim()}`, sourcesText(sources)].filter(Boolean).join("\n\n");
+  const raw = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { maxTokens: 3200, temperature: 0.35, signal }));
+  const out = draftFields(raw);
+  if (!out.description) throw new Error("The model did not write a definition. Try again, or pick different pages.");
+  return {
+    ...out,
+    series: typeof raw.series === "string" ? raw.series.trim().slice(0, 80) : "",
+    voice: normalizeVoiceAnchor(Array.isArray(raw.voice) ? raw.voice : []),
   };
 }
 

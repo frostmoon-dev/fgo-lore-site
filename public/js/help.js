@@ -7,6 +7,13 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.10.2",
+    items: [
+      ["Characters from a story", "On a new character's page, open Start from an idea and choose From a story. Type the character and series, tick the pages to trust, and it fills the definition, first message, example dialogue, Voice Anchor and canon sheet from those pages. Nothing is saved until you press Save."],
+      ["World lorebooks from the web", "On the Worlds page, press Build from the web. Search a world or series, tick the pages, and it writes 5 to 15 entries about its places, groups and rules. Edit or untick any, then save them into a new book or one you have."],
+    ],
+  },
+  {
     version: "2026.12.10.1",
     items: [
       ["Canon sheet", "On a character's page, open Canon sheet and press Build from the web. It searches the web with DeepSeek, you tick the pages to trust, and it writes a short sheet of checked facts, how they speak, and what they would never do. Read it through, then save: it is sent with every reply, and Check character uses it too."],

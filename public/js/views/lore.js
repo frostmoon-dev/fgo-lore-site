@@ -1,7 +1,9 @@
-import { lore, newLore, newLorebook, getLorebooks, saveLorebooks, bots, DEFAULT_BOOK_ID } from "../store.js";
+import { lore, newLore, newLorebook, getLorebooks, saveLorebooks, getSettings, bots, DEFAULT_BOOK_ID } from "../store.js";
 import { estimateTokens, matchLore } from "../prompt.js";
 import { renderMarkdown } from "../markdown.js";
-import { $, $$, esc, icon, toast, openMenu, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
+import { $, $$, esc, icon, toast, openMenu, openDialog, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
+import { writeLoreEntries } from "../ai.js";
+import { openSourcePicker } from "../sources.js";
 
 export async function render(main, [id]) {
   let entries = await lore.all();
@@ -27,6 +29,7 @@ export async function render(main, [id]) {
             its keywords appears in recent messages, and only from the books a character uses.</p>
         </div>
         <div class="actions">
+          <button class="btn" type="button" id="web-build-btn">Build from the web</button>
           <a class="btn${entry ? "" : " btn-primary"}" id="new-entry-btn" href="#/lore/new">New entry</a>
         </div>
       </div>
@@ -355,6 +358,99 @@ export async function render(main, [id]) {
       },
     ], { align: "end" });
   });
+
+  // ---- Build a world lorebook from the web ----
+  // Search a world, pick pages, then review the entries the model wrote
+  // before any of them are saved.
+  $("#web-build-btn", main).addEventListener("click", async () => {
+    if (isDirty() && !(await confirmDialog({
+      title: "Leave this entry without saving?",
+      body: "Building from the web opens the new entries when it is done, so your unsaved changes to this entry would be lost.",
+      confirm: "Discard changes",
+      danger: true,
+    }))) return;
+    const settings = await getSettings();
+    let found = null;
+    let world = "";
+    await openSourcePicker({
+      title: "Build a world lorebook",
+      intro: "Search a world or series, then pick pages about its places, groups and rules. You review every entry before it is saved.",
+      startWords: "",
+      placeholder: "World or series, like Fate/Grand Order",
+      focusPlaceholder: "Optional: what to cover, like \"Camelot singularity, no spoilers past it\"",
+      writeLabel: "Write entries",
+      countLabel: "Write entries",
+      onClose: () => { if (found) setTimeout(() => reviewEntries(found, world)); },
+      onWrite: async (sources, { focus, words, signal }) => {
+        world = words.replace(/\b(site|lang|after):\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 60) || "World";
+        found = await writeLoreEntries({
+          world, sources, focus, signal,
+          existing: entries.map((e) => e.title),
+          model: String(settings.memory?.utilityModel ?? "").trim(),
+        });
+      },
+    });
+  });
+
+  function reviewEntries(found, world) {
+    const dlg = openDialog(`<div class="dialog-body">
+      <h2>Review ${esc(world)} lore</h2>
+      <p class="hint">Written from the pages you picked. Edit or untick any before saving. An entry is only sent when its keywords come up.</p>
+      <div class="sugg-list" id="web-sugg">${found.map((e, i) => `
+        <fieldset class="sugg-item">
+          <legend class="sr-only">Entry ${i + 1}</legend>
+          <label class="check"><input type="checkbox" data-pick="${i}" checked><span>Save this entry</span></label>
+          <div class="form-row">
+            <div class="field"><label for="w-title-${i}">Title</label><input type="text" id="w-title-${i}" value="${esc(e.title)}"></div>
+            <div class="field"><label for="w-keys-${i}">Keywords</label><input type="text" id="w-keys-${i}" value="${esc(e.keywords.join(", "))}"></div>
+          </div>
+          <div class="field"><label for="w-body-${i}">${esc(e.category)}</label><textarea id="w-body-${i}">${esc(e.content)}</textarea></div>
+        </fieldset>`).join("")}</div>
+      <div class="dialog-actions">
+        <label class="persona-pick push"><span>Save to</span><select id="web-book">
+          <option value="new">New book: ${esc(world)} lore</option>
+          ${books.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}${b.global ? " (all characters)" : ""}</option>`).join("")}
+        </select></label>
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="button" id="web-save">Save ${found.length}</button>
+      </div>
+    </div>`, { wide: true });
+    const box = $("#web-sugg", dlg);
+    $$("textarea", box).forEach(autosize);
+    $("[data-close]", dlg).addEventListener("click", () => dlg.close());
+    const picks = () => $$("[data-pick]", box).filter((c) => c.checked).map((c) => Number(c.dataset.pick));
+    box.addEventListener("change", () => { $("#web-save", dlg).textContent = `Save ${picks().length}`; });
+    $("#web-save", dlg).addEventListener("click", async (ev) => {
+      const picked = picks();
+      if (!picked.length) { toast("Tick at least one entry, or cancel.", "error"); return; }
+      ev.currentTarget.classList.add("is-loading");
+      let target = $("#web-book", dlg).value;
+      if (target === "new") {
+        const made = newLorebook({ name: `${world} lore`, description: "Built from web pages." });
+        books = [...books, made];
+        await saveLorebooks(books);
+        target = made.id;
+      }
+      for (const i of picked) {
+        await lore.save(newLore({
+          title: $(`#w-title-${i}`, box).value.trim() || found[i].title,
+          category: found[i].category,
+          keywords: $(`#w-keys-${i}`, box).value.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean),
+          content: $(`#w-body-${i}`, box).value.trim(),
+          bookId: target,
+        }));
+      }
+      dlg.close();
+      entries = await lore.all();
+      books = await getLorebooks();
+      bookId = target;
+      rememberBook();
+      entry = null; saved = "";
+      if (location.hash !== "#/lore") history.replaceState(null, "", "#/lore");
+      paintBooks(); paintNav(); paintMain();
+      toast(`Saved ${picked.length} ${picked.length === 1 ? "entry" : "entries"} to ${book()?.name}. Tick the book in a character's Scene settings, or use it with every character.`, "ok");
+    });
+  }
 
   paintBooks();
   paintNav();
