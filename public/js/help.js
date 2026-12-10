@@ -12,6 +12,7 @@ export const NEWS = [
       ["Clipboard", "Save any message with its ⋯ menu → Save to clipboard, then paste it into another chat from + → Paste from clipboard, or type /paste. It keeps your last 30 saves and syncs between devices when you're signed in."],
       ["Name swap", "When you paste a reply from another character, their name is changed to this chat's character (full name, first name and surname). Untick Swap names to paste it as it was."],
       ["Notched pick cards", "Choosing characters for a group scene, and lorebooks on a character's page, now uses cards with the check set into the corner."],
+      ["Motion", "Pages slide as you move between them, and Back slides the other way. New messages rise in, Turning Point cards turn over as they are dealt, a bond level gained sends up a few sparks, and a message you save to the clipboard lifts for a moment. If your device is set to reduce motion, all of this stays still."],
     ],
   },
   {
