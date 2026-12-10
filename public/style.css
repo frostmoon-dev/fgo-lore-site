@@ -27,8 +27,8 @@
   /* Subtle organic cotton-rag paper noise overlay. */
   /* ========================================================================
      1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
-     All derived structural tokens (--bg-desk, --line-*, --accent-soft,
-     --candlelight) compute from each theme's core tokens
+     All derived structural tokens (--bg-desk, --line-*, --accent-soft)
+     compute from each theme's core tokens
      via color-mix() so no palette ever leaks brass or oxblood into another.
      ======================================================================== */
   /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
@@ -89,7 +89,6 @@
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
   /* Shadows are tinted from the palette ink in light mode (near-black in dark mode). */
   --shadow-ink: var(--ink);
   --shadow-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 4px 12px color-mix(in srgb, var(--shadow-ink) 5%, transparent);
@@ -139,7 +138,6 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
   --shadow-ink: #000;
   --shadow-1: 0 2px 4px color-mix(in srgb, var(--shadow-ink) 32%, transparent), 0 8px 20px color-mix(in srgb, var(--shadow-ink) 24%, transparent);
   --shadow-2: 0 10px 24px color-mix(in srgb, var(--shadow-ink) 36%, transparent), 0 24px 56px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
@@ -168,7 +166,6 @@
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
 }
 :root[data-palette][data-theme="dark"] {
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
@@ -176,7 +173,6 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
 }
 
 /* 2. Storm & Study — Midnight navy masthead, misty slate canvas, cool paper folios & slate-blue accent */
@@ -419,7 +415,7 @@
   --sidebar-bg: #0f1410;
 }
 
-/* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma, no candlelight glow) */
+/* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma) */
 :root[data-palette="mono"] {
   --bg: #eeeeee;
   --surface: #f7f7f7;
@@ -437,7 +433,6 @@
   --on-accent: #ffffff;
   --danger: #9b2c2c;
   --ok: #2f6b45;
-  --candlelight: none;
   --scrim: rgba(0, 0, 0, .48);
   --nav-bg: #141414;
   --nav-ink: #f4f4f4;
@@ -467,7 +462,6 @@
   --on-accent: #111111;
   --danger: #e48b8b;
   --ok: #8fc4a0;
-  --candlelight: none;
   --scrim: rgba(0, 0, 0, .68);
   --nav-bg: #151515;
   --nav-ink: #f0f0f0;
@@ -1100,7 +1094,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   background: linear-gradient(to top, rgba(14, 12, 11, .38) 0%, transparent 28%);
 }
 .bot-card > .portrait:has(.monogram) {
-  background: radial-gradient(ellipse 90% 72% at 50% 24%, color-mix(in srgb, var(--accent) 11%, var(--raised)), var(--fill));
+  background: color-mix(in srgb, var(--accent) 8%, var(--fill));
 }
 .bot-card > .portrait:has(.monogram)::after {
   content: ""; position: absolute; inset: 12px; pointer-events: none;
@@ -1377,7 +1371,7 @@ details.more + details.more { margin-top: var(--s4); }
 /* ---------- Dialogs and toasts ---------- */
 dialog {
   margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg);
-  background-color: var(--surface); background-image: var(--candlelight);
+  background-color: var(--surface);
   color: var(--ink); box-shadow: var(--card-shine, none), var(--shadow-2);
   width: min(520px, calc(100vw - 32px)); max-height: calc(100svh - 32px);
 }
@@ -2856,7 +2850,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   text-align: center; max-width: var(--measure);
 }
 .chapter-rule { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); color: var(--accent); }
-.chapter-rule span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+.chapter-rule span { flex: 1; height: 1px; background: var(--line); }
 .chapter-rule i { font-style: normal; font-size: var(--t-sm); line-height: 1; opacity: .85; }
 .chapter-title {
   font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink);
@@ -2928,7 +2922,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .slash-item.is-active, .slash-item:hover { background: var(--fill); }
 
 /* Markdown horizontal rule inside messages. */
-.msg-body hr { border: 0; height: 1px; margin: var(--s4) 0; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+.msg-body hr { border: 0; height: 1px; margin: var(--s4) 0; background: var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
   .chat-ambience { display: none !important; }
@@ -3005,7 +2999,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .auth-page { display: flex; justify-content: center; align-items: flex-start; padding-top: var(--s7); padding-bottom: var(--s8); }
 .auth-card {
   width: 100%; max-width: 460px; padding: var(--s6); text-align: center;
-  background-image: var(--candlelight); border-color: var(--line-strong);
+  border-color: var(--line-strong);
 }
 .auth-logo { display: flex; justify-content: center; margin-bottom: var(--s4); }
 .auth-logo-img { width: 136px; height: 136px; object-fit: contain; }
@@ -3138,7 +3132,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   align-items: center;
   padding: var(--s5);
   background-color: var(--surface);
-  background-image: var(--candlelight);
   border: 1px solid var(--line-strong);
   box-shadow: var(--card-shine, none), var(--shadow-2);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -3297,7 +3290,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .stage-close {
   position: absolute; top: calc(var(--s4) + var(--s2)); right: calc(var(--s4) + var(--s2)); z-index: 3;
   border-radius: 50%; border: 1px solid var(--line);
-  background: radial-gradient(circle, rgba(14, 12, 11, .76) 0%, rgba(14, 12, 11, .56) 100%);
+  background: rgba(14, 12, 11, .66);
   color: #eae1d0; backdrop-filter: blur(6px);
 }
 .stage-portrait-wrap {
@@ -3442,28 +3435,23 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
 /* ==========================================================================
    Canvas texture
-   One texture on the page canvas (laid ruling on light, bookcloth on dark)
-   and one warm glow. Cards, dialogs and focal folios stay plain.
+   One texture on the page canvas (laid ruling on light, bookcloth on dark),
+   no glow. Cards, dialogs and focal folios stay plain.
    ========================================================================== */
 
-/* Laid ruling (light) or bookcloth (dark), under one top-left candlelight glow. */
+/* Laid ruling (light) or bookcloth (dark). */
 :root body {
   isolation: isolate;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
-    var(--tex-laid-rule);
-  background-size: auto, auto;
-  background-repeat: no-repeat, repeat;
-  background-attachment: fixed, scroll;
-  background-blend-mode: normal, normal;
+  background-image: var(--tex-laid-rule);
+  background-size: auto;
+  background-repeat: repeat;
+  background-blend-mode: normal;
 }
 :root[data-theme="dark"] body {
-  background-image:
-    radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 62%),
-    url("assets/textures/bookcloth-dark.webp");
-  background-size: auto, 512px 512px;
-  background-blend-mode: normal, soft-light;
+  background-image: url("assets/textures/bookcloth-dark.webp");
+  background-size: 512px 512px;
+  background-blend-mode: soft-light;
 }
 
 /* Focal folios clip their portraits and stage art to the frame. */
@@ -3531,10 +3519,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   position: relative;
   height: 156px;
   background-color: color-mix(in srgb, var(--accent) 16%, var(--bg));
-  background-image:
-    radial-gradient(ellipse 85% 95% at 15% 0%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 90% at 88% 100%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 66%),
-    var(--tex-laid-rule);
+  background-image: var(--tex-laid-rule);
   background-size: cover;
   background-position: center;
   border-bottom: 1px solid var(--line);
@@ -3543,7 +3528,10 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-size: cover;
   background-position: center;
 }
-.profile-banner-veil {
+/* The veil only keeps text legible over an uploaded banner photo. */
+.profile-banner-veil { display: none; }
+.profile-banner.has-img .profile-banner-veil {
+  display: block;
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, rgba(14, 12, 11, .16) 0%, rgba(14, 12, 11, .06) 45%, rgba(14, 12, 11, .52) 100%);
@@ -4404,24 +4392,14 @@ body.in-chat.kb-open {
 }
 
 
-/* 4. Atmospheric reading light & stepped tonal planes inside Chat */
+/* 4. Stepped tonal planes inside Chat */
 :root body.in-chat .chat-topbar {
   background-color: color-mix(in srgb, var(--nav-bg, var(--bg)) 22%, var(--bg));
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
 }
-:root body.in-chat .chat-log {
-  background-image: radial-gradient(
-    ellipse 76% 42% at 50% 0%,
-    color-mix(in srgb, var(--accent) 5.5%, transparent) 0%,
-    transparent 74%
-  );
-  background-repeat: no-repeat;
-}
 :root[data-theme="light"] body.in-chat .chat-log {
-  background-image:
-    radial-gradient(ellipse 80% 44% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 72%),
-    var(--tex-laid-rule);
-  background-repeat: no-repeat, repeat;
+  background-image: var(--tex-laid-rule);
+  background-repeat: repeat;
 }
 :root[data-textures="clean"] body.in-chat .chat-log {
   background-image: none;
@@ -5090,23 +5068,9 @@ fieldset.field > legend.field-label,
   --nm-border-strong: color-mix(in srgb, var(--ink) 14%, transparent);
   --nm-border-hover: color-mix(in srgb, var(--accent) 44%, var(--line));
 
-  --nm-grad-convex: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 16%, var(--surface)) 0%,
-    var(--surface) 54%,
-    color-mix(in srgb, var(--bg) 42%, var(--surface)) 100%
-  );
-  --nm-grad-ctrl: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 22%, var(--raised)) 0%,
-    var(--surface) 60%,
-    color-mix(in srgb, var(--bg) 32%, var(--surface)) 100%
-  );
-  --nm-grad-concave: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg) 68%, var(--fill)) 0%,
-    color-mix(in srgb, var(--surface) 78%, var(--bg)) 100%
-  );
+  --nm-convex: var(--surface);
+  --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
+  --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
 
   /* Masthead-scoped dark neomorphic tokens */
   --nm-nav-hi: rgba(255, 255, 255, .045);
@@ -5146,15 +5110,11 @@ fieldset.field > legend.field-label,
     inset -2.5px -2.5px 6px var(--nm-inset-hi);
   --nm-primary-shadow:
     4px 4px 11px var(--nm-lo),
-    -2px -2px 6px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .22),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .22);
+    -2px -2px 6px var(--nm-hi-soft);
   --nm-primary-hover:
     6px 6px 15px var(--nm-lo),
     -3px -3px 8px var(--nm-hi),
-    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
-    inset 1px 1px 1px rgba(255, 255, 255, .28),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .24);
+    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
   --nm-primary-active:
     inset 2.5px 2.5px 6px rgba(0, 0, 0, .32),
     inset -1px -1px 3px rgba(255, 255, 255, .14);
@@ -5174,22 +5134,9 @@ fieldset.field > legend.field-label,
   --nm-border-strong: color-mix(in srgb, var(--ink) 11%, transparent);
   --nm-border-hover: color-mix(in srgb, var(--accent) 48%, transparent);
 
-  --nm-grad-convex: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--raised) 74%, var(--surface)) 0%,
-    var(--surface) 58%,
-    color-mix(in srgb, var(--bg) 44%, var(--surface)) 100%
-  );
-  --nm-grad-ctrl: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--raised) 88%, var(--surface)) 0%,
-    color-mix(in srgb, var(--surface) 94%, #000000 6%) 100%
-  );
-  --nm-grad-concave: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg) 86%, #000000) 0%,
-    color-mix(in srgb, var(--surface) 60%, var(--bg)) 100%
-  );
+  --nm-convex: var(--surface);
+  --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
+  --nm-concave: color-mix(in srgb, var(--bg) 90%, #000000);
 
   --nm-nav-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 3.8%, transparent);
   --nm-nav-lo: rgba(0, 0, 0, .58);
@@ -5227,15 +5174,11 @@ fieldset.field > legend.field-label,
     inset -2.5px -2.5px 6px var(--nm-inset-hi);
   --nm-primary-shadow:
     4px 4px 13px var(--nm-lo),
-    -2px -2px 6px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .24),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .26);
+    -2px -2px 6px var(--nm-hi-soft);
   --nm-primary-hover:
     6px 6px 17px var(--nm-lo),
     -3px -3px 8px var(--nm-hi),
-    0 0 16px color-mix(in srgb, var(--accent) 14%, transparent),
-    inset 1px 1px 1px rgba(255, 255, 255, .30),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .28);
+    0 0 16px color-mix(in srgb, var(--accent) 14%, transparent);
   --nm-primary-active:
     inset 2.5px 2.5px 6px rgba(0, 0, 0, .36),
     inset -1px -1px 2.5px rgba(255, 255, 255, .16);
@@ -5379,42 +5322,32 @@ fieldset.field > legend.field-label,
 
 /* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:hover {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border-hover);
     transform: translateY(-1.5px);
     box-shadow: var(--nm-raise-md);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:active {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   transform: translateY(0.5px);
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 55%,
-    color-mix(in srgb, #000000 12%, var(--primary)) 100%
-  );
+  background: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 82%, transparent);
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary:hover {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, #ffffff 14%, var(--primary-hover)) 0%,
-      var(--primary-hover) 55%,
-      color-mix(in srgb, #000000 10%, var(--primary-hover)) 100%
-    );
+    background: var(--primary-hover);
     border-color: var(--primary-hover);
     transform: translateY(-1.5px);
     box-shadow: var(--nm-primary-hover);
@@ -5426,7 +5359,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-active);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-ghost {
-  background: var(--nm-grad-convex);
+  background: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5437,14 +5370,14 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:hover {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
     transform: translateY(-0.5px);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:active {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
 }
@@ -5453,11 +5386,7 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger:hover {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, #ffffff 10%, var(--danger)) 0%,
-      var(--danger) 100%
-    );
+    background: var(--danger);
     border-color: var(--danger);
     color: var(--on-primary);
     box-shadow: var(--nm-primary-hover);
@@ -5477,22 +5406,17 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:hover:not(:disabled) {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:active:not(:disabled) {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:not(.stop) {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 12%, var(--primary)) 0%,
-    var(--primary) 60%,
-    color-mix(in srgb, #000000 12%, var(--primary)) 100%
-  );
+  background: var(--primary);
   border-color: transparent;
   box-shadow: var(--nm-primary-shadow);
 }
@@ -5507,7 +5431,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-active);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:disabled {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
@@ -5519,16 +5443,19 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-ribbon,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .recap-card {
   background-color: var(--surface);
-  background-image: var(--tex-laid-rule), var(--nm-grad-convex);
+  background-image: var(--tex-laid-rule);
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
 :root[data-textures="clean"]:is([data-surface="sculpted"], [data-surface="soft"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
   background-color: var(--surface);
-  background-image: var(--candlelight), var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow:
     var(--nm-raise-lg),
@@ -5542,7 +5469,8 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card {
   background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
@@ -5558,14 +5486,14 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-lg), 0 0 0 2px var(--accent-soft);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border: 1px dashed var(--line-strong);
   box-shadow: var(--nm-recess);
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card:hover {
-    background: var(--nm-grad-convex);
+    background: var(--nm-convex);
     border-style: solid;
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-md);
@@ -5579,7 +5507,8 @@ fieldset.field > legend.field-label,
   input[type="number"], input[type="email"], textarea
 ) {
   background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
@@ -5635,7 +5564,7 @@ fieldset.field > legend.field-label,
 /* 9. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
   padding: 4px;
@@ -5654,18 +5583,11 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented input:checked + span,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch button[aria-pressed="true"] {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 62%,
-    color-mix(in srgb, #000000 10%, var(--primary)) 100%
-  );
+  background: var(--primary);
   color: var(--on-primary);
   box-shadow:
     2.5px 2.5px 6px var(--nm-lo),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .26),
-    inset -1px -1px 1.5px rgba(0, 0, 0, .20);
+    -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
 /* 10. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
@@ -5678,7 +5600,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 999px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5691,7 +5613,7 @@ fieldset.field > legend.field-label,
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
-    var(--nm-grad-ctrl);
+    var(--nm-ctrl);
   border: 1px solid var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -5707,7 +5629,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-moz-range-track {
   height: 8px;
   border-radius: 999px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5717,7 +5639,7 @@ fieldset.field > legend.field-label,
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
-    var(--nm-grad-ctrl);
+    var(--nm-ctrl);
   border: 1px solid var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -5727,7 +5649,7 @@ fieldset.field > legend.field-label,
   width: 19px;
   height: 19px;
   border-radius: 6px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-sm);
 }
@@ -5736,23 +5658,16 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="checkbox"]:checked,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"]:checked {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 16%, var(--accent)) 0%,
-    var(--accent) 60%,
-    color-mix(in srgb, #000000 16%, var(--accent)) 100%
-  );
+  background: var(--accent);
   border-color: var(--accent);
   box-shadow:
     2px 2px 6px var(--nm-lo),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .30),
-    inset -1px -1px 1px rgba(0, 0, 0, .20);
+    -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
 /* 11. Chips, Tabs, Choice Chips & Creator Pills */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .chip {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
 }
@@ -5760,7 +5675,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-pill,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .model-chip {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
@@ -5784,11 +5699,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-recess-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip.is-active {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 100%
-  );
+  background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
@@ -5804,7 +5715,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child {
   background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -5813,7 +5725,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.home-disclosure[open],
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help[open],
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child[open] {
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
@@ -5844,7 +5757,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary::after { right: var(--acc-pad); }
 :root[data-corners="round"]:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more { --acc-pad: 20px; }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary::before {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5854,7 +5767,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary > :is(.more-val, .count) {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
@@ -5862,7 +5775,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card {
   background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
@@ -5877,7 +5791,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card.is-active,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card.is-selected {
   border-color: var(--accent);
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   box-shadow: var(--nm-recess), 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
   transform: none;
 }
@@ -5901,13 +5816,15 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-preview,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sync-callout {
   background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .text-preview.is-sticky-preview {
   background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   box-shadow: var(--nm-raise-lg);
 }
 
@@ -5939,7 +5856,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-shadow);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) kbd {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border: 1px solid var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5950,7 +5867,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-comment,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .journal-entry {
   background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
@@ -5958,7 +5876,8 @@ fieldset.field > legend.field-label,
 /* 16. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box {
   background-color: color-mix(in srgb, var(--bg) 68%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-deep);
 }
@@ -5969,13 +5888,14 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-list li.is-active,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .lore-nav a[aria-current] {
   background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border-hover);
   box-shadow: var(--nm-raise-xs);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bond-bar {
   height: 8px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5990,7 +5910,8 @@ fieldset.field > legend.field-label,
 /* 17. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) dialog {
   background-color: var(--surface);
-  background-image: var(--candlelight), var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
@@ -6000,16 +5921,13 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
   background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .toast.error {
-  background-image: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 8%, var(--danger)) 0%,
-    var(--danger) 100%
-  );
+  background-image: var(--danger);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }
