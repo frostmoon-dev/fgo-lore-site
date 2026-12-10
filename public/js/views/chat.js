@@ -308,7 +308,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const cls = [c.id === chat.id ? "is-active" : "", depth > 0 ? "is-branch" : ""].filter(Boolean).join(" ");
       return `<li class="${cls}"${depth > 0 ? ` data-depth="${depth}"` : ""}>
         <a href="#/chat/${bot.id}/${c.id}" ${c.id === chat.id ? 'aria-current="page"' : ""}>
-          <span class="t">${depth > 0 ? '<span class="branch-glyph" aria-hidden="true">└</span> ' : ""}${esc(c.title)}</span>
+          <span class="t">${esc(c.title)}</span>
           <span class="d">${c.messages.length} message${c.messages.length === 1 ? "" : "s"} · ${timeAgo(c.updatedAt)}${extra.length ? ` · ${extra.join(" · ")}` : ""}</span>
         </a>
         <button class="icon-btn chat-del" type="button" data-del="${c.id}" aria-label="Delete ${esc(c.title)}" title="Delete chat">${icon("trash")}</button></li>`;
@@ -610,7 +610,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (!parent) { strip.hidden = true; return; }
     const q = chat.branchOf.messageId ? `?m=${encodeURIComponent(chat.branchOf.messageId)}` : "";
     strip.href = `#/chat/${bot.id}/${parent.id}${q}`;
-    strip.innerHTML = `<span class="branch-strip-ico" aria-hidden="true">⑂</span><span>Branched from <strong>${esc(parent.title)}</strong></span><span class="branch-strip-go">Return to fork →</span>`;
+    strip.innerHTML = `${icon("branch", "branch-strip-ico")}<span>Branched from <strong>${esc(parent.title)}</strong></span><span class="branch-strip-go">Return to fork</span>`;
     strip.hidden = false;
   }
 
@@ -911,7 +911,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const options = isLastBot && !busy && !pace && meta.choices?.length ? meta.choices : [];
     const forks = branchesAtMessage(list, chat.id, m.id);
     const forkPill = forks.length
-      ? `<button class="branch-pill" type="button" data-action="open-branches" aria-label="${forks.length} branch${forks.length === 1 ? "" : "es"} from this message" title="Open branch${forks.length === 1 ? "" : "es"} from here"><span aria-hidden="true">⑂</span> ${forks.length} branch${forks.length === 1 ? "" : "es"}</button>`
+      ? `<button class="branch-pill" type="button" data-action="open-branches" aria-label="${forks.length} branch${forks.length === 1 ? "" : "es"} from this message" title="Open branch${forks.length === 1 ? "" : "es"} from here">${icon("branch")}${forks.length} branch${forks.length === 1 ? "" : "es"}</button>`
       : "";
     return `<article class="msg ${m.role} ${isLastBot ? "is-last" : ""}${face ? " has-face" : ""}${faceChanged ? " face-changed" : ""}${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" aria-label="${esc(name)}"${arriving || faceChanged ? ` style="${arriving || faceChanged}"` : ""}>
       ${av}

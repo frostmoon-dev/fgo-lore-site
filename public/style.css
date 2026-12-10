@@ -27,8 +27,8 @@
   /* Subtle organic cotton-rag paper noise overlay. */
   /* ========================================================================
      1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
-     All derived structural tokens (--bg-desk, --line-*, --accent-soft,
-     --candlelight) compute from each theme's core tokens
+     All derived structural tokens (--bg-desk, --line-*, --accent-soft)
+     compute from each theme's core tokens
      via color-mix() so no palette ever leaks brass or oxblood into another.
      ======================================================================== */
   /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
@@ -88,8 +88,8 @@
   --line-quiet: color-mix(in srgb, var(--ink) 8%, transparent);
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
+  --line-hover: color-mix(in srgb, var(--ink) 45%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
   /* Shadows are tinted from the palette ink in light mode (near-black in dark mode). */
   --shadow-ink: var(--ink);
   --shadow-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 4px 12px color-mix(in srgb, var(--shadow-ink) 5%, transparent);
@@ -139,7 +139,6 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
   --shadow-ink: #000;
   --shadow-1: 0 2px 4px color-mix(in srgb, var(--shadow-ink) 32%, transparent), 0 8px 20px color-mix(in srgb, var(--shadow-ink) 24%, transparent);
   --shadow-2: 0 10px 24px color-mix(in srgb, var(--shadow-ink) 36%, transparent), 0 24px 56px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
@@ -168,7 +167,6 @@
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 66%);
 }
 :root[data-palette][data-theme="dark"] {
   --bg-desk: color-mix(in srgb, var(--bg) 82%, #000000);
@@ -176,7 +174,6 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 34%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  --candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 66%);
 }
 
 /* 2. Storm & Study — Midnight navy masthead, misty slate canvas, cool paper folios & slate-blue accent */
@@ -419,7 +416,7 @@
   --sidebar-bg: #0f1410;
 }
 
-/* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma, no candlelight glow) */
+/* 6. Mono — Strict achromatic ink & paper (C = 0, zero chroma) */
 :root[data-palette="mono"] {
   --bg: #eeeeee;
   --surface: #f7f7f7;
@@ -437,7 +434,6 @@
   --on-accent: #ffffff;
   --danger: #9b2c2c;
   --ok: #2f6b45;
-  --candlelight: none;
   --scrim: rgba(0, 0, 0, .48);
   --nav-bg: #141414;
   --nav-ink: #f4f4f4;
@@ -467,7 +463,6 @@
   --on-accent: #111111;
   --danger: #e48b8b;
   --ok: #8fc4a0;
-  --candlelight: none;
   --scrim: rgba(0, 0, 0, .68);
   --nav-bg: #151515;
   --nav-ink: #f0f0f0;
@@ -641,9 +636,7 @@ small { font-size: var(--t-sm); }
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: var(--bg);
   border-bottom: 1px solid var(--line);
   isolation: isolate;
   background-image: var(--tex-laid-rule);
@@ -820,7 +813,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 @media (hover: hover) {
   .btn:hover {
     background: color-mix(in srgb, var(--raised) 82%, var(--accent));
-    border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+    border-color: var(--line-hover);
     color: var(--ink);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), var(--shadow-1);
   }
@@ -841,7 +834,6 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
     border-color: var(--primary-hover);
     border-bottom-color: color-mix(in srgb, var(--primary-hover) 72%, #000000);
     color: var(--on-primary);
-    transform: translateY(-1px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 4px 16px color-mix(in srgb, var(--primary) 26%, transparent);
   }
 }
@@ -948,9 +940,9 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .edition-pair { font-size: var(--t-xs); letter-spacing: 0; }
 }
 @media (hover: hover) {
-  .edition-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-1); }
+  .edition-card:hover { border-color: var(--line-hover); box-shadow: var(--shadow-1); }
 }
-.edition-card.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-1); }
+.edition-card.is-active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 
 /* Colour swatches (Settings → Appearance, Chat look): tactile paper stock samples. */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--s2); }
@@ -998,8 +990,8 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 :root[data-corners="soft"] .swatch-chip { padding: 8px 10px; }
 :root[data-corners="round"] .swatch { --sw-pad: 10px; --sw-text-x: 10px; padding-bottom: 14px; }
 :root[data-corners="round"] .swatch-chip { padding: 8px 12px; }
-@media (hover: hover) { .swatch:hover { border-color: var(--accent); transform: translateY(-1px); } }
-.swatch:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-1); }
+@media (hover: hover) { .swatch:hover { border-color: var(--line-hover); } }
+.swatch:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* "Same as the site": a swatch that shows no colours of its own. */
 .swatch-none { background: repeating-linear-gradient(135deg, var(--fill) 0 6px, var(--surface) 6px 12px); }
@@ -1088,11 +1080,11 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 }
 @media (hover: hover) {
   .bot-card:hover {
-    border-color: var(--line-strong); transform: translateY(-2px);
+    border-color: var(--line-strong);
     box-shadow: var(--card-shine, none), var(--shadow-2);
   }
 }
-.bot-card:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.bot-card:focus-within { border-color: var(--ink); }
 .bot-card > .portrait { position: relative; aspect-ratio: 1; height: auto; border-bottom: 1px solid var(--line-quiet, var(--line)); }
 /* Whisper-quiet bottom floor fade on photo portraits so artwork settles naturally into the card body. */
 .bot-card > .portrait:has(img)::after {
@@ -1100,7 +1092,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   background: linear-gradient(to top, rgba(14, 12, 11, .38) 0%, transparent 28%);
 }
 .bot-card > .portrait:has(.monogram) {
-  background: radial-gradient(ellipse 90% 72% at 50% 24%, color-mix(in srgb, var(--accent) 11%, var(--raised)), var(--fill));
+  background: color-mix(in srgb, var(--accent) 8%, var(--fill));
 }
 .bot-card > .portrait:has(.monogram)::after {
   content: ""; position: absolute; inset: 12px; pointer-events: none;
@@ -1133,7 +1125,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   text-decoration: none; font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none;
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
-@media (hover: hover) { .new-card:hover { color: var(--ink); border-color: var(--accent); background: var(--surface); } }
+@media (hover: hover) { .new-card:hover { color: var(--ink); border-color: var(--line-hover); background: var(--surface); } }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip {
@@ -1176,7 +1168,6 @@ button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color:
 .avatar-link { display: inline-flex; flex: none; border-radius: 50%; align-self: start; text-decoration: none; }
 .list-item .avatar-link, .chat-sidebar-bot .avatar-link { align-self: center; }
 .avatar-link .avatar { transition: box-shadow var(--dur) var(--ease); }
-@media (hover: hover) { .avatar-link:hover .avatar { box-shadow: 0 0 0 1px var(--accent), var(--shadow-1); } }
 
 /* ---------- Forms (Inset Archival Index Fields) ---------- */
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
@@ -1208,11 +1199,11 @@ input[type="text"], input[type="url"], input[type="password"], input[type="searc
 textarea { height: auto; min-height: 88px; padding: var(--s3) var(--s4); line-height: var(--lh-read); resize: vertical; border-radius: var(--r-md); }
 textarea.tall { min-height: 200px; }
 textarea.mono, input.mono { font-family: var(--mono); font-size: var(--t-ui); }
-@media (hover: hover) { input:hover, select:hover, textarea:hover { border-color: var(--accent); } }
+@media (hover: hover) { input:hover, select:hover, textarea:hover { border-color: var(--line-hover); } }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18), 0 0 0 3px var(--accent-soft);
+  outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18);
 }
 input[type="checkbox"]:focus-visible,
 input[type="radio"]:focus-visible,
@@ -1377,7 +1368,7 @@ details.more + details.more { margin-top: var(--s4); }
 /* ---------- Dialogs and toasts ---------- */
 dialog {
   margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg);
-  background-color: var(--surface); background-image: var(--candlelight);
+  background-color: var(--surface);
   color: var(--ink); box-shadow: var(--card-shine, none), var(--shadow-2);
   width: min(520px, calc(100vw - 32px)); max-height: calc(100svh - 32px);
 }
@@ -1458,7 +1449,6 @@ body.in-chat .site-footer { display: none; }
 .chat-list li.is-branch { margin-left: var(--s4); border-left: 1px solid var(--line); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .chat-list li.is-branch[data-depth="2"] { margin-left: var(--s6); }
 .chat-list li.is-branch[data-depth="3"] { margin-left: var(--s7); }
-.chat-list .branch-glyph { color: var(--muted); font-family: var(--mono); font-size: var(--t-xs); margin-right: 2px; }
 .chat-list .t { display: block; font-size: var(--t-ui); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-list .d { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1679,7 +1669,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   box-shadow: var(--card-shine, none), var(--shadow-1);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.composer-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer-box:focus-within { border-color: var(--ink); }
 .composer-box:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .composer-box textarea {
   font-family: var(--chat-font, var(--font));
@@ -1705,7 +1695,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   transition: background var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  .send-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); transform: translateY(-1px); }
+  .send-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 }
 .send-btn:active { transform: translateY(0); box-shadow: none; }
 .send-btn:disabled { background: var(--fill); border-color: var(--line); color: var(--muted); cursor: not-allowed; box-shadow: none; transform: none; }
@@ -1822,7 +1812,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .lore-nav ul { list-style: none; display: grid; gap: 4px; }
 .lore-nav a { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); color: var(--ink); text-decoration: none; border-radius: var(--r-sm); font-size: var(--t-ui); font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 @media (hover: hover) { .lore-nav a:hover { background: var(--fill); } }
-.lore-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.lore-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .lore-nav a.off { color: var(--muted); }
 .lore-nav input[type="search"] { margin-bottom: var(--s3); }
 .prose { font-size: var(--t-md); line-height: var(--lh-read); max-width: 68ch; }
@@ -2842,10 +2832,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 /* Quiet bookbinding inner rule on cards and dialogs. */
 :root[data-palette="sith"] :is(.card, dialog) {
   border-color: var(--line);
-  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line), var(--shadow-1);
-}
-:root[data-palette="sith"] dialog {
-  box-shadow: inset 0 0 0 4px var(--raised), inset 0 0 0 5px var(--line), var(--shadow-2);
 }
 :root[data-palette="sith"] h1 { letter-spacing: .01em; font-weight: 400; font-synthesis: none; }
 :root[data-palette="sith"] .msg-body .q { color: color-mix(in srgb, var(--accent) 45%, var(--ink)); }
@@ -2857,7 +2843,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   text-align: center; max-width: var(--measure);
 }
 .chapter-rule { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); color: var(--accent); }
-.chapter-rule span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+.chapter-rule span { flex: 1; height: 1px; background: var(--line); }
 .chapter-rule i { font-style: normal; font-size: var(--t-sm); line-height: 1; opacity: .85; }
 .chapter-title {
   font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink);
@@ -2929,7 +2915,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .slash-item.is-active, .slash-item:hover { background: var(--fill); }
 
 /* Markdown horizontal rule inside messages. */
-.msg-body hr { border: 0; height: 1px; margin: var(--s4) 0; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+.msg-body hr { border: 0; height: 1px; margin: var(--s4) 0; background: var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
   .chat-ambience { display: none !important; }
@@ -3006,7 +2992,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .auth-page { display: flex; justify-content: center; align-items: flex-start; padding-top: var(--s7); padding-bottom: var(--s8); }
 .auth-card {
   width: 100%; max-width: 460px; padding: var(--s6); text-align: center;
-  background-image: var(--candlelight); border-color: var(--line-strong);
+  border-color: var(--line-strong);
 }
 .auth-logo { display: flex; justify-content: center; margin-bottom: var(--s4); }
 .auth-logo-img { width: 136px; height: 136px; object-fit: contain; }
@@ -3020,7 +3006,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   font-size: var(--t-base); font-weight: 600; box-shadow: var(--shadow-1);
 }
 @media (hover: hover) {
-  .oauth-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--accent); transform: translateY(-1px); }
+  .oauth-btn:hover:not(:disabled) { background: var(--surface); border-color: var(--line-hover); }
 }
 .oauth-btn:disabled { cursor: not-allowed; box-shadow: none; }
 .oauth-ico { width: 20px; height: 20px; flex: none; }
@@ -3075,7 +3061,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 .branch-strip strong { color: var(--ink); font-weight: 600; }
-.branch-strip-ico { font-family: var(--mono); color: var(--accent); font-size: var(--t-sm); }
+.branch-strip-ico { flex: none; width: 14px; height: 14px; color: var(--muted); }
 .branch-strip-go { margin-left: auto; color: var(--accent); font-weight: 500; white-space: nowrap; }
 @media (hover: hover) { .branch-strip:hover { background: var(--fill-strong); color: var(--ink); } }
 :root[data-chat-read="on"] .branch-strip { display: none; }
@@ -3086,6 +3072,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   background: var(--fill); color: var(--ink); font-size: var(--t-xs); font-weight: 500; cursor: pointer;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
+.branch-pill svg { flex: none; width: 13px; height: 13px; }
 .msg-foot > .branch-pill:first-child { margin-left: 8px; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg-foot > .branch-pill:first-child { margin-left: 0; }
 @media (hover: hover) { .branch-pill:hover { background: var(--fill-strong); border-color: var(--ink); } }
@@ -3111,7 +3098,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .jump-bottom svg { width: 15px; height: 15px; flex: none; }
-@media (hover: hover) { .jump-bottom:hover { background: var(--surface); border-color: var(--ink); transform: translateX(-50%) translateY(-1px); } }
+@media (hover: hover) { .jump-bottom:hover { background: var(--surface); border-color: var(--ink); } }
 @media (pointer: coarse) {
   .branch-pill { position: relative; }
   .branch-pill::before { content: ""; position: absolute; inset: -9px -4px; }
@@ -3138,7 +3125,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   align-items: center;
   padding: var(--s5);
   background-color: var(--surface);
-  background-image: var(--candlelight);
   border: 1px solid var(--line-strong);
   box-shadow: var(--card-shine, none), var(--shadow-2);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -3150,10 +3136,9 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  .sanctuary-hero:hover { border-color: var(--accent); }
+  .sanctuary-hero:hover { border-color: var(--line-hover); }
   .sanctuary-hero-pic:hover .avatar {
-    transform: translateY(-2px);
-    box-shadow: 0 0 0 1px var(--accent), var(--shadow-2);
+    box-shadow: var(--shadow-2);
   }
 }
 .sanctuary-hero-body { display: grid; gap: var(--s2); min-width: 0; }
@@ -3297,7 +3282,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .stage-close {
   position: absolute; top: calc(var(--s4) + var(--s2)); right: calc(var(--s4) + var(--s2)); z-index: 3;
   border-radius: 50%; border: 1px solid var(--line);
-  background: radial-gradient(circle, rgba(14, 12, 11, .76) 0%, rgba(14, 12, 11, .56) 100%);
+  background: rgba(14, 12, 11, .66);
   color: #eae1d0; backdrop-filter: blur(6px);
 }
 .stage-portrait-wrap {
@@ -3395,12 +3380,12 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  .fate-card:hover { transform: translateY(-2px); background-color: var(--raised); border-color: var(--accent); box-shadow: var(--card-shine, none), var(--shadow-2); }
+  .fate-card:hover { background-color: var(--raised); border-color: var(--line-hover); box-shadow: var(--card-shine, none), var(--shadow-2); }
 }
 .fate-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fate-card.is-selected {
-  background-color: var(--accent-soft); border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-1);
+  background-color: var(--accent-soft); border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .fate-top {
   width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2);
@@ -3442,28 +3427,23 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
 /* ==========================================================================
    Canvas texture
-   One texture on the page canvas (laid ruling on light, bookcloth on dark)
-   and one warm glow. Cards, dialogs and focal folios stay plain.
+   One texture on the page canvas (laid ruling on light, bookcloth on dark),
+   no glow. Cards, dialogs and focal folios stay plain.
    ========================================================================== */
 
-/* Laid ruling (light) or bookcloth (dark), under one top-left candlelight glow. */
+/* Laid ruling (light) or bookcloth (dark). */
 :root body {
   isolation: isolate;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 78% 50% at 14% -4%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 62%),
-    var(--tex-laid-rule);
-  background-size: auto, auto;
-  background-repeat: no-repeat, repeat;
-  background-attachment: fixed, scroll;
-  background-blend-mode: normal, normal;
+  background-image: var(--tex-laid-rule);
+  background-size: auto;
+  background-repeat: repeat;
+  background-blend-mode: normal;
 }
 :root[data-theme="dark"] body {
-  background-image:
-    radial-gradient(ellipse 80% 52% at 14% -6%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 62%),
-    url("assets/textures/bookcloth-dark.webp");
-  background-size: auto, 512px 512px;
-  background-blend-mode: normal, soft-light;
+  background-image: url("assets/textures/bookcloth-dark.webp");
+  background-size: 512px 512px;
+  background-blend-mode: soft-light;
 }
 
 /* Focal folios clip their portraits and stage art to the frame. */
@@ -3531,10 +3511,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   position: relative;
   height: 156px;
   background-color: color-mix(in srgb, var(--accent) 16%, var(--bg));
-  background-image:
-    radial-gradient(ellipse 85% 95% at 15% 0%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%),
-    radial-gradient(ellipse 75% 90% at 88% 100%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 66%),
-    var(--tex-laid-rule);
+  background-image: var(--tex-laid-rule);
   background-size: cover;
   background-position: center;
   border-bottom: 1px solid var(--line);
@@ -3543,7 +3520,10 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   background-size: cover;
   background-position: center;
 }
-.profile-banner-veil {
+/* The veil only keeps text legible over an uploaded banner photo. */
+.profile-banner-veil { display: none; }
+.profile-banner.has-img .profile-banner-veil {
+  display: block;
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, rgba(14, 12, 11, .16) 0%, rgba(14, 12, 11, .06) 45%, rgba(14, 12, 11, .52) 100%);
@@ -3573,7 +3553,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   --size: 86px;
   flex: none;
   border: 3px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--accent), var(--shadow-1);
+  box-shadow: var(--shadow-1);
   background: var(--surface);
 }
 .profile-ident {
@@ -4195,9 +4175,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
     z-index: 18;
     padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
     margin: var(--s4) calc(var(--s4) * -1) 0;
-    background: color-mix(in srgb, var(--surface) 95%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--surface);
     border-top: 1px solid var(--line-strong);
   }
 }
@@ -4404,24 +4382,14 @@ body.in-chat.kb-open {
 }
 
 
-/* 4. Atmospheric reading light & stepped tonal planes inside Chat */
+/* 4. Stepped tonal planes inside Chat */
 :root body.in-chat .chat-topbar {
   background-color: color-mix(in srgb, var(--nav-bg, var(--bg)) 22%, var(--bg));
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
 }
-:root body.in-chat .chat-log {
-  background-image: radial-gradient(
-    ellipse 76% 42% at 50% 0%,
-    color-mix(in srgb, var(--accent) 5.5%, transparent) 0%,
-    transparent 74%
-  );
-  background-repeat: no-repeat;
-}
 :root[data-theme="light"] body.in-chat .chat-log {
-  background-image:
-    radial-gradient(ellipse 80% 44% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 72%),
-    var(--tex-laid-rule);
-  background-repeat: no-repeat, repeat;
+  background-image: var(--tex-laid-rule);
+  background-repeat: repeat;
 }
 :root[data-textures="clean"] body.in-chat .chat-log {
   background-image: none;
@@ -4642,7 +4610,6 @@ details.more > summary > .count { flex: 0 0 auto; }
 @media (hover: hover) {
   .font-card:hover {
     border-color: var(--line-strong);
-    transform: translateY(-1px);
     box-shadow: var(--shadow-1);
   }
 }
@@ -4651,9 +4618,9 @@ details.more > summary > .count { flex: 0 0 auto; }
   outline-offset: 2px;
 }
 .font-card.is-active {
-  border-color: var(--accent);
+  border-color: var(--ink);
   background-color: color-mix(in srgb, var(--accent-soft) 64%, var(--surface));
-  box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-1);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .font-card-aa {
   font-size: var(--t-xl);
@@ -5088,25 +5055,11 @@ fieldset.field > legend.field-label,
   --nm-inset-hi: rgba(255, 255, 255, .48);
   --nm-border: color-mix(in srgb, var(--ink) 7%, transparent);
   --nm-border-strong: color-mix(in srgb, var(--ink) 14%, transparent);
-  --nm-border-hover: color-mix(in srgb, var(--accent) 44%, var(--line));
+  --nm-border-hover: var(--line-hover);
 
-  --nm-grad-convex: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 16%, var(--surface)) 0%,
-    var(--surface) 54%,
-    color-mix(in srgb, var(--bg) 42%, var(--surface)) 100%
-  );
-  --nm-grad-ctrl: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 22%, var(--raised)) 0%,
-    var(--surface) 60%,
-    color-mix(in srgb, var(--bg) 32%, var(--surface)) 100%
-  );
-  --nm-grad-concave: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg) 68%, var(--fill)) 0%,
-    color-mix(in srgb, var(--surface) 78%, var(--bg)) 100%
-  );
+  --nm-convex: var(--surface);
+  --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
+  --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
 
   /* Masthead-scoped dark neomorphic tokens */
   --nm-nav-hi: rgba(255, 255, 255, .045);
@@ -5146,15 +5099,10 @@ fieldset.field > legend.field-label,
     inset -2.5px -2.5px 6px var(--nm-inset-hi);
   --nm-primary-shadow:
     4px 4px 11px var(--nm-lo),
-    -2px -2px 6px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .22),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .22);
+    -2px -2px 6px var(--nm-hi-soft);
   --nm-primary-hover:
     6px 6px 15px var(--nm-lo),
-    -3px -3px 8px var(--nm-hi),
-    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
-    inset 1px 1px 1px rgba(255, 255, 255, .28),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .24);
+    -3px -3px 8px var(--nm-hi);
   --nm-primary-active:
     inset 2.5px 2.5px 6px rgba(0, 0, 0, .32),
     inset -1px -1px 3px rgba(255, 255, 255, .14);
@@ -5172,24 +5120,10 @@ fieldset.field > legend.field-label,
   --nm-inset-hi: color-mix(in srgb, var(--ink) 4.2%, transparent);
   --nm-border: color-mix(in srgb, var(--ink) 6%, transparent);
   --nm-border-strong: color-mix(in srgb, var(--ink) 11%, transparent);
-  --nm-border-hover: color-mix(in srgb, var(--accent) 48%, transparent);
 
-  --nm-grad-convex: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--raised) 74%, var(--surface)) 0%,
-    var(--surface) 58%,
-    color-mix(in srgb, var(--bg) 44%, var(--surface)) 100%
-  );
-  --nm-grad-ctrl: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--raised) 88%, var(--surface)) 0%,
-    color-mix(in srgb, var(--surface) 94%, #000000 6%) 100%
-  );
-  --nm-grad-concave: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg) 86%, #000000) 0%,
-    color-mix(in srgb, var(--surface) 60%, var(--bg)) 100%
-  );
+  --nm-convex: var(--surface);
+  --nm-ctrl: color-mix(in srgb, var(--raised) 55%, var(--surface));
+  --nm-concave: color-mix(in srgb, var(--bg) 90%, #000000);
 
   --nm-nav-hi: color-mix(in srgb, var(--nav-ink, #ffffff) 3.8%, transparent);
   --nm-nav-lo: rgba(0, 0, 0, .58);
@@ -5227,15 +5161,10 @@ fieldset.field > legend.field-label,
     inset -2.5px -2.5px 6px var(--nm-inset-hi);
   --nm-primary-shadow:
     4px 4px 13px var(--nm-lo),
-    -2px -2px 6px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .24),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .26);
+    -2px -2px 6px var(--nm-hi-soft);
   --nm-primary-hover:
     6px 6px 17px var(--nm-lo),
-    -3px -3px 8px var(--nm-hi),
-    0 0 16px color-mix(in srgb, var(--accent) 14%, transparent),
-    inset 1px 1px 1px rgba(255, 255, 255, .30),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, .28);
+    -3px -3px 8px var(--nm-hi);
   --nm-primary-active:
     inset 2.5px 2.5px 6px rgba(0, 0, 0, .36),
     inset -1px -1px 2.5px rgba(255, 255, 255, .16);
@@ -5282,11 +5211,9 @@ fieldset.field > legend.field-label,
   border-color: transparent;
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a:hover {
-    box-shadow:
-      2px 2px 6px var(--nm-nav-lo),
-      -1.5px -1.5px 5px var(--nm-nav-hi),
-      inset 1px 1px 0 var(--nm-nav-edge-hi);
+  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a:hover:not([aria-current="page"]) {
+    background-color: transparent;
+    box-shadow: none;
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a[aria-current="page"] {
@@ -5316,7 +5243,6 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
-    transform: translateY(-1px);
     box-shadow:
       4px 4px 10px var(--nm-nav-lo),
       -2.5px -2.5px 7px var(--nm-nav-hi),
@@ -5379,44 +5305,32 @@ fieldset.field > legend.field-label,
 
 /* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:hover {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border-hover);
-    transform: translateY(-1.5px);
     box-shadow: var(--nm-raise-md);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:active {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   transform: translateY(0.5px);
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 55%,
-    color-mix(in srgb, #000000 12%, var(--primary)) 100%
-  );
+  background: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 82%, transparent);
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary:hover {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, #ffffff 14%, var(--primary-hover)) 0%,
-      var(--primary-hover) 55%,
-      color-mix(in srgb, #000000 10%, var(--primary-hover)) 100%
-    );
+    background: var(--primary-hover);
     border-color: var(--primary-hover);
-    transform: translateY(-1.5px);
     box-shadow: var(--nm-primary-hover);
   }
 }
@@ -5426,7 +5340,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-active);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-ghost {
-  background: var(--nm-grad-convex);
+  background: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5437,14 +5351,13 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:hover {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
-    transform: translateY(-0.5px);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:active {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
 }
@@ -5453,11 +5366,7 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger:hover {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, #ffffff 10%, var(--danger)) 0%,
-      var(--danger) 100%
-    );
+    background: var(--danger);
     border-color: var(--danger);
     color: var(--on-primary);
     box-shadow: var(--nm-primary-hover);
@@ -5477,28 +5386,22 @@ fieldset.field > legend.field-label,
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:hover:not(:disabled) {
-    background: var(--nm-grad-ctrl);
+    background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:active:not(:disabled) {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:not(.stop) {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 12%, var(--primary)) 0%,
-    var(--primary) 60%,
-    color-mix(in srgb, #000000 12%, var(--primary)) 100%
-  );
+  background: var(--primary);
   border-color: transparent;
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
     box-shadow: var(--nm-primary-hover);
   }
 }
@@ -5507,7 +5410,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-active);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:disabled {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
@@ -5518,17 +5421,18 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .notice-card,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-ribbon,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .recap-card {
-  background-color: var(--surface);
-  background-image: var(--tex-laid-rule), var(--nm-grad-convex);
+  background-image: var(--tex-laid-rule);
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
 :root[data-textures="clean"]:is([data-surface="sculpted"], [data-surface="soft"]) :is(.card, .lore-layout, .empty:not(.empty-plain), .notice-card, .setup-ribbon, .recap-card) {
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
-  background-color: var(--surface);
-  background-image: var(--candlelight), var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow:
     var(--nm-raise-lg),
@@ -5541,35 +5445,33 @@ fieldset.field > legend.field-label,
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card:hover {
     border-color: var(--nm-border-hover);
-    transform: translateY(-3px);
     box-shadow: var(--nm-raise-lg);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--nm-raise-lg), 0 0 0 2px var(--accent-soft);
+  border-color: var(--ink);
+  box-shadow: var(--nm-raise-lg);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border: 1px dashed var(--line-strong);
   box-shadow: var(--nm-recess);
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card:hover {
-    background: var(--nm-grad-convex);
+    background: var(--nm-convex);
     border-style: solid;
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-md);
-    transform: translateY(-2px);
   }
 }
 
@@ -5578,8 +5480,8 @@ fieldset.field > legend.field-label,
   input[type="text"], input[type="url"], input[type="password"],
   input[type="number"], input[type="email"], textarea
 ) {
-  background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
@@ -5606,7 +5508,7 @@ fieldset.field > legend.field-label,
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: var(--accent);
-  box-shadow: var(--nm-recess-sm), 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--nm-recess-sm);
 }
 /* Keep nested borderless inputs seamlessly flush inside their sculpted containers */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box textarea,
@@ -5635,7 +5537,7 @@ fieldset.field > legend.field-label,
 /* 9. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
   padding: 4px;
@@ -5654,18 +5556,11 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented input:checked + span,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch button[aria-pressed="true"] {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 62%,
-    color-mix(in srgb, #000000 10%, var(--primary)) 100%
-  );
+  background: var(--primary);
   color: var(--on-primary);
   box-shadow:
     2.5px 2.5px 6px var(--nm-lo),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .26),
-    inset -1px -1px 1.5px rgba(0, 0, 0, .20);
+    -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
 /* 10. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
@@ -5678,7 +5573,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 999px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5691,7 +5586,7 @@ fieldset.field > legend.field-label,
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
-    var(--nm-grad-ctrl);
+    var(--nm-ctrl);
   border: 1px solid var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -5707,7 +5602,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-moz-range-track {
   height: 8px;
   border-radius: 999px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5717,7 +5612,7 @@ fieldset.field > legend.field-label,
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%, var(--accent) 0 3.5px, transparent 4px),
-    var(--nm-grad-ctrl);
+    var(--nm-ctrl);
   border: 1px solid var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -5727,7 +5622,7 @@ fieldset.field > legend.field-label,
   width: 19px;
   height: 19px;
   border-radius: 6px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-sm);
 }
@@ -5736,23 +5631,16 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="checkbox"]:checked,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"]:checked {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 16%, var(--accent)) 0%,
-    var(--accent) 60%,
-    color-mix(in srgb, #000000 16%, var(--accent)) 100%
-  );
+  background: var(--accent);
   border-color: var(--accent);
   box-shadow:
     2px 2px 6px var(--nm-lo),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 1px rgba(255, 255, 255, .30),
-    inset -1px -1px 1px rgba(0, 0, 0, .20);
+    -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
 /* 11. Chips, Tabs, Choice Chips & Creator Pills */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .chip {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
 }
@@ -5760,7 +5648,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-pill,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .model-chip {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
@@ -5768,7 +5656,6 @@ fieldset.field > legend.field-label,
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(button.chip, .choice-chip, .comm-creator-pill, .model-chip):hover {
     border-color: var(--nm-border-hover);
-    transform: translateY(-1px);
     box-shadow: var(--nm-raise-sm);
   }
 }
@@ -5781,14 +5668,10 @@ fieldset.field > legend.field-label,
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg));
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
-  box-shadow: var(--nm-recess-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip.is-active {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 10%, var(--primary)) 0%,
-    var(--primary) 100%
-  );
+  background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
@@ -5803,8 +5686,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.home-disclosure,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -5813,7 +5696,8 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.home-disclosure[open],
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help[open],
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child[open] {
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
@@ -5844,7 +5728,7 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary::after { right: var(--acc-pad); }
 :root[data-corners="round"]:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more { --acc-pad: 20px; }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary::before {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5854,31 +5738,31 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-recess-sm);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary > :is(.more-val, .count) {
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(.swatch, .font-card, .fate-card):hover {
     border-color: var(--nm-border-hover);
-    transform: translateY(-2px);
     box-shadow: var(--nm-raise-md);
   }
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch:has(input:checked),
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card.is-active,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card.is-selected {
-  border-color: var(--accent);
-  background-image: var(--nm-grad-concave);
-  box-shadow: var(--nm-recess), 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  border-color: var(--ink);
+  background-image: none;
+  background-color: var(--nm-concave);
+  box-shadow: var(--nm-recess), inset 0 0 0 1px var(--ink);
   transform: none;
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch-chip {
@@ -5900,14 +5784,14 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .letter-dialog-body,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-preview,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .sync-callout {
-  background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .text-preview.is-sticky-preview {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   box-shadow: var(--nm-raise-lg);
 }
 
@@ -5939,7 +5823,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-primary-shadow);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) kbd {
-  background: var(--nm-grad-ctrl);
+  background: var(--nm-ctrl);
   border: 1px solid var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
@@ -5949,33 +5833,33 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .studio-row,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-comment,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .journal-entry {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 
 /* 16. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box {
-  background-color: color-mix(in srgb, var(--bg) 68%, var(--surface));
-  background-image: var(--nm-grad-concave);
+  background-image: none;
+  background-color: var(--nm-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-deep);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 68%, var(--line-strong));
-  box-shadow: var(--nm-recess), 0 0 0 3px var(--accent-soft);
+  border-color: var(--ink);
+  box-shadow: var(--nm-recess);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-list li.is-active,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .lore-nav a[aria-current] {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-ctrl);
+  background-image: none;
+  background-color: var(--nm-ctrl);
   border-color: var(--nm-border-hover);
   box-shadow: var(--nm-raise-xs);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bond-bar {
   height: 8px;
-  background: var(--nm-grad-concave);
+  background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
@@ -5989,27 +5873,19 @@ fieldset.field > legend.field-label,
 
 /* 17. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
 :root:is([data-surface="sculpted"], [data-surface="soft"]) dialog {
-  background-color: var(--surface);
-  background-image: var(--candlelight), var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) dialog::backdrop {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
 :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
-  background-color: var(--surface);
-  background-image: var(--nm-grad-convex);
+  background-image: none;
+  background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .toast.error {
-  background-image: linear-gradient(
-    145deg,
-    color-mix(in srgb, #ffffff 8%, var(--danger)) 0%,
-    var(--danger) 100%
-  );
+  background-image: var(--danger);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }

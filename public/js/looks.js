@@ -476,7 +476,6 @@ function buildModeVars(tokens, mode) {
     `--accent-soft: ${accentSoft};`,
     `--danger: ${danger};`,
     `--ok: ${ok};`,
-    `--candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, ${tokens.accent} ${isDark ? "6%" : "7%"}, transparent) 0%, transparent 66%);`,
     `--nav-bg: ${navBg};`,
     `--nav-ink: ${navInk};`,
     `--nav-muted: ${navMuted};`,
