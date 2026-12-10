@@ -276,7 +276,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
                 <select id="speaker"></select>
               </label>
               <span class="activity" id="activity" role="status" hidden></span>
-              <span id="composer-hint">${settings.enterToSend ? "Enter to send · Shift+Enter for a new line" : "Ctrl+Enter to send"}</span>
+              <span id="composer-hint">${settings.enterToSend ? "Enter to send · Shift+Enter: new line" : "Ctrl+Enter to send"}</span>
             </div>
           </div>
         </form>
