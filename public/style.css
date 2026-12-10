@@ -2737,6 +2737,10 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
    paragraphs that are all actions go, and so do actions beside speech; emphasis inside a quote stays. */
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body > p.act { display: none; }
 :is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body em:not(.q em) { display: none; }
+/* A turn that is only actions would vanish and leave its time behind, so it
+   keeps its actions, small and quiet, as the narration line. */
+:is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body:not(:has(> :is(p:not(.act), ul, ol, blockquote, pre, .typing))) > p.act { display: block; }
+:is(:root[data-chat-narration="hide"], :root[data-chat-layout="messages"], .chat-main.is-texting) .msg-body:not(:has(> :is(p:not(.act), ul, ol, blockquote, pre, .typing))) > p.act em { display: inline; }
 
 /* ---------- Baobhan Sith ---------- */
 /* Quiet bookbinding inner rule on cards and dialogs. */
@@ -5783,8 +5787,9 @@ fieldset.field > legend.field-label,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .bond-fill {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32);
 }
-:root[data-chat-layout="messages"]:is([data-surface="sculpted"], [data-surface="soft"]) .msg:not(.narrator) .msg-body,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-main.is-texting .msg:not(.narrator) .msg-body {
+/* Each bubble lifts on its own; the message column itself stays flat. */
+:root[data-chat-layout="messages"]:is([data-surface="sculpted"], [data-surface="soft"]) .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing),
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-main.is-texting .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing) {
   box-shadow: var(--nm-raise-sm);
 }
 
