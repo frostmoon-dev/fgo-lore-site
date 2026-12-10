@@ -395,8 +395,8 @@ paintStatus();
 await refreshProfileAndLooks({ applyRemoteLooks: false });
 await route();
 initSync();
-// theme-init.js has set the colours and fonts; this adds what needs the page
-// itself, like Horror Story's scratched-title filter.
+// theme-init.js has set the colours and fonts before paint; this applies the
+// rest of the saved look (custom accents, per-bot looks) now the page exists.
 applyLooks();
 syncResponsiveNav();
 registerServiceWorker();

@@ -519,7 +519,7 @@ export async function render(main) {
     const sumType = $("#sum-type", main);
     if (sumType) sumType.textContent = `${headName} · ${chatName}`;
 
-    const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Neomorphic";
+    const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Flat";
     const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Engraved";
     const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
     const sumSurf = $("#sum-surface", main);

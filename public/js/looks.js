@@ -12,10 +12,10 @@ export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
   { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
   { key: "literata", label: "Novel Serif (Literata)", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500") },
-  { key: "garamond", label: "Archival Print (EB Garamond)", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400..600;1,400") },
+  { key: "garamond", label: "Archival Print (EB Garamond)", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400..600;1,400..600") },
   { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}`, href: gf("Vollkorn:ital,wght@0,400..600;1,400..500") },
-  { key: "spectral", label: "Editorial Serif (Spectral)", group: "Serif", stack: `"Spectral", ${SERIF}`, href: gf("Spectral:ital,wght@0,400..600;1,400") },
-  { key: "crimson", label: "Old-Style Book (Crimson Pro)", group: "Serif", stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400..600;1,400") },
+  { key: "spectral", label: "Editorial Serif (Spectral)", group: "Serif", stack: `"Spectral", ${SERIF}`, href: gf("Spectral:ital,wght@0,400;0,500;0,600;1,400;1,600") },
+  { key: "crimson", label: "Old-Style Book (Crimson Pro)", group: "Serif", stack: `"Crimson Pro", ${SERIF}`, href: gf("Crimson+Pro:ital,wght@0,400..600;1,400..600") },
   { key: "alegreya", label: "Calligraphic Fiction (Alegreya)", group: "Serif", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
   { key: "serif", label: "Classic (your system's)", group: "Serif", stack: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", ${SERIF}` },
   { key: "sourcesans", label: "Humanist UI (Source Sans 3)", group: "Sans serif", stack: `"Source Sans 3", ${SANS}` },
@@ -83,14 +83,14 @@ export const PALETTES = [
   {
     key: "storm",
     label: "Storm & Study",
-    about: "Midnight navy masthead, misty slate canvas, warm linen folios, and oxblood mahogany.",
-    swatch: ["#efeae1", "#1d294d", "#6e3133"],
+    about: "Midnight navy masthead, misty slate canvas, cool paper folios, and a slate-blue accent.",
+    swatch: ["#eef0f3", "#1d294d", "#3d5a80"],
     dark: ["#15171c", "#e2dcd0", "#9bb4d4"],
     modes: {
       light: {
-        bg: "#dde2e8", surface: "#efeae1", raised: "#f7f3ec",
+        bg: "#dde2e8", surface: "#eef0f3", raised: "#f6f7f9",
         ink: "#1a1e29", narration: "#32394a", muted: "#50586b",
-        primary: "#1d294d", accent: "#6e3133",
+        primary: "#1d294d", accent: "#3d5a80",
         navBg: "#1b2646", sidebarBg: "#d7dde5", danger: "#8c2a30", ok: "#2e5947",
       },
       dark: {
@@ -126,13 +126,13 @@ export const PALETTES = [
     key: "sith",
     label: "Baobhan Sith",
     about: "Rose parchment and matte aubergine velvet with desaturated tea-rose accents.",
-    swatch: ["#f1eaed", "#4b2133", "#913354"],
+    swatch: ["#f1eaed", "#4b2133", "#7a3e6c"],
     dark: ["#161114", "#f0e7eb", "#e296b1"],
     modes: {
       light: {
         bg: "#f1eaed", surface: "#f9f5f6", raised: "#fefcfd",
         ink: "#22161c", narration: "#48343d", muted: "#69545e",
-        primary: "#4b2133", accent: "#913354",
+        primary: "#4b2133", accent: "#7a3e6c",
         navBg: "#361624", sidebarBg: "#eadfe4", danger: "#99293d", ok: "#366346",
       },
       dark: {
@@ -175,13 +175,13 @@ export const PALETTES = [
         bg: "#eeeeee", surface: "#f7f7f7", raised: "#ffffff",
         ink: "#121212", narration: "#383838", muted: "#595959",
         primary: "#141414", accent: "#262626",
-        navBg: "#141414", sidebarBg: "#e7e7e7", danger: "#404040", ok: "#333333",
+        navBg: "#141414", sidebarBg: "#e7e7e7", danger: "#9b2c2c", ok: "#2f6b45",
       },
       dark: {
         bg: "#111111", surface: "#181818", raised: "#202020",
         ink: "#f0f0f0", narration: "#c7c7c7", muted: "#9a9a9a",
         primary: "#f0f0f0", accent: "#d9d9d9",
-        navBg: "#151515", sidebarBg: "#0e0e0e", danger: "#d4d4d4", ok: "#bfbfbf",
+        navBg: "#151515", sidebarBg: "#0e0e0e", danger: "#e48b8b", ok: "#8fc4a0",
       },
     },
   },
@@ -198,7 +198,7 @@ export function epigraph() {
 }
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
-export const SURFACE_STYLES = [["sculpted", "Neomorphic"], ["soft", "Subtle"], ["flat", "Flat"]];
+export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"], ["sculpted", "Neomorphic"]];
 export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
 export const TEXTURES = [["fgo", "Engraved"], ["subtle", "Subtle"], ["clean", "Clean"]];
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
@@ -216,7 +216,7 @@ const PREF_DEFAULTS = {
   chatPic: "lg",
   measure: "balanced",
   textures: "fgo",
-  surfaceStyle: "sculpted",
+  surfaceStyle: "flat",
   avatarShape: "circle",
   chatDensity: "balanced",
 };
@@ -464,7 +464,6 @@ function buildModeVars(tokens, mode) {
     `--ink: ${tokens.ink};`,
     `--narration: ${narration};`,
     `--muted: ${tokens.muted};`,
-    `--ink-dim: color-mix(in srgb, ${tokens.muted} 78%, ${tokens.bg});`,
     `--line-quiet: color-mix(in srgb, ${tokens.ink} ${isDark ? "9%" : "8%"}, transparent);`,
     `--line: color-mix(in srgb, ${tokens.ink} ${isDark ? "15%" : "14%"}, transparent);`,
     `--line-strong: color-mix(in srgb, ${tokens.ink} ${isDark ? "34%" : "32%"}, transparent);`,
@@ -478,7 +477,6 @@ function buildModeVars(tokens, mode) {
     `--danger: ${danger};`,
     `--ok: ${ok};`,
     `--candlelight: radial-gradient(ellipse 85% 65% at 10% 0%, color-mix(in srgb, ${tokens.accent} ${isDark ? "6%" : "7%"}, transparent) 0%, transparent 66%);`,
-    `--ambient-secondary: color-mix(in srgb, ${tokens.accent} ${isDark ? "6%" : "5%"}, transparent);`,
     `--nav-bg: ${navBg};`,
     `--nav-ink: ${navInk};`,
     `--nav-muted: ${navMuted};`,
@@ -774,7 +772,7 @@ export function fontPickerHTML(id, list, value, { compact = false, label = "Choo
       <span class="font-card-aa" aria-hidden="true"${style}>Aa</span>
       <span class="font-card-name">${esc(name)}</span>
       <span class="font-card-vibe">${esc(vibe)}</span>
-      <span class="font-card-check" aria-hidden="true">✓</span>
+      <span class="font-card-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
     </button>`;
   };
   const body = hasGroups
