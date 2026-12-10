@@ -3358,8 +3358,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   border-radius: var(--avatar-r);
 }
 
-:root[data-textures="clean"] :is(body, .site-header) { background-image: none; }
-:root[data-textures="clean"] .site-header { background-image: none; }
 
 /* 2. Profile Folio Card & Live Editor (#/account) */
 .profile-folio {
@@ -4241,12 +4239,27 @@ body.in-chat.kb-open {
    refined story colophon, and restrained opening-paragraph Marcellus drop cap.
    ========================================================================== */
 
-/* 1. Fine cotton-rag ruling (1.5% on dark obsidian, 3.4% on light paper for matched Weber-law contrast) */
+/* 1. Fine ruling, the only page texture: 1.5% ink on dark, 3.4% on light (matched
+   perceived contrast). "Faint" halves it; "Clean" removes it. */
 
 :root[data-theme="light"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--ink) 3.4%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-textures="subtle"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) .8%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-theme="light"][data-textures="subtle"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 1.7%, transparent) 0 1px,
     transparent 1px 4px
   );
 }

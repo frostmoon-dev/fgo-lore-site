@@ -168,7 +168,7 @@ export async function render(main) {
                 <fieldset class="field">
                   <legend class="field-label">Surface textures</legend>
                   ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
-                  <p class="hint">Engraved adds tactile bookcloth &amp; paper grain; Clean turns textures off.</p>
+                  <p class="hint">Ruled adds fine paper lines to the page; Faint softens them; Clean turns them off.</p>
                 </fieldset>
               </div>
               <div class="form-row">
@@ -520,7 +520,7 @@ export async function render(main) {
     if (sumType) sumType.textContent = `${headName} · ${chatName}`;
 
     const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Flat";
-    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Engraved";
+    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Ruled";
     const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
     const sumSurf = $("#sum-surface", main);
     if (sumSurf) sumSurf.textContent = `${surfaceLabel} · ${tex} · ${corner}`;
