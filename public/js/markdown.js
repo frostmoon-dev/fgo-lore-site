@@ -22,6 +22,9 @@ function inline(s, { quotes }) {
   // Match quotes inside text segments (or containing matched inline tags) without crossing an unmatched tag boundary.
   if (quotes) {
     s = s.replace(/(&quot;|“)((?:[^<>]|<(strong|em|del)>[^<>]*<\/\3>)+?)(&quot;|”)/g, '<span class="q">“$2”</span>');
+    // A chat message: asterisks hugging an action from outside (a doubled
+    // "* *action* *" the model left behind) are not text, so they go.
+    s = s.replace(/(^|\s)\*+\s*(?=<em>)/g, "$1").replace(/(<\/em>)\s*\*+(?=\s|<|$)/g, "$1");
   }
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
@@ -48,11 +51,15 @@ export function renderMarkdown(src, { quotes = false } = {}) {
 
   // With quotes on (a chat message), a paragraph that is all *actions* is
   // narration: marked so text-message bubbles and "dialogue only" can tell.
-  const ACT = /^\s*(\*[^*]+\*|_[^_]+_)(\s*(\*[^*]+\*|_[^_]+_))*\s*$/;
+  // Judged on the rendered line, so stray asterisks around an action don't
+  // make it look like speech: what is left outside <em> has no letters.
+  const isAct = (html) => /<em>/.test(html)
+    && !/[\p{L}\p{N}]/u.test(html.replace(/<em>.*?<\/em>/g, "").replace(/<[^>]+>|&[#\w]+;/g, ""));
+  const lineAct = (l) => isAct(inline(l, { quotes }));
   const flushPara = () => {
     if (para.length) {
-      const act = quotes && para.every((l) => ACT.test(l));
-      out.push(`<p${act ? ' class="act"' : ""}>${para.map((l) => inline(l, { quotes })).join("<br>")}</p>`);
+      const html = para.map((l) => inline(l, { quotes })).join("<br>");
+      out.push(`<p${quotes && isAct(html) ? ' class="act"' : ""}>${html}</p>`);
     }
     para = [];
   };
@@ -71,9 +78,11 @@ export function renderMarkdown(src, { quotes = false } = {}) {
 
     const hr = /^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line);
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
-    // Do not treat "* She steps back.*" (a spaced action closing with *) as a bullet list.
+    // Do not treat "* She steps back.*" (a spaced action closing with *) as a
+    // bullet list, nor, in a chat message, a doubled "* *She steps back.* *".
     const spacedAction = /^\s*\*\s+[^*]+\*\s*$/.test(line);
-    const bullet = spacedAction ? null : line.match(/^\s*[-*+]\s+(.*)$/);
+    const doubledAction = quotes && /^\s*\*\s+\*[^\s*]/.test(line);
+    const bullet = spacedAction || doubledAction ? null : line.match(/^\s*[-*+]\s+(.*)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
     const quote = line.match(/^&gt;\s?(.*)$/);
 
@@ -95,8 +104,9 @@ export function renderMarkdown(src, { quotes = false } = {}) {
       out.push(`<blockquote>${inline(quote[1], { quotes })}</blockquote>`);
     } else {
       flushList();
-      const norm = spacedAction ? line.replace(/^(\s*)\*\s+/, "$1*") : line;
-      if (quotes && para.length && ACT.test(norm) !== ACT.test(para[0])) flushPara();
+      const norm = doubledAction ? line.replace(/^(\s*)\*\s+/, "$1")
+        : spacedAction ? line.replace(/^(\s*)\*\s+/, "$1*") : line;
+      if (quotes && para.length && lineAct(norm) !== lineAct(para[0])) flushPara();
       para.push(norm);
     }
   }
