@@ -289,46 +289,51 @@ export async function render(main) {
         btn.disabled = false;
       }
     });
-
-    main.addEventListener("click", async (e) => {
-      const copyBtn = e.target.closest("[data-copy-slug]");
-      if (copyBtn) {
-        const url = shareUrlForSlug(copyBtn.dataset.copySlug);
-        try { await navigator.clipboard.writeText(url); toast("Share link copied.", "ok"); }
-        catch { toast(url); }
-        return;
-      }
-      const pubBtn = e.target.closest("[data-publish-bot], [data-update-bot]");
-      if (pubBtn) {
-        const id = pubBtn.dataset.publishBot || pubBtn.dataset.updateBot;
-        const bot = localBots.find((b) => b.id === id);
-        if (!bot) return;
-        const existing = published.find((p) => p.source_bot_id === id) || null;
-        openPublishDialog(bot, existing, {
-          onPublished: async () => { await load(); paint(); },
-        });
-        return;
-      }
-      const unpubBtn = e.target.closest("[data-unpub-id]");
-      if (unpubBtn) {
-        const ok = await confirmDialog({
-          title: "Unpublish this character?",
-          body: "It will be removed from Explore, while your local copy in Sanctuary stays safe.",
-          confirm: "Unpublish",
-          danger: true,
-        });
-        if (!ok) return;
-        try {
-          await unpublishBotFromCommunity({ id: unpubBtn.dataset.unpubId, sourceBotId: unpubBtn.dataset.sourceId });
-          toast("Character unpublished.", "ok");
-          await load();
-          paint();
-        } catch (err) {
-          toast(err.message, "error");
-        }
-      }
-    });
   }
 
+  // One click handler for the page's lifetime. It used to be added on every
+  // repaint, so after a repaint one click opened the publish window twice.
+  async function onClick(e) {
+    const copyBtn = e.target.closest("[data-copy-slug]");
+    if (copyBtn) {
+      const url = shareUrlForSlug(copyBtn.dataset.copySlug);
+      try { await navigator.clipboard.writeText(url); toast("Share link copied.", "ok"); }
+      catch { toast(url); }
+      return;
+    }
+    const pubBtn = e.target.closest("[data-publish-bot], [data-update-bot]");
+    if (pubBtn) {
+      const id = pubBtn.dataset.publishBot || pubBtn.dataset.updateBot;
+      const bot = localBots.find((b) => b.id === id);
+      if (!bot) return;
+      const existing = published.find((p) => p.source_bot_id === id) || null;
+      openPublishDialog(bot, existing, {
+        onPublished: async () => { await load(); paint(); },
+      });
+      return;
+    }
+    const unpubBtn = e.target.closest("[data-unpub-id]");
+    if (unpubBtn) {
+      const ok = await confirmDialog({
+        title: "Unpublish this character?",
+        body: "It will be removed from Explore, while your local copy in Sanctuary stays safe.",
+        confirm: "Unpublish",
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await unpublishBotFromCommunity({ id: unpubBtn.dataset.unpubId, sourceBotId: unpubBtn.dataset.sourceId });
+        toast("Character unpublished.", "ok");
+        await load();
+        paint();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    }
+  }
+
+  const listeners = new AbortController();
+  main.addEventListener("click", onClick, { signal: listeners.signal });
   paint();
+  return { cleanup: () => listeners.abort() };
 }
