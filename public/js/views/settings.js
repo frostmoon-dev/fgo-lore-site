@@ -2,6 +2,7 @@ import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, cle
 import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
+import { rollNumber } from "../motion.js";
 import {
   CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
@@ -811,7 +812,7 @@ export async function render(main) {
       return;
     }
     const tile = (k, d) => `<div class="usage-tile"><span class="k">${k}</span>
-      <span class="v">${shortNumber(d.prompt + d.completion)}</span>
+      <span class="v" data-n="${d.prompt + d.completion}">${shortNumber(d.prompt + d.completion)}</span>
       <span class="s">tokens · ${d.requests} request${d.requests === 1 ? "" : "s"}${priced ? ` · ${money(cost(d))}` : ""}</span></div>`;
     const days = Array.from({ length: 14 }, (_, i) => {
       const t = Date.now() - (13 - i) * 86400000;
@@ -841,6 +842,11 @@ export async function render(main) {
         ${month.estimated ? `<p class="hint">${month.estimated} of ${month.requests} requests were estimated at about 4 characters per token, because the provider did not report exact counts.</p>` : ""}
         <div><button class="btn btn-sm btn-quiet btn-danger" type="button" id="usage-clear">Clear usage history</button></div>
       </div>`;
+    // The totals count up from zero as the tab opens.
+    for (const v of $$(".usage-tile .v[data-n]", body)) {
+      v.dataset.value = "0";
+      rollNumber(v, Number(v.dataset.n), { format: shortNumber, duration: 800 });
+    }
     wireUsageChart($(".usage-chart", body), days);
     $("#usage-clear", body).addEventListener("click", async () => {
       const ok = await confirmDialog({ title: "Clear usage history?", body: "The token counts are removed from this browser. Your chats are not affected.", confirm: "Clear", danger: true });

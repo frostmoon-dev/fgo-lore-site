@@ -1259,6 +1259,14 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .45; cu
 .canon-sources { margin-top: var(--s2); overflow-wrap: anywhere; }
 .canon-sources a { color: inherit; text-decoration-color: var(--line-strong); }
 .hint-inline { font-weight: 400; color: var(--muted); }
+/* What the page picker is doing while you wait: searching, reading, writing. */
+.work-status { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); color: var(--muted); }
+.work-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.work-steps li { display: flex; align-items: center; gap: var(--s2); }
+.work-steps li.is-now { color: var(--ink); }
+.work-steps li.is-done svg { width: 14px; height: 14px; flex: none; color: var(--ok); }
+.step-dot { width: 8px; height: 8px; margin: 0 3px; flex: none; border-radius: 50%; background: var(--line-strong); }
+.is-now > .step-dot, .work-status > .step-dot { background: var(--accent); animation: pulse 1.1s ease-in-out infinite; }
 .input-group { display: flex; gap: var(--s2); }
 .input-group > input, .input-group > select { flex: 1; min-width: 0; }
 .slider-row { display: flex; gap: var(--s3); align-items: center; }
@@ -1389,7 +1397,7 @@ dialog {
   color: var(--ink); box-shadow: var(--card-shine, none), var(--shadow-2);
   width: min(520px, calc(100vw - 32px)); max-height: calc(100svh - 32px);
 }
-dialog[open] { animation: fade-in 180ms var(--ease) both; }
+dialog[open]:not(.grows) { animation: fade-in 180ms var(--ease) both; }
 dialog.wide { width: min(820px, calc(100vw - 32px)); }
 dialog::backdrop { background: var(--scrim); }
 .dialog-body { padding: var(--s5); display: grid; gap: var(--s4); }
@@ -2047,6 +2055,8 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 @media (hover: hover) { .bond:hover { background: var(--fill); } }
 @media (hover: hover) { .bond:hover .bond-label { color: var(--ink); } }
 .bond-label { font-size: var(--t-sm); color: var(--muted); }
+.bond-num { min-width: 2ch; font-size: var(--t-sm); font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+#token-n { font-variant-numeric: tabular-nums; }
 .bond-bar {
   display: block; width: 72px; height: 6px; border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--bg) 45%, var(--fill-strong));
@@ -2096,6 +2106,10 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 ::view-transition-old(page) { animation: page-out 110ms ease-out both; }
 ::view-transition-new(page) { animation: page-in 260ms var(--ease) both; }
 :root[data-page-slide="back"]::view-transition-new(page) { animation-name: page-in-back; }
+/* A character's picture moves from one page to the next rather than sliding
+   with the page (app.js names the pair). */
+::view-transition-group(shared-picture) { animation-duration: 340ms; animation-timing-function: var(--ease); }
+::view-transition-old(shared-picture), ::view-transition-new(shared-picture) { height: 100%; object-fit: cover; overflow: hidden; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateX(18px); } }
 @keyframes page-in-back { from { opacity: 0; transform: translateX(-18px); } }

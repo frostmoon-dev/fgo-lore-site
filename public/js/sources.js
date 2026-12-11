@@ -3,7 +3,8 @@
 // sheet, a whole character, a world lorebook). Ticked pages stay ticked
 // across searches, so several searches can feed one write.
 
-import { $, $$, esc, openDialog, toast } from "./ui.js";
+import { $, $$, esc, icon, openDialog, toast } from "./ui.js";
+import { stagger } from "./motion.js";
 import { getConnections, getActiveConnection } from "./store.js";
 import { searchConnection, webSearch } from "./api.js";
 
@@ -29,7 +30,7 @@ export function canonQuery(words, site) {
 export async function openSourcePicker({
   title, intro, startWords = "", placeholder = "Name and series",
   focusPlaceholder = "For example: as in the main story, no spoilers past the first arc",
-  writeLabel = "Write", countLabel = "Write", count = 10, onWrite, onClose,
+  writeLabel = "Write", countLabel = "Write", workLabel = "it", count = 10, onWrite, onClose,
 }) {
   const [list, active] = await Promise.all([getConnections(), getActiveConnection()]);
   const conn = searchConnection(list, active);
@@ -54,11 +55,13 @@ export async function openSourcePicker({
         </div>
         <button class="btn" type="submit" id="canon-go" ${conn ? "" : "disabled"}>Search</button>
       </form>
+      <p class="work-status" id="canon-status" role="status" hidden></p>
       <div class="canon-results" id="canon-results" aria-live="polite"></div>
       <div class="field" id="canon-focus-wrap" hidden>
         <label for="canon-focus">Anything to focus on? <span class="hint-inline">Optional</span></label>
         <input id="canon-focus" type="text" maxlength="200" placeholder="${esc(focusPlaceholder)}" autocomplete="off">
       </div>
+      <ol class="work-steps" id="canon-steps" aria-live="polite" hidden></ol>
       <div class="dialog-actions">
         <button class="btn btn-ghost" type="button" id="canon-cancel">Cancel</button>
         <button class="btn btn-primary" type="button" id="canon-write" disabled>${esc(writeLabel)}</button>
@@ -66,6 +69,14 @@ export async function openSourcePicker({
     </div>`, { wide: true, label: title, onClose: (how) => { ctrl.abort(); onClose?.(how); } });
 
   const box = $("#canon-results", dlg);
+  const status = $("#canon-status", dlg);
+  const stepsEl = $("#canon-steps", dlg);
+  // What it is doing while you wait, step by step: the wait feels shorter, and
+  // you can see it is reading the pages you picked.
+  const showSteps = (list, at) => {
+    stepsEl.hidden = false;
+    stepsEl.innerHTML = list.map((t, i) => `<li class="${i < at ? "is-done" : i === at ? "is-now" : ""}">${i < at ? icon("check") : '<span class="step-dot" aria-hidden="true"></span>'}<span>${esc(t)}</span></li>`).join("");
+  };
   const writeBtn = $("#canon-write", dlg);
   const picked = () => $$("[data-src]", box).filter((c) => c.checked).map((c) => results[Number(c.dataset.src)]);
   const paintCount = () => {
@@ -99,6 +110,7 @@ export async function openSourcePicker({
             ${r.snippet ? `<small class="canon-snippet">${esc(r.snippet)}</small>` : ""}
           </span>
         </label>`).join("")}</div></div>`;
+    stagger($$(".pick-card", box));
     paintCount();
   }
 
@@ -112,6 +124,9 @@ export async function openSourcePicker({
     if (!query.replace(/site:\S+/, "").trim()) { $("#canon-q", dlg).focus(); return; }
     go.classList.add("is-loading"); go.disabled = true;
     box.setAttribute("aria-busy", "true");
+    const where = SITES.find(([v]) => v === $("#canon-site", dlg).value)?.[1] ?? "Anywhere";
+    status.hidden = false;
+    status.innerHTML = `<span class="step-dot" aria-hidden="true"></span>Searching ${where === "Anywhere" ? "the web" : where}…`;
     try {
       const fresh = await webSearch(conn, { query, count, signal: ctrl.signal });
       const keep = results.filter((r) => kept.has(r.url));
@@ -123,6 +138,7 @@ export async function openSourcePicker({
     } finally {
       go.classList.remove("is-loading"); go.disabled = false;
       box.removeAttribute("aria-busy");
+      status.hidden = true;
     }
   });
 
@@ -130,10 +146,16 @@ export async function openSourcePicker({
     const sources = picked();
     if (!sources.length) return;
     writeBtn.classList.add("is-loading"); writeBtn.disabled = true;
+    const steps = [`Reading ${sources.length} page${sources.length === 1 ? "" : "s"}`, `Writing ${workLabel}`];
+    showSteps(steps, 0);
+    const next = setTimeout(() => showSteps(steps, 1), 900);
     try {
       await onWrite(sources, { focus: $("#canon-focus", dlg).value.trim(), words: $("#canon-q", dlg).value.trim(), signal: ctrl.signal });
+      clearTimeout(next);
       dlg.close("done");
     } catch (err) {
+      clearTimeout(next);
+      stepsEl.hidden = true;
       if (err.name !== "AbortError") toast(err.message, "error");
       writeBtn.classList.remove("is-loading");
       paintCount();

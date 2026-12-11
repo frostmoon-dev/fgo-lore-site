@@ -39,7 +39,7 @@ import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
-import { animate, burst, lift, pop } from "../motion.js";
+import { animate, burst, lift, pop, rubberband, settle, flingOut, spring, rollNumber, glow } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
 
 export { parseRoll, rollDice };
@@ -181,6 +181,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <div class="title"><span class="title-line"><button class="title-edit" type="button" id="chat-title" title="Rename this chat"></button><input type="text" class="title-input" id="title-input" aria-label="Chat name" maxlength="80" autocomplete="off" hidden><span class="content-tag" id="content-tag" hidden></span></span><small id="chat-sub"></small></div>
           <button class="bond" type="button" id="bond" title="Bonds · set where they start" hidden>
             <span class="bond-label" id="bond-label"></span>
+            <span class="bond-num" id="bond-num" aria-hidden="true"></span>
             <span class="bond-bar"><span class="bond-fill" id="bond-fill"></span></span>
           </button>
           <button class="model-chip hide-narrow" type="button" id="model-chip" aria-haspopup="menu" aria-expanded="false"></button>
@@ -480,6 +481,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (!target) return;
     const { value, label, index } = bondFor(target);
     $("#bond-label", main).textContent = label;
+    // The number rolls only for a change to the same person's bond; switching
+    // whose bond is shown just sets it.
+    const num = $("#bond-num", main);
+    if (num.dataset.who !== target.id) { delete num.dataset.value; num.dataset.who = target.id; }
+    rollNumber(num, value);
     $("#bond-fill", main).style.width = `${value}%`;
     btn.title = `Bond with ${target.name} · set where it starts`;
     btn.setAttribute("aria-label",
@@ -604,6 +610,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const memLoading = memoryBusy || ledgerBusy;
     mem.classList.toggle("has-dot", remembered);
     mem.classList.toggle("is-loading", memLoading);
+    // Memory updates on its own in the background: a glow when it finishes,
+    // so the change is noticed without a message.
+    if (memWasLoading && !memLoading && remembered) glow(mem);
+    memWasLoading = memLoading;
     mem.setAttribute("aria-label", memLoading ? "Memory, updating" : remembered ? "Memory" : "Memory, empty");
     const castBtn = $("#cast", main);
     castBtn.hidden = !group();
@@ -667,6 +677,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
   });
 
   // Where and when the scene is, plus live Mood and custom tracker pills, under the header.
+  let memWasLoading = false;
+  let lastSceneShown = null;
   function paintSceneStrip() {
     const strip = $("#scene-strip", main);
     const line = sceneLine;
@@ -682,6 +694,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ...extras.map((x) => `<span class="scene-chip"><strong>${esc(x.label)}:</strong> ${esc(x.value)}</span>`),
     ];
     $("#scene-chips", main).innerHTML = chips.join("");
+    // The scene line changes by itself as the story moves; a glow points it
+    // out. Not on the first paint, and not when it only went away.
+    const shown = strip.hidden ? "" : `${parts.join("|")}|${mood}|${extras.map((x) => x.value).join("|")}`;
+    if (lastSceneShown !== null && shown && shown !== lastSceneShown) glow(strip);
+    lastSceneShown = shown;
     strip.title = mood ? `Mood: ${mood}. Open the scene tracker.` : "Open the scene tracker.";
     paintBackground(); // the place may have its own background
     paintAmbience(); // auto atmosphere follows the scene too
@@ -2305,37 +2322,69 @@ export async function render(main, [botId, chatId, jumpTo]) {
   }
 
   // ---------- Swipe between versions (touch) ----------
+  // The reply follows the finger. Where there is another version (or a new one
+  // to write) it moves freely up to a point; past the first or last version it
+  // stretches and pulls back like a rubber band. A quick flick counts as much as
+  // a long drag, and a release springs back from wherever it is, even mid-way.
   let swipe = null;
+  const SWIPE_DIST = 72, FLICK_SPEED = .45, FLICK_MIN = 24;
   logInner.addEventListener("touchstart", (e) => {
     const art = e.target.closest(".msg.assistant");
     if (!art || busy || e.touches.length > 1 || e.target.closest("button, a, textarea, details")) return;
     const m = chat.messages.find((x) => x.id === art.dataset.id);
     if (!m?.swipes) return;
-    swipe = { art, m, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, axis: null };
+    art.getAnimations?.().forEach((a) => a.cancel());
+    const t = e.touches[0];
+    swipe = { art, m, x: t.clientX, y: t.clientY, dx: 0, shown: 0, axis: null, trail: [{ x: t.clientX, at: e.timeStamp }] };
   }, { passive: true });
+  const canGo = (m, dir) => {
+    const idx = m.swipeIndex ?? 0;
+    if (dir > 0) return idx > 0;
+    return idx < m.swipes.length - 1 || chat.messages.at(-1) === m;
+  };
   logInner.addEventListener("touchmove", (e) => {
     if (!swipe) return;
-    const dx = e.touches[0].clientX - swipe.x;
-    const dy = e.touches[0].clientY - swipe.y;
+    const t = e.touches[0];
+    const dx = t.clientX - swipe.x;
+    const dy = t.clientY - swipe.y;
     if (!swipe.axis && Math.hypot(dx, dy) > 10) swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? "x" : "y";
     if (swipe.axis !== "x") return;
     swipe.dx = dx;
-    swipe.art.style.transform = `translateX(${Math.max(-64, Math.min(64, dx / 2))}px)`;
+    swipe.trail.push({ x: t.clientX, at: e.timeStamp });
+    if (swipe.trail.length > 6) swipe.trail.shift();
+    // Free travel at half speed toward a version that exists; resistance past
+    // that point, and from the start toward an edge with nothing beyond it.
+    const free = canGo(swipe.m, Math.sign(dx));
+    const half = dx / 2;
+    swipe.shown = free
+      ? (Math.abs(half) <= 56 ? half : Math.sign(dx) * (56 + rubberband(Math.abs(half) - 56, 40)))
+      : rubberband(dx, 44);
+    swipe.art.style.transform = `translateX(${swipe.shown}px)`;
   }, { passive: true });
-  logInner.addEventListener("touchend", async () => {
+  const endSwipe = async () => {
     if (!swipe) return;
-    const { art, m, dx, axis } = swipe;
+    const { art, m, dx, axis, shown, trail } = swipe;
     swipe = null;
     art.style.transform = "";
-    if (axis !== "x" || Math.abs(dx) < 72 || busy) return;
+    const first = trail[0], last = trail.at(-1);
+    const speed = last && first && last.at > first.at ? (last.x - first.x) / (last.at - first.at) : 0;
+    const dir = dx > 0 ? 1 : -1;
+    const flick = Math.abs(speed) >= FLICK_SPEED && Math.abs(dx) >= FLICK_MIN && Math.sign(speed) === dir;
+    const go = axis === "x" && !busy && (Math.abs(dx) >= SWIPE_DIST || flick) && canGo(m, dir);
+    if (!go) { settle(art, shown); return; }
     const idx = m.swipeIndex ?? 0;
-    const isLast = chat.messages.at(-1) === m;
-    if (dx > 0 && idx > 0) m.swipeIndex = idx - 1;
-    else if (dx < 0 && idx < m.swipes.length - 1) m.swipeIndex = idx + 1;
-    else if (dx < 0 && isLast) { generate("swipe"); return; }
-    else return;
+    const out = flingOut(art, shown, dir);
+    if (out) await out.finished.catch(() => {});
+    if (dir > 0) m.swipeIndex = idx - 1;
+    else if (idx < m.swipes.length - 1) m.swipeIndex = idx + 1;
+    else { out?.cancel(); generate("swipe"); return; }
     await persist(); paintLog({ scroll: false });
-  });
+    out?.cancel();
+    const fresh = logInner.querySelector(`.msg[data-id="${CSS.escape(m.id)}"]`);
+    animate(fresh, [{ transform: `translateX(${-dir * 36}px)`, opacity: 0 }, { transform: "translateX(0)", opacity: 1 }], { duration: 300, easing: spring() });
+  };
+  logInner.addEventListener("touchend", endSwipe);
+  logInner.addEventListener("touchcancel", endSwipe);
 
   // ---------- Branches ----------
   async function branchFrom(i) {

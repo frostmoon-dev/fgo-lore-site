@@ -6,6 +6,7 @@ import { VISUALS } from "../ambience.js";
 import { draftBot, draftCanonBot, writeCanonSheet, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
 import { openCanonBuilder, hostOf } from "../canon.js";
 import { openSourcePicker } from "../sources.js";
+import { rollNumber } from "../motion.js";
 import { extractVoiceAnchor, normalizeVoiceAnchor, countDashes, cleanCardDashes, CARD_DASH_FIELDS } from "../memory.js";
 import { getSyncState } from "../sync.js";
 import { shareUrlForSlug } from "../community.js";
@@ -399,7 +400,7 @@ export async function render(main, [id]) {
             <div class="bot-card-body">
               <div class="bot-card-name" id="preview-name"></div>
               <p class="bot-card-tagline" id="preview-tagline"></p>
-              <p class="hint" id="token-total"></p>
+              <p class="hint" id="token-total">About <span class="num" id="token-n"></span> tokens of definition sent with every message.</p>
             </div>
           </div>
           <div class="card card-tight">
@@ -567,7 +568,7 @@ export async function render(main, [id]) {
     $("#preview-tagline", main).textContent = bot.tagline || "Add a tagline to show here.";
     $("#title", main).textContent = bot.name || "Unnamed";
     const perm = [bot.description, bot.personality, bot.scenario, bot.examples, bot.systemPrompt, bot.postHistory].join("");
-    $("#token-total", main).textContent = `About ${estimateTokens(perm).toLocaleString()} tokens of definition sent with every message.`;
+    rollNumber($("#token-n", main), estimateTokens(perm), { duration: 450 });
   }
 
   let paintAvatar = null;
@@ -873,7 +874,7 @@ export async function render(main, [id]) {
       startWords: who,
       placeholder: "Character name and series",
       writeLabel: "Fill the character",
-      countLabel: "Fill",
+      countLabel: "Fill", workLabel: "the character and canon sheet",
       onWrite: async (sources, { focus, signal }) => {
         state.textContent = "Writing the character and canon sheet. This can take a minute.";
         try {

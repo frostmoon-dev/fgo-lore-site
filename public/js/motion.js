@@ -81,3 +81,86 @@ export function burst(el, { count = 10, color = "var(--spark)" } = {}) {
   }
   Promise.allSettled(runs).then(() => layer.remove());
 }
+
+// ---------- Gestures ----------
+// Rubber banding: the further past the edge, the harder it pulls back, so a
+// drag never stops dead and never runs away. limit is the most it can stretch.
+export function rubberband(d, limit = 72) {
+  const sign = Math.sign(d), a = Math.abs(d);
+  return sign * limit * (1 - 1 / (a * .55 / limit + 1));
+}
+
+// Spring an element from where the finger left it back to rest. The returned
+// Animation can be cancelled, so a new touch catches it mid-flight.
+export function settle(el, fromX) {
+  if (!fromX) return null;
+  return animate(el, [{ transform: `translateX(${fromX}px)` }, { transform: "translateX(0)" }], { duration: 420, easing: spring() });
+}
+
+// Slide out in the direction of a flick, for content that is about to change.
+export function flingOut(el, fromX, dir) {
+  return animate(el, [
+    { transform: `translateX(${fromX}px)`, opacity: 1 },
+    { transform: `translateX(${dir * 48}px)`, opacity: 0 },
+  ], { duration: 160, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
+}
+
+// ---------- Numbers ----------
+// Count from the number shown before to the new one, so a change is seen,
+// not just a different digit. format turns the number into text.
+const rolling = new WeakMap();
+export function rollNumber(el, to, { format = (n) => Math.round(n).toLocaleString(), duration = 700 } = {}) {
+  if (!el) return;
+  const from = Number(el.dataset.value ?? NaN);
+  el.dataset.value = String(to);
+  cancelAnimationFrame(rolling.get(el) ?? 0);
+  if (!Number.isFinite(from) || from === to || !motionOK()) { el.textContent = format(to); return; }
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = format(from + (to - from) * eased);
+    if (t < 1) rolling.set(el, requestAnimationFrame(tick));
+  };
+  rolling.set(el, requestAnimationFrame(tick));
+}
+
+// ---------- Lists ----------
+// Items rise in one after another. Only the first few wait, so a long list
+// is never slow to read.
+export function stagger(items, { step = 35, max = 10 } = {}) {
+  [...items].forEach((item, i) => animate(item, [
+    { transform: "translateY(8px)", opacity: 0 },
+    { transform: "translateY(0)", opacity: 1 },
+  ], { duration: 360, delay: Math.min(i, max) * step, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "backwards" }));
+}
+
+// ---------- Origin ----------
+// Grow a menu or dialog out of the control that opened it.
+export function growFrom(el, from) {
+  if (!el || !motionOK()) return null;
+  const box = el.getBoundingClientRect();
+  let ox = "50%", oy = "0%";
+  if (from?.isConnected) {
+    const o = from.getBoundingClientRect();
+    if (o.width || o.height) {
+      ox = `${Math.round(o.left + o.width / 2 - box.left)}px`;
+      oy = `${Math.round(o.top + o.height / 2 - box.top)}px`;
+    }
+  }
+  return animate(el, [
+    { transform: "scale(.92)", opacity: 0, transformOrigin: `${ox} ${oy}` },
+    { transform: "scale(1)", opacity: 1, transformOrigin: `${ox} ${oy}` },
+  ], { duration: 220, easing: "cubic-bezier(.22, 1, .36, 1)" });
+}
+
+// ---------- Change ----------
+// A soft accent glow that fades, for something that changed by itself
+// (the scene tracker, memory), so the change is noticed without a popup.
+export function glow(el) {
+  return animate(el, [
+    { boxShadow: "0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent)" },
+    { boxShadow: "0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent)", offset: .25 },
+    { boxShadow: "0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent)" },
+  ], { duration: 1100, easing: "ease-out" });
+}

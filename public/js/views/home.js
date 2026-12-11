@@ -8,6 +8,7 @@ import { $, $$, esc, icon, avatarHTML, toast, timeAgo, download, openDialog } fr
 import { currentText, stripBond, applyMacros } from "../prompt.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
 import { epigraph } from "../looks.js";
+import { stagger } from "../motion.js";
 
 function sceneWhisperOf(chat) {
   const txt = chat?.scene?.text ?? "";
@@ -79,7 +80,7 @@ export async function render(main) {
       timeAgo(heroChat.updatedAt),
     ].filter(Boolean);
     return `
-      <section class="card sanctuary-hero" aria-labelledby="continue-title">
+      <section class="card sanctuary-hero" data-bot="${heroBot.id}" aria-labelledby="continue-title">
         <a class="sanctuary-hero-pic" href="#/chat/${heroBot.id}/${heroChat.id}" aria-label="Continue story with ${esc(heroBot.name)}">
           ${avatarHTML(heroBot.avatar, heroBot.name, 80)}
         </a>
@@ -252,6 +253,7 @@ export async function render(main) {
   if (activeSeries && !allGroups.some((g) => (g.key || NONE) === activeSeries)) activeSeries = "";
   const inSeries = (b) => !activeSeries || (activeSeries === NONE ? !seriesKeyOf(b) : seriesKeyOf(b) === activeSeries);
 
+  let lastShown = "";
   function paint(announce = false) {
     const term = q.value.trim().toLowerCase();
     // Tags from other series are hidden, and stop filtering while hidden.
@@ -292,7 +294,7 @@ export async function render(main) {
       const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
         ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
-        <article class="bot-card${b.favorite ? " is-favorite" : ""}">
+        <article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${b.id}">
           <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
           <div class="bot-card-body">
             <${cardH} class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></${cardH}>
@@ -310,6 +312,11 @@ export async function render(main) {
         </article>`).join("")).join("") +
         // Under series headings it would look like part of the last series; New character is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
+      // Cards rise in one after another when the set shown changes (first
+      // view, a search or a filter), not when a favourite only reorders them.
+      const shownKey = list.map((b) => b.id).sort().join();
+      if (shownKey !== lastShown) stagger($$(".bot-card", grid));
+      lastShown = shownKey;
     }
     // Keep the Tags toggle badge synced with active tags and visible tag availability.
     const tagToggle = $("#toggle-tags", main);

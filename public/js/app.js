@@ -68,11 +68,38 @@ async function slidePage(dir, update) {
   root.dataset.pageSlide = dir;
   let t;
   try { t = document.startViewTransition(update); }
-  catch { clear(); return update(); }
+  catch { clear(); await update(); return null; }
   t.finished.catch(() => {}).finally(clear);
   t.ready.catch(() => {});
   await t.updateCallbackDone.catch(() => {});
+  return t;
 }
+// The character's picture carries over between pages: a card's portrait
+// grows into the Dossier or chat avatar, and back again. Both ends are named
+// for the one transition only, and only when both are on screen.
+let clickedBot = null;
+document.addEventListener("click", (e) => {
+  const link = e.target.closest?.('a[href^="#/"]');
+  clickedBot = link?.closest("[data-bot]")?.dataset.bot ?? null;
+}, true);
+const botOfPath = (path) => path.match(/^\/(?:chat|scrapbook|bot)\/([^/?]+)/)?.[1] ?? null;
+function botPicture(id) {
+  if (!id) return null;
+  const card = [...main.querySelectorAll("[data-bot]")].find((el) => el.dataset.bot === id);
+  const list = [
+    card?.querySelector(".portrait, .avatar"),
+    main.querySelector(".scrap-head .avatar"),
+    main.querySelector(".chat-sidebar-bot .avatar"),
+    main.querySelector(".chat-topbar > .avatar"),
+  ];
+  return list.find((el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  }) ?? null;
+}
+const SHARED = "shared-picture";
+
 const announceRoute = (text) => {
   const el = $("#route-announce");
   if (!el) return;
@@ -137,7 +164,9 @@ async function route() {
   const key = path.replace(/\?.*$/, "");
   const animate = !firstRoute && key !== lastPageKey && canSlide()
     && await Promise.race([loading.then(() => true, () => true), wait(150).then(() => false)]);
+  const prevPath = lastPageKey;
   lastPageKey = key;
+  if (!animate) clickedBot = null;
   if (seq !== routeSeq) return; // a newer navigation took over while this one waited
 
   const swap = async () => {
@@ -156,9 +185,23 @@ async function route() {
   };
   if (animate) {
     let job;
+    // Whose picture can carry over: the card that was clicked, or the
+    // character whose page this is (on the way back).
+    const sharedId = clickedBot ?? botOfPath(prevPath ?? "");
+    clickedBot = null;
+    const from = botPicture(sharedId);
+    let to = null;
+    if (from) from.style.viewTransitionName = SHARED;
     // The screen holds still while the update runs, so cap that wait: a slow page
     // slides in with whatever it has shown so far and finishes in place.
-    await slidePage(dir, () => Promise.race([job = swap(), wait(220)]));
+    const t = await slidePage(dir, async () => {
+      await Promise.race([job = swap(), wait(220)]);
+      to = from && botPicture(sharedId);
+      if (to) to.style.viewTransitionName = SHARED;
+    });
+    // Names stay until the transition is over, then go, so the next one starts clean.
+    const unname = () => { for (const el of [from, to]) if (el) el.style.viewTransitionName = ""; };
+    if (t) t.finished.catch(() => {}).finally(unname); else unname();
     await job;
   } else {
     await swap();

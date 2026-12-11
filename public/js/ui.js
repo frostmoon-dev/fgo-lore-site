@@ -1,4 +1,5 @@
 import { escapeHTML } from "./markdown.js";
+import { growFrom, motionOK } from "./motion.js";
 
 // ---------- Icons (24px, stroke) ----------
 const P = {
@@ -370,6 +371,7 @@ export function openMenu(anchor, items, { align = "end" } = {}) {
   el.style.top = `${below ? r.bottom + 4 : Math.max(8, r.top - 4 - m.height)}px`;
   const left = align === "end" ? r.right - m.width : r.left;
   el.style.left = `${Math.min(innerWidth - m.width - 8, Math.max(8, left))}px`;
+  growFrom(el, anchor);
 
   const buttons = $$(".menu-item:not(:disabled)", el);
   const focusAt = (i) => { if (buttons.length) buttons[(i + buttons.length) % buttons.length]?.focus(); };
@@ -462,7 +464,12 @@ export function openDialog(content, { wide = false, label = "", onClose } = {}) 
     }
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close("cancel"); });
+  // A dialog opened from a button grows out of it, so you see where it came
+  // from; one opened any other way fades in.
+  const from = opener && opener !== document.body && opener.isConnected && opener.getBoundingClientRect().width ? opener : null;
+  if (from && motionOK()) dlg.classList.add("grows");
   dlg.showModal();
+  if (from) growFrom(dlg, from);
   return dlg;
 }
 
