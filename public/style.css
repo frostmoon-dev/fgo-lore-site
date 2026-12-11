@@ -485,7 +485,7 @@
 @media (min-width: 701px) {
   :root[data-corners="round"] .main-nav a { padding-inline: var(--s4); }
 }
-:root[data-corners="round"] :is(input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"]) {
+:root[data-corners="round"] :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"]) {
   padding-inline: 18px;
 }
 :root[data-corners="round"] select {
@@ -1130,14 +1130,14 @@ code {
   font-family: var(--mono); font-size: .85em;
   background: var(--fill); padding: 1px 6px; border-radius: var(--r-sm);
 }
-input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea {
+input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea {
   width: 100%; height: 40px; padding: 0 var(--s4); font-size: var(--t-base);
   background: color-mix(in srgb, var(--bg) 55%, var(--surface));
   border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--ink);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, .24), var(--inset-lip);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
-:root[data-theme="light"] :is(input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea) {
+:root[data-theme="light"] :is(input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select, textarea) {
   background-color: var(--raised);
   box-shadow: inset 0 1px 3px rgba(26, 21, 18, .09), var(--inset-lip);
 }
@@ -2615,7 +2615,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   .btn-sm { position: relative; height: 32px; }
   .btn-sm::before { content: ""; position: absolute; inset: -7px -2px; }
   /* Drawn larger: these keep their own border, so they cannot grow unseen. */
-  .btn, input[type="text"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select { height: 44px; }
+  .btn, input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select { height: 44px; }
   .choice-btn { height: auto; min-height: 44px; }
   /* Keep persona select crisp on touch devices without a double white halo. */
   .composer-foot select { height: 36px; background-position: calc(100% - 10px) center; }
