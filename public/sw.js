@@ -2,7 +2,7 @@
 // everything except talking to the model. Network first, so an update is
 // picked up on the next visit; the cache is only the fallback when offline.
 // API calls and other sites are never cached.
-const CACHE = "moonpaper-v80";
+const CACHE = "moonpaper-v81";
 const SHELL = [
   "/", "/index.html", "/style.css?v=72", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
   "/js/app.js", "/js/theme-init.js", "/js/store.js", "/js/db.js", "/js/sync.js", "/js/community.js", "/js/ui.js", "/js/api.js", "/js/prompt.js",
