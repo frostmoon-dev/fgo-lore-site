@@ -423,6 +423,7 @@ MoonPaper can run either locally in a single browser or as a full multi-user com
    - `AUTH_SECRET` — A random 32+ character string (`openssl rand -hex 32`) to encrypt HttpOnly session cookies and synced LLM API keys at rest (AES-256-GCM)
    - `AUTH_PROVIDERS` — e.g. `google,discord,github` (only list providers you enabled in Supabase)
    - `AUTH_ALLOW_EMAIL` — `true` (default)
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — optional; the same Google client as Supabase's Google provider. With them set, Google sign-in returns to your own site, so Google's account picker shows your domain instead of `<project>.supabase.co`. Add `https://your-site.vercel.app/api/google-callback` (and the same path on any custom domain) to that client's **Authorized redirect URIs** in Google Cloud. Preview deployments keep the Supabase flow.
    - `RELAY_RPM` — optional per-IP requests/min limit for `/api/chat` (default `120`)
 5. **Deploy & Verify**: Redeploy on Vercel and open `/api/health` to confirm `supabaseConfigured: true`, `authSecretSet: true`, and `communityReady: true`.
 
