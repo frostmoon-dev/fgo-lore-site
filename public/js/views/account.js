@@ -3,7 +3,10 @@ import {
   $, $$, esc, icon, avatarHTML, timeAgo, toast, confirmDialog, openDialog,
   imagePicker, imagePickerHTML, safeImgSrc, safeCssUrl,
 } from "../ui.js";
-import { getSyncState, onSyncChange, syncNow, signOut, emailSignIn, emailSignUp, setSyncKeys, deleteCloudData } from "../sync.js";
+import {
+  getSyncState, onSyncChange, syncNow, signOut, emailSignIn, emailSignUp, setSyncKeys, deleteCloudData,
+  requestPasswordReset, resendConfirmation, updatePassword,
+} from "../sync.js";
 import { savePublicCreatorProfile, normalizeCreatorHandle } from "../community.js";
 import { allThemes, HEAD_FONTS, CHAT_FONTS, getLook, getCustomThemes, captureLookSnapshot } from "../looks.js";
 
@@ -65,17 +68,64 @@ function lookSummary() {
   return `${dark ? "Dark" : "Light"} · ${pal} · ${head} & ${chat}`;
 }
 
+// A password box with a show/hide button. The button only changes how the
+// text is drawn; it never leaves the form or submits it.
+function passwordInputHTML(id, autocomplete, describedBy) {
+  return `<div class="pass-wrap">
+    <input type="password" id="${id}" required minlength="8" maxlength="128" autocomplete="${autocomplete}"
+      spellcheck="false" autocapitalize="off" aria-describedby="${describedBy}">
+    <button type="button" class="pass-toggle" data-pass-toggle="${id}" aria-label="Show password" aria-pressed="false">${icon("eye")}</button>
+  </div>`;
+}
+
+function wirePasswordToggles(root) {
+  root.querySelectorAll("[data-pass-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = root.querySelector(`#${btn.dataset.passToggle}`);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(show));
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      btn.innerHTML = icon(show ? "eyeOff" : "eye");
+    });
+  });
+}
+
+// Shows or clears the message under one field, and marks the field for
+// screen readers. Returns false when there was an error, for chaining.
+function setFieldError(root, inputId, msg) {
+  const input = root.querySelector(`#${inputId}`);
+  const out = root.querySelector(`#${inputId}-err`);
+  if (input) input.setAttribute("aria-invalid", msg ? "true" : "false");
+  if (out) { out.textContent = msg || ""; out.hidden = !msg; }
+  return !msg;
+}
+
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function emailProblem(value) {
+  if (!value) return "Enter your email.";
+  if (!EMAIL_OK.test(value)) return "Enter an email like name@example.com.";
+  return "";
+}
+
 export async function render(main) {
   document.title = "Profile & Account · MoonPaper";
   const params = queryParams();
   const authError = params.get("auth_error") || "";
   const justSignedIn = params.get("signed_in") === "1";
+  // Set by takeAuthReturn (sync.js) after a link from a confirm or reset email.
+  const authReturn = params.get("auth_return") || "";
+  let resetPending = authReturn === "recovery";
 
-  if (authError || justSignedIn) {
+  if (authError || justSignedIn || authReturn) {
     history.replaceState(history.state, "", "#/account");
   }
   if (justSignedIn) {
     toast("Signed in. Syncing your MoonPaper library.", "ok");
+  }
+  if (authReturn === "confirmed") {
+    toast("Email confirmed. You're signed in.", "ok");
   }
 
   let settings = await getSettings();
@@ -117,6 +167,29 @@ export async function render(main) {
   function favoriteBotsFor(p) {
     const byId = new Map(allBots.map((b) => [b.id, b]));
     return (p.favoriteBotIds || []).map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
+  }
+
+  // After a reset link: the link signed you in; this finishes the reset.
+  function newPasswordCardHTML(st) {
+    return `
+      <section class="card new-pass-card" id="new-pass-card" aria-labelledby="new-pass-title">
+        <h2 class="card-title" id="new-pass-title" tabindex="-1">Set a new password</h2>
+        <p class="lead">Your reset link signed you in. Choose a new password to finish.</p>
+        <form class="form-grid" id="new-pass-form" novalidate>
+          <input type="email" class="sr-only" autocomplete="username" value="${esc(st.user.email || "")}" tabindex="-1" aria-hidden="true" readonly>
+          <div class="field">
+            <label for="new-pass">New password</label>
+            ${passwordInputHTML("new-pass", "new-password", "new-pass-hint new-pass-err")}
+            <p class="hint" id="new-pass-hint">At least 8 characters. A few words together are easy to remember and hard to guess.</p>
+            <p class="field-error" id="new-pass-err" hidden></p>
+          </div>
+          <div class="note bad" id="new-pass-fail" role="alert" hidden></div>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" id="new-pass-save">Save new password</button>
+            <button type="button" class="btn btn-ghost" id="new-pass-later">Not now</button>
+          </div>
+        </form>
+      </section>`;
   }
 
   // Updates ONLY the live Profile Folio Card above the editor so typing never loses focus.
@@ -285,26 +358,42 @@ export async function render(main) {
         ` : `
           <div class="auth-grid">
             ${st.emailAuth !== false ? `
-              <form class="auth-email-form form-grid" id="email-auth-form" data-mode="signin">
-                <div class="segmented" role="radiogroup" aria-label="Account mode" style="align-self:start">
+              <form class="auth-email-form form-grid" id="email-auth-form" data-mode="signin" novalidate>
+                <div class="segmented" role="radiogroup" aria-label="Account mode" id="auth-mode-switch" style="align-self:start">
                   <label><input type="radio" name="auth-mode" value="signin" checked><span>Sign in</span></label>
                   <label><input type="radio" name="auth-mode" value="signup"><span>Create account</span></label>
                 </div>
+                <div class="auth-reset-head" id="auth-reset-head" hidden>
+                  <h3 class="auth-reset-title" id="auth-reset-title" tabindex="-1">Reset your password</h3>
+                  <p class="hint">Enter the email you signed up with. We'll send a link to choose a new password.</p>
+                </div>
                 <div class="field" id="email-name-field" hidden>
-                  <label for="auth-name">Creator / display name</label>
-                  <input type="text" id="auth-name" maxlength="60" autocomplete="nickname" placeholder="How other users see you">
+                  <label for="auth-name">Display name <span class="label-optional">(optional)</span></label>
+                  <input type="text" id="auth-name" maxlength="60" autocomplete="nickname" aria-describedby="auth-name-hint">
+                  <p class="hint" id="auth-name-hint">How other people see you. You can change it later.</p>
                 </div>
                 <div class="field">
                   <label for="auth-email">Email</label>
-                  <input type="email" id="auth-email" required autocomplete="email" placeholder="you@example.com">
+                  <input type="email" id="auth-email" required maxlength="254" autocomplete="username" inputmode="email"
+                    spellcheck="false" autocapitalize="off" placeholder="you@example.com" aria-describedby="auth-email-err">
+                  <p class="field-error" id="auth-email-err" hidden></p>
                 </div>
-                <div class="field">
-                  <label for="auth-pass">Password</label>
-                  <input type="password" id="auth-pass" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+                <div class="field" id="auth-pass-field">
+                  <div class="field-head">
+                    <label for="auth-pass">Password</label>
+                    <button type="button" class="link-btn" id="auth-forgot">Forgot password?</button>
+                  </div>
+                  ${passwordInputHTML("auth-pass", "current-password", "auth-pass-hint auth-pass-err")}
+                  <p class="hint" id="auth-pass-hint" hidden>At least 8 characters. A few words together are easy to remember and hard to guess.</p>
+                  <p class="field-error" id="auth-pass-err" hidden></p>
                 </div>
                 <div class="note bad" id="email-auth-err" role="alert" hidden></div>
                 <div class="note ok" id="email-auth-ok" role="status" hidden></div>
-                <button type="submit" class="btn btn-primary" id="email-auth-submit">Sign in with email</button>
+                <button type="submit" class="btn btn-primary" id="email-auth-submit">Sign in</button>
+                <div class="auth-after">
+                  <button type="button" class="link-btn" id="auth-resend" hidden>Send the confirmation email again</button>
+                  <button type="button" class="link-btn" id="auth-back" hidden>Back to sign in</button>
+                </div>
               </form>
             ` : ""}
             ${providerBtns ? `
@@ -453,6 +542,9 @@ export async function render(main) {
   function paint() {
     const st = getSyncState();
     const customThemesCount = getCustomThemes().length;
+    // A repaint replaces every node; keep the reset title focused if it was (or nothing else was).
+    const prevFocus = document.activeElement;
+    const keepTitleFocus = !paint.newPassFocused || prevFocus?.id === "new-pass-title" || prevFocus === document.body || prevFocus === main;
 
     main.innerHTML = `<div class="wrap page page-narrow">
       <header class="page-head">
@@ -462,6 +554,7 @@ export async function render(main) {
         </div>
       </header>
 
+      ${resetPending && st.user ? newPasswordCardHTML(st) : ""}
       <div id="profile-hero-slot"></div>
       ${editorSectionHTML(st)}
 
@@ -652,48 +745,187 @@ export async function render(main) {
       });
     }
 
-    // Wire Email + Password sign-in / sign-up form
+    // Wire Email + Password sign-in / sign-up / reset form
     const emailForm = $("#email-auth-form", main);
     if (emailForm) {
-      const setMode = (mode) => {
-        emailForm.dataset.mode = mode;
-        const isSignup = mode === "signup";
-        $("#email-name-field", emailForm).hidden = !isSignup;
-        $("#auth-pass", emailForm).setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
-        $("#email-auth-submit", emailForm).textContent = isSignup ? "Create account" : "Sign in with email";
-        $("#email-auth-err", emailForm).hidden = true;
-        $("#email-auth-ok", emailForm).hidden = true;
+      wirePasswordToggles(emailForm);
+      const el = (id) => $(`#${id}`, emailForm);
+      const errBox = el("email-auth-err");
+      const okBox = el("email-auth-ok");
+      const submitBtn = el("email-auth-submit");
+      const resendBtn = el("auth-resend");
+      const LABELS = {
+        signin: ["Sign in", "Signing in…"],
+        signup: ["Create account", "Creating account…"],
+        reset: ["Send reset link", "Sending…"],
       };
-      emailForm.querySelectorAll('input[name="auth-mode"]').forEach((r) => r.addEventListener("change", () => setMode(r.value)));
-      emailForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const isSignup = emailForm.dataset.mode === "signup";
-        const errBox = $("#email-auth-err", emailForm);
-        const okBox = $("#email-auth-ok", emailForm);
-        const submitBtn = $("#email-auth-submit", emailForm);
+      let resendTimer = 0;
+
+      const clearMessages = () => {
         errBox.hidden = true;
         okBox.hidden = true;
-        submitBtn.disabled = true;
+        resendBtn.hidden = true;
+        setFieldError(emailForm, "auth-email", "");
+        setFieldError(emailForm, "auth-pass", "");
+      };
+      const setMode = (mode, { focus = false } = {}) => {
+        emailForm.dataset.mode = mode;
+        const isSignup = mode === "signup";
+        const isReset = mode === "reset";
+        el("auth-mode-switch").hidden = isReset;
+        el("auth-reset-head").hidden = !isReset;
+        el("email-name-field").hidden = !isSignup;
+        el("auth-pass-field").hidden = isReset;
+        el("auth-pass").disabled = isReset;
+        el("auth-forgot").hidden = mode !== "signin";
+        el("auth-pass-hint").hidden = !isSignup;
+        el("auth-pass").setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+        el("auth-back").hidden = !isReset;
+        submitBtn.textContent = LABELS[mode][0];
+        if (!isReset) emailForm.querySelector(`input[name="auth-mode"][value="${mode}"]`).checked = true;
+        clearMessages();
+        if (focus) (isReset ? el("auth-reset-title") : el("auth-email")).focus();
+      };
+      const showError = (err) => {
+        errBox.textContent = err.message;
+        errBox.hidden = false;
+        if (err.code === "email_not_confirmed") resendBtn.hidden = false;
+      };
+      const startResendCooldown = () => {
+        let left = 60;
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Send again in ${left}s`;
+        clearInterval(resendTimer);
+        resendTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0 || !resendBtn.isConnected) {
+            clearInterval(resendTimer);
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Send the confirmation email again";
+            return;
+          }
+          resendBtn.textContent = `Send again in ${left}s`;
+        }, 1000);
+      };
+
+      emailForm.querySelectorAll('input[name="auth-mode"]').forEach((r) => r.addEventListener("change", () => setMode(r.value)));
+      el("auth-forgot").addEventListener("click", () => setMode("reset", { focus: true }));
+      el("auth-back").addEventListener("click", () => setMode("signin", { focus: true }));
+      // A field's message clears as soon as you start fixing it.
+      ["auth-email", "auth-pass"].forEach((id) => el(id).addEventListener("input", () => {
+        if (el(id).getAttribute("aria-invalid") === "true") setFieldError(emailForm, id, "");
+      }));
+
+      resendBtn.addEventListener("click", async () => {
+        const email = el("auth-email").value.trim();
+        if (!setFieldError(emailForm, "auth-email", emailProblem(email))) { el("auth-email").focus(); return; }
+        resendBtn.disabled = true;
         try {
-          const email = $("#auth-email", emailForm).value.trim();
-          const password = $("#auth-pass", emailForm).value;
-          const displayName = $("#auth-name", emailForm).value.trim();
-          const res = isSignup
+          const res = await resendConfirmation(email);
+          errBox.hidden = true;
+          okBox.textContent = res.message;
+          okBox.hidden = false;
+          startResendCooldown();
+        } catch (err) {
+          resendBtn.disabled = false;
+          showError(err);
+        }
+      });
+
+      emailForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const mode = emailForm.dataset.mode;
+        clearMessages();
+        const email = el("auth-email").value.trim();
+        const password = el("auth-pass").value;
+        const emailOk = setFieldError(emailForm, "auth-email", emailProblem(email));
+        let passOk = true;
+        if (mode !== "reset") {
+          passOk = setFieldError(emailForm, "auth-pass",
+            !password ? (mode === "signup" ? "Choose a password." : "Enter your password.")
+              : mode === "signup" && password.length < 8 ? "Use at least 8 characters."
+                : "");
+        }
+        if (!emailOk || !passOk) {
+          (!emailOk ? el("auth-email") : el("auth-pass")).focus();
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = LABELS[mode][1];
+        emailForm.setAttribute("aria-busy", "true");
+        try {
+          if (mode === "reset") {
+            const res = await requestPasswordReset(email);
+            okBox.textContent = res.message;
+            okBox.hidden = false;
+            return;
+          }
+          const displayName = el("auth-name").value.trim();
+          const res = mode === "signup"
             ? await emailSignUp({ email, password, displayName })
             : await emailSignIn({ email, password });
           if (res.needsEmailConfirm) {
-            okBox.textContent = res.message || "Check your email inbox to confirm your account, then sign in.";
+            el("auth-pass").value = "";
+            okBox.textContent = `We sent a confirmation link to ${email}. Open it to finish creating your account, then you're signed in.`;
             okBox.hidden = false;
-            submitBtn.disabled = false;
+            resendBtn.hidden = false;
             return;
           }
-          toast(isSignup ? "Welcome to MoonPaper!" : "Signed in. Syncing your Sanctuary.", "ok");
+          toast(mode === "signup" ? "Welcome to MoonPaper!" : "Signed in. Syncing your Sanctuary.", "ok");
           await loadData();
           paint();
         } catch (err) {
-          errBox.textContent = err.message;
-          errBox.hidden = false;
-          submitBtn.disabled = false;
+          showError(err);
+          if (err.code === "invalid_credentials") el("auth-pass").select();
+        } finally {
+          if (submitBtn.isConnected) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = LABELS[emailForm.dataset.mode][0];
+            emailForm.removeAttribute("aria-busy");
+          }
+        }
+      });
+    }
+
+    // Wire the "Set a new password" card (after a reset link)
+    const newPassForm = $("#new-pass-form", main);
+    if (newPassForm) {
+      wirePasswordToggles(newPassForm);
+      const input = $("#new-pass", newPassForm);
+      const saveBtn = $("#new-pass-save", newPassForm);
+      const fail = $("#new-pass-fail", newPassForm);
+      input.addEventListener("input", () => { if (input.getAttribute("aria-invalid") === "true") setFieldError(newPassForm, "new-pass", ""); });
+      $("#new-pass-later", newPassForm).addEventListener("click", () => { resetPending = false; paint(); });
+      if (keepTitleFocus) {
+        paint.newPassFocused = true;
+        const focusTitle = () => {
+          const a = document.activeElement;
+          if (a === document.body || a === main || !a) $("#new-pass-title", main)?.focus();
+        };
+        $("#new-pass-title", main)?.focus();
+        setTimeout(focusTitle, 0); // after the router's own focus on <main>
+      }
+      newPassForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        fail.hidden = true;
+        const pw = input.value;
+        if (!setFieldError(newPassForm, "new-pass", !pw ? "Choose a new password." : pw.length < 8 ? "Use at least 8 characters." : "")) {
+          input.focus();
+          return;
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving…";
+        try {
+          await updatePassword(pw);
+          resetPending = false;
+          toast("New password saved. Use it next time you sign in.", "ok");
+          paint();
+        } catch (err) {
+          fail.textContent = err.message;
+          fail.hidden = false;
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save new password";
         }
       });
     }

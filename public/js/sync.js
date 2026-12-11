@@ -322,6 +322,69 @@ export async function signOut({ clearLocal = false } = {}) {
   }
 }
 
+// An Error that also carries the server's code (e.g. "email_not_confirmed"),
+// so the sign-in form can offer the right next step.
+function authError(data, fallback) {
+  const err = new Error(data?.error || fallback);
+  err.code = data?.code || "";
+  return err;
+}
+
+async function postAuth(action, body, fallback) {
+  const res = await fetch(`/api/auth?action=${action}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw authError(data, fallback);
+  return data;
+}
+
+export function requestPasswordReset(email) {
+  return postAuth("email_reset", { email }, "Could not send the reset link.");
+}
+
+export function resendConfirmation(email) {
+  return postAuth("email_resend", { email }, "Could not send the email again.");
+}
+
+export async function updatePassword(password) {
+  return postAuth("password_update", { password }, "Could not save the new password.");
+}
+
+// Links in sign-up and reset emails come back as
+//   /#access_token=…&refresh_token=…&type=signup|recovery
+// or, when the link is stale, /#error=…&error_description=…
+// Run before the first route: swaps the tokens for the session cookie and
+// points the address at the account page, so the tokens never sit in the
+// address bar or history. Returns the hash to route to, or null.
+export async function takeAuthReturn() {
+  const raw = location.hash.replace(/^#/, "");
+  if (!/(^|&)(access_token|error_description|error_code)=/.test(raw)) return null;
+  const p = new URLSearchParams(raw);
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#/account`);
+  if (!p.get("access_token")) {
+    const msg = p.get("error_code") === "otp_expired"
+      ? "That email link has expired or was already used. Request a new one below."
+      : (p.get("error_description") || "That email link didn't work. Request a new one below.");
+    return `#/account?auth_error=${encodeURIComponent(msg)}`;
+  }
+  const type = p.get("type") === "recovery" ? "recovery" : "confirmed";
+  try {
+    const data = await postAuth("adopt_session", {
+      access_token: p.get("access_token"),
+      refresh_token: p.get("refresh_token"),
+      expires_in: p.get("expires_in"),
+    }, "That link has expired. Request a new one.");
+    if (data.user) setState({ user: data.user, error: "" });
+    return `#/account?auth_return=${type}`;
+  } catch (err) {
+    return `#/account?auth_error=${encodeURIComponent(err.message)}`;
+  }
+}
+
 export async function emailSignIn({ email, password }) {
   const res = await fetch("/api/auth?action=email_signin", {
     method: "POST",
@@ -330,7 +393,7 @@ export async function emailSignIn({ email, password }) {
     body: JSON.stringify({ email, password }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || "Could not sign in.");
+  if (!res.ok) throw authError(data, "Could not sign in.");
   if (data.user) {
     setState({ user: data.user, error: "" });
     syncNow({ forceFull: true });
@@ -346,7 +409,7 @@ export async function emailSignUp({ email, password, displayName = "" }) {
     body: JSON.stringify({ email, password, displayName }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || "Could not create account.");
+  if (!res.ok) throw authError(data, "Could not create account.");
   if (data.user) {
     setState({ user: data.user, error: "" });
     syncNow({ forceFull: true });

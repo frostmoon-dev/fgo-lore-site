@@ -4,6 +4,10 @@
 // - GET  /api/auth?action=callback&code=...      -> exchanges PKCE code, sets HttpOnly session cookie
 // - POST /api/auth?action=email_signup           -> creates account with email + password (+ optional name)
 // - POST /api/auth?action=email_signin           -> signs in with email + password, sets HttpOnly cookie
+// - POST /api/auth?action=email_reset            -> emails a password reset link (same answer whether or not the account exists)
+// - POST /api/auth?action=email_resend           -> sends the sign-up confirmation email again
+// - POST /api/auth?action=adopt_session          -> turns the tokens from an email link (confirm / reset) into the session cookie
+// - POST /api/auth?action=password_update        -> sets a new password for the signed-in user
 // - POST /api/auth?action=logout                 -> revokes session and clears cookie
 import {
   supaConfig, json, redirect, originOf, isSecureRequest,
@@ -20,6 +24,34 @@ function safeNextHash(raw) {
   if (!s || !s.startsWith("/") || s.startsWith("//") || /[\r\n]/.test(s)) return "/account";
   return s;
 }
+
+// Supabase's wording, turned into plain advice. `code` lets the page offer the
+// right next step (resend the confirmation, or reset the password).
+function friendlyAuthError(raw) {
+  const msg = String(raw?.error_description || raw?.msg || raw?.message || raw?.error || "");
+  const code = String(raw?.error_code || raw?.code || "");
+  if (/invalid login credentials|invalid_credentials/i.test(msg + code)) {
+    return { error: "That email and password don't match an account. Check them, or reset your password.", code: "invalid_credentials" };
+  }
+  if (/email not confirmed|email_not_confirmed/i.test(msg + code)) {
+    return { error: "Confirm your email first: open the link we sent you. Didn't get it? Send it again.", code: "email_not_confirmed" };
+  }
+  if (/already registered|user_already_exists|already been registered/i.test(msg + code)) {
+    return { error: "There's already an account with this email. Sign in instead, or reset your password.", code: "user_exists" };
+  }
+  if (/weak|pwned|leaked|weak_password/i.test(msg + code)) {
+    return { error: "Choose a stronger password: this one is too common or has appeared in a data leak.", code: "weak_password" };
+  }
+  if (/rate limit|too many|over_email_send_rate_limit|over_request_rate_limit/i.test(msg + code)) {
+    return { error: "Too many tries for now. Wait a minute, then try again.", code: "rate_limited" };
+  }
+  if (/same_password|should be different/i.test(msg + code)) {
+    return { error: "Pick a password that's different from your old one.", code: "same_password" };
+  }
+  return { error: msg || "Something went wrong. Please try again.", code };
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function handle(request) {
   const url = new URL(request.url);
@@ -58,7 +90,7 @@ async function handle(request) {
     const email = String(body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
     const displayName = String(body?.displayName ?? "").trim().slice(0, 60);
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || !EMAIL_RE.test(email)) {
       return json({ error: "Enter a valid email address." }, 400);
     }
     if (password.length < 8 || password.length > 128) {
@@ -86,8 +118,7 @@ async function handle(request) {
 
     const authJson = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = authJson?.error_description || authJson?.msg || authJson?.message || "Authentication failed.";
-      return json({ error: msg }, res.status === 429 ? 429 : 400);
+      return json(friendlyAuthError(authJson), res.status === 429 ? 429 : 400);
     }
 
     // If Supabase requires email confirmation on sign-up, access_token won't be present yet.
@@ -202,6 +233,79 @@ async function handle(request) {
     const next = safeNextHash(pending.next);
     const sep = next.includes("?") ? "&" : "?";
     return redirect(`${origin}/#${next}${sep}signed_in=1`, [clearOauth, sessionCookie]);
+  }
+
+  // ---- Password reset, confirmation resend, and email-link sessions ----
+  if (["email_reset", "email_resend", "adopt_session", "password_update"].includes(action)) {
+    if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+    if (!cfg.configured) return json({ error: "Cloud accounts are not configured on this server yet." }, 503);
+    if (!cfg.authSecretReady) return json({ error: "Server AUTH_SECRET (32+ chars) must be set before signing in." }, 503);
+    const rl = checkRateLimit(`auth:${action}:${getClientIp(request)}`, { limit: action === "adopt_session" ? 12 : 6, windowMs: 60_000 });
+    if (!rl.ok) return json({ error: "Too many tries for now. Wait a minute, then try again.", code: "rate_limited" }, 429);
+    const parsed = await readJsonBody(request, { maxBytes: 16_384 });
+    if (parsed.error) return json({ error: parsed.error }, parsed.status);
+    const body = parsed.data ?? {};
+    const origin = originOf(request);
+
+    if (action === "email_reset" || action === "email_resend") {
+      if (!cfg.allowEmail) return json({ error: "Email sign-in is disabled on this server." }, 403);
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!email || !EMAIL_RE.test(email)) return json({ error: "Enter a valid email address.", code: "bad_email" }, 400);
+      // The link in the email comes back to the site's front page; the app
+      // picks the tokens out of the address (see takeAuthReturn in sync.js).
+      const back = encodeURIComponent(`${origin}/`);
+      let res;
+      try {
+        res = action === "email_reset"
+          ? await supaAuthFetch(cfg, `/recover?redirect_to=${back}`, { method: "POST", body: { email } })
+          : await supaAuthFetch(cfg, `/resend?redirect_to=${back}`, { method: "POST", body: { type: "signup", email } });
+      } catch {
+        return json({ error: "Could not reach the sign-in service. Try again in a moment." }, 502);
+      }
+      if (res.status === 429) return json(friendlyAuthError(await res.json().catch(() => ({ code: "over_email_send_rate_limit" }))), 429);
+      // Same answer either way, so this can't be used to find out who has an account.
+      return json({
+        ok: true,
+        message: action === "email_reset"
+          ? `If there's an account for ${email}, a reset link is on its way. It works once and expires in an hour.`
+          : `If ${email} is waiting for confirmation, we've sent the link again.`,
+      });
+    }
+
+    if (action === "adopt_session") {
+      const at = String(body.access_token ?? "");
+      const rt = String(body.refresh_token ?? "");
+      if (!at || !rt || at.length > 8192 || rt.length > 512) return json({ error: "That link is incomplete. Request a new one." }, 400);
+      let res;
+      try {
+        res = await supaAuthFetch(cfg, "/user", { accessToken: at });
+      } catch {
+        return json({ error: "Could not reach the sign-in service. Try again in a moment." }, 502);
+      }
+      if (!res.ok) return json({ error: "That link has expired or was already used. Request a new one." }, 401);
+      const user = await res.json();
+      const expiresIn = Math.max(60, Math.min(Number(body.expires_in) || 3600, 86_400));
+      const session = packSession({ access_token: at, refresh_token: rt, expires_in: expiresIn, user });
+      const sessionCookie = serializeCookie(SESSION_COOKIE, encodeCookiePayload(session, cfg.secret), { maxAge: 60 * 60 * 24 * 30, secure });
+      ensureCreatorProfile(cfg, session).catch(() => {});
+      return json({ ok: true, user: session.user }, 200, [sessionCookie]);
+    }
+
+    // password_update
+    const { session, cookies } = await getSession(request);
+    if (!session?.at) return json({ error: "Your reset link has expired. Request a new one." }, 401, cookies);
+    const password = String(body.password ?? "");
+    if (password.length < 8 || password.length > 128) {
+      return json({ error: "Password must be 8 to 128 characters.", code: "bad_password" }, 400, cookies);
+    }
+    let res;
+    try {
+      res = await supaAuthFetch(cfg, "/user", { method: "PUT", accessToken: session.at, body: { password } });
+    } catch {
+      return json({ error: "Could not reach the sign-in service. Try again in a moment." }, 502, cookies);
+    }
+    if (!res.ok) return json(friendlyAuthError(await res.json().catch(() => ({}))), res.status === 429 ? 429 : 400, cookies);
+    return json({ ok: true }, 200, cookies);
   }
 
   if (action === "logout") {

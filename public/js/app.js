@@ -4,7 +4,7 @@ import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
 import { applyLooks, captureLookSnapshot, applyLookSnapshot, getCustomThemes, setCustomThemes } from "./looks.js";
-import { initSync, onSyncChange, getSyncState } from "./sync.js";
+import { initSync, onSyncChange, getSyncState, takeAuthReturn } from "./sync.js";
 
 // ---------- Routes ----------
 // Each view module exports render(main, params) and may return
@@ -483,6 +483,9 @@ try {
 }
 paintStatus();
 await refreshProfileAndLooks({ applyRemoteLooks: false });
+// Arriving from a confirm or reset email: sign in from the link first.
+const authReturn = await takeAuthReturn().catch(() => null);
+if (authReturn) history.replaceState(history.state, "", authReturn);
 await route();
 initSync();
 // theme-init.js has set the colours and fonts before paint; this applies the
