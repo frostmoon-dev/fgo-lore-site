@@ -1,6 +1,6 @@
 // Auth endpoint for MoonPaper (Supabase PKCE OAuth + Email/Password BFF).
 // - GET  /api/auth?action=session                -> { configured, providers, emailAuth, keyEncryption, user }
-// - GET  /api/auth?action=login&provider=google  -> redirects to Supabase OAuth
+// - GET  /api/auth?action=login&provider=google  -> redirects to Google (lib/google.js) or Supabase OAuth
 // - GET  /api/auth?action=callback&code=...      -> exchanges PKCE code, sets HttpOnly session cookie
 // - POST /api/auth?action=email_signup           -> creates account with email + password (+ optional name)
 // - POST /api/auth?action=email_signin           -> signs in with email + password, sets HttpOnly cookie
@@ -13,6 +13,7 @@ import {
 } from "../lib/supabase.js";
 import { getClientIp, checkRateLimit } from "../lib/rate-limit.js";
 import { verifySameOrigin, readJsonBody, constantTimeEqual } from "../lib/security.js";
+import { googleDirectConfig, createNonce, googleAuthUrl } from "../lib/google.js";
 
 function safeNextHash(raw) {
   const s = String(raw ?? "").trim();
@@ -122,6 +123,19 @@ async function handle(request) {
     }
     const next = safeNextHash(url.searchParams.get("next") || "/account");
     const { verifier, challenge, state } = createPkce();
+
+    // Google straight back to this site, so its account picker names us.
+    const google = provider === "google" ? googleDirectConfig() : null;
+    if (google) {
+      const { nonce, hashed } = createNonce();
+      const directCookie = serializeCookie(
+        OAUTH_COOKIE,
+        encodeCookiePayload({ verifier, state, next, provider, nonce, direct: true }, cfg.secret),
+        { maxAge: 60 * 10, secure },
+      );
+      return redirect(googleAuthUrl(google, { origin: originOf(request), state, challenge, hashedNonce: hashed }), [directCookie]);
+    }
+
     const callbackUrl = `${originOf(request)}/api/auth?action=callback&state=${encodeURIComponent(state)}`;
     const authUrl = new URL(`${cfg.url}/auth/v1/authorize`);
     authUrl.searchParams.set("provider", provider);

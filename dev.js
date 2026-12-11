@@ -20,6 +20,7 @@ const api = {
   "/api/config": () => import("./api/config.js"),
   "/api/card": () => import("./api/card.js"),
   "/api/auth": () => import("./api/auth.js"),
+  "/api/google-callback": () => import("./api/google-callback.js"),
   "/api/sync": () => import("./api/sync.js"),
   "/api/community": () => import("./api/community.js"),
   "/api/creators": () => import("./api/creators.js"),
