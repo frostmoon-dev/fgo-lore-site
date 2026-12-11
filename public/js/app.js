@@ -171,8 +171,10 @@ async function route() {
 
   const swap = async () => {
     main.innerHTML = "";
-    // Only show a placeholder when loading is slow enough to notice.
-    const slow = setTimeout(() => { main.innerHTML = skeletonHTML(match.nav); }, 120);
+    // Only show a placeholder when loading is slow enough to notice, and only
+    // while the page has drawn nothing: many pages draw their frame first and
+    // then wait for data, and the placeholder must not wipe that frame.
+    const slow = setTimeout(() => { if (!main.firstElementChild) main.innerHTML = skeletonHTML(match.nav); }, 120);
     try {
       const view = await loading;
       current = (await view.render(main, match.m.slice(1))) ?? null;
