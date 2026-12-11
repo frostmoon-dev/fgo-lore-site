@@ -3588,8 +3588,13 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   position: absolute;
   top: var(--s3);
   right: var(--s3);
+  /* Pinned to the right, but held inside the card: on a phone the buttons
+     wrap onto a second line instead of running off the left edge. */
+  left: var(--s3);
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--s2);
 }
