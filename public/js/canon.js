@@ -16,7 +16,7 @@ export async function openCanonBuilder({ bot, onDone }) {
     intro: "Writes a short sheet of checked facts from the pages you pick. You read it before it is saved.",
     startWords: [bot.name, bot.series].filter((s) => s?.trim()).join(" "),
     placeholder: "Character name and series",
-    writeLabel: "Write canon sheet",
+    writeLabel: "Write canon sheet", workLabel: "the canon sheet",
     onWrite: async (sources, { focus, signal }) => {
       const sheet = await writeCanonSheet({
         bot, sources, focus, model: String(settings.memory?.utilityModel ?? "").trim(), signal,

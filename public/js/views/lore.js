@@ -4,6 +4,7 @@ import { renderMarkdown } from "../markdown.js";
 import { $, $$, esc, icon, toast, openMenu, openDialog, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
 import { writeLoreEntries } from "../ai.js";
 import { openSourcePicker } from "../sources.js";
+import { stagger } from "../motion.js";
 
 export async function render(main, [id]) {
   let entries = await lore.all();
@@ -378,7 +379,7 @@ export async function render(main, [id]) {
       placeholder: "World or series, like Fate/Grand Order",
       focusPlaceholder: "Optional: what to cover, like \"Camelot singularity, no spoilers past it\"",
       writeLabel: "Write entries",
-      countLabel: "Write entries",
+      countLabel: "Write entries", workLabel: "lore entries",
       onClose: () => { if (found) setTimeout(() => reviewEntries(found, world)); },
       onWrite: async (sources, { focus, words, signal }) => {
         world = words.replace(/\b(site|lang|after):\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 60) || "World";
@@ -416,6 +417,7 @@ export async function render(main, [id]) {
     </div>`, { wide: true });
     const box = $("#web-sugg", dlg);
     $$("textarea", box).forEach(autosize);
+    stagger($$(".sugg-item", box));
     $("[data-close]", dlg).addEventListener("click", () => dlg.close());
     const picks = () => $$("[data-pick]", box).filter((c) => c.checked).map((c) => Number(c.dataset.pick));
     box.addEventListener("change", () => { $("#web-save", dlg).textContent = `Save ${picks().length}`; });

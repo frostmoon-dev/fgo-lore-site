@@ -7,6 +7,15 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.11.1",
+    items: [
+      ["Swipe feels right", "On a phone, swiping a reply to see other versions now follows your finger, stretches and pulls back when there is nothing more that way, and a quick flick is enough to change version."],
+      ["Things you can watch happen", "The bond number and token counts roll to their new value, usage totals count up, menus and dialogs open out of the button you pressed, character cards and search results rise in one after another, and a character's picture carries over from their card to their Dossier or chat."],
+      ["Web search shows its steps", "While it works you see Searching, Reading 3 pages and Writing, instead of a spinner."],
+      ["Quiet updates are pointed out", "When the scene line or memory updates by itself, it glows for a moment."],
+    ],
+  },
+  {
     version: "2026.12.11",
     items: [
       ["A plainer look", "Headings use Piazzolla, a book serif, instead of Instrument Serif. Buttons and fields are gently rounded instead of pill-shaped, cards lose their inner frames, and the faint lined paper behind pages is off. Section headings are normal sentence case, italics are kept for the story itself, and the typewriter font only shows code."],
