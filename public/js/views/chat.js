@@ -1623,7 +1623,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <details class="more ad-bank-box">
             <summary>Memory Bank <span class="count" id="ad-bank-count"></span></summary>
             <div class="ad-bank-wrap">
-              <p class="hint">Atomic facts, events, promises, and character insights extracted non-destructively. Superseded facts are archived instead of lost, and rewinding/branching time-travels this bank automatically.</p>
+              <p class="hint">Facts, events and promises from this story. Old facts are archived, not deleted, and rewinding a chat rewinds them too.</p>
               <div class="ad-bank-toolbar">
                 <div class="chips" id="ad-bank-filters" role="group" aria-label="Filter memories">
                   <button type="button" class="chip" data-bf="all" aria-pressed="true">All</button>
@@ -2424,8 +2424,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const dlg = openDialog(`
       <form method="dialog" class="dialog-body">
         <h2>Scene tracker</h2>
-        <p class="hint">The state of the scene right now, sent with every reply so small details stay consistent:
-          where everyone is, the time, the mood, what they wear and hold. Edit it freely.</p>
+        <p class="hint">Where everyone is, the time, the mood and what they hold. Sent with every reply. Edit it freely.</p>
         <div class="field">
           <label for="sc-text">Right now <span class="count" id="sc-status"></span></label>
           <textarea id="sc-text" class="tall" placeholder="Location: …&#10;Time: …&#10;Present: …&#10;Mood: …&#10;Appearance: …&#10;Holding: …${(bot.trackerLines ?? []).map((l) => `&#10;${esc(l)}: …`).join("")}">${esc(sc.text ?? "")}</textarea>
@@ -2532,8 +2531,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   function openLiked() {
     const dlg = openDialog(`<div class="dialog-body">
       <h2>Liked replies</h2>
-      <p class="hint">Replies you liked, from any chat with ${esc(bot.name)}. The latest ${LIKED_IN_PROMPT} are sent with every reply as an example of the style,
-        voice and length you want; their events are never reused. Like replies with the heart under them.</p>
+      <p class="hint">Replies you liked, from any chat with ${esc(bot.name)}. The latest ${LIKED_IN_PROMPT} are sent as style examples. Like a reply with the heart under it.</p>
       <div id="liked-list"></div>
       <form method="dialog" class="dialog-actions"><button class="btn btn-primary">Close</button></form>
     </div>`, { wide: true });
@@ -2685,8 +2683,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const dlg = openDialog(`
       <form method="dialog" class="dialog-body">
         <h2>Characters in this chat</h2>
-        <p class="hint">Add other bots to make this a group scene. Each character keeps a bond of their own; the meter in the header
-          shows ${esc(bot.name)}'s and opens all of them. The chat stays in ${esc(bot.name)}'s list. Pick who replies next under the message box, or leave it on Auto.</p>
+        <p class="hint">Add characters to make this a group scene. Each keeps their own bond. Pick who replies next under the message box, or leave it on Auto.</p>
         ${candidates.length ? `<div class="cast-scroll">${castGroups(candidates).map((g) => `
           ${g.title ? `<h3 class="cast-group">${esc(g.title)}</h3>` : ""}
           <div class="pick-list">${g.bots.map((b) => `
@@ -3700,7 +3697,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const themePref = (() => { try { return localStorage.getItem("theme") ?? "dark"; } catch { return "dark"; } })();
     const dlg = openDialog(`<div class="dialog-body look">
       <h2>Chat look &amp; atmosphere</h2>
-      <p class="hint">Color theme, typography, and reading layout stay completely independent.</p>
+      <p class="hint">Changing one of these never changes the others.</p>
       <div class="chips ux-tabbar" id="look-tabs" role="tablist" aria-label="Look categories">
         <button type="button" class="chip" role="tab" data-lt="scene" aria-selected="true" aria-pressed="true">Scene &amp; Audio</button>
         <button type="button" class="chip" role="tab" data-lt="theme" aria-selected="false" aria-pressed="false">Color Theme</button>

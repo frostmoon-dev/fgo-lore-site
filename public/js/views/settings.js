@@ -73,7 +73,7 @@ export async function render(main) {
 
       <div class="card" id="set-appearance" data-panel="appearance">
         <h2 class="card-title">Appearance</h2>
-        <p class="lead">Color themes, typography, and layout are completely independent—changing one never alters the others.</p>
+        <p class="lead">Colours, fonts and layout. Changing one never changes the others.</p>
         <div class="form-grid">
           <fieldset class="field">
             <legend class="field-label">Mode</legend>
@@ -102,7 +102,7 @@ export async function render(main) {
           </div>
 
           <div class="text-preview is-sticky-preview" aria-hidden="true">
-            <span class="text-preview-folio">LIVE PREVIEW</span>
+            <span class="text-preview-folio">Live preview</span>
             <h3 class="text-preview-head">The Lake at Dusk</h3>
             <div class="msg-body"><p>The tea has gone cold. <em>She sets the cup down without drinking.</em> <span class="q">“You came back later than you said.”</span></p></div>
           </div>
@@ -239,7 +239,7 @@ export async function render(main) {
 
       <div class="card" id="set-memory" data-panel="chat" hidden>
         <h2 class="card-title">Memory &amp; Anti-Drift Engine</h2>
-        <p class="lead">Prevents voice drift and repetition in long stories by tracking live scene truth, character private feelings, and lasting atomic memories automatically.</p>
+        <p class="lead">Keeps long stories consistent by tracking the scene, feelings and lasting facts.</p>
         <div class="form-grid">
           <label class="check"><input type="checkbox" id="mem-antidrift" ${settings.memory.antiDrift !== false ? "checked" : ""}>
             <span>Anti-Drift Memory Engine (default for new chats)<small>Keeps scene facts, character mindset, and voice sharp across 50+ turns instead of drifting summaries.</small></span></label>
@@ -525,7 +525,7 @@ export async function render(main) {
     if (sumType) sumType.textContent = `${headName} · ${chatName}`;
 
     const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Flat";
-    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Ruled";
+    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Clean";
     const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
     const sumSurf = $("#sum-surface", main);
     if (sumSurf) sumSurf.textContent = `${surfaceLabel} · ${tex} · ${corner}`;

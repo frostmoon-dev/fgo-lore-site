@@ -43,13 +43,13 @@ try {
   if (chatRead) root.dataset.chatRead = chatRead;
   const chatStage = localStorage.getItem("chatStage");
   if (chatStage) root.dataset.chatStage = chatStage;
-  const corners = localStorage.getItem("corners") ?? "round";
+  const corners = localStorage.getItem("corners") ?? "soft";
   if (corners !== "sharp") root.dataset.corners = corners;
   const measure = localStorage.getItem("measure");
   if (measure) root.dataset.measure = measure;
   const textures = localStorage.getItem("textures");
   if (textures) root.dataset.textures = textures;
-  root.dataset.surface = localStorage.getItem("surfaceStyle") ?? "sculpted";
+  root.dataset.surface = localStorage.getItem("surfaceStyle") ?? "soft";
   const avatarShape = localStorage.getItem("avatarShape");
   if (avatarShape) root.dataset.avatarShape = avatarShape;
   const chatDensity = localStorage.getItem("chatDensity");

@@ -7,6 +7,14 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.11",
+    items: [
+      ["A plainer look", "Headings use Piazzolla, a book serif, instead of Instrument Serif. Buttons and fields are gently rounded instead of pill-shaped, cards lose their inner frames, and the faint lined paper behind pages is off. Section headings are normal sentence case, italics are kept for the story itself, and the typewriter font only shows code."],
+      ["Your old look is one click away", "Settings → Appearance still has Instrument Serif, Round corners, Neomorphic surfaces and Ruled paper. Anything you picked yourself stays as you set it."],
+      ["Shorter hints", "Long explanations across the site were cut down."],
+    ],
+  },
+  {
     version: "2026.12.10.2",
     items: [
       ["Characters from a story", "On a new character's page, open Start from an idea and choose From a story. Type the character and series, tick the pages to trust, and it fills the definition, first message, example dialogue, Voice Anchor and canon sheet from those pages. Nothing is saved until you press Save."],

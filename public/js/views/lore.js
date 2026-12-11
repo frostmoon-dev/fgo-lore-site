@@ -25,8 +25,7 @@ export async function render(main, [id]) {
       <div class="page-head">
         <div>
           <h1>Worlds</h1>
-          <p class="lead">Short facts about your world, kept in lorebooks. An entry is added only when one of
-            its keywords appears in recent messages, and only from the books a character uses.</p>
+          <p class="lead">Facts about your world. An entry is sent only when its keywords come up in the story.</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="web-build-btn">Build from the web</button>

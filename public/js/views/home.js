@@ -493,8 +493,7 @@ export async function render(main) {
             <li>Use the page's download option and choose PNG or JSON: the card, not the plain picture.</li>
             <li>Import that file here, or paste the page's address above.</li>
           </ol>
-          <p class="hint">Some sites have no card download. If the character's text is shown on its page, use Paste a
-            definition. If its creator hid the definition, it cannot be imported; that choice is theirs to make.</p>
+          <p class="hint">No card download? Use Paste a definition. If the creator hid the definition, it can't be imported.</p>
         </details>
         <form method="dialog" class="dialog-actions"><button class="btn btn-ghost">Close</button></form>
       </div>`);
