@@ -160,12 +160,20 @@ export async function render(main) {
 
   function paintGrid() {
     if (!items.length) {
+      // 18+ characters are hidden unless you pick them, so an empty list
+      // under a narrower rating isn't the same as nothing published.
+      const narrowed = rating !== "all";
+      const ratingHint = !adultOn
+        ? "Characters rated 18+ only appear here once Mature or Explicit is turned on in Settings, under Content."
+        : "Some characters may be under another rating. Try the rating menu above.";
       gridSlot.innerHTML = `
         <div class="empty">
-          <h2>${query || tag ? "No matching characters" : "No published characters yet"}</h2>
+          <h2>${query || tag ? "No matching characters" : narrowed ? "No characters at this rating yet" : "No published characters yet"}</h2>
           <p>${query || tag
             ? "Try a broader search or clear the tag filter."
-            : "Be the first bot creator to share a character with the MoonPaper community."}</p>
+            : narrowed
+              ? `${ratingHint} Or be the first to share one here.`
+              : "Be the first bot creator to share a character with the MoonPaper community."}</p>
           <div class="actions">
             ${query || tag ? `<button type="button" class="btn" id="comm-reset-filters">Clear filters</button>` : ""}
             <a class="btn btn-primary" href="#/studio">Publish from Creator Studio</a>

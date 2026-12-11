@@ -197,13 +197,15 @@ export async function render(main, [id]) {
       sec.hidden = g !== "all" && sec.dataset.group !== g;
     });
   });
+  // Removed when you leave, so each visit doesn't add another copy.
+  const listeners = new AbortController();
   main.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-expand]");
     if (!btn) return;
     const sec = btn.closest(".scrap-section");
     sec?.querySelectorAll("[data-extra]").forEach((el) => { el.hidden = false; });
     btn.remove();
-  });
+  }, { signal: listeners.signal });
   document.title = `${bot.name} · Dossier · MoonPaper`;
-  return { cleanup: () => setBotLook(null) };
+  return { cleanup: () => { listeners.abort(); setBotLook(null); } };
 }
