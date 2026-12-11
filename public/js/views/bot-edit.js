@@ -92,8 +92,7 @@ export async function render(main, [id]) {
           <label><input type="radio" name="idea-kind" value="original" checked><span>Original</span></label>
           <label><input type="radio" name="idea-kind" value="story"><span>From a story</span></label>
         </div>
-        <p class="hint" id="idea-hint">Describe the character in a line or two. The model drafts the name, definition, scenario,
-          first message and example dialogue for you to edit. Nothing is saved until you press Save.</p>
+        <p class="hint" id="idea-hint">Describe the character in a line or two. You get a draft to edit. Nothing is saved until you press Save.</p>
         <div class="field">
           <label for="idea" id="idea-label">Idea</label>
           <textarea id="idea" aria-describedby="idea-hint" placeholder="A tired knight who guards a cursed library and hates visitors"></textarea>
@@ -218,7 +217,7 @@ export async function render(main, [id]) {
                       <button type="button" class="btn btn-sm btn-quiet" id="canon-build">Build from the web</button>
                     </div>
                   </div>
-                  <p class="hint" id="canon-hint">Sent with every reply so this character stays accurate, and used by Check character. Build it from the web, then read it through: anything here wins over the definition.</p>
+                  <p class="hint" id="canon-hint">Sent with every reply to keep this character accurate. Anything here wins over the definition.</p>
                   <textarea id="canon" class="tall" maxlength="4000" aria-describedby="canon-hint" placeholder="Core facts, personality, how they speak, relationships, and what they would never do.">${esc(bot.canon)}</textarea>
                   <p class="hint canon-sources" id="canon-sources"></p>
                 </div>
@@ -838,12 +837,12 @@ export async function render(main, [id]) {
     original: {
       label: "Idea", button: "Draft character",
       placeholder: "A tired knight who guards a cursed library and hates visitors",
-      hint: "Describe the character in a line or two. The model drafts the name, definition, scenario, first message and example dialogue for you to edit. Nothing is saved until you press Save.",
+      hint: "Describe the character in a line or two. You get a draft to edit. Nothing is saved until you press Save.",
     },
     story: {
       label: "Character and series", button: "Find and fill",
       placeholder: "Morgan, Fate/Grand Order",
-      hint: "Name an existing character and where they are from. You pick the pages to read, then it fills the definition, first message, Voice Anchor and canon sheet from them. Nothing is saved until you press Save.",
+      hint: "Name a character and their series, then pick the pages to read. It fills the card, Voice Anchor and canon sheet. Nothing is saved until you press Save.",
     },
   };
   for (const r of main.querySelectorAll('input[name="idea-kind"]')) {

@@ -32,7 +32,7 @@
      ======================================================================== */
   /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
   --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Instrument Serif", "Marcellus", Georgia, "Times New Roman", serif;
+  --font-display: "Piazzolla", "Marcellus", Georgia, "Times New Roman", serif;
   --chat-font: "Newsreader", Georgia, "Times New Roman", serif;
   --mono: "Courier Prime", ui-monospace, "SF Mono", Consolas, monospace;
   --s1: 4px;
@@ -107,11 +107,7 @@
   color-scheme: light;
   --chat-scale: 1;
   --composer-inset: 14px;
-  --tex-laid-rule: repeating-linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--ink) 1.5%, transparent) 0 1px,
-    transparent 1px 4px
-  );
+  --tex-laid-rule: none;
 
   /* Chrome: in light mode the header is a band of the palette's deep --primary
      (the 30% in 60-30-10), so a light page is not all light; in dark mode it is
@@ -459,30 +455,30 @@
   --scrim: rgba(0, 0, 0, .68);
 }
 
-/* Corners (Settings → Appearance). Crisp Stationery (4–8px) is the default above.
-   Soft and Round modes scale internal edge clearance proportionally with corner
-   radius so text, badges, and icons never crowd or clip against curved arcs. */
+/* Corners (Settings → Appearance). Stationery (4–8px) is the base above; Soft is the
+   default look: gently rounded rectangles, buttons included. Only Round, picked on
+   purpose, turns controls into pills and widens their edge clearance to suit. */
 :root[data-corners="soft"] {
-  --r-sm: 12px; --r-md: 16px; --r-lg: 24px; --r-pill: 999px; --r-pill-inner: 999px;
-  --composer-inset: 16px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 10px; --r-pill-inner: 7px;
+  --composer-inset: 12px;
 }
 :root[data-corners="round"] {
   --r-sm: 16px; --r-md: 20px; --r-lg: 28px; --r-pill: 999px; --r-pill-inner: 999px;
   --composer-inset: 20px;
 }
-/* Pill & control horizontal breathing room in Soft + Round modes */
-:root:is([data-corners="soft"], [data-corners="round"]) .btn { padding-inline: 20px; }
-:root:is([data-corners="soft"], [data-corners="round"]) .btn-sm { padding-inline: var(--s4); }
-:root:is([data-corners="soft"], [data-corners="round"]) .choice-chip { padding-inline: var(--s4); }
-:root:is([data-corners="soft"], [data-corners="round"]) .segmented span { padding-inline: 18px; }
-:root:is([data-corners="soft"], [data-corners="round"]) details.more > summary > :is(.more-val, .count),
-:root:is([data-corners="soft"], [data-corners="round"]) .field-live { padding-inline: var(--s3); }
+/* Pill & control horizontal breathing room in Round mode */
+:root[data-corners="round"] .btn { padding-inline: 20px; }
+:root[data-corners="round"] .btn-sm { padding-inline: var(--s4); }
+:root[data-corners="round"] .choice-chip { padding-inline: var(--s4); }
+:root[data-corners="round"] .segmented span { padding-inline: 18px; }
+:root[data-corners="round"] details.more > summary > :is(.more-val, .count),
+:root[data-corners="round"] .field-live { padding-inline: var(--s3); }
 @media (min-width: 1000px) {
-  :root:is([data-corners="soft"], [data-corners="round"]) .palette-btn { padding: 0 var(--s4); }
+  :root[data-corners="round"] .palette-btn { padding: 0 var(--s4); }
 }
 @media (min-width: 721px) {
-  :root:is([data-corners="soft"], [data-corners="round"]) .header-account { padding-inline: var(--s4); }
-  :root:is([data-corners="soft"], [data-corners="round"]) .header-account.is-signed-in { padding: 0 var(--s4) 0 6px; }
+  :root[data-corners="round"] .header-account { padding-inline: var(--s4); }
+  :root[data-corners="round"] .header-account.is-signed-in { padding: 0 var(--s4) 0 6px; }
 }
 /* Generous edge clearance across all containers, inputs, accordions & badges in Round mode */
 :root[data-corners="round"] :is(.chip, button.chip) { padding-inline: 14px; }
@@ -577,10 +573,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 h1, h2, h3 {
   font-family: var(--font-display); font-weight: 400; line-height: var(--lh-tight);
-  letter-spacing: -.005em; font-optical-sizing: auto; font-synthesis: none;
+  font-optical-sizing: auto; font-synthesis: none;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
 }
-h1 { font-size: clamp(2.45rem, 4.1vw, 3.35rem); font-weight: 400; line-height: 1.06; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2.1rem, 3.5vw, 2.75rem); font-weight: 400; line-height: 1.1; }
 h2 { font-size: var(--t-xl); }
 h3 { font-size: var(--t-md); }
 small { font-size: var(--t-sm); }
@@ -727,23 +723,19 @@ main:focus { outline: none; }
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: var(--s6);
-  padding-bottom: var(--s5);
-  border-bottom: 1px solid var(--line);
 }
 .page-head > .actions { margin-top: var(--s2); }
 .page-head::after { display: none; }
 .card > .page-head { border-bottom: 0; padding-bottom: 0; }
 .card > .page-head > .actions { margin-top: 0; }
 .card > .page-head::after { display: none; }
-.page-head .lead { margin-top: var(--s2); font-family: var(--chat-font, var(--font-display)); font-style: italic; font-size: var(--t-md); line-height: 1.55; color: var(--narration); }
+.page-head .lead { margin-top: var(--s2); font-size: var(--t-md); line-height: 1.55; color: var(--narration); }
 .page-head-tight { margin-bottom: var(--s4); }
 .page-note { margin-bottom: var(--s5); }
 h2.sub {
-  display: flex; align-items: center; gap: var(--s3);
-  font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--muted); margin: var(--s8) 0 var(--s5);
+  display: flex; align-items: baseline; gap: var(--s3);
+  font-size: var(--t-lg); color: var(--ink); margin: var(--s8) 0 var(--s4);
 }
-h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .section > h2.sub:first-child { margin-top: 0; }
 @media (max-width: 600px) {
   .page { padding-block: var(--s6) var(--s7); }
@@ -885,7 +877,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 }
 .edition-pair {
   padding-inline: var(--ed-text-x);
-  font-family: var(--mono); font-size: var(--t-xs); letter-spacing: -0.02em; line-height: 1.25; color: var(--muted);
+  font-family: var(--font); font-size: var(--t-xs); line-height: 1.25; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 :root[data-corners="soft"] .edition-card { --ed-pad: 8px; --ed-text-x: 6px; padding-bottom: var(--s3); }
@@ -1011,7 +1003,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .card + .card { margin-top: var(--s6); }
 .form-grid > .card + .card { margin-top: 0; }
 .card > .page-head:last-child { margin-bottom: 0; }
-.card-title { font-size: 1.375rem; letter-spacing: -0.01em; margin-bottom: var(--s4); }
+.card-title { font-size: 1.375rem; margin-bottom: var(--s4); }
 .card > :is(.card-title, h2):has(+ .lead) { margin-bottom: var(--s1); }
 .card > .lead { margin-bottom: var(--s4); }
 .card > .lead:has(+ .hint) { margin-bottom: var(--s1); }
@@ -1051,12 +1043,8 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .bot-card > .portrait:has(.monogram) {
   background: color-mix(in srgb, var(--accent) 8%, var(--fill));
 }
-.bot-card > .portrait:has(.monogram)::after {
-  content: ""; position: absolute; inset: 12px; pointer-events: none;
-  border: 1px solid var(--line); border-radius: max(2px, calc(var(--r-lg) - 12px));
-}
 .bot-card > .portrait .monogram {
-  background: transparent; font-size: 58px; font-style: italic; font-weight: 400; font-synthesis: none;
+  background: transparent; font-size: 58px; font-weight: 400; font-synthesis: none;
   color: color-mix(in srgb, var(--accent) 52%, var(--muted));
 }
 .bot-card-body { padding: var(--s4); flex: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -1073,7 +1061,7 @@ h2.sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .bot-card-meta { margin-top: auto; padding-top: var(--s3); border-top: 1px solid var(--line-quiet, var(--line)); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .bot-card-meta .when { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
 .bot-card-actions { position: relative; z-index: 2; display: flex; gap: var(--s2); }
-.bot-card-actions .icon-btn { color: var(--narration); opacity: .78; }
+.bot-card-actions .icon-btn { color: var(--muted); }
 @media (hover: hover) { .bot-card-actions .icon-btn:hover { color: var(--accent); opacity: 1; } }
 .new-card {
   display: flex; align-items: center; justify-content: center; min-height: 224px;
@@ -1373,7 +1361,7 @@ details.more + details.more { margin-top: var(--s4); }
 }
 .empty.empty-plain { background: transparent; border: 0; box-shadow: none; padding: var(--s8) var(--s4); }
 .empty :is(h2, h3) { font-size: var(--t-xl); color: var(--ink); margin-bottom: var(--s2); font-weight: 400; }
-.empty p { max-width: 46ch; margin: 0 auto var(--s5); font-family: var(--chat-font, var(--font-display)); font-style: italic; font-size: var(--t-md); color: var(--narration); }
+.empty p { max-width: 46ch; margin: 0 auto var(--s5); font-size: var(--t-md); color: var(--narration); }
 .empty .actions { justify-content: center; }
 
 .note {
@@ -1424,7 +1412,7 @@ dialog::backdrop { background: var(--scrim); }
 }
 .prompt-preview .role {
   display: inline-block; margin: var(--s4) 0 var(--s1); font-family: var(--mono);
-  font-size: var(--t-xs); font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .08em;
+  font-size: var(--t-xs); font-weight: 700; color: var(--accent); text-transform: capitalize;
 }
 .prompt-preview .role:first-child { margin-top: 0; }
 
@@ -1479,7 +1467,7 @@ body.in-chat .site-footer { display: none; }
 .chat-list li.is-branch[data-depth="2"] { margin-left: var(--s6); }
 .chat-list li.is-branch[data-depth="3"] { margin-left: var(--s7); }
 .chat-list .t { display: block; font-size: var(--t-ui); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-list .d { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-list .d { display: block; font-size: var(--t-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .chat-main { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .chat-topbar {
@@ -1641,7 +1629,7 @@ body.in-chat .site-footer { display: none; }
   font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-base) * var(--chat-scale)); font-style: italic;
   line-height: var(--lh-read); color: var(--narration); animation: fade-in 180ms var(--ease) both;
 }
-.thought-label { display: block; font-family: var(--mono); font-style: normal; font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.thought-label { display: block; font-family: var(--font); font-style: normal; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 :root[data-chat-read="on"] .thought, :root[data-chat-read="on"] .away-bar { display: none !important; }
 /* Where and when, plus Mood and custom tracker pills, from the scene tracker. Opens it on a click. */
@@ -1662,7 +1650,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .scene-chip strong { font-weight: 600; color: var(--muted); }
-.scene-chip.is-mood { background: var(--accent-soft); color: var(--ink); font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-xs); }
+.scene-chip.is-mood { background: var(--accent-soft); color: var(--ink); font-size: var(--t-xs); }
 @media (hover: hover) { .scene-strip:hover { color: var(--ink); background-color: var(--fill-strong); } }
 :root[data-chat-read="on"] .scene-strip { display: none; }
 
@@ -1745,7 +1733,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .send-btn svg { width: 18px; height: 18px; }
 .send-btn.stop { background: var(--danger); border-color: var(--danger); color: var(--on-primary); }
 .composer-foot { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; margin-top: var(--s3); padding: 0 var(--s2) 0 var(--composer-inset); font-size: var(--t-sm); color: var(--muted); }
-#composer-hint { margin-left: auto; font-family: var(--mono); font-size: var(--t-xs); }
+#composer-hint { margin-left: auto; font-size: var(--t-xs); }
 /* The persona picker is a crisp stationery chip beside the message box. */
 .composer-foot select {
   width: auto;
@@ -1850,7 +1838,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 }
 .lore-pane { padding: var(--s5); min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .lore-pane:has(.lore-form) { justify-content: flex-start; }
-.lore-nav h2, .lore-nav h3 { font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: var(--s5) 0 var(--s2); }
+.lore-nav h2, .lore-nav h3 { font-family: var(--font); font-size: var(--t-xs); font-weight: 600; color: var(--muted); margin: var(--s5) 0 var(--s2); }
 .lore-nav h2:first-of-type, .lore-nav h3:first-of-type { margin-top: 0; }
 .lore-nav ul { list-style: none; display: grid; gap: 4px; }
 .lore-nav a { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); color: var(--ink); text-decoration: none; border-radius: var(--r-sm); font-size: var(--t-ui); font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
@@ -1909,7 +1897,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 }
 .series-head:first-child { margin-top: 0; }
 .series-head .n, .series-head .count, .scrap-section .card-title .n, .card-title .count {
-  font-family: var(--mono); font-size: var(--t-xs); font-weight: 400; letter-spacing: .04em;
+  font-family: var(--font); font-size: var(--t-xs); font-weight: 400;
   color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 6px; vertical-align: .1em;
 }
 .span-all { grid-column: 1 / -1; }
@@ -1946,9 +1934,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   box-shadow: var(--shadow-1);
 }
 .text-preview-folio {
-  display: block; font-family: var(--mono); font-size: var(--t-xs); letter-spacing: .12em;
-  color: var(--muted); padding-bottom: var(--s2); margin-bottom: var(--s3);
-  border-bottom: 1px solid var(--line);
+  display: block; font-size: var(--t-xs);
+  color: var(--muted); margin-bottom: var(--s3);
 }
 .text-preview .msg-body { max-width: 60ch; }
 
@@ -2142,7 +2129,7 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 .menu-item:disabled { color: var(--line-strong); cursor: not-allowed; background: none; }
 .menu-sep { height: 1px; margin: var(--s1) var(--s2); background: var(--line); }
 /* Long menus are grouped under short headings, so the eye can skip ahead. */
-.menu-heading { padding: var(--s2) var(--s3) var(--s1); font-size: var(--t-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.menu-heading { padding: var(--s2) var(--s3) var(--s1); font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .menu-group + .menu-group { margin-top: var(--s1); padding-top: var(--s1); border-top: 1px solid var(--line); }
 
 /* ---------- Chat tools ---------- */
@@ -2186,7 +2173,7 @@ button.check-chip.bad {
 /* Cast picker */
 /* Padded so the pick cards' shadows and corner checks aren't cut off by the scroll box. */
 .cast-scroll { display: grid; gap: var(--s2); max-height: 50svh; overflow-y: auto; padding: var(--s2) var(--s3) var(--s3); margin: calc(-1 * var(--s2)) calc(-1 * var(--s3)) 0; }
-.cast-group { margin-top: var(--s2); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cast-group { margin-top: var(--s2); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .cast-group:first-child { margin-top: 0; }
 
 /* Clipboard: replies saved from any chat, listed to paste into this one. */
@@ -2292,7 +2279,7 @@ button.check-chip.bad {
   font-size: calc(var(--t-base) * var(--chat-scale)); line-height: var(--lh-read);
 }
 .translation > * + * { margin-top: .6em; }
-.translation-head { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--t-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.translation-head { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .translation-head .link-btn { font-size: var(--t-xs); text-transform: none; letter-spacing: 0; }
 .translation .skeleton-line { width: 100%; }
 .icon-btn.is-on { color: var(--accent); }
@@ -2413,11 +2400,11 @@ input[type="search"]::-webkit-search-cancel-button {
 /* Which model answers, always in view. */
 .model-chip {
   display: inline-flex; align-items: center; gap: var(--s1); max-width: 220px; height: 36px; padding: 0 var(--s2) 0 var(--s3);
-  border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: none; color: var(--muted);
-  font-size: var(--t-sm); cursor: pointer; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  border: 0; border-radius: var(--r-sm); background: none; color: var(--muted);
+  font-size: var(--t-sm); cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-@media (hover: hover) { .model-chip:hover { border-color: var(--ink); color: var(--ink); } }
-.model-chip.is-custom { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) { .model-chip:hover { background: var(--fill); color: var(--ink); } }
+.model-chip.is-custom { color: var(--accent); }
 .model-chip .model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .model-chip .chev { width: 14px; height: 14px; flex: none; transform: rotate(-90deg); }
 .model-chip.is-loading { opacity: .6; pointer-events: none; }
@@ -2487,8 +2474,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 @media (hover: hover) { .palette #pal-input:hover { box-shadow: none; border-color: var(--line); } }
 .pal-list { list-style: none; margin: 0; padding: var(--s2); overflow-y: auto; flex: 1; }
 .pal-group {
-  padding: var(--s3) var(--s3) var(--s1); font-size: var(--t-xs); font-weight: 600;
-  letter-spacing: .04em; text-transform: uppercase; color: var(--muted);
+  padding: var(--s3) var(--s3) var(--s1); font-size: var(--t-xs); font-weight: 600; color: var(--muted);
 }
 .pal-item {
   display: flex; align-items: center; gap: var(--s3); min-height: 40px; padding: var(--s2) var(--s3);
@@ -2555,7 +2541,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 .dice-chip svg { width: 14px; height: 14px; }
 #dice-roll svg { width: 16px; height: 16px; margin-right: var(--s2); }
 @media (prefers-reduced-motion: reduce) { .flash-card { animation: none; box-shadow: 0 0 0 2px var(--accent); } }
-.news-earlier { font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.news-earlier { font-family: var(--font); font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 
 /* Touch screens have no hover; hover colours would stick after a tap. They
    get a brief press colour instead, and no grey system flash. */
@@ -2672,8 +2658,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   gap: var(--s2);
 }
 .ad-token-badge {
-  font-family: var(--mono);
-  font-size: var(--t-xs);
+  font-size: var(--t-xs); font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--fill);
   border: 1px solid var(--line-strong);
@@ -2758,9 +2743,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 .ad-mem-kind {
   font-size: var(--t-xs);
   padding: 1px 7px;
-  min-height: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  min-height: 0; text-transform: capitalize;
   pointer-events: none;
 }
 .ad-mem-text {
@@ -2845,7 +2828,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 
 /* A theme epigraph (looks.js THEME_EPIGRAPHS) under the home page title. */
 .epigraph { margin: var(--s2) 0 var(--s3); font-family: var(--chat-font, var(--font)); font-style: italic; color: var(--narration); font-size: var(--t-md); }
-.epigraph span { display: block; margin-top: 2px; font-family: var(--font); font-style: normal; font-size: var(--t-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.epigraph span { display: block; margin-top: 2px; font-family: var(--font); font-style: normal; font-size: var(--t-xs); color: var(--muted); }
 .epigraph span::before { content: "— "; }
 /* ---------- Text-message bubbles ----------
    The Messages layout (Settings or Chat look), and any chat in Text messages
@@ -2920,7 +2903,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink);
   letter-spacing: .02em; line-height: var(--lh-tight);
 }
-.chapter-sub { margin: var(--s1) 0 0; font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-sm); color: var(--muted); }
+.chapter-sub { margin: var(--s1) 0 0; font-size: var(--t-sm); color: var(--muted); }
 .chapter-tools {
   position: absolute; top: var(--s2); right: 0; display: inline-flex; gap: 2px;
   opacity: 0; transition: opacity var(--dur) var(--ease);
@@ -2941,7 +2924,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   box-shadow: var(--card-shine), var(--shadow-1);
 }
 .msg.narrator .msg-head { margin-bottom: var(--s1); }
-.msg.narrator .msg-name { font-size: var(--t-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.msg.narrator .msg-name { font-size: var(--t-xs); color: var(--accent); font-weight: 600; }
 .msg.narrator .msg-body { font-style: italic; color: var(--narration); background: none; padding: 0; box-shadow: none; max-width: none; }
 .msg.narrator .msg-foot { margin-left: 0; padding-right: 0; }
 :is(:root[data-chat-layout="messages"], .chat-main.is-texting) .msg.narrator { display: block; grid-template-columns: none; }
@@ -3068,7 +3051,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .auth-logo { display: flex; justify-content: center; margin-bottom: var(--s4); }
 .auth-logo-img { width: 136px; height: 136px; object-fit: contain; }
 .auth-title { font-size: var(--t-xl); margin-bottom: var(--s2); }
-.auth-lead { color: var(--narration); font-family: var(--chat-font, var(--font-display)); font-style: italic; font-size: var(--t-md); max-width: 36ch; margin: 0 auto var(--s5); }
+.auth-lead { color: var(--narration); font-size: var(--t-md); max-width: 36ch; margin: 0 auto var(--s5); }
 .auth-actions { display: grid; gap: var(--s3); margin-top: var(--s4); }
 .auth-local-cta { width: 100%; height: 44px; }
 .oauth-btn {
@@ -3092,8 +3075,6 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   margin: 0;
   color: var(--muted);
   font-size: var(--t-xs);
-  text-transform: uppercase;
-  letter-spacing: .08em;
 }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .auth-guest { font-size: var(--t-ui); color: var(--muted); }
@@ -3156,7 +3137,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .chat-find input[type="search"] {
   flex: 1; min-width: 0; height: 32px; padding: 0 var(--s3); font-size: var(--t-sm);
 }
-.find-count { font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); white-space: nowrap; min-width: 5ch; text-align: right; }
+.find-count { font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; min-width: 5ch; text-align: right; }
 .chat-find .icon-btn { width: 32px; height: 32px; }
 
 .jump-bottom {
@@ -3183,8 +3164,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .studio-bar .actions { flex: none; }
 
 .sanctuary-kicker {
-  display: inline-block; font-family: var(--font); font-size: var(--t-xs); font-weight: 600;
-  letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin-bottom: -4px;
+  display: inline-block; font-family: var(--font); font-size: var(--t-sm); color: var(--muted);
 }
 
 /* Featured Open Dossier / Folio centerpiece: compact horizontal 3-column dossier with brass double border. */
@@ -3215,7 +3195,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .sanctuary-hero-body { display: grid; gap: var(--s2); min-width: 0; }
 .sanctuary-hero-title {
   font-family: var(--font-display); font-size: clamp(1.375rem, 2.2vw, 1.75rem); font-weight: 400; font-synthesis: none;
-  line-height: var(--lh-tight); color: var(--ink); letter-spacing: -.01em;
+  line-height: var(--lh-tight); color: var(--ink);
 }
 .sanctuary-hero-meta {
   font-family: var(--font); font-size: var(--t-xs); letter-spacing: .04em;
@@ -3229,7 +3209,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .sanctuary-whisper svg { width: 12px; height: 12px; flex: none; color: var(--accent); }
 .sanctuary-whisper span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sanctuary-excerpt {
-  font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-base); line-height: 1.55;
+  font-family: var(--chat-font, var(--font)); font-size: var(--t-base); line-height: 1.55;
   color: var(--narration); max-width: 58ch; margin-top: var(--s1);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
@@ -3279,7 +3259,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 .letter-from { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink); }
 .letter-time { margin-left: auto; font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .letter-snippet {
-  font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-ui);
+  font-family: var(--chat-font, var(--font)); font-size: var(--t-ui);
   line-height: var(--lh-read); color: var(--narration);
 }
 .letter-foot { margin-top: auto; padding-top: var(--s1); font-size: var(--t-xs); letter-spacing: .04em; color: var(--muted); }
@@ -3307,10 +3287,9 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 
 /* Living Character Dossier (clean hairline ledger rows inside card) */
 .dossier-tagline {
-  font-family: var(--chat-font, var(--font)); font-style: italic;
   font-size: var(--t-md); color: var(--narration); margin: 4px 0 6px;
 }
-.dossier-timelines { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.dossier-timelines { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; }
 .dossier-timelines li {
   border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -3460,21 +3439,19 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 }
 .fate-top {
   width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2);
-  padding-bottom: var(--s2); border-bottom: 1px solid var(--line);
-  font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--font); font-size: var(--t-xs); font-weight: 600; color: var(--muted);
 }
-.fate-num { font-family: var(--chat-font, var(--font)); font-size: var(--t-md); font-style: italic; font-weight: 500; letter-spacing: .04em; color: var(--accent); }
+.fate-num { font-family: var(--font); font-size: var(--t-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
 .fate-card.is-selected .fate-top { border-bottom-color: color-mix(in srgb, var(--accent) 42%, var(--line)); color: var(--ink); }
 .fate-title { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink); line-height: var(--lh-tight); margin-top: 2px; }
-.fate-blurb { font-family: var(--chat-font, var(--font)); font-style: italic; font-size: var(--t-sm); color: var(--narration); line-height: 1.5; }
+.fate-blurb { font-size: var(--t-sm); color: var(--narration); line-height: 1.5; }
 .fate-card.is-selected .fate-blurb { color: var(--ink); }
 .fate-preview {
   padding: var(--s4); border-radius: var(--r-md);
   background: var(--bg); border: 1px solid var(--line);
 }
 .fate-preview-k {
-  display: block; font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: var(--s2);
+  display: block; font-family: var(--font); font-size: var(--t-xs); font-weight: 600; color: var(--muted); margin-bottom: var(--s2);
 }
 .fate-preview p { font-size: var(--t-ui); color: var(--ink); line-height: 1.55; margin: 0; }
 @media (max-width: 640px) {
@@ -3645,8 +3622,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 }
 .profile-handle {
   margin: 4px 0 0;
-  font-family: var(--chat-font, var(--font));
-  font-style: italic;
   font-size: var(--t-base);
   color: var(--narration);
 }
@@ -3673,8 +3648,6 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   display: block;
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: .09em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: var(--s2);
 }
@@ -4449,10 +4422,16 @@ body.in-chat.kb-open {
    ========================================================================== */
 
 /* 1. Fine ruling, the only page texture, on the page canvas (never behind chat text
-   or cards): 1.5% ink on dark, 2.2% on light, kept below text. "Faint" halves it;
-   "Clean" removes it. */
-
-:root[data-theme="light"] {
+   or cards). Off by default ("Clean"); "Ruled" draws 1.5% ink on dark and 2.2% on
+   light, and "Faint" about half that. */
+:root[data-textures="fgo"] {
+  --tex-laid-rule: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 1.5%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+:root[data-theme="light"][data-textures="fgo"] {
   --tex-laid-rule: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--ink) 2.2%, transparent) 0 1px,
@@ -4661,8 +4640,6 @@ details.more > summary > .count { flex: 0 0 auto; }
   font-family: var(--font);
   font-size: var(--t-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .12em;
   color: var(--muted);
 }
 .font-grid {
@@ -4719,7 +4696,6 @@ details.more > summary > .count { flex: 0 0 auto; }
   font-weight: 400;
   font-synthesis: none;
   color: var(--ink);
-  letter-spacing: -0.01em;
   margin-bottom: 0;
   padding-right: var(--s5);
 }
@@ -5060,7 +5036,7 @@ fieldset.field > legend.field-label,
 }
 .comm-hero-stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .comm-hero-actions { margin-top: var(--s4); }
-.comm-subhead { font-size: var(--t-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: var(--s4) 0 var(--s2); }
+.comm-subhead { font-size: var(--t-sm); font-weight: 600; color: var(--muted); margin: var(--s4) 0 var(--s2); }
 .comm-subhead:first-child { margin-top: 0; }
 .comm-def-pre {
   white-space: pre-wrap;
@@ -5527,9 +5503,7 @@ fieldset.field > legend.field-label,
   background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow:
-    var(--nm-raise-lg),
-    inset 0 0 0 6px color-mix(in srgb, var(--surface) 78%, transparent),
-    inset 0 0 0 7px color-mix(in srgb, var(--line) 85%, transparent);
+    var(--nm-raise-lg);
 }
 @media (max-width: 600px) {
   :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
@@ -5744,15 +5718,14 @@ fieldset.field > legend.field-label,
 }
 :root:is([data-surface="sculpted"], [data-surface="soft"]) button.chip,
 :root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-pill,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .model-chip {
+:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-pill {
   background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(button.chip, .choice-chip, .comm-creator-pill, .model-chip):hover {
+  :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(button.chip, .choice-chip, .comm-creator-pill):hover {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-sm);
   }

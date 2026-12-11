@@ -269,7 +269,7 @@ export async function render(main) {
         <h2 class="card-title">${unconfigured ? "Local Sanctuary" : "Sign in or create an account"}</h2>
         <p class="lead">${unconfigured
           ? "Multi-user accounts aren't enabled on this deployment yet. Your profile, characters, stories, and worlds stay safely in this browser."
-          : "Sign in to sync across every device, publish characters in Creator Studio, follow creators, and leave comments on Explore."}</p>
+          : "Sign in to sync your devices and publish characters."}</p>
         ${authError ? `<div class="note bad" role="alert" style="margin-bottom:var(--s3)">${esc(authError)}</div>` : ""}
         ${unconfigured ? `
           <details class="more auth-setup-details" open>

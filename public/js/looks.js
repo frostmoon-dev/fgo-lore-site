@@ -229,7 +229,7 @@ export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square",
 export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 
 // What a browser gets when it has saved nothing (keep in step with theme-init.js).
-const DEFAULTS = { palette: "nightshade", chatFont: "newsreader", siteFont: "sourcesans", headFont: "instrument", corners: "round", accent: "" };
+const DEFAULTS = { palette: "nightshade", chatFont: "newsreader", siteFont: "sourcesans", headFont: "piazzolla", corners: "soft", accent: "" };
 const PREF_DEFAULTS = {
   theme: "dark",
   textSize: "md",
@@ -240,8 +240,8 @@ const PREF_DEFAULTS = {
   chatNarration: "show",
   chatPic: "lg",
   measure: "balanced",
-  textures: "fgo",
-  surfaceStyle: "sculpted",
+  textures: "clean",
+  surfaceStyle: "soft",
   avatarShape: "circle",
   chatDensity: "balanced",
 };
