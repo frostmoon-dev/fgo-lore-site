@@ -286,9 +286,9 @@ export async function render(main) {
           <div class="auth-grid">
             ${st.emailAuth !== false ? `
               <form class="auth-email-form form-grid" id="email-auth-form" data-mode="signin">
-                <div class="segmented" role="tablist" aria-label="Account mode" style="align-self:start">
-                  <button type="button" role="tab" id="tab-signin" aria-selected="true">Sign in</button>
-                  <button type="button" role="tab" id="tab-signup" aria-selected="false">Create account</button>
+                <div class="segmented" role="radiogroup" aria-label="Account mode" style="align-self:start">
+                  <label><input type="radio" name="auth-mode" value="signin" checked><span>Sign in</span></label>
+                  <label><input type="radio" name="auth-mode" value="signup"><span>Create account</span></label>
                 </div>
                 <div class="field" id="email-name-field" hidden>
                   <label for="auth-name">Creator / display name</label>
@@ -658,16 +658,13 @@ export async function render(main) {
       const setMode = (mode) => {
         emailForm.dataset.mode = mode;
         const isSignup = mode === "signup";
-        $("#tab-signin", emailForm).setAttribute("aria-selected", String(!isSignup));
-        $("#tab-signup", emailForm).setAttribute("aria-selected", String(isSignup));
         $("#email-name-field", emailForm).hidden = !isSignup;
         $("#auth-pass", emailForm).setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
         $("#email-auth-submit", emailForm).textContent = isSignup ? "Create account" : "Sign in with email";
         $("#email-auth-err", emailForm).hidden = true;
         $("#email-auth-ok", emailForm).hidden = true;
       };
-      $("#tab-signin", emailForm).addEventListener("click", () => setMode("signin"));
-      $("#tab-signup", emailForm).addEventListener("click", () => setMode("signup"));
+      emailForm.querySelectorAll('input[name="auth-mode"]').forEach((r) => r.addEventListener("change", () => setMode(r.value)));
       emailForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const isSignup = emailForm.dataset.mode === "signup";
