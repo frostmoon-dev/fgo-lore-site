@@ -95,6 +95,9 @@
   --line: color-mix(in srgb, var(--ink) 14%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 32%, transparent);
   --line-hover: color-mix(in srgb, var(--ink) 45%, transparent);
+  /* Outlines of controls you press (buttons): at least 3:1 against the page in every palette. */
+  --line-control: color-mix(in srgb, var(--ink) 50%, transparent);
+  --line-control-hover: color-mix(in srgb, var(--ink) 72%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--surface));
   /* Shadows are tinted from the palette ink in light mode (near-black in dark mode). */
   --shadow-ink: var(--ink);
@@ -750,20 +753,19 @@ h2.sub {
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   height: 40px; padding: 0 var(--s4); border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  border-bottom-color: color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  border: 1px solid var(--line-control);
   background: var(--raised);
   color: var(--ink);
   font-size: var(--t-ui); font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer; white-space: nowrap;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), 0 1px 2px rgba(0, 0, 0, .10);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .10);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 @media (hover: hover) {
   .btn:hover {
     background: color-mix(in srgb, var(--raised) 82%, var(--accent));
-    border-color: var(--line-hover);
+    border-color: var(--line-control-hover);
     color: var(--ink);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), var(--shadow-1);
+    box-shadow: var(--shadow-1);
   }
 }
 .btn:active { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .24); transform: translateY(0); }
@@ -771,18 +773,16 @@ h2.sub {
 .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
-  border-bottom-color: color-mix(in srgb, var(--primary) 72%, #000000);
   color: var(--on-primary);
   font-weight: 600; letter-spacing: .015em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 2px 8px color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 18%, transparent);
 }
 @media (hover: hover) {
   .btn-primary:hover {
     background: var(--primary-hover);
     border-color: var(--primary-hover);
-    border-bottom-color: color-mix(in srgb, var(--primary-hover) 72%, #000000);
     color: var(--on-primary);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 4px 16px color-mix(in srgb, var(--primary) 26%, transparent);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 26%, transparent);
   }
 }
 .btn-primary:active {
@@ -790,8 +790,8 @@ h2.sub {
   transform: translateY(0);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, .32);
 }
-.btn-ghost { background: var(--fill); border-color: var(--line); }
-@media (hover: hover) { .btn-ghost:hover { background: var(--fill-strong); border-color: var(--line-strong); } }
+.btn-ghost { background: var(--fill); border-color: var(--line-control); }
+@media (hover: hover) { .btn-ghost:hover { background: var(--fill-strong); border-color: var(--line-control-hover); } }
 .btn-quiet { border-color: transparent; background: none; color: var(--muted); box-shadow: none; }
 @media (hover: hover) { .btn-quiet:hover { background: var(--fill); border-color: transparent; color: var(--ink); } }
 /* Danger buttons share every other button's outline; only the label or icon is red. */
@@ -5379,19 +5379,19 @@ fieldset.field > legend.field-label,
 /* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
 :root[data-surface="soft"] .btn {
   background: var(--nm-ctrl);
-  border-color: var(--nm-border);
+  border-color: var(--line-control);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
   :root[data-surface="soft"] .btn:hover {
     background: var(--nm-ctrl);
-    border-color: var(--nm-border-hover);
+    border-color: var(--line-control-hover);
     box-shadow: var(--nm-raise-md);
   }
 }
 :root[data-surface="soft"] .btn:active {
   background: var(--nm-concave);
-  border-color: var(--nm-border);
+  border-color: var(--line-control);
   transform: translateY(0.5px);
   box-shadow: var(--nm-recess-sm);
 }
@@ -5414,7 +5414,7 @@ fieldset.field > legend.field-label,
 }
 :root[data-surface="soft"] .btn-ghost {
   background: var(--nm-convex);
-  border-color: var(--nm-border);
+  border-color: var(--line-control);
   box-shadow: var(--nm-raise-xs);
 }
 :root[data-surface="soft"] .btn-quiet {
