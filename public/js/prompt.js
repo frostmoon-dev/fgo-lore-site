@@ -805,7 +805,7 @@ export function buildPrompt({
   // of TRIM_STEP rather than one per turn, so the front of the request stays
   // the same for several turns. Always keep the latest message.
   const injectedLen = voiceAnchorXml.length + depth2Block.length + directorNoteXml.length;
-  const budget = settings.gen.contextTokens * 4 - system.length - post.length - injectedLen;
+  const budget = (preset?.gen?.contextTokens ?? settings.gen.contextTokens) * 4 - system.length - post.length - injectedLen;
   const total = clean.reduce((n, x) => n + x.content.length, 0);
   let start = 0;
   let size = total;
@@ -886,13 +886,14 @@ function impersonateInstruction(names, hint) {
     "Do not add major decisions or events they did not suggest.";
 }
 
-// Settings sent to the API. A bot's own values win over the global ones.
-export function generationParams(settings, bot) {
+// Settings sent to the API. A bot's own values win, then the active prompt
+// preset's, then the global ones (older presets saved no values of their own).
+export function generationParams(settings, bot, preset) {
   const out = {};
   // top_k and repetition_penalty are not part of the OpenAI format; many
   // providers accept them. They are only sent when set.
   for (const k of ["temperature", "top_p", "top_k", "max_tokens", "frequency_penalty", "presence_penalty", "repetition_penalty"]) {
-    const v = bot?.gen?.[k] ?? settings.gen[k];
+    const v = bot?.gen?.[k] ?? preset?.gen?.[k] ?? settings.gen[k];
     if (v !== "" && v !== null && v !== undefined && !Number.isNaN(Number(v))) out[k] = Number(v);
   }
   return out;

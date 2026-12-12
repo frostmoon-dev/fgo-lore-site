@@ -27,6 +27,8 @@ export async function render(main) {
   let presets = await getPresets();
   let settings = await getSettings();
   let preset = presets.find((p) => p.id === settings.presetId) ?? presets[0];
+  // A preset without its own value shows (and keeps) the global one.
+  const genVal = (k) => preset.gen?.[k] ?? settings.gen[k] ?? "";
 
   main.innerHTML = `
     <div class="wrap page">
@@ -120,14 +122,14 @@ export async function render(main) {
       </div>
 
       <div class="card">
-        <h2 class="card-title">Generation <span class="count">Global defaults</span></h2>
-        <p class="lead">Shared defaults for every character. Individual characters can override temperature and length in their own settings.</p>
+        <h2 class="card-title">Generation <span class="count" id="gen-preset-name">${esc(preset.name)}</span></h2>
+        <p class="lead">Saved with the selected preset, so each scenario can have its own temperature, length, and context. A character's own temperature and length still win.</p>
         <div class="form-grid">
-          <div class="form-row">${GEN_CORE.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: settings.gen[g.k] ?? "", allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
+          <div class="form-row">${GEN_CORE.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: genVal(g.k), allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
           <label class="check"><input type="checkbox" id="stream"><span>Stream replies<small>Show words as they arrive. Turn off if your proxy does not support streaming.</small></span></label>
           <details class="more">
             <summary>Advanced sampling <span class="count">Top P, penalties, Top K</span></summary>
-            <div class="form-row" style="margin-top:var(--s3)">${GEN_ADVANCED.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: settings.gen[g.k] ?? "", allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
+            <div class="form-row" style="margin-top:var(--s3)">${GEN_ADVANCED.map((g) => sliderHTML({ id: `gen-${g.k}`, label: g.label, min: g.min, max: g.max, step: g.step, value: genVal(g.k), allowBlank: !!g.optional, hint: g.hint })).join("")}</div>
           </details>
         </div>
       </div>
@@ -185,6 +187,12 @@ export async function render(main) {
     $("#post-count", main).textContent = `~${estimateTokens(postTa.value)} tokens`;
     $("#imp-count", main).textContent = `~${estimateTokens(impTa.value)} tokens`;
     $("#dir-count", main).textContent = `~${estimateTokens(dirTa.value)} tokens`;
+    $("#gen-preset-name", main).textContent = preset.name;
+    for (const g of GEN) {
+      const v = genVal(g.k);
+      $(`#gen-${g.k}`, main).value = v;
+      $(`#gen-${g.k}-range`, main).value = v === "" ? g.min : v;
+    }
   }
 
   const savePreset = debounce(async () => { await savePresets(presets); flash(); }, 350);
@@ -285,14 +293,17 @@ export async function render(main) {
 
   // ---- Generation + lore settings ----
   const saveGen = debounce(async () => {
-    const gen = { stream: $("#stream", main).checked };
+    // Sampling belongs to the selected preset; streaming and lore stay global.
+    const gen = {};
     for (const g of GEN) {
       const v = $(`#gen-${g.k}`, main).value;
       if (v !== "") gen[g.k] = Math.min(g.max, Math.max(g.min, Number(v)));
       else if (g.optional) gen[g.k] = ""; // cleared: stop sending it
     }
+    preset.gen = gen;
+    await savePresets(presets);
     const loreSet = { scanDepth: Number($("#lore-scan", main).value) || 1, maxEntries: Number($("#lore-max", main).value) || 0 };
-    settings = await saveSettings({ gen, lore: loreSet });
+    settings = await saveSettings({ gen: { ...settings.gen, stream: $("#stream", main).checked }, lore: loreSet });
     flash();
   }, 350);
   const triggerGenSave = () => { markSaving(); saveGen(); };
@@ -323,7 +334,7 @@ export async function render(main) {
     openDialog(`<div class="dialog-body">
       <h2>${esc(bot.name)}'s prompt</h2>
       <p class="hint">About <strong>${p.tokens.toLocaleString()}</strong> tokens before you say anything ·
-        ${Object.entries(generationParams(s, bot)).map(([k, v]) => `${k} ${v}`).join(", ")}</p>
+        ${Object.entries(generationParams(s, bot, preset)).map(([k, v]) => `${k} ${v}`).join(", ")}</p>
       <details class="more token-split">
         <summary>Where the tokens go</summary>
         <table class="token-table"><tbody>${p.breakdown.map((r) => `
