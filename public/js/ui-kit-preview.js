@@ -1,11 +1,10 @@
-// Fills the UI kit preview page (ui-kit.html). Theme changes here are for the
-// preview only and are not saved.
-import { uiCard, uiButton } from "./ui-kit.js";
+// Fills the components page (ui-kit.html) with the site's real components.
+// Theme changes here are for this page only and are not saved.
+import { botCardHTML, icon } from "./ui.js";
 
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
 
-// ---------- Theme controls ----------
 const mode = $("#kit-mode");
 const palette = $("#kit-palette");
 mode.value = root.dataset.theme === "light" ? "light" : "dark";
@@ -16,68 +15,34 @@ palette.addEventListener("change", () => {
   else root.dataset.palette = palette.value;
 });
 
-// ---------- Bot card ----------
-const cards = [
-  { name: "Morgan", tagline: "Queen of Fairy Britain. Cold, regal, and exact.", href: "#" },
-  { name: "BB", tagline: "Your adorable, slightly evil kouhai from the Moon Cell.", href: "#" },
-  { name: "Rimuru Tempest", href: "#" },
-];
-$("#kit-cards").innerHTML = cards.map((c) => uiCard(c)).join("");
+// Links on this page go nowhere: it shows the parts, not the app.
+document.addEventListener("click", (e) => { if (e.target.closest("#kit a[href^='#/']")) e.preventDefault(); });
 
-$("#kit-card-sizes").innerHTML = [140, 200, 260].map((w) =>
-  `<div style="width:${w}px">${uiCard({ name: "Morgan", tagline: "Queen of Fairy Britain. Cold, regal, and exact." })}<div class="kit-caption">${w}px</div></div>`
-).join("");
+$("#kit-cards").innerHTML = [
+  { id: "morgan", name: "Morgan", tagline: "Queen of Fairy Britain. Cold, regal, and exact.", favorite: true },
+  { id: "bb", name: "BB", tagline: "Your adorable, slightly evil kouhai from the Moon Cell." },
+  { id: "rimuru", name: "Rimuru Tempest", tagline: "Demon Lord of Tempest. Easygoing, until you touch his people." },
+  { id: "logo", name: "With a picture", tagline: "Any picture is cropped to the card.", avatar: "logo.png" },
+].map((b, i) => botCardHTML(b, { when: ["2h ago", "Yesterday", "Unopened", "Mar 3"][i] })).join("");
 
-$("#kit-card-code").textContent = `import { uiCard } from "./js/ui-kit.js";
+$("#kit-btns").innerHTML = `
+  <button class="btn btn-primary" type="button">Save character</button>
+  <button class="btn" type="button">Open story</button>
+  <button class="btn" type="button">${icon("globe")} Publish</button>
+  <button class="btn btn-quiet" type="button">Cancel</button>
+  <button class="btn btn-danger" type="button">Delete</button>
+  <button class="btn" type="button" disabled>Disabled</button>`;
+$("#kit-btns-sm").innerHTML = `
+  <button class="btn btn-sm btn-primary" type="button">Small primary</button>
+  <button class="btn btn-sm" type="button">Small</button>
+  <button class="btn btn-sm btn-quiet" type="button">Small quiet</button>`;
 
-uiCard({
-  name: "Morgan",                    // required
-  tagline: "Queen of Fairy Britain.", // optional, up to two lines
-  portrait: "/path/to.png",          // optional; first letter shows without it
-  alt: "Morgan, smiling",            // picture description
-  href: "#/bot/morgan",              // optional: makes the card a link
-});
+$("#kit-picks-list").innerHTML = [
+  ["World lore", "Used with every character.", true],
+  ["Fairy Britain", "Places, people and history.", false],
+].map(([t, s, on]) => `<label class="pick-card"><input type="checkbox" ${on ? "checked" : ""}>
+  <span class="grow"><span class="t">${t}</span><small>${s}</small></span></label>`).join("");
 
-<!-- or by hand, CSS only -->
-<article class="ui-card">
-  <div class="ui-card-portrait"><img src="…" alt="…"></div>
-  <div class="ui-card-bar">
-    <h3 class="ui-card-name">Morgan</h3>
-    <p class="ui-card-tagline">Queen of Fairy Britain.</p>
-  </div>
-</article>`;
-
-// ---------- Buttons ----------
-const hover = (h) => h.replace('class="ui-btn ', 'data-state="hover" class="ui-btn ');
-$("#kit-btn-states").innerHTML = `
-  <span></span><span class="h">Default</span><span class="h">Hover</span><span class="h">Disabled</span>
-  ${["primary", "secondary"].map((v) => {
-    const label = v === "primary" ? "Start chat" : "Edit bot";
-    return `<span class="h">${v === "primary" ? "Primary" : "Secondary"}</span>
-      ${uiButton({ label, variant: v })}
-      ${hover(uiButton({ label, variant: v }))}
-      ${uiButton({ label, variant: v, disabled: true })}`;
-  }).join("")}`;
-
-$("#kit-btn-more").innerHTML = [
-  uiButton({ label: "New bot", icon: "plus" }),
-  uiButton({ label: "Share", icon: "share", variant: "secondary" }),
-  uiButton({ label: "Save", small: true }),
-  uiButton({ label: "Cancel", small: true, variant: "secondary" }),
-].join("");
-$("#kit-btn-block").innerHTML = uiButton({ label: "Sign in", block: true });
-
-$("#kit-btn-code").textContent = `import { uiButton } from "./js/ui-kit.js";
-
-uiButton({ label: "Start chat" });                         // primary
-uiButton({ label: "Edit bot", variant: "secondary" });
-uiButton({ label: "New bot", icon: "plus" });              // icon names from ui.js
-uiButton({ label: "Save", disabled: true });
-uiButton({ label: "Open", href: "#/explore" });            // a link that looks like a button
-uiButton({ label: "Sign in", type: "submit", block: true });
-uiButton({ label: "Cancel", small: true, variant: "secondary" });
-
-<!-- or by hand -->
-<button class="ui-btn ui-btn-primary" type="button">Start chat</button>
-<button class="ui-btn ui-btn-secondary" type="button">Edit bot</button>
-<button class="ui-btn ui-btn-primary" type="button" disabled>Save</button>`;
+$("#kit-notes-list").innerHTML = `
+  <p class="note">${icon("info")}<span>Nothing pinned yet. Use the pin button on a message that matters.</span></p>
+  <p class="note bad">${icon("info")}<span>No API connection yet. <a href="#/connection">Set one up</a> to start talking.</span></p>`;

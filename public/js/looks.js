@@ -221,7 +221,9 @@ export function epigraph() {
 }
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
-export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"], ["sculpted", "Neomorphic"]];
+export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"]];
+// Neomorphic ("sculpted") was removed; saves that still hold it get Subtle.
+const RETIRED_PREFS = { surfaceStyle: { sculpted: "soft" } };
 export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
 // Keys stay as stored in older saves; the labels describe the page ruling.
 export const TEXTURES = [["fgo", "Ruled"], ["subtle", "Faint"], ["clean", "Clean"]];
@@ -591,12 +593,14 @@ export function exportCurrentThemeJSON() {
 
 // ---------- Preferences & Looks ----------
 export function getPref(key) {
-  try { return localStorage.getItem(key) ?? PREF_DEFAULTS[key]; } catch { return PREF_DEFAULTS[key]; }
+  let v;
+  try { v = localStorage.getItem(key) ?? PREF_DEFAULTS[key]; } catch { v = PREF_DEFAULTS[key]; }
+  return RETIRED_PREFS[key]?.[v] ?? v;
 }
 
 export function setPref(key, value) {
   const def = PREF_DEFAULTS[key];
-  const next = value || def;
+  const next = RETIRED_PREFS[key]?.[value] ?? (value || def);
   try { next === def ? localStorage.removeItem(key) : localStorage.setItem(key, next); } catch { /* private mode */ }
   const root = document.documentElement;
   if (key === "theme") {

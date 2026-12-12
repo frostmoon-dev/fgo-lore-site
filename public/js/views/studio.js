@@ -109,7 +109,7 @@ export async function render(main) {
       </div>
       <div class="card">
         <h2>Sign in to publish characters</h2>
-        <p class="lead">Create a free MoonPaper account (with Email, Google, Discord, or GitHub) to publish characters and manage your creator page.</p>
+        <p class="lead">Create a free MoonPaper account to publish characters and manage your creator page.</p>
         <div class="actions" style="margin-top:var(--s4)">
           <a class="btn btn-primary" href="#/account">Sign in or create account</a>
           <a class="btn" href="#/explore">Browse Explore</a>

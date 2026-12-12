@@ -57,7 +57,7 @@ export async function render(main) {
             <textarea id="main-prompt" class="tall mono" aria-describedby="main-hint"></textarea>
             <p class="hint" id="main-hint">Sent first, before the character's definition. A character's own System prompt override replaces this.</p>
           </div>
-          <div class="field">
+          <div class="field" id="explicit-field" ${settings.content?.adult && settings.content.level === "explicit" ? "" : "hidden"}>
             <div class="field-head">
               <label for="explicit-prompt">Explicit content prompt <span class="count" id="explicit-count"></span></label>
               <button type="button" class="link-btn" id="reset-explicit">Reset to default</button>
@@ -65,6 +65,7 @@ export async function render(main) {
             <textarea id="explicit-prompt" class="mono" aria-describedby="explicit-hint"></textarea>
             <p class="hint" id="explicit-hint">Appended right after the Main prompt inside the cached system prefix. Clear this box to omit it; skipped on characters locked to safe-for-work.</p>
           </div>
+          ${settings.content?.adult && settings.content.level === "explicit" ? "" : `<p class="hint">An explicit content prompt is sent only when Content is set to Explicit in <a href="#/settings/story">Settings</a>.</p>`}
           <div class="field">
             <label for="post-history">Post-history instructions <span class="count" id="post-count"></span></label>
             <textarea id="post-history" class="mono" placeholder="e.g. Reply in 2–4 paragraphs. Write {{char}}'s actions in *asterisks*." aria-describedby="post-hint"></textarea>

@@ -1,0 +1,214 @@
+// Browser checks for MoonPaper: `npm test`.
+// Builds library.json, serves public/ on a local port and drives Chromium with
+// Playwright. Playwright is not a dependency of the site; install it once with
+// `npm i -g playwright && npx playwright install chromium` if it is missing.
+// Calls to /api/* answer 404 here, so tests that need the server fake its reply.
+import { createServer } from "node:http";
+import { readFile, readdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { extname, join, normalize } from "node:path";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const PUBLIC = join(ROOT, "public");
+
+let chromium, devices;
+try {
+  const require = createRequire(join(process.cwd(), "noop.js"));
+  ({ chromium, devices } = require("playwright"));
+} catch {
+  console.error("Playwright is not installed. Run: npm i -g playwright && npx playwright install chromium");
+  process.exit(1);
+}
+
+execFileSync(process.execPath, [join(ROOT, "scripts/build.js")], { stdio: "ignore" });
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (path.startsWith("/api/")) { res.writeHead(404, { "content-type": "application/json" }); return res.end("{}"); }
+  const file = normalize(join(PUBLIC, path === "/" ? "index.html" : path));
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/settings", "#/connection", "#/account", "#/bot/new",
+  "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/bot/builtin-Morgan", "#/studio", "#/prompt"];
+const PALETTES = ["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono"];
+
+const browser = await chromium.launch();
+const results = [];
+async function test(name, fn) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (d) => d.accept());
+  try {
+    await fn(page, ctx);
+    if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
+    results.push([true, name]);
+  } catch (err) {
+    results.push([false, name, err.message.split("\n")[0]]);
+  }
+  await ctx.close();
+}
+const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+const open = async (page, hash = "#/") => { await page.goto(BASE + hash, { waitUntil: "networkidle" }); await page.waitForTimeout(600); };
+const go = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(700); };
+
+// Contrast of a CSS colour against the page, resolved through a canvas pixel.
+const CONTRAST = `(() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1; const cx = cv.getContext("2d", { willReadFrequently: true });
+  const px = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (f, g) => { const a = px(f); return [0, 1, 2].map((i) => a[i] * a[3] + g[i] * (1 - a[3])); };
+  const L = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const cr = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const page = over(getComputedStyle(document.body).backgroundColor, [0, 0, 0]);
+  return (el) => { const s = getComputedStyle(el); return Math.max(cr(over(s.borderTopColor, page), page), cr(over(s.backgroundColor, page), page)); };
+})()`;
+
+await test("every screen loads without page errors or sideways scroll on a phone", async (_p, ctx) => {
+  const phone = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await phone.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  const bad = [];
+  for (const h of SCREENS) {
+    await go(page, h);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) bad.push(`${h} +${over}px`);
+  }
+  await phone.close();
+  assert(!errors.length, `page errors: ${errors.join(" | ")}`);
+  assert(!bad.length, `sideways scroll: ${bad.join(", ")}`);
+});
+
+await test("every screen names itself in the browser tab", async (page) => {
+  await open(page);
+  const plain = [];
+  for (const h of SCREENS) { await go(page, h); if ((await page.title()) === "MoonPaper") plain.push(h); }
+  assert(!plain.length, `plain "MoonPaper" title on ${plain.join(", ")}`);
+});
+
+await test("button outlines reach 3:1 against the page in all 14 palette modes", async (page) => {
+  await open(page);
+  await page.evaluate(() => { const d = document.createElement("div"); d.id = "t-btns"; d.innerHTML = '<button class="btn">a</button><button class="btn btn-ghost">b</button><button class="btn btn-primary">c</button>'; document.querySelector("main").prepend(d); });
+  const low = [];
+  for (const pal of PALETTES) for (const mode of ["dark", "light"]) {
+    await page.evaluate(([pal, mode]) => { const r = document.documentElement; r.dataset.theme = mode; if (pal === "paper") delete r.dataset.palette; else r.dataset.palette = pal; }, [pal, mode]);
+    await page.waitForTimeout(400);
+    const vals = await page.evaluate(`[...document.querySelectorAll("#t-btns .btn")].map(${CONTRAST})`);
+    vals.forEach((v, i) => { if (v < 3) low.push(`${pal}/${mode} ${["default", "ghost", "primary"][i]} ${v.toFixed(2)}`); });
+  }
+  assert(!low.length, `under 3:1: ${low.join(", ")}`);
+});
+
+await test("the explicit content prompt is sent only at the Explicit level", async (page) => {
+  await open(page);
+  const sent = await page.evaluate(async () => {
+    const { buildPrompt } = await import("/js/prompt.js");
+    const store = await import("/js/store.js");
+    const bot = await store.bots.get("builtin-Morgan");
+    const preset = (await store.getPresets())[0];
+    const base = await store.getSettings();
+    const has = (b, content) => JSON.stringify(buildPrompt({ bot: b, persona: { name: "You" }, preset, settings: { ...base, content }, history: [], loreEntries: [] })).includes("EXPLICIT CONTENT");
+    return {
+      off: has(bot, { adult: false, level: "off" }),
+      mature: has(bot, { adult: true, level: "mature" }),
+      explicit: has(bot, { adult: true, level: "explicit" }),
+      safeBot: has({ ...bot, contentMode: "safe" }, { adult: true, level: "explicit" }),
+    };
+  });
+  assert(!sent.off && !sent.mature && sent.explicit && !sent.safeBot, `sent: ${JSON.stringify(sent)}`);
+});
+
+await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
+  await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
+    configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },
+    profile: { user_id: "u1", handle: "demo", display_name: "Demo" },
+    bots: [
+      { id: "a", slug: "a", name: "Safe One", content_rating: "sfw", tags: [], creator: { handle: "demo", display_name: "Demo" } },
+      { id: "b", slug: "b", name: "Spicy One", content_rating: "explicit", tags: [], creator: { handle: "demo", display_name: "Demo" } },
+    ] } }));
+  await open(page, "#/u/demo");
+  const text = await page.evaluate(() => document.querySelector("main").textContent);
+  assert(text.includes("Safe One") && !text.includes("Spicy One"), "18+ character shown");
+  assert(/1 more character is rated 18\+/.test(text), "no note about the hidden character");
+});
+
+await test("the first Tab on page load reaches the skip link", async (page) => {
+  await open(page);
+  await page.keyboard.press("Tab");
+  assert(await page.evaluate(() => document.activeElement.classList.contains("skip-link")), "first Tab skipped the skip link");
+});
+
+await test("settings tabs live in the address", async (page) => {
+  await open(page, "#/settings/usage");
+  assert(await page.evaluate(() => document.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab) === "usage", "deep link did not open Usage");
+  await page.click('.settings-jump [data-tab="chat"]');
+  assert(await page.evaluate(() => location.hash) === "#/settings/chat", "address did not follow the tab");
+});
+
+await test("opening a chat does not tick Begin your first story", async (page) => {
+  await open(page, "#/chat/builtin-BB");
+  await go(page, "#/");
+  const r = await page.evaluate(() => ({
+    when: document.querySelector('[data-bot="builtin-BB"] .when')?.textContent,
+    step: [...document.querySelectorAll("li, .setup-step, a, span")].some((e) => e.children.length < 3 && /Begin your first story/.test(e.textContent)),
+  }));
+  assert(r.when !== "Unopened", "BB still says Unopened");
+  assert(r.step, "first-story step disappeared without a message from you");
+});
+
+await test("the phone chat header shows the whole bond label", async (_p) => {
+  const phone = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await phone.newPage();
+  await open(page, "#/chat/builtin-Morgan");
+  const h = await page.evaluate(() => { const e = document.getElementById("bond-label"); return e.hidden || !e.textContent ? null : [e.getBoundingClientRect().height, e.scrollHeight]; });
+  await phone.close();
+  assert(h && h[0] >= h[1] - 1, `bond label clipped: ${JSON.stringify(h)}`);
+});
+
+await test("the components page uses only the site's own styles and loads cleanly", async (page) => {
+  await open(page, "ui-kit.html");
+  const r = await page.evaluate(() => ({
+    sheets: [...document.styleSheets].filter((s) => s.href && new URL(s.href).origin === location.origin).map((s) => new URL(s.href).pathname),
+    cards: document.querySelectorAll(".bot-card").length,
+  }));
+  assert(r.sheets.length === 1 && r.sheets[0] === "/style.css", `stylesheets: ${r.sheets}`);
+  assert(r.cards >= 3, "cards missing");
+});
+
+// Not a browser check: a .note lays its children out side by side, so text with a
+// link inside it must sit in one wrapper, or the sentence splits into columns.
+await test("notes keep their text and links in one wrapper", async () => {
+  const files = [];
+  const walk = async (dir) => { for (const e of await readdir(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) await walk(p); else if (p.endsWith(".js")) files.push(p); } };
+  await walk(join(PUBLIC, "js"));
+  const bad = [];
+  for (const f of files) {
+    const s = await readFile(f, "utf8");
+    for (const m of s.matchAll(/class="note(?: [a-z]+)?"[^>]*>([\s\S]{0,300}?)<\/(?:div|p)>/g)) {
+      const body = m[1].trimStart();
+      if (/^(\$\{icon|<span|\$\{esc)/.test(body)) continue;
+      if (/<(a|strong|em|code)\b/.test(body)) bad.push(`${f.slice(ROOT.length)}:${s.slice(0, m.index).split("\n").length}`);
+    }
+  }
+  assert(!bad.length, `unwrapped note text: ${bad.join(", ")}`);
+});
+
+await browser.close();
+server.close();
+
+for (const [ok, name, why] of results) console.log(`${ok ? "pass" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);
+const failed = results.filter((r) => !r[0]).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

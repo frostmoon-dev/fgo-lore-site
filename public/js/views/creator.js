@@ -1,4 +1,5 @@
 // Public Bot Creator Profile Page (#/u/:handle)
+import { getSettings } from "../store.js";
 import { getSyncState } from "../sync.js";
 import { getCreatorProfile, toggleFollowCreator, toggleBotLike, importPublishedBotToSanctuary, creatorUrlForHandle } from "../community.js";
 import { communityCardHTML } from "./explore.js";
@@ -25,7 +26,14 @@ export async function render(main, [handleParam]) {
   const profile = data.profile;
   let following = !!data.following;
   let stats = data.stats || { bots: 0, followers: 0, likes: 0, imports: 0 };
-  let botList = Array.isArray(data.bots) ? data.bots : [];
+  // Same rating rule as Explore: 18+ characters stay hidden unless Content
+  // in Settings allows them. Creators always see their own.
+  const settings = await getSettings();
+  const level = settings.content?.adult ? settings.content.level : "";
+  const allowed = new Set(["sfw", ...(level === "mature" || level === "explicit" ? ["mature"] : []), ...(level === "explicit" ? ["explicit"] : [])]);
+  const allBots = Array.isArray(data.bots) ? data.bots : [];
+  let botList = data.isMe ? allBots : allBots.filter((b) => allowed.has(b.content_rating || "sfw"));
+  const hiddenCount = allBots.length - botList.length;
   document.title = `${profile.display_name} (@${profile.handle}) · MoonPaper`;
 
   function paint() {
@@ -86,8 +94,9 @@ export async function render(main, [handleParam]) {
           <div id="cr-grid">
             ${botList.length
               ? `<div class="bot-grid comm-grid">${botList.map(communityCardHTML).join("")}</div>`
-              : `<div class="empty"><h2>No public characters yet</h2><p>${esc(profile.display_name)} hasn't published any public characters yet.</p></div>`}
+              : hiddenCount ? "" : `<div class="empty"><h2>No public characters yet</h2><p>${esc(profile.display_name)} hasn't published any public characters yet.</p></div>`}
           </div>
+          ${hiddenCount ? `<p class="muted">${hiddenCount} more ${hiddenCount === 1 ? "character is" : "characters are"} rated 18+ and hidden by your Content setting.</p>` : ""}
         </section>
       </div>`;
 

@@ -4,7 +4,7 @@ import {
 } from "../store.js";
 import { whatsNewCardHTML, showWhatsNew, APP_VERSION } from "../help.js";
 import { importCardFile, importChubLink } from "../card.js";
-import { $, $$, esc, icon, avatarHTML, toast, timeAgo, download, openDialog } from "../ui.js";
+import { $, $$, esc, icon, avatarHTML, botCardHTML, toast, timeAgo, download, openDialog } from "../ui.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
 import { epigraph } from "../looks.js";
@@ -28,6 +28,10 @@ export async function render(main) {
   const byId = new Map(allBots.map((b) => [b.id, b]));
   const recent = allChats.filter((c) => byId.has(c.botId) && c.messages.length > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
+  // Last time each character's page was open: the newest chat with anything
+  // in it, so the card label agrees with "Continue where you left off".
+  const lastSeen = new Map();
+  for (const c of allChats) if (c.messages.length) lastSeen.set(c.botId, Math.max(lastSeen.get(c.botId) ?? 0, c.updatedAt ?? 0));
   const heroChat = recent[0] ?? null;
   const heroBot = heroChat ? byId.get(heroChat.botId) : null;
   const otherRecent = recent.slice(1);
@@ -53,7 +57,7 @@ export async function render(main) {
   const steps = [
     { done: conns.length > 0, text: "Connect a model provider", href: "#/connection" },
     { done: !!persona?.name, text: "Choose your persona", href: "#/personas" },
-    { done: allChats.length > 0, text: "Begin your first story", href: allBots[0] ? `#/chat/${allBots[0].id}` : "#/bot/new" },
+    { done: allChats.some((c) => c.messages.some((m) => m.role === "user")), text: "Begin your first story", href: allBots[0] ? `#/chat/${allBots[0].id}` : "#/bot/new" },
   ];
   const next = steps.find((s) => !s.done);
 
@@ -142,7 +146,7 @@ export async function render(main) {
           <a class="btn btn-sm" href="${next.href}">Set up</a>
         </div>` : `
         <section class="card" aria-labelledby="setup-title">
-          <h2 class="card-title" id="setup-title">Prepare your desk</h2>
+          <h2 class="card-title" id="setup-title">Get started</h2>
           <ol class="setup-steps">
             ${steps.map((s, i) => `<li class="${s.done ? "is-done" : ""}">
               <span class="step-mark" aria-hidden="true">${s.done ? icon("check") : i + 1}</span>
@@ -249,7 +253,8 @@ export async function render(main) {
   const sort = $("#sort", main);
   const activeTags = new Set();
   let activeSeries = "";
-  try { activeSeries = localStorage.getItem("botSeries") ?? ""; } catch { /* private mode */ }
+  // The series filter lasts for this visit only, so a new visit never opens with characters hidden.
+  try { localStorage.removeItem("botSeries"); activeSeries = sessionStorage.getItem("botSeries") ?? ""; } catch { /* private mode */ }
   if (activeSeries && !allGroups.some((g) => (g.key || NONE) === activeSeries)) activeSeries = "";
   const inSeries = (b) => !activeSeries || (activeSeries === NONE ? !seriesKeyOf(b) : seriesKeyOf(b) === activeSeries);
 
@@ -272,7 +277,7 @@ export async function render(main) {
 
     if (!allBots.length) {
       grid.innerHTML = `<div class="empty span-all">
-        <h3>A quiet desk</h3>
+        <h3>No characters yet</h3>
         <p>Write your first character, or import a character card in PNG or JSON form to begin a story.</p>
         <div class="actions"><a class="btn btn-primary" href="#/bot/new">New character</a></div></div>`;
     } else if (!list.length) {
@@ -294,22 +299,7 @@ export async function render(main) {
       const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
         ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
-        <article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${b.id}">
-          <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
-          <div class="bot-card-body">
-            <${cardH} class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></${cardH}>
-            <p class="bot-card-tagline">${esc(b.tagline || b.description.slice(0, 120) || "No description yet.")}</p>
-            <div class="bot-card-meta">
-              <span class="when">${b.lastChatAt ? timeAgo(b.lastChatAt) : "Unopened"}</span>
-              <span class="bot-card-actions">
-                <button class="icon-btn fav-btn${b.favorite ? " is-on" : ""}" type="button" data-fav="${b.id}" aria-pressed="${b.favorite ? "true" : "false"}"
-                  aria-label="${b.favorite ? `Remove ${esc(b.name)} from favourites` : `Add ${esc(b.name)} to favourites`}" title="${b.favorite ? "Favourite" : "Add to favourites"}">${icon("star")}</button>
-                <a class="icon-btn" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s dossier and keepsakes" title="Dossier">${icon("book")}</a>
-                <a class="icon-btn" href="#/bot/${b.id}" aria-label="Edit ${esc(b.name)}" title="Edit">${icon("edit")}</a>
-              </span>
-            </div>
-          </div>
-        </article>`).join("")).join("") +
+        ${botCardHTML(b, { heading: cardH, when: (b.lastChatAt || lastSeen.get(b.id)) ? timeAgo(Math.max(b.lastChatAt || 0, lastSeen.get(b.id) ?? 0)) : "Unopened" })}`).join("")).join("") +
         // Under series headings it would look like part of the last series; New character is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
       // Cards rise in one after another when the set shown changes (first
@@ -403,7 +393,7 @@ export async function render(main) {
   });
   $$("[data-series]", main).forEach((btn) => btn.addEventListener("click", () => {
     activeSeries = btn.dataset.series;
-    try { activeSeries ? localStorage.setItem("botSeries", activeSeries) : localStorage.removeItem("botSeries"); } catch { /* private mode */ }
+    try { activeSeries ? sessionStorage.setItem("botSeries", activeSeries) : sessionStorage.removeItem("botSeries"); } catch { /* private mode */ }
     paint();
   }));
   $$("[data-tag]", main).forEach((btn) => btn.addEventListener("click", () => {

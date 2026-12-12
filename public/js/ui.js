@@ -105,6 +105,28 @@ export function safeHref(raw) {
 
 // ---------- Avatars ----------
 
+// A character card as Sanctuary shows it: picture, name (links to the chat),
+// tagline, when it was last opened, and favourite / dossier / edit buttons.
+export function botCardHTML(b, { heading = "h3", when = "" } = {}) {
+  const name = esc(b.name || "Unnamed");
+  return `<article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${esc(b.id)}">
+    <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
+    <div class="bot-card-body">
+      <${heading} class="bot-card-name"><a href="#/chat/${esc(b.id)}">${name}</a></${heading}>
+      <p class="bot-card-tagline">${esc(b.tagline || (b.description ?? "").slice(0, 120) || "No description yet.")}</p>
+      <div class="bot-card-meta">
+        <span class="when">${esc(when)}</span>
+        <span class="bot-card-actions">
+          <button class="icon-btn fav-btn${b.favorite ? " is-on" : ""}" type="button" data-fav="${esc(b.id)}" aria-pressed="${b.favorite ? "true" : "false"}"
+            aria-label="${b.favorite ? `Remove ${name} from favourites` : `Add ${name} to favourites`}" title="${b.favorite ? "Favourite" : "Add to favourites"}">${icon("star")}</button>
+          <a class="icon-btn" href="#/scrapbook/${esc(b.id)}" aria-label="${name}'s dossier and keepsakes" title="Dossier">${icon("book")}</a>
+          <a class="icon-btn" href="#/bot/${esc(b.id)}" aria-label="Edit ${name}" title="Edit">${icon("edit")}</a>
+        </span>
+      </div>
+    </div>
+  </article>`;
+}
+
 export function avatarHTML(src, name, size = 40, cls = "avatar") {
   const safe = safeImgSrc(src);
   const inner = safe

@@ -45,7 +45,7 @@ function bytes(n) {
   return `${(n / 1024 ** i).toFixed(i > 1 ? 1 : 0)} ${units[i]}`;
 }
 
-export async function render(main) {
+export async function render(main, [tabParam] = []) {
   const settings = await getSettings();
   const themePref = readPref("theme", "dark");
   const contentPref = settings.content.adult ? settings.content.level : "off";
@@ -57,7 +57,7 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Settings</h1>
-          <p class="lead">How the study looks, behaves, and keeps your data.</p>
+          <p class="lead">How MoonPaper looks, behaves, and keeps your data.</p>
         </div>
         <div class="actions">
           <a class="btn" href="#/connection">API Connection</a>
@@ -440,9 +440,12 @@ export async function render(main) {
     const savedTab = sessionStorage.getItem("settingsTab");
     if (savedTab && ["appearance", "chat", "story", "usage", "data"].includes(savedTab)) activeTab = savedTab;
   } catch {}
+  if (tabParam) activeTab = tabParam;
   function setTab(tab, { scroll = false } = {}) {
     activeTab = tab;
     try { sessionStorage.setItem("settingsTab", tab); } catch {}
+    // The address names the tab, so a reload or a shared link opens it. No new history entry.
+    if (location.hash !== `#/settings/${tab}`) history.replaceState(history.state, "", `#/settings/${tab}`);
     $$(".settings-jump [data-tab]", main).forEach((b) => {
       const on = b.dataset.tab === tab;
       b.setAttribute("aria-selected", String(on));
@@ -982,7 +985,7 @@ export async function render(main) {
       const sub = st.lastSyncedAt ? `Synced ${timeAgo(st.lastSyncedAt)} · ${st.user.email || st.user.name}` : `Signed in as ${st.user.email || st.user.name}`;
       box.innerHTML = `<div><strong>Cloud sync is on</strong><small>${esc(sub)}</small></div><a class="btn" href="#/account">Manage account</a>`;
     } else {
-      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in with Google to save your characters, personas, stories, and worlds to one account.</small></div><a class="btn" href="#/account">Sign in</a>`;
+      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in to save your characters, personas, stories, and worlds to one account.</small></div><a class="btn" href="#/account">Sign in</a>`;
     }
   }
   paintSyncCallout();

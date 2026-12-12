@@ -620,6 +620,14 @@ export async function seed() {
     }
     await db.setKV("fgoAssetsSeededV1", true);
   }
+  // Built-ins that shipped without a tagline get one once, if theirs is still empty.
+  if (!(await db.getKV("taglineSeededV2", false))) {
+    for (const b of library.bots ?? []) {
+      const stored = b.tagline ? await db.get("bots", `builtin-${b.id}`) : null;
+      if (stored && !stored.tagline) await db.put("bots", { ...stored, tagline: b.tagline });
+    }
+    await db.setKV("taglineSeededV2", true);
+  }
   // One-time non-destructive backfill of bundled peak-voice anchors for built-in bots.
   if (!(await db.getKV("voiceAnchorSeededV1", false))) {
     for (const b of library.bots ?? []) {
