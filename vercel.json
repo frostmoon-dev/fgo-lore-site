@@ -80,6 +80,15 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/(icon-192|icon-512|logo|og|favicon|apple-touch-icon)\\.png",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        }
+      ]
     }
   ]
 }
