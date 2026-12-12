@@ -982,7 +982,7 @@ export async function render(main) {
       const sub = st.lastSyncedAt ? `Synced ${timeAgo(st.lastSyncedAt)} · ${st.user.email || st.user.name}` : `Signed in as ${st.user.email || st.user.name}`;
       box.innerHTML = `<div><strong>Cloud sync is on</strong><small>${esc(sub)}</small></div><a class="btn" href="#/account">Manage account</a>`;
     } else {
-      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in with Google to save your characters, personas, stories, and worlds to one account.</small></div><a class="btn" href="#/account">Sign in</a>`;
+      box.innerHTML = `<div><strong>Sync across devices</strong><small>Sign in to save your characters, personas, stories, and worlds to one account.</small></div><a class="btn" href="#/account">Sign in</a>`;
     }
   }
   paintSyncCallout();

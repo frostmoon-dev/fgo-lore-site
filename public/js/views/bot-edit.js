@@ -129,6 +129,7 @@ export async function render(main, [id]) {
       </div>
     </details>`;
 
+  document.title = `${isNew ? "New character" : `Edit ${bot.name || "character"}`} · MoonPaper`;
   main.innerHTML = `
     <div class="wrap page">
       <div class="page-head">
@@ -596,6 +597,8 @@ export async function render(main, [id]) {
       el.classList.toggle("dirty", dirty);
       el.textContent = stateText;
     }
+    // Save only stands out when there is something to save.
+    for (const btn of main.querySelectorAll('#form button[type="submit"]')) btn.classList.toggle("btn-primary", dirty || isNew);
   }
   $("#clean-dashes", main)?.addEventListener("click", () => {
     collect();

@@ -8,7 +8,7 @@ import {
   requestPasswordReset, resendConfirmation, updatePassword,
 } from "../sync.js";
 import { savePublicCreatorProfile, normalizeCreatorHandle } from "../community.js";
-import { allThemes, HEAD_FONTS, CHAT_FONTS, getLook, getCustomThemes, captureLookSnapshot } from "../looks.js";
+import { allThemes, HEAD_FONTS, CHAT_FONTS, fontShortLabel, getLook, getCustomThemes, captureLookSnapshot } from "../looks.js";
 
 const PROVIDER_META = {
   google: {
@@ -63,9 +63,9 @@ function profilesEqual(a, b) {
 function lookSummary() {
   const dark = document.documentElement.dataset.theme === "dark";
   const pal = allThemes().find((x) => x.key === getLook("palette"))?.label ?? "Dark Magic Academia";
-  const head = HEAD_FONTS.find((x) => x.key === getLook("headFont"))?.label.split(" (")[0] ?? "Marcellus";
-  const chat = CHAT_FONTS.find((x) => x.key === getLook("chatFont"))?.label.split(" (")[0] ?? "Newsreader";
-  return `${dark ? "Dark" : "Light"} · ${pal} · ${head} & ${chat}`;
+  const head = fontShortLabel(HEAD_FONTS, getLook("headFont"));
+  const chat = fontShortLabel(CHAT_FONTS, getLook("chatFont"));
+  return `${dark ? "Dark" : "Light"} · ${pal} · ${head} · ${chat}`;
 }
 
 // A password box with a show/hide button. The button only changes how the
@@ -265,7 +265,7 @@ export async function render(main) {
           <div class="auth-stats" aria-label="Library summary">
             <div class="usage-tile"><span class="usage-k">Characters</span><strong class="usage-v">${counts.bots}</strong></div>
             <div class="usage-tile"><span class="usage-k">Stories</span><strong class="usage-v">${counts.chats}</strong></div>
-            <div class="usage-tile"><span class="usage-k">Entries</span><strong class="usage-v">${counts.messages.toLocaleString()}</strong></div>
+            <div class="usage-tile"><span class="usage-k">Messages</span><strong class="usage-v">${counts.messages.toLocaleString()}</strong></div>
             <div class="usage-tile"><span class="usage-k">Personas</span><strong class="usage-v">${counts.personas}</strong></div>
           </div>
         </div>

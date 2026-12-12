@@ -209,8 +209,11 @@ async function route() {
     await swap();
     main.firstElementChild?.classList.add("route-in");
   }
-  if (fromNav || document.activeElement === document.body) main.focus({ preventScroll: true });
+  // On the first page load focus stays at the top, so Tab reaches the skip link and nav first.
+  if (fromNav || (!firstRoute && document.activeElement === document.body)) main.focus({ preventScroll: true });
   const heading = $("h1", main)?.textContent?.trim() || document.title;
+  // Pages that don't name themselves take their heading as the tab title.
+  if (document.title === "MoonPaper" && $("h1", main)) document.title = `${heading} · MoonPaper`;
   if (fromNav && heading) announceRoute(heading);
 }
 

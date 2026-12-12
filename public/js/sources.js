@@ -42,8 +42,8 @@ export async function openSourcePicker({
     <div class="dialog-body canon-dialog">
       <h2>${esc(title)}</h2>
       <p class="hint">${esc(intro)} Searches use DeepSeek (about a tenth of a cent each).</p>
-      ${conn ? "" : `<div class="note" role="note">Web search uses DeepSeek. Add a DeepSeek connection with its key on the
-        <a href="#/connection">Connection page</a>. You can keep chatting with any other connection; search picks the DeepSeek one by itself.</div>`}
+      ${conn ? "" : `<div class="note" role="note">${icon("info")}<span>Web search uses DeepSeek. Add a DeepSeek connection with its key on the
+        <a href="#/connection">Connection page</a>. You can keep chatting with any other connection; search picks the DeepSeek one by itself.</span></div>`}
       <form class="canon-search" id="canon-search">
         <div class="field grow">
           <label for="canon-q">Search for</label>

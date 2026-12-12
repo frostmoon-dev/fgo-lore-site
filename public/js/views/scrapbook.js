@@ -30,7 +30,8 @@ export async function render(main, [id]) {
   // ---- Gather ----
   const messages = list.reduce((n, c) => n + c.messages.length, 0);
   const first = Math.min(...list.map((c) => c.createdAt ?? c.messages[0]?.at ?? Date.now()), Date.now());
-  const days = Math.max(1, Math.round((Date.now() - first) / DAY));
+  // Whole days since the first entry; under one day reads as "today".
+  const days = Math.floor((Date.now() - first) / DAY);
   const pinned = list.flatMap((c) => c.messages.filter((m) => m.pinned).map((m) => ({ c, m, at: m.at ?? 0 })));
   const thoughts = list.flatMap((c) => c.messages
     .filter((m) => m.role === "assistant" && (m.botId ?? bot.id) === bot.id && m.meta?.[m.swipeIndex ?? 0]?.thought)
@@ -145,7 +146,7 @@ export async function render(main, [id]) {
             <h1>${esc(bot.name)}</h1>
             ${bot.tagline ? `<p class="dossier-tagline">${esc(bot.tagline)}</p>` : ""}
             <p class="lead">${list.length
-              ? `${list.length} timeline${list.length === 1 ? "" : "s"} · ${messages.toLocaleString()} entr${messages === 1 ? "y" : "ies"} · together since ${when(first)} (${days} day${days === 1 ? "" : "s"})`
+              ? `${list.length} timeline${list.length === 1 ? "" : "s"} · ${messages.toLocaleString()} entr${messages === 1 ? "y" : "ies"} · together since ${when(first)} (${days < 1 ? "today" : `${days} day${days === 1 ? "" : "s"}`})`
               : "No memories kept yet. Step into a story to start filling this dossier."}</p>
           </div>
         </div>
