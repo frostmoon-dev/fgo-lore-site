@@ -1,7 +1,7 @@
 // Explore: MoonPaper Community Bot Hub (#/explore)
 // Browse, search, filter, like, and import characters published by creators.
 import { getSettings } from "../store.js";
-import { initSync, getSyncState } from "../sync.js";
+import { getSyncState } from "../sync.js";
 import {
   listPublishedBots, listFeaturedCreators, toggleBotLike, importPublishedBotToSanctuary,
 } from "../community.js";
@@ -71,11 +71,7 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Explore</h1>
-          <p class="lead">Characters and worlds shared by MoonPaper creators. Add any character to your Sanctuary in one click.</p>
-        </div>
-        <div class="actions">
-          <a class="btn" href="#/studio">${icon("sparkles")} Creator Studio</a>
-          <a class="btn btn-primary" href="#/bot/new">Create character</a>
+          <p class="lead">Characters other people have shared. Add one to your Sanctuary to start a story.</p>
         </div>
       </div>
 
@@ -106,11 +102,12 @@ export async function render(main) {
         <div class="comm-active-filters" id="comm-active-filters" hidden></div>
       </section>
 
-      <div id="comm-creators-slot"></div>
       <div id="comm-grid-slot" aria-live="polite"></div>
       <div class="actions comm-more-wrap" id="comm-more-wrap" hidden>
         <button type="button" class="btn" id="comm-load-more">Load more characters</button>
       </div>
+      <div id="comm-creators-slot"></div>
+      <p class="hint comm-share-note">Made a character you'd like others to meet? <a href="#/studio">Share it from Creator Studio</a>.</p>
     </div>`;
 
   const gridSlot = $("#comm-grid-slot", main);
@@ -172,12 +169,9 @@ export async function render(main) {
           <p>${query || tag
             ? "Try a broader search or clear the tag filter."
             : narrowed
-              ? `${ratingHint} Or be the first to share one here.`
-              : "Be the first bot creator to share a character with the MoonPaper community."}</p>
-          <div class="actions">
-            ${query || tag ? `<button type="button" class="btn" id="comm-reset-filters">Clear filters</button>` : ""}
-            <a class="btn btn-primary" href="#/studio">Publish from Creator Studio</a>
-          </div>
+              ? ratingHint
+              : "Nobody has shared a character yet."}</p>
+          ${query || tag ? `<div class="actions"><button type="button" class="btn" id="comm-reset-filters">Clear filters</button></div>` : ""}
         </div>`;
       $("#comm-reset-filters", gridSlot)?.addEventListener("click", () => {
         query = "";
@@ -195,13 +189,12 @@ export async function render(main) {
 
   async function loadCreators() {
     try {
-      const [res, st] = await Promise.all([listFeaturedCreators(), initSync()]);
+      const res = await listFeaturedCreators();
       if (!res.configured || !res.creators?.length) { creatorsSlot.innerHTML = ""; return; }
       creatorsSlot.innerHTML = `
-        <section class="comm-creators-strip" aria-label="Active creators">
+        <section class="comm-creators-strip" aria-labelledby="comm-creators-title">
           <div class="comm-strip-head">
-            <h2 class="sub">Creators</h2>
-            ${st.user ? `<a class="link-btn" href="#/studio">Your Studio</a>` : `<a class="link-btn" href="#/account">Become a creator</a>`}
+            <h2 class="sub" id="comm-creators-title">Shared by</h2>
           </div>
           <div class="comm-creator-chips">
             ${res.creators.slice(0, 12).map((c) => `
