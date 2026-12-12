@@ -27,8 +27,6 @@
   .kit-row { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
   .kit-sizes > * { flex: none; }
   .kit-sub { padding-top: var(--s6); }
-  .kit-glyph { margin: 0; display: grid; justify-items: center; gap: var(--s2); width: 64px; }
-  .kit-glyph figcaption { font-size: var(--t-xs); color: var(--muted); }
   .kit-caption { margin-top: var(--s2); font-size: var(--t-xs); color: var(--muted); }
   .kit-code { margin-top: var(--s5); padding: var(--s4); overflow-x: auto; border: 1px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: var(--t-sm); line-height: 1.6; white-space: pre; }
 </style>
@@ -59,15 +57,9 @@
   </header>
 
   <section class="kit-section" aria-labelledby="kit-card">
-    <h2 id="kit-card">1 · Character card</h2>
-    <p>Portrait, name bar and class slot. Cards without a picture show the first letter. A class without its own glyph shows a short code.</p>
+    <h2 id="kit-card">1 · Bot card</h2>
+    <p>Picture, name and a one-line tagline. Cards without a picture show the first letter; long taglines stop after two lines.</p>
     <div class="ui-card-grid" id="kit-cards"></div>
-
-    <div class="kit-section kit-sub">
-      <h2>Class slot glyphs</h2>
-      <p>Original line drawings. Any other class (Moon Cancer, Avenger…) shows a short code, as on the BB card.</p>
-      <div class="kit-row" id="kit-glyphs"></div>
-    </div>
 
     <div class="kit-section kit-sub">
       <h2>Sizes</h2>
