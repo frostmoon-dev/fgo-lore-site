@@ -430,22 +430,21 @@ function paintAccount(st = getSyncState()) {
   const customAvatar = safeImgSrc(p.avatar || "");
 
   if (!st.user) {
-    if (customName || customAvatar) {
-      const shownName = customName || "Profile";
-      const initial = esc(shownName.charAt(0).toUpperCase());
-      el.classList.add("is-signed-in");
-      el.innerHTML = `<span class="account-pic">${customAvatar ? `<img src="${esc(customAvatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}</span><span class="account-label">${esc(shownName.split(" ")[0])}</span>`;
-      el.setAttribute("aria-label", `${shownName}, local profile. Open profile and sync settings.`);
-      el.title = `${shownName} · Local profile`;
-      const img = $(".account-pic img", el);
-      img?.addEventListener("error", () => {
-        img.replaceWith(Object.assign(document.createElement("span"), { className: "account-monogram", textContent: initial }));
-      });
+    // Signed out: one plain "Sign in" button, with its label on every screen size.
+    // The profile belongs to an account, so a local name or picture is not shown here.
+    const ico = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>`;
+    el.classList.remove("is-signed-in");
+    if (st.configured || !st.ready) {
+      el.classList.add("is-guest");
+      el.innerHTML = `${ico}<span class="account-label">Sign in</span>`;
+      el.setAttribute("aria-label", "Sign in");
+      el.title = "Sign in to keep your characters and stories on every device";
     } else {
-      el.classList.remove("is-signed-in");
-      el.innerHTML = `<svg class="account-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span class="account-label">Profile</span>`;
-      el.setAttribute("aria-label", "Edit profile or sign in to sync across devices");
-      el.title = "Profile & cloud sync";
+      // This deployment has no accounts: the button opens the local profile.
+      el.classList.remove("is-guest");
+      el.innerHTML = `${ico}<span class="account-label">Profile</span>`;
+      el.setAttribute("aria-label", "Profile");
+      el.title = "Profile";
     }
     if (foot) foot.textContent = "Your characters, stories, and keys stay in this browser.";
     scheduleNavSync();
@@ -457,6 +456,7 @@ function paintAccount(st = getSyncState()) {
   const initial = esc(shownName.trim().charAt(0).toUpperCase() || "?");
   const dotCls = st.status === "syncing" ? "is-syncing" : st.status === "error" ? "is-bad" : st.status === "offline" ? "is-warn" : "is-ok";
   const statusWord = st.status === "syncing" ? "Syncing" : st.status === "error" ? "Sync issue" : st.status === "offline" ? "Offline" : "Synced";
+  el.classList.remove("is-guest");
   el.classList.add("is-signed-in");
   el.innerHTML = `<span class="account-pic">${shownAvatar ? `<img src="${esc(shownAvatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="account-monogram" aria-hidden="true">${initial}</span>`}<span class="account-dot ${dotCls}" aria-hidden="true"></span></span><span class="account-label">${esc(shownName.split(" ")[0])}</span>`;
   el.setAttribute("aria-label", `${shownName}, ${statusWord}. Open profile and sync settings.`);
