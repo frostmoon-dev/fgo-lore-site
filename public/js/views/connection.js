@@ -9,7 +9,7 @@ const GUIDES = [
       `Go to ${ext("https://pawan.krd", "pawan.krd")}, create an account, and verify your email.`,
       "Open <strong>API Keys</strong> in your dashboard, create a key, and copy it.",
       "Press <strong>Set up Pawan.Krd</strong> below and paste the key into <strong>API key</strong>.",
-      "Press <strong>Load list</strong> and pick a model.",
+      "Press <strong>Load list</strong> and pick a CosmosRP model. In Prompt craft, choose the matching CosmosRP preset.",
     ],
     note: "Pawan.Krd is a third-party service. Its limits and models change, so check its site if a step looks different." },
   { id: "deepseek", name: "DeepSeek", label: "DeepSeek (cheap, paid)",

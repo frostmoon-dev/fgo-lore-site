@@ -170,6 +170,27 @@ await test("built-in model presets are added once, and a deleted one stays delet
   assert(!r.after.includes("builtin-deepseek") && r.after.includes("builtin-gemini"), `after delete: ${r.after}`);
 });
 
+await test("an unedited old Pawan.Krd preset is replaced by the CosmosRP ones; an edited one stays", async (page) => {
+  await open(page, "#/prompt");
+  const r = await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    const { db } = await import("/js/db.js");
+    const oldMain = "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
+      "Stay in character. React to {{user}}'s last message and keep each reply to one to three paragraphs.\n" +
+      "Describe {{char}}'s actions and surroundings, and give {{char}} something to say.\n" +
+      "Never write {{user}}'s words, actions or feelings. Never mention being an AI.";
+    const base = (await store.getPresets()).filter((p) => !p.id.startsWith("builtin-cosmosrp"));
+    await db.setKV("presets", [...base, { ...store.DEFAULT_PRESET, id: "builtin-pawan", name: "Pawan.Krd", main: oldMain, builtin: true }]);
+    await db.setKV("presetSeeds", (await db.getKV("presetSeeds", [])).filter((id) => !id.startsWith("builtin-cosmosrp")));
+    const untouched = (await store.getPresets()).map((p) => p.id);
+    await db.setKV("presets", [...base, { ...store.DEFAULT_PRESET, id: "builtin-pawan", name: "Pawan.Krd", main: oldMain + " Edited.", builtin: true }]);
+    const edited = (await store.getPresets()).map((p) => p.id);
+    return { untouched, edited };
+  });
+  assert(!r.untouched.includes("builtin-pawan") && r.untouched.includes("builtin-cosmosrp-4") && r.untouched.includes("builtin-cosmosrp-4-pro"), `untouched: ${r.untouched}`);
+  assert(r.edited.includes("builtin-pawan"), `edited: ${r.edited}`);
+});
+
 await test("OpenAI reasoning models get max_completion_tokens and no temperature", async (page) => {
   await open(page);
   const sent = [];
