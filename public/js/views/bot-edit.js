@@ -1,4 +1,4 @@
-import { bots, lore, newBot, newLorebook, getSettings, getLorebooks, saveLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
+import { bots, lore, newBot, newLorebook, getSettings, getActiveConnection, getLorebooks, saveLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
 import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { estimateTokens } from "../prompt.js";
 import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
@@ -84,11 +84,14 @@ export async function render(main, [id]) {
   const exprCount = Object.values(bot.expressions).filter(Boolean).length;
   const anchorCount = bot.character_voice_anchor.length;
   const altCount = bot.altGreetings.length;
+  // New people often have no AI connection yet, so drafting is offered, not put first.
+  const noConnection = !(await getActiveConnection());
 
   const quickStartHTML = `
-    <details class="more" id="idea-box" ${isNew && !pasting ? "open" : ""}>
+    <details class="more" id="idea-box">
       <summary>Start from an idea</summary>
       <div class="form-grid" style="margin-top:var(--s3)">
+        ${noConnection ? `<p class="hint">Drafting needs an AI connection. <a href="#/connection">Set one up</a>, or fill in the fields below yourself.</p>` : ""}
         <div class="segmented" role="radiogroup" aria-label="Kind of character">
           <label><input type="radio" name="idea-kind" value="original" checked><span>Original</span></label>
           <label><input type="radio" name="idea-kind" value="story"><span>From a story</span></label>
@@ -139,13 +142,12 @@ export async function render(main, [id]) {
       </div>
       <form class="editor-layout" id="form" novalidate>
         <div class="form-grid">
-          ${isNew || pasting ? `<div class="card">${quickStartHTML}</div>` : `
-            <div class="card card-tight">
-              <details class="more" id="quickstart-wrap">
-                <summary>Import, paste, or draft with AI</summary>
-                <div class="form-grid" style="margin-top:var(--s3)">${quickStartHTML}</div>
-              </details>
-            </div>`}
+          <div class="card card-tight">
+            <details class="more" id="quickstart-wrap" ${pasting ? "open" : ""}>
+              <summary>Import, paste, or draft with AI</summary>
+              <div class="form-grid" style="margin-top:var(--s3)">${quickStartHTML}</div>
+            </details>
+          </div>
 
           <div class="card">
             <h2 class="card-title">Identity</h2>
