@@ -14,9 +14,11 @@
      (soft/flat) and data-corners. */
 :root {
   /* Base palette: Paper, light. */
-  --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Piazzolla", "Marcellus", Georgia, "Times New Roman", serif;
-  --chat-font: "Newsreader", Georgia, "Times New Roman", serif;
+  /* Default fonts (keep in step with DEFAULTS in looks.js): Atkinson Hyperlegible
+     for the interface, Instrument Serif for headings, Source Serif 4 for stories. */
+  --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --chat-font: "Source Serif 4", Georgia, "Times New Roman", serif;
   --mono: "Courier Prime", ui-monospace, "SF Mono", Consolas, monospace;
   --s1: 4px;
   --s2: 8px;

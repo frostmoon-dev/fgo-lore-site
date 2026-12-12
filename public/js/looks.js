@@ -9,10 +9,10 @@ const gf = (spec) => `https://fonts.googleapis.com/css2?family=${spec}&display=s
 const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-// Instrument Serif, Marcellus, Piazzolla, Newsreader, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are preloaded in index.html.
+// Instrument Serif, Marcellus, Piazzolla, Newsreader, Source Serif 4, Source Sans 3, Courier Prime and Atkinson Hyperlegible Next are preloaded in index.html.
 export const CHAT_FONTS = [
   { key: "newsreader", label: "Archival Book (Newsreader)", group: "Serif", stack: `"Newsreader", ${SERIF}` },
-  { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
+  { key: "sourceserif", label: "Transitional Press (Source Serif 4)", group: "Serif", stack: `"Source Serif 4", ${SERIF}` },
   { key: "literata", label: "Novel Serif (Literata)", group: "Serif", stack: `"Literata", ${SERIF}`, href: gf("Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500") },
   { key: "garamond", label: "Archival Print (EB Garamond)", group: "Serif", stack: `"EB Garamond", Garamond, ${SERIF}`, href: gf("EB+Garamond:ital,wght@0,400..600;1,400..600") },
   { key: "vollkorn", label: "Book Prose (Vollkorn)", group: "Serif", stack: `"Vollkorn", ${SERIF}`, href: gf("Vollkorn:ital,wght@0,400..600;1,400..500") },
@@ -37,7 +37,7 @@ export const HEAD_FONTS = [
   { key: "marcellus", label: "Marcellus (classical flared serif)", stack: `"Marcellus", "Piazzolla", ${SERIF}` },
   { key: "piazzolla", label: "Piazzolla (literary press serif)", stack: `"Piazzolla", ${SERIF}` },
   { key: "baskervville", label: "Baskervville (engraved print serif)", stack: `"Baskervville", ${SERIF}`, href: gf("Baskervville:ital@0;1") },
-  { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}`, href: gf("Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..500") },
+  { key: "sourceserif", label: "Source Serif 4 (editorial serif)", stack: `"Source Serif 4", ${SERIF}` },
   { key: "alegreya", label: "Alegreya (calligraphic literary)", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
   { key: "bodoni", label: "Bodoni Moda (high-contrast Didone)", stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
@@ -230,10 +230,29 @@ export const TEXTURES = [["fgo", "Ruled"], ["subtle", "Faint"], ["clean", "Clean
 export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
 export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
 
-// What a browser gets when it has saved nothing (keep in step with theme-init.js).
-const DEFAULTS = { palette: "nightshade", chatFont: "newsreader", siteFont: "sourcesans", headFont: "piazzolla", corners: "soft", accent: "" };
+// What a browser gets when it has saved nothing (keep in step with theme-init.js and the
+// font tokens at the top of style.css). A white accent, picked per mode by accentVars.
+const DEFAULTS = { palette: "nightshade", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", corners: "round", accent: "#ffffff" };
+// Stored for "Use theme's own" accent, since leaving the key unset now means the default accent.
+const NO_ACCENT = "none";
 const PREF_DEFAULTS = {
   theme: "dark",
+  textSize: "sm",
+  chatTextSize: "sm",
+  chatLayout: "chat",
+  chatActions: "italic",
+  chatQuotes: "tint",
+  chatNarration: "show",
+  chatPic: "sm",
+  measure: "compact",
+  textures: "fgo",
+  surfaceStyle: "soft",
+  avatarShape: "circle",
+  chatDensity: "cozy",
+};
+// What the stylesheet draws with no data attribute. Any other value sets the attribute,
+// even when it is the default above.
+const PREF_CSS_BASE = {
   textSize: "md",
   chatTextSize: "md",
   chatLayout: "chat",
@@ -243,7 +262,6 @@ const PREF_DEFAULTS = {
   chatPic: "lg",
   measure: "balanced",
   textures: "clean",
-  surfaceStyle: "soft",
   avatarShape: "circle",
   chatDensity: "balanced",
 };
@@ -610,9 +628,9 @@ export function setPref(key, value) {
   }
   const attr = PREF_DATA_ATTR[key];
   if (attr) {
-    // The stylesheet's own default is "no attribute"; the surface default is
-    // Neomorphic, which the stylesheet only draws with the attribute set.
-    if (next === def && key !== "surfaceStyle") delete root.dataset[attr];
+    // No attribute means the stylesheet's base value; the surface style is only drawn
+    // with the attribute set.
+    if (key !== "surfaceStyle" && next === PREF_CSS_BASE[key]) delete root.dataset[attr];
     else root.dataset[attr] = next;
   }
 }
@@ -657,10 +675,7 @@ export function captureLookSnapshot() {
 
 export function applyLookSnapshot(snap) {
   if (!snap || typeof snap !== "object") return;
-  const saveLookKey = (k, v) => {
-    const clean = k === "palette" ? resolvePaletteKey(v) : v;
-    try { !clean || clean === DEFAULTS[k] ? localStorage.removeItem(k) : localStorage.setItem(k, clean); } catch { /* private mode */ }
-  };
+  const saveLookKey = (k, v) => storeLook(k, k === "palette" ? resolvePaletteKey(v) : v);
   for (const k of Object.keys(DEFAULTS)) {
     if (k in snap) saveLookKey(k, snap[k]);
   }
@@ -679,6 +694,7 @@ export function getLook(key) {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return DEFAULTS[key];
+    if (key === "accent" && raw === NO_ACCENT) return "";
     if (key === "palette") return resolvePaletteKey(raw);
     if ((key === "chatFont" || key === "siteFont" || key === "headFont") && LEGACY_FONT_KEY[raw]) {
       return LEGACY_FONT_KEY[raw];
@@ -687,9 +703,18 @@ export function getLook(key) {
   } catch { return DEFAULTS[key]; }
 }
 
+// Saves one look key; the default is stored as "unset". An empty accent means the
+// theme's own accent, which is not the default, so it is stored as NO_ACCENT.
+function storeLook(key, clean) {
+  try {
+    if (key === "accent" && !clean) localStorage.setItem(key, NO_ACCENT);
+    else if (!clean || clean === DEFAULTS[key]) localStorage.removeItem(key);
+    else localStorage.setItem(key, clean);
+  } catch { /* private mode */ }
+}
+
 export function setLook(key, value) {
-  const clean = key === "palette" ? resolvePaletteKey(value) : value;
-  try { !clean || clean === DEFAULTS[key] ? localStorage.removeItem(key) : localStorage.setItem(key, clean); } catch { /* private mode */ }
+  storeLook(key, key === "palette" ? resolvePaletteKey(value) : value);
   applyLooks();
 }
 
