@@ -1,36 +1,19 @@
-/* MoonPaper design system — Dark Magic Academia Edition.
-   - Spacing: 4px base, used in steps of 4 and 8 only (--s1 … --s9).
-   - Type: Marcellus (classical flared serif) for display headings,
-     Newsreader (optical-size book serif) for reading prose, Source Sans 3
-     (humanist UI sans) for controls & metadata, Courier Prime for indices/code.
-   - Shape: architectural bookish geometry (4px–8px corners), circular brass-rimmed
-     avatars, sky-lit top-down lighting, and subtle cotton-paper grain.
-   - Colour: Warm Obsidian (#0E0C0B), Dark Espresso (#161311), Aged Ivory (#EAE1D0),
-     Antique Brass (#C4A265), and Deep Oxblood (#7A2E3A), plus a warm daylight
-     parchment counterpart and all optional palettes in Settings. */
+/* MoonPaper stylesheet.
+   Order: tokens and palettes, base elements, components (header, pages,
+   buttons, surfaces, forms, chat, …), later feature sections, and last the
+   Subtle surface style, which is the default look; data-surface="flat" on
+   <html> turns it off.
+   - Spacing: 4px steps (--s1 … --s9).
+   - Type: sizes in rem (--t-xs … --t-2xl) so the text-size setting (html
+     font-size) scales them. Font tokens: --font (UI), --font-display
+     (headings), --chat-font (story text) and --mono.
+   - Colour: each palette sets a few core tokens (--bg, --surface, --ink,
+     --accent, --spark …); lines, tints and shadows are mixed from them with
+     color-mix(), so no palette's colours leak into another.
+   - Switches on <html>: data-theme (light/dark), data-palette, data-surface
+     (soft/flat) and data-corners. */
 :root {
-  /* Type ramp in rem, so the text-size setting (html font-size) scales it. */
-  /* 12 */
-  /* 13 */
-  /* 14 */
-  /* 15 */
-  /* 17 — generous book-prose size */
-  /* 20 — Piazzolla optical balance */
-  /* 26 */
-  /* 38 */
-  /* Bookish architectural geometry (4px–8px); Soft and Round remain selectable in Settings. */
-  /* archival chips, code, index tags */
-  /* buttons, inputs, composer, rows */
-  /* folio cards, dialogs */
-  /* architectural buttons, chips, segmented controls */
-  /* concentric inner pills inside segmented/nav/badges */
-  /* ========================================================================
-     1. Default Theme — Dark Magic Academia (Warm Cotton Parchment / Obsidian)
-     All derived structural tokens (--bg-desk, --line-*, --accent-soft)
-     compute from each theme's core tokens
-     via color-mix() so no palette ever leaks brass or oxblood into another.
-     ======================================================================== */
-  /* Auto-derived structural tokens (re-evaluated cleanly per theme via color-mix) */
+  /* Base palette: Paper, light. */
   --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Piazzolla", "Marcellus", Georgia, "Times New Roman", serif;
   --chat-font: "Newsreader", Georgia, "Times New Roman", serif;
@@ -46,21 +29,22 @@
   --s9: 96px;
   --page: 1080px;
   --measure: 680px;
-  --t-xs: .75rem;
-  --t-sm: .8125rem;
-  --t-ui: .875rem;
-  --t-base: .9375rem;
-  --t-md: 1.0625rem;
-  --t-lg: 1.25rem;
-  --t-xl: 1.625rem;
-  --t-2xl: 2.375rem;
+  --t-xs: .75rem;      /* 12px */
+  --t-sm: .8125rem;    /* 13px */
+  --t-ui: .875rem;     /* 14px */
+  --t-base: .9375rem;  /* 15px */
+  --t-md: 1.0625rem;   /* 17px, story text */
+  --t-lg: 1.25rem;     /* 20px */
+  --t-xl: 1.625rem;    /* 26px */
+  --t-2xl: 2.375rem;   /* 38px */
   --lh-tight: 1.15;
   --lh-ui: 1.5;
   --lh-read: 1.72;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-pill: 6px;
+  /* Corners for the Sharp setting; data-corners="soft" or "round" rounds them. */
+  --r-sm: 4px;   /* chips, code, tags */
+  --r-md: 6px;   /* buttons, inputs, composer, rows */
+  --r-lg: 8px;   /* cards, dialogs */
+  --r-pill: 6px; /* segmented controls, chips */
   /* Measured masthead height (one row; two rows at 421–700px; compact row at ≤420px). */
   --header-h: 65px;
   --r-pill-inner: 2px; /* r-pill minus the 4px track padding, so nested arcs stay concentric */
@@ -194,7 +178,7 @@
 
 /* 1b. Nightshade (default) — dusk violet, rose-pale ink and antique gold.
    The site's default look: Instrument Serif headings, round corners and the
-   Neomorphic surface are its defaults too (see theme-init.js and looks.js). */
+   Subtle surface are its defaults too (see theme-init.js and looks.js). */
 :root[data-palette="nightshade"] {
   --bg: #efebf2;
   --surface: #f8f5f9;
@@ -597,7 +581,7 @@ small { font-size: var(--t-sm); }
 .wrap { width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 var(--s5); }
 @media (max-width: 600px) { .wrap { padding: 0 var(--s4); } }
 
-/* ---------- Header (Translucent Obsidian Study Masthead) ---------- */
+/* ---------- Header ---------- */
 .site-header {
   position: sticky;
   top: 0;
@@ -744,7 +728,7 @@ h2.sub {
   h2.sub { margin: var(--s6) 0 var(--s4); }
 }
 
-/* ---------- Buttons (Matte Letterpress Ink & Archival Linen Surface) ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   height: 40px; padding: 0 var(--s4); border-radius: var(--r-pill);
@@ -927,7 +911,7 @@ h2.sub {
   :is(dialog, .dice-pick) .segmented span { padding: 0 var(--s1); font-size: var(--t-sm); }
 }
 
-/* ---------- Surfaces (Quiet Matte Paper Folios) ---------- */
+/* ---------- Surfaces ---------- */
 .card {
   background-color: var(--surface);
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
@@ -1050,7 +1034,7 @@ button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color:
 .list-item .avatar-link, .chat-sidebar-bot .avatar-link { align-self: center; }
 .avatar-link .avatar { transition: box-shadow var(--dur) var(--ease); }
 
-/* ---------- Forms (Inset Archival Index Fields) ---------- */
+/* ---------- Forms ---------- */
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 .form-grid > * { min-width: 0; }
 .form-row { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(208px, 1fr)); }
@@ -1733,7 +1717,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   .composer-box { padding: var(--s2) var(--s2) var(--s2) var(--s3); flex-wrap: wrap; row-gap: 0; }
 }
 
-/* ---------- Worlds / Lore (Unified Archival Folio) ---------- */
+/* ---------- Worlds and lore ---------- */
 .lore-layout {
   display: grid; gap: 0; grid-template-columns: 264px minmax(0, 1fr); align-items: stretch;
   background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: var(--r-lg);
@@ -1892,7 +1876,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .chat-main > *:not(.chat-bg):not(.chat-ambience) { position: relative; z-index: 2; }
 .chat-main.has-bg .chat-topbar, .chat-main.has-bg .composer { background-color: color-mix(in srgb, var(--bg) 92%, transparent); }
 
-/* ---------- Read mode (Stillness Mode) ----------
+/* ---------- Read mode ----------
    For reading in company: only the story folio and the box you type in. No header,
    chat list, top bar, names, pictures, bubbles, tools or tags. The button in the
    box (or Alt+B) brings everything back. Notes that need you, like a missing
@@ -3071,13 +3055,13 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   .jump-bottom { height: 40px; }
 }
 
-/* ---------- Dark Magic Academia: Open Dossier Hero, Archival Ledger, Living Dossier, Stage, Turning Point Cards ---------- */
+/* ---------- Featured character, story list, character card, chat stage, turning points ---------- */
 
 .sanctuary-kicker {
   display: inline-block; font-family: var(--font); font-size: var(--t-sm); color: var(--muted);
 }
 
-/* Featured Open Dossier / Folio centerpiece: compact horizontal 3-column dossier with brass double border. */
+/* Featured character: three-column card with a double border. */
 .sanctuary-hero {
   position: relative;
   display: grid;
@@ -3151,7 +3135,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 }
 .setup-ribbon .grow { flex: 1; min-width: 0; }
 
-/* Archival correspondence & open stories ledger: quiet #1E1A17 hover wash + brass hairline reveal. */
+/* Stories list: hover wash and hairline. */
 .letters-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s5);
 }
@@ -3195,7 +3179,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   #recent-list .list-item:hover { background-color: var(--raised); border-bottom-color: var(--line-strong); }
 }
 
-/* Living Character Dossier (clean hairline ledger rows inside card) */
+/* Character card: ruled rows inside the card. */
 .dossier-tagline {
   font-size: var(--t-md); color: var(--narration); margin: 4px 0 6px;
 }
@@ -3219,7 +3203,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 
-/* Visual Novel Character Stage (optional live portrait beside chat) */
+/* Character stage: optional portrait beside the chat. */
 .chat-stage { display: none; }
 :root[data-chat-stage="on"] .chat-layout { grid-template-columns: 264px minmax(0, 1fr) 268px; }
 :root[data-chat-stage="on"][data-chat-sidebar="hidden"] .chat-layout { grid-template-columns: minmax(0, 1fr) 304px; }
@@ -3319,12 +3303,12 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 }
 :root[data-chat-read="on"] .chat-stage { display: none !important; }
 
-/* Distraction-free Chat reading room: calm obsidian canvas, zero ornamental clutter. */
+/* Chat page: plain canvas. */
 body.in-chat .chat-main { background: var(--bg); }
 body.in-chat .chat-log { background: var(--bg); }
 body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 
-/* Letterpress Turning Point Cards (pure typography, no icon medallions) */
+/* Turning point cards: type only, no icons. */
 .fate-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
 .fate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 .fate-grid.is-all {
@@ -3407,7 +3391,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   overflow: hidden;
 }
 
-/* Portrait framing for FGO character crops (keep crowns, ribbons & eyes well-framed) */
+/* Portrait crops: keep heads and faces in frame. */
 .bot-card .portrait img,
 .sanctuary-hero .avatar img,
 .stage-portrait img,
@@ -3416,7 +3400,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   object-position: 50% 18%;
 }
 
-/* Compact inline button row utility (e.g., card utilities, place background picker) */
+/* Inline button row. */
 .archive-btn-row {
   display: flex;
   flex-wrap: wrap;
@@ -3426,10 +3410,10 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 }
 
 /* ==========================================================================
-   User Profile Hub, Saved Custom Looks & Deeper Study Customizations
+   Profile, saved looks and reading options
    ========================================================================== */
 
-/* 1. User-controlled reading width, surface texture intensity, avatar frame & chat spacing */
+/* Reading width, texture, avatar frame and chat spacing. */
 :root[data-measure="compact"] { --measure: 600px; }
 :root[data-measure="wide"] { --measure: 780px; }
 
@@ -3450,7 +3434,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 }
 
 
-/* 2. Profile Folio Card & Live Editor (#/account) */
+/* Profile card and editor (#/account). */
 .profile-folio {
   padding: 0;
   overflow: hidden;
@@ -3630,7 +3614,7 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
   gap: var(--s3);
 }
 
-/* 3. Saved Custom Looks (Settings → Appearance) */
+/* Saved looks (Settings → Appearance). */
 
 @media (max-width: 640px) {
   .profile-banner { height: 128px; }
@@ -3642,10 +3626,10 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
 }
 
 /* ==========================================================================
-   UX Laws Compliance, Symmetry & Ergonomics (v40 — preserves FGO theme)
+   Layout fixes: header, composer, page head, tabs, navigation
    ========================================================================== */
 
-/* 1. Global Header: one model indicator in chat & symmetrical masthead controls */
+/* Header: one model label in chat; header controls line up. */
 body.in-chat .header-status { display: none !important; }
 .nav-pair[hidden] { display: none !important; }
 
@@ -3658,7 +3642,7 @@ body.in-chat .header-status { display: none !important; }
   .palette-btn { width: 36px; height: 36px; padding: 0; gap: 0; }
 }
 
-/* 2. Fitts's Law & Composer Symmetry */
+/* Composer: matching control sizes. */
 
 @media (min-width: 1181px) {
   .chat-topbar .tool-btn { width: auto; height: 36px; padding: 0 var(--s3); gap: var(--s2); }
@@ -3675,7 +3659,7 @@ body.in-chat .header-status { display: none !important; }
 .home-story-acts { gap: 8px; }
 .home-story-acts .btn-danger { aspect-ratio: 1; padding: 0; }
 
-/* 3. Balanced Page Header & Hairline Clearance */
+/* Page heading spacing. */
 
 @media (max-width: 600px) {
   
@@ -3692,7 +3676,7 @@ body.in-chat .header-status { display: none !important; }
   }
 }
 
-/* 4. Base Settings Tabbar + Mobile Masthead, Symmetric 4-Column Nav & Mobile Settings Tabs */
+/* Settings tabs, phone header, four-column nav, phone settings tabs. */
 
 @media (max-width: 700px) {
   
@@ -3775,7 +3759,7 @@ body.in-chat .header-status { display: none !important; }
   .header-account.is-signed-in .account-monogram { width: 24px; height: 24px; }
 }
 
-/* ---------- Adaptive hamburger navigation (activates whenever links cannot fit cleanly) ---------- */
+/* ---------- Menu button navigation (used when the links do not fit) ---------- */
 .nav-menu-btn {
   border: 1px solid var(--nav-line, var(--line));
 }
@@ -3788,7 +3772,7 @@ body.in-chat .header-status { display: none !important; }
   color: var(--nav-active-ink, var(--ink));
 }
 
-/* Hidden off-flow probe used briefly during resize/font measurement (zero visual flicker) */
+/* Hidden probe used to measure the links on resize. */
 .site-header.is-nav-measuring .main-nav {
   display: block !important;
   position: absolute !important;
@@ -3865,7 +3849,7 @@ body.in-chat .header-status { display: none !important; }
   padding-inline: var(--s4);
 }
 
-/* Ensure hamburger drawer still opens cleanly when tapped inside a mobile chat */
+/* The menu still opens when tapped inside a phone chat. */
 body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: block; }
 
 @media (pointer: coarse) {
@@ -3891,7 +3875,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   
 }
 
-/* 5. Clean unified tabbars & Sanctuary disclosures (Hick's, Miller's & Symmetry) */
+/* Tab bars and Sanctuary disclosures. */
 .ux-tabbar {
   display: flex;
   flex-wrap: wrap;
@@ -3933,7 +3917,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   color: var(--ink);
 }
 
-/* 6. View-specific alignment & symmetry polish */
+/* Per-page alignment. */
 .toolbar #tags-toggle {
   height: 40px;
   padding-inline: var(--s3);
@@ -3963,7 +3947,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
 }
 .form-grid > .archive-btn-row { margin-top: calc(var(--s2) * -1); }
 
-/* 7. Full-row clickable Search & Personas targets (Fitts's Law) */
+/* Whole-row targets in Search and Personas. */
 
 .search-hit .hit-link {
   color: var(--ink);
@@ -4008,7 +3992,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   white-space: normal;
 }
 
-/* 8. Quiet message telemetry (Readability & Cognitive Load) */
+/* Quiet message details. */
 .msg-tech {
   display: inline-flex;
   align-items: center;
@@ -4037,7 +4021,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   margin-left: var(--s1);
 }
 
-/* 9. Dossier / Scrapbook meta rows & ungathered disclosure */
+/* Character card and Scrapbook meta rows. */
 .scrap-meta-row {
   display: flex;
   align-items: center;
@@ -4064,7 +4048,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   font-size: var(--t-sm);
 }
 
-/* 10. Mobile sticky save bar for Character Editor (Fitts's Law) */
+/* Phone: sticky Save bar in the character editor. */
 .mobile-editor-save { display: none; }
 @media (max-width: 900px) {
   .mobile-editor-save {
@@ -4082,7 +4066,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   }
 }
 
-/* 11. Mobile virtual keyboard viewport lock (iOS Safari + Android Chrome) */
+/* Phone: keep the page steady when the keyboard opens (iOS Safari, Android Chrome). */
 
 body.in-chat.kb-open {
   position: fixed;
@@ -4127,7 +4111,7 @@ body.in-chat.kb-open {
 }
 
 /* ==========================================================================
-   12. Masthead & sidebars
+   Header and sidebars
    The header is a deep --primary band in light mode and a tinted step above
    the page in dark mode; sidebars sit one step towards --surface. The --nav-*
    tokens are derived once, in :root.
@@ -4187,8 +4171,8 @@ body.in-chat.kb-open {
   background-color: var(--nav-surface);
   border: 1px solid var(--nav-line);
 }
-/* Quiet desktop theme toggle at rest; keep Search (.palette-btn) and Account (.header-account)
-   clearly bounded with subtle resting hairline + fill for immediate scannability. */
+/* Desktop theme toggle stays quiet at rest; Search (.palette-btn) and Account
+   (.header-account) keep a resting hairline and fill. */
 @media (min-width: 701px) {
   :root .site-header .theme-toggle {
     background-color: transparent;
@@ -4237,13 +4221,12 @@ body.in-chat.kb-open {
 }
 
 /* ==========================================================================
-   13. Swiss-Grid Pixel Precision & Geometric Consistency
-   Strict 4px/8px spatial scale, unified plumb lines, exact concentric radii,
-   and zero overflow across desktop & touch mobile.
+   Spacing and radii
+   4px/8px spacing steps, shared alignment lines and matching corner radii.
    ========================================================================== */
 
 
-/* 3. Chat typography baseline & mobile 16px unified plumb lines */
+/* Chat type sizes; 16px on phones. */
 
 @media (max-width: 600px) {
   
@@ -4276,12 +4259,10 @@ body.in-chat.kb-open {
 }
 
 /* ==========================================================================
-   14. Editorial Materiality, Atmosphere & Signature Monograph Craft
-   Cotton-rag ruling, quiet tonal notices, atmospheric desk-lamp depth,
-   refined story colophon, and restrained opening-paragraph Marcellus drop cap.
+   Page texture, notices, story footer and drop cap
    ========================================================================== */
 
-/* 1. Fine ruling, the only page texture, on the page canvas (never behind chat text
+/* Fine ruling, the only page texture, on the page canvas (never behind chat text
    or cards). Off by default ("Clean"); "Ruled" draws 1.5% ink on dark and 2.2% on
    light, and "Faint" about half that. */
 :root[data-textures="fgo"] {
@@ -4317,7 +4298,7 @@ body.in-chat.kb-open {
 }
 
 
-/* 4. Chat title bar and composer strip sit on the page colour */
+/* Chat title bar and composer strip sit on the page colour. */
 :root body.in-chat .chat-topbar {
   background-color: var(--bg);
   border-bottom-color: color-mix(in srgb, var(--line) 85%, transparent);
@@ -4327,8 +4308,8 @@ body.in-chat.kb-open {
   border-top-color: color-mix(in srgb, var(--line) 82%, transparent);
 }
 
-/* 5. Drop cap on the opening assistant paragraph (Story & Read only; off for the
-      Clear and Plain chat fonts), and soft mat depth on character portraits. */
+/* Drop cap on the first assistant paragraph (Story and Read only; off for the
+   Clear and Plain chat fonts), and a soft mat on character portraits. */
 
 :root:not([data-chat-layout="messages"]):not([data-chat-font="clear"]):not([data-chat-font="plain"]) .chat-main:not(.is-texting) .chat-log-inner > article.msg.assistant:first-of-type:not(.narrator) .msg-body:not(.error) > p:first-child:not(:has(> code:first-child)) {
   display: flow-root;
@@ -4354,15 +4335,13 @@ body.in-chat.kb-open {
 }
 
 /* ==========================================================================
-   15. ADHD-FRIENDLY VISUAL CLARITY — WYSIWYG PICKERS & QUIET ACCORDIONS
-   - Every <details class="more"> is an unmistakable clickable accordion card
-     with a bold label, live active-value pill, and currentColor masked chevron.
-   - Font pickers render live "Aa" specimen cards in each font's actual face.
-   - Short option lists (Atmosphere, Soundscape) show 1-tap visual chips.
-   - Strict 4px spatial rhythm & 44px coarse-pointer touch targets preserved.
+   Disclosures, font pickers, choice chips and selects
+   Each <details class="more"> is a clickable card with a bold label, a pill
+   showing the current value and a chevron. Font pickers show each font in its
+   own face. Short option lists are chips instead of selects.
    ========================================================================== */
 
-/* 1. Stepped tonal clickable accordion cards (var(--fill) closed, var(--surface) open) */
+/* Disclosure cards: --fill closed, --surface open. */
 details.more,
 details.more.home-disclosure,
 details.more.import-help,
@@ -4487,7 +4466,7 @@ details.more > summary > .count { flex: 0 0 auto; }
   }
 }
 
-/* 2. Visual WYSIWYG Font Picker Cards */
+/* Font picker cards. */
 .font-picker {
   display: grid;
   gap: var(--s4);
@@ -4603,7 +4582,7 @@ details.more > summary > .count { flex: 0 0 auto; }
 :root[data-corners="round"] .font-card { padding: var(--s4) 18px; }
 :root[data-corners="round"] .font-card-check { top: 12px; right: 14px; }
 
-/* 3. 1-Tap Choice Chips (Atmosphere & Soundscape in Chat → Look) */
+/* Choice chips (Atmosphere and Soundscape in Chat → Look). */
 .choice-chips {
   display: flex;
   flex-wrap: wrap;
@@ -4656,7 +4635,7 @@ details.more > summary > .count { flex: 0 0 auto; }
   }
 }
 
-/* 4. Live Value Pills, Flush Sticky Preview & Chat Look Mini Font Preview */
+/* Value pills, sticky preview and the small font preview in Chat → Look. */
 .field-live {
   display: inline-flex;
   align-items: center;
@@ -4701,7 +4680,7 @@ details.more > summary > .count { flex: 0 0 auto; }
   color: var(--ink);
 }
 
-/* 5. Unmistakable Tactile Select Affordance & Crisp Form Scannability */
+/* Selects look clickable; forms scan easily. */
 
 @media (hover: hover) {
   select:hover:not(:disabled) {
@@ -4717,7 +4696,7 @@ fieldset.field > legend.field-label,
 }
 
 /* ==========================================================================
-   17. Community Explore Hub, Creator Studio, Character Showcase & Email Auth
+   Explore, Creator Studio, character pages and sign-in
    ========================================================================== */
 .comm-toolbar { margin-bottom: var(--s5); padding: var(--s4); }
 .comm-toolbar-row {
@@ -4842,7 +4821,7 @@ fieldset.field > legend.field-label,
 .comm-more-wrap { justify-content: center; margin-top: var(--s5); }
 .comm-setup-card { max-width: 680px; margin: 0 auto; }
 
-/* Published Character Showcase (#/c/:slug) */
+/* Character page (#/c/:slug). */
 .comm-crumb {
   display: flex;
   align-items: center;
@@ -4914,7 +4893,7 @@ fieldset.field > legend.field-label,
 }
 .comm-lore-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s2); font-size: var(--t-sm); color: var(--ink); }
 
-/* Community Comments */
+/* Comments. */
 .comm-comment-form { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
 .comm-comment-list { display: grid; gap: var(--s3); }
 .comm-comment {
@@ -4928,7 +4907,7 @@ fieldset.field > legend.field-label,
 .comm-comment-del { margin-left: auto; font-size: var(--t-xs); }
 .comm-comment-body { margin: 0; font-size: var(--t-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Creator Studio (#/studio) */
+/* Creator Studio (#/studio). */
 .studio-list { display: grid; gap: var(--s3); }
 .studio-row {
   display: flex;
@@ -4946,7 +4925,7 @@ fieldset.field > legend.field-label,
 .studio-row-title a { color: var(--ink); text-decoration: none; }
 @media (hover: hover) { .studio-row-title a:hover { text-decoration: underline; } }
 
-/* Multi-user Email + OAuth Sign-In Grid */
+/* Sign-in: email and Google. */
 .auth-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
@@ -4964,14 +4943,13 @@ fieldset.field > legend.field-label,
 }
 
 /* ==========================================================================
-   18. Premium Neomorphism — Tactile Dual-Light Sculpted Surface System
-   Unified 135° directional lighting (top-left specular catchlight + grounded
-   bottom-right cast shadow + subtle convexity gradients + carved concave wells).
-   Palette-adaptive via color-mix() across all 6 built-in & imported custom themes.
-   Controlled via Settings → Appearance → Layout & surface → Surface depth.
+   Subtle surface style
+   The default look: soft raised cards and buttons, inset fields, lit from the
+   top left. Built from the palette with color-mix(), so it follows every theme.
+   Settings → Appearance → Surface "Flat" turns it off (data-surface="flat").
    ========================================================================== */
 
-/* 2. Surface depth tokens for the Subtle style (light mode) */
+/* Depth tokens, light mode. */
 :root[data-surface="soft"] {
   --nm-hi: rgba(255, 255, 255, .44);
   --nm-hi-soft: rgba(255, 255, 255, .28);
@@ -5033,7 +5011,7 @@ fieldset.field > legend.field-label,
     inset -1px -1px 3px rgba(255, 255, 255, .14);
 }
 
-/* 3. Dark Mode — Precision-Carved Obsidian & Anodized Slate Physics */
+/* Depth tokens, dark mode. */
 :root[data-theme="dark"][data-surface="soft"] {
   --nm-hi: color-mix(in srgb, var(--ink) 3.8%, transparent);
   --nm-hi-soft: color-mix(in srgb, var(--ink) 2.4%, transparent);
@@ -5096,7 +5074,7 @@ fieldset.field > legend.field-label,
     inset -1px -1px 2.5px rgba(255, 255, 255, .16);
 }
 
-/* 5. Masthead (.site-header): Sculpted Top Bar & Tactile Masthead Pills */
+/* Header and its pills. */
 :root[data-surface="soft"] .site-header {
   border-bottom: 1px solid var(--nm-nav-edge-lo);
   box-shadow:
@@ -5152,7 +5130,7 @@ fieldset.field > legend.field-label,
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi);
 }
-/* 5b. Shadow room for sideways-scrolling pill strips.
+/* Shadow room for sideways-scrolling pill strips.
    overflow-x: auto also clips vertically, so a strip exactly as tall as its pills
    cuts their drop shadow flat. Pad the scroll box and pull the padding back out
    with negative margins: pills stay put, shadows get room to fade. */
@@ -5167,7 +5145,7 @@ fieldset.field > legend.field-label,
   }
 }
 
-/* 5c. Dark mode: a black drop shadow vanishes into a near-black page, leaving only
+/* Dark mode: a black drop shadow vanishes into a near-black page, leaving only
    the hard 1px bottom bevel, which reads as a shadow cut off. Swap the bevel for a
    soft one and add a centred ambient shadow so the pill visibly lifts. */
 :root[data-theme="dark"][data-surface="soft"] .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair):not(:hover, :active) {
@@ -5194,7 +5172,7 @@ fieldset.field > legend.field-label,
     inset -1px -2px 3px -1px var(--nm-edge-lo);
 }
 
-/* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
+/* Buttons: raised at rest, pressed when held. */
 :root[data-surface="soft"] .btn {
   background: var(--nm-ctrl);
   border-color: var(--line-control);
@@ -5268,7 +5246,7 @@ fieldset.field > legend.field-label,
   opacity: .68;
 }
 
-/* Tactile icon buttons & send button */
+/* Icon buttons and the send button. */
 :root[data-surface="soft"] .icon-btn {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
@@ -5302,7 +5280,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-recess-sm);
 }
 
-/* 7. Primary Surfaces: Cards, Bot Cards, Sanctuary Hero, Lore Folio, Notices, Empty States */
+/* Cards, character cards, Sanctuary hero, lore, notices, empty states. */
 :root[data-surface="soft"] .card,
 :root[data-surface="soft"] .lore-layout,
 :root[data-surface="soft"] .empty:not(.empty-plain),
@@ -5367,7 +5345,7 @@ fieldset.field > legend.field-label,
   }
 }
 
-/* 8. Sculpted Concave Form Inputs & Tactile Extruded Selects */
+/* Inset fields and raised selects. */
 :root[data-surface="soft"] :is(
   input[type="text"], input[type="url"], input[type="password"],
   input[type="number"], input[type="email"], textarea
@@ -5402,7 +5380,7 @@ fieldset.field > legend.field-label,
   border-color: var(--accent);
   box-shadow: var(--nm-recess-sm);
 }
-/* Keep nested borderless inputs seamlessly flush inside their raised containers */
+/* Borderless inputs inside raised boxes stay flush. */
 :root[data-surface="soft"] .composer-box textarea,
 :root[data-surface="soft"] .composer-box textarea:focus,
 :root[data-surface="soft"] .composer-box textarea:focus-visible,
@@ -5419,14 +5397,14 @@ fieldset.field > legend.field-label,
   box-shadow: none;
 }
 
-/* Suppress cross-theme shadow/color ghosting during instant light <-> dark switches */
+/* No shadow flash when switching light and dark. */
 :root.theme-switching *,
 :root.theme-switching *::before,
 :root.theme-switching *::after {
   transition: none !important;
 }
 
-/* 9. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
+/* Segmented controls and switches. */
 :root[data-surface="soft"] .segmented,
 :root[data-surface="soft"] .mode-switch {
   background: var(--nm-concave);
@@ -5455,7 +5433,7 @@ fieldset.field > legend.field-label,
     -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
-/* 10. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
+/* Sliders, checkboxes and radios. */
 :root[data-surface="soft"] input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -5536,7 +5514,7 @@ fieldset.field > legend.field-label,
     -1.5px -1.5px 4px var(--nm-hi-soft);
 }
 
-/* 11. Chips, Tabs, Choice Chips & Creator Pills */
+/* Chips, tabs, choice chips and creator pills. */
 :root[data-surface="soft"] .chip {
   background: var(--nm-concave);
   border-color: var(--nm-border);
@@ -5578,7 +5556,7 @@ fieldset.field > legend.field-label,
   margin: -6px -4px -4px;
 }
 
-/* 12. Sculpted Accordions, Color Theme Swatches & Font Pickers */
+/* Disclosures, theme swatches and font pickers. */
 :root[data-surface="soft"] details.more,
 :root[data-surface="soft"] details.more.home-disclosure,
 :root[data-surface="soft"] details.more.import-help,
@@ -5598,8 +5576,9 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
-/* Inside a card the flat theme draws a disclosure as a ruled row with no insets.
-   Neomorphic raises it into its own card, so it needs the same insets as a standalone accordion. */
+/* Inside a card the flat style draws a disclosure as a ruled row with no insets.
+   The Subtle style raises it into its own card, so it needs the same insets as a
+   standalone disclosure. */
 :root[data-surface="soft"] .card details.more {
   --acc-pad: var(--s4);
   padding: 0 var(--acc-pad);
@@ -5670,7 +5649,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 13. Recessed Showcase Wells (Live Preview, Notes, Thoughts, Code, Usage Tiles, Dossier Previews) */
+/* Inset wells: live preview, notes, thoughts, code, usage tiles, previews. */
 :root[data-surface="soft"] .text-preview,
 :root[data-surface="soft"] .look-font-preview,
 :root[data-surface="soft"] .usage-tile,
@@ -5692,7 +5671,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-lg);
 }
 
-/* 14. Concentric Sculpted Avatars, Medallions, Step Marks & Keyboard Keycaps */
+/* Avatars, medallions, step marks and keycaps. */
 :root[data-surface="soft"] .avatar {
   box-shadow:
     0 0 0 2.5px var(--surface),
@@ -5725,7 +5704,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-xs);
 }
 
-/* 15. Lists, Studio Rows, Comments & Journal Entries */
+/* Lists, studio rows, comments and journal entries. */
 :root[data-surface="soft"] .list-item:not(#recent-list .list-item),
 :root[data-surface="soft"] .studio-row,
 :root[data-surface="soft"] .comm-comment,
@@ -5736,7 +5715,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 16. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
+/* Chat: composer, sidebar pills, bond meter and bubbles. */
 :root[data-surface="soft"] .composer-box {
   background-image: none;
   background-color: var(--nm-concave);
@@ -5769,7 +5748,7 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
 }
 
-/* 17. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
+/* Overlays: dialogs, command palette, menus, save bars, jump pill and toasts. */
 :root[data-surface="soft"] dialog {
   background-image: none;
   background-color: var(--nm-convex);
