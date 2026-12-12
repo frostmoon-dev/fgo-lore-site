@@ -5153,8 +5153,8 @@ fieldset.field > legend.field-label,
    Controlled via Settings → Appearance → Layout & surface → Surface depth.
    ========================================================================== */
 
-/* 2. Palette-adaptive dual-light & bevel tokens (Light Mode — Sculpted Porcelain/Linen) */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) {
+/* 2. Surface depth tokens for the Subtle style (light mode) */
+:root[data-surface="soft"] {
   --nm-hi: rgba(255, 255, 255, .44);
   --nm-hi-soft: rgba(255, 255, 255, .28);
   --nm-lo: color-mix(in srgb, var(--ink) 13%, transparent);
@@ -5180,34 +5180,30 @@ fieldset.field > legend.field-label,
 
   /* 5 Elevation Primitives */
   --nm-raise-xs:
-    2.5px 2.5px 6px var(--nm-lo-soft),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 0 var(--nm-edge-hi),
-    inset -1px -1px 0 var(--nm-edge-lo);
+    1.5px 1.5px 4px var(--nm-lo-soft),
+    -1px -1px 3px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
   --nm-raise-sm:
-    4px 4px 10px var(--nm-lo),
-    -2.5px -2.5px 7px var(--nm-hi),
-    inset 1px 1px 0 var(--nm-edge-hi),
-    inset -1px -1px 0 var(--nm-edge-lo);
+    2.5px 2.5px 7px var(--nm-lo-soft),
+    -1.5px -1.5px 4px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
   --nm-raise-md:
-    7px 7px 16px var(--nm-lo),
-    -4px -4px 12px var(--nm-hi),
-    inset 1px 1px 0 var(--nm-edge-hi),
-    inset -1px -1px 0 var(--nm-edge-lo);
+    5px 5px 12px var(--nm-lo-soft),
+    -2.5px -2.5px 7px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
   --nm-raise-lg:
-    11px 11px 26px var(--nm-lo),
-    -6px -6px 16px var(--nm-hi),
-    inset 1px 1px 0 var(--nm-edge-hi),
-    inset -1px -1px 0 var(--nm-edge-lo);
+    8px 8px 20px var(--nm-lo-soft),
+    -4px -4px 10px var(--nm-hi-soft),
+    inset 1px 1px 0 var(--nm-edge-hi);
   --nm-recess:
-    inset 3px 3px 7px var(--nm-inset-lo),
-    inset -2px -2px 5px var(--nm-inset-hi);
-  --nm-recess-sm:
     inset 2px 2px 5px var(--nm-inset-lo),
     inset -1.5px -1.5px 4px var(--nm-inset-hi);
+  --nm-recess-sm:
+    inset 1.5px 1.5px 3.5px var(--nm-inset-lo),
+    inset -1px -1px 3px var(--nm-inset-hi);
   --nm-recess-deep:
-    inset 4px 4px 9px var(--nm-inset-lo),
-    inset -2.5px -2.5px 6px var(--nm-inset-hi);
+    inset 2.5px 2.5px 6px var(--nm-inset-lo),
+    inset -1.5px -1.5px 4px var(--nm-inset-hi);
   --nm-primary-shadow:
     4px 4px 11px var(--nm-lo),
     -2px -2px 6px var(--nm-hi-soft);
@@ -5220,7 +5216,7 @@ fieldset.field > legend.field-label,
 }
 
 /* 3. Dark Mode — Precision-Carved Obsidian & Anodized Slate Physics */
-:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) {
+:root[data-theme="dark"][data-surface="soft"] {
   --nm-hi: color-mix(in srgb, var(--ink) 3.8%, transparent);
   --nm-hi-soft: color-mix(in srgb, var(--ink) 2.4%, transparent);
   --nm-lo: rgba(0, 0, 0, .66);
@@ -5282,60 +5278,31 @@ fieldset.field > legend.field-label,
     inset -1px -1px 2.5px rgba(255, 255, 255, .16);
 }
 
-/* 4. Subtle Surface Depth Variant ([data-surface="soft"]): attenuated whisper neomorphism */
-:root[data-surface="soft"] {
-  --nm-raise-xs:
-    1.5px 1.5px 4px var(--nm-lo-soft),
-    -1px -1px 3px var(--nm-hi-soft),
-    inset 1px 1px 0 var(--nm-edge-hi);
-  --nm-raise-sm:
-    2.5px 2.5px 7px var(--nm-lo-soft),
-    -1.5px -1.5px 4px var(--nm-hi-soft),
-    inset 1px 1px 0 var(--nm-edge-hi);
-  --nm-raise-md:
-    5px 5px 12px var(--nm-lo-soft),
-    -2.5px -2.5px 7px var(--nm-hi-soft),
-    inset 1px 1px 0 var(--nm-edge-hi);
-  --nm-raise-lg:
-    8px 8px 20px var(--nm-lo-soft),
-    -4px -4px 10px var(--nm-hi-soft),
-    inset 1px 1px 0 var(--nm-edge-hi);
-  --nm-recess:
-    inset 2px 2px 5px var(--nm-inset-lo),
-    inset -1.5px -1.5px 4px var(--nm-inset-hi);
-  --nm-recess-sm:
-    inset 1.5px 1.5px 3.5px var(--nm-inset-lo),
-    inset -1px -1px 3px var(--nm-inset-hi);
-  --nm-recess-deep:
-    inset 2.5px 2.5px 6px var(--nm-inset-lo),
-    inset -1.5px -1.5px 4px var(--nm-inset-hi);
-}
-
 /* 5. Masthead (.site-header): Sculpted Top Bar & Tactile Masthead Pills */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header {
+:root[data-surface="soft"] .site-header {
   border-bottom: 1px solid var(--nm-nav-edge-lo);
   box-shadow:
     0 6px 22px var(--nm-lo-soft),
     inset 0 -1px 0 var(--nm-nav-edge-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a {
+:root[data-surface="soft"] .site-header .main-nav a {
   border-radius: var(--r-pill);
   border-color: transparent;
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a:hover:not([aria-current="page"]) {
+  :root[data-surface="soft"] .site-header .main-nav a:hover:not([aria-current="page"]) {
     background-color: transparent;
     box-shadow: none;
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav a[aria-current="page"] {
+:root[data-surface="soft"] .site-header .main-nav a[aria-current="page"] {
   border-color: var(--nav-line);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
     inset -1.5px -1.5px 4px var(--nm-nav-hi),
     0 1px 0 var(--nm-nav-edge-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair) {
+:root[data-surface="soft"] .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair) {
   border-color: color-mix(in srgb, var(--nav-line) 65%, transparent);
   box-shadow:
     3px 3px 8px var(--nm-nav-lo),
@@ -5344,7 +5311,7 @@ fieldset.field > legend.field-label,
     inset -1px -1px 0 var(--nm-nav-edge-lo);
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .theme-toggle {
+:root[data-surface="soft"] .site-header .theme-toggle {
   border-color: color-mix(in srgb, var(--nav-line) 50%, transparent);
   background-color: var(--nav-surface);
   box-shadow:
@@ -5354,14 +5321,14 @@ fieldset.field > legend.field-label,
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
+  :root[data-surface="soft"] .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):hover {
     box-shadow:
       4px 4px 10px var(--nm-nav-lo),
       -2.5px -2.5px 7px var(--nm-nav-hi),
       inset 1px 1px 0 var(--nm-nav-edge-hi);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):active {
+:root[data-surface="soft"] .site-header :is(.palette-btn, .header-account, .theme-toggle, .nav-menu-btn):active {
   transform: translateY(0);
   box-shadow:
     inset 2px 2px 5px var(--nm-nav-lo),
@@ -5372,11 +5339,11 @@ fieldset.field > legend.field-label,
    cuts their drop shadow flat. Pad the scroll box and pull the padding back out
    with negative margins: pills stay put, shadows get room to fade. */
 @media (min-width: 701px) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .main-nav ul {
+  :root[data-surface="soft"] .site-header .main-nav ul {
     padding: 10px 12px;
     margin: -10px -12px;
   }
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .settings-jump {
+  :root[data-surface="soft"] .settings-jump {
     padding: 10px 12px;
     margin: -10px -12px calc(var(--s4) - 10px);
   }
@@ -5385,7 +5352,7 @@ fieldset.field > legend.field-label,
 /* 5c. Dark mode: a black drop shadow vanishes into a near-black page, leaving only
    the hard 1px bottom bevel, which reads as a shadow cut off. Swap the bevel for a
    soft one and add a centred ambient shadow so the pill visibly lifts. */
-:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair):not(:hover, :active) {
+:root[data-theme="dark"][data-surface="soft"] .site-header :is(.palette-btn, .header-account, .nav-menu-btn, .nav-pair):not(:hover, :active) {
   box-shadow:
     0 6px 14px -4px rgba(0, 0, 0, .75),
     3px 3px 8px var(--nm-nav-lo),
@@ -5393,14 +5360,14 @@ fieldset.field > legend.field-label,
     inset 1px 1px 0 var(--nm-nav-edge-hi),
     inset -1px -2px 3px -1px var(--nm-nav-edge-lo);
 }
-:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .site-header .theme-toggle:not(:hover, :active) {
+:root[data-theme="dark"][data-surface="soft"] .site-header .theme-toggle:not(:hover, :active) {
   box-shadow:
     0 6px 14px -4px rgba(0, 0, 0, .75),
     2.5px 2.5px 7px var(--nm-nav-lo),
     -2px -2px 5px var(--nm-nav-hi),
     inset 1px 1px 0 var(--nm-nav-edge-hi);
 }
-:root[data-theme="dark"]:is([data-surface="sculpted"], [data-surface="soft"]) .page-head .actions .btn:not(.btn-primary, .btn-quiet, :hover, :active) {
+:root[data-theme="dark"][data-surface="soft"] .page-head .actions .btn:not(.btn-primary, .btn-quiet, :hover, :active) {
   box-shadow:
     0 8px 16px -6px rgba(0, 0, 0, .9),
     0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent),
@@ -5410,73 +5377,73 @@ fieldset.field > legend.field-label,
 }
 
 /* 6. Primary, Secondary, Ghost & Quiet Buttons — Tactile Extrude → Depress Physics */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn {
+:root[data-surface="soft"] .btn {
   background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:hover {
+  :root[data-surface="soft"] .btn:hover {
     background: var(--nm-ctrl);
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:active {
+:root[data-surface="soft"] .btn:active {
   background: var(--nm-concave);
   border-color: var(--nm-border);
   transform: translateY(0.5px);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary {
+:root[data-surface="soft"] .btn-primary {
   background: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 82%, transparent);
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary:hover {
+  :root[data-surface="soft"] .btn-primary:hover {
     background: var(--primary-hover);
     border-color: var(--primary-hover);
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-primary:active {
+:root[data-surface="soft"] .btn-primary:active {
   background: var(--primary);
   transform: translateY(0.5px);
   box-shadow: var(--nm-primary-active);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-ghost {
+:root[data-surface="soft"] .btn-ghost {
   background: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet {
+:root[data-surface="soft"] .btn-quiet {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:hover {
+  :root[data-surface="soft"] .btn-quiet:hover {
     background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-quiet:active {
+:root[data-surface="soft"] .btn-quiet:active {
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   transform: translateY(0);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .btn-danger:hover {
+  :root[data-surface="soft"] .btn-danger:hover {
     background: var(--danger);
     border-color: var(--danger);
     color: var(--on-primary);
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn:disabled,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .btn[aria-disabled="true"] {
+:root[data-surface="soft"] .btn:disabled,
+:root[data-surface="soft"] .btn[aria-disabled="true"] {
   background: var(--fill);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
@@ -5484,46 +5451,46 @@ fieldset.field > legend.field-label,
 }
 
 /* Tactile icon buttons & send button */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn {
+:root[data-surface="soft"] .icon-btn {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:hover:not(:disabled) {
+  :root[data-surface="soft"] .icon-btn:hover:not(:disabled) {
     background: var(--nm-ctrl);
     border-color: var(--nm-border);
     box-shadow: var(--nm-raise-xs);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .icon-btn:active:not(:disabled) {
+:root[data-surface="soft"] .icon-btn:active:not(:disabled) {
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:not(.stop) {
+:root[data-surface="soft"] .send-btn:not(.stop) {
   background: var(--primary);
   border-color: transparent;
   box-shadow: var(--nm-primary-shadow);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:hover:not(:disabled) {
+  :root[data-surface="soft"] .send-btn:hover:not(:disabled) {
     box-shadow: var(--nm-primary-hover);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:active:not(:disabled) {
+:root[data-surface="soft"] .send-btn:active:not(:disabled) {
   transform: translateY(0.5px);
   box-shadow: var(--nm-primary-active);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .send-btn:disabled {
+:root[data-surface="soft"] .send-btn:disabled {
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
 /* 7. Primary Surfaces: Cards, Bot Cards, Sanctuary Hero, Lore Folio, Notices, Empty States */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .lore-layout,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .empty:not(.empty-plain),
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .notice-card,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-ribbon,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .recap-card {
+:root[data-surface="soft"] .card,
+:root[data-surface="soft"] .lore-layout,
+:root[data-surface="soft"] .empty:not(.empty-plain),
+:root[data-surface="soft"] .notice-card,
+:root[data-surface="soft"] .setup-ribbon,
+:root[data-surface="soft"] .recap-card {
   /* Reading surfaces stay plain; the ruling belongs to the page canvas only. */
   background-color: var(--nm-convex);
   border-color: var(--nm-border);
@@ -5531,17 +5498,17 @@ fieldset.field > legend.field-label,
 }
 /* Pick cards are a cut shape, so box-shadow would draw a plain rectangle: a pair of
    drop-shadows follows the notch instead. */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card {
+:root[data-surface="soft"] .pick-card {
   --edge: var(--nm-border); --paper: var(--nm-convex);
   filter: drop-shadow(4px 4px 7px var(--nm-lo-soft)) drop-shadow(-2px -2px 5px var(--nm-hi-soft));
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card:hover { --edge: var(--nm-border-hover); }
+  :root[data-surface="soft"] .pick-card:hover { --edge: var(--nm-border-hover); }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card:has(input:checked) {
+:root[data-surface="soft"] .pick-card:has(input:checked) {
   --edge: var(--accent); --paper: color-mix(in srgb, var(--accent) 8%, var(--nm-convex));
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
+:root[data-surface="soft"] .sanctuary-hero {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
@@ -5549,34 +5516,34 @@ fieldset.field > legend.field-label,
     var(--nm-raise-lg);
 }
 @media (max-width: 600px) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero {
+  :root[data-surface="soft"] .sanctuary-hero {
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card {
+:root[data-surface="soft"] .bot-card {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-md);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card:hover {
+  :root[data-surface="soft"] .bot-card:hover {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-lg);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .bot-card:focus-within {
+:root[data-surface="soft"] .bot-card:focus-within {
   border-color: var(--ink);
   box-shadow: var(--nm-raise-lg);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card {
+:root[data-surface="soft"] .new-card {
   background: var(--nm-concave);
   border: 1px dashed var(--line-strong);
   box-shadow: var(--nm-recess);
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .new-card:hover {
+  :root[data-surface="soft"] .new-card:hover {
     background: var(--nm-convex);
     border-style: solid;
     border-color: var(--nm-border-hover);
@@ -5585,7 +5552,7 @@ fieldset.field > legend.field-label,
 }
 
 /* 8. Sculpted Concave Form Inputs & Tactile Extruded Selects */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) :is(
+:root[data-surface="soft"] :is(
   input[type="text"], input[type="url"], input[type="password"],
   input[type="number"], input[type="email"], textarea
 ) {
@@ -5594,23 +5561,23 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="search"] {
+:root[data-surface="soft"] input[type="search"] {
   background-color: color-mix(in srgb, var(--bg) 72%, var(--surface));
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) select {
+:root[data-surface="soft"] select {
   background-color: var(--surface);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) select:hover:not(:disabled) {
+  :root[data-surface="soft"] select:hover:not(:disabled) {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-sm);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) :where(
+:root[data-surface="soft"] :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select, textarea
 ):focus-visible {
@@ -5619,16 +5586,16 @@ fieldset.field > legend.field-label,
   border-color: var(--accent);
   box-shadow: var(--nm-recess-sm);
 }
-/* Keep nested borderless inputs seamlessly flush inside their sculpted containers */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box textarea,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box textarea:focus,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box textarea:focus-visible,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .direct-bar input[type="text"],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .direct-bar input[type="text"]:focus-visible,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .palette #pal-input,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .palette #pal-input:focus-visible,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-topbar .title-input,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-topbar .title-input:focus-visible {
+/* Keep nested borderless inputs seamlessly flush inside their raised containers */
+:root[data-surface="soft"] .composer-box textarea,
+:root[data-surface="soft"] .composer-box textarea:focus,
+:root[data-surface="soft"] .composer-box textarea:focus-visible,
+:root[data-surface="soft"] .direct-bar input[type="text"],
+:root[data-surface="soft"] .direct-bar input[type="text"]:focus-visible,
+:root[data-surface="soft"] .palette #pal-input,
+:root[data-surface="soft"] .palette #pal-input:focus-visible,
+:root[data-surface="soft"] .chat-topbar .title-input,
+:root[data-surface="soft"] .chat-topbar .title-input:focus-visible {
   background: transparent;
   background-image: none;
   border: 0;
@@ -5644,27 +5611,27 @@ fieldset.field > legend.field-label,
 }
 
 /* 9. Carved Segmented Tracks & Mode Switches with Extruded Active Thumbs */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch {
+:root[data-surface="soft"] .segmented,
+:root[data-surface="soft"] .mode-switch {
   background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
   padding: 4px;
   gap: 3px;
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented span,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch button {
+:root[data-surface="soft"] .segmented span,
+:root[data-surface="soft"] .mode-switch button {
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented label:hover input:not(:checked) + span,
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch button:hover:not([aria-pressed="true"]) {
+  :root[data-surface="soft"] .segmented label:hover input:not(:checked) + span,
+  :root[data-surface="soft"] .mode-switch button:hover:not([aria-pressed="true"]) {
     background: color-mix(in srgb, var(--surface) 55%, transparent);
     color: var(--ink);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .segmented input:checked + span,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .mode-switch button[aria-pressed="true"] {
+:root[data-surface="soft"] .segmented input:checked + span,
+:root[data-surface="soft"] .mode-switch button[aria-pressed="true"] {
   background: var(--primary);
   color: var(--on-primary);
   box-shadow:
@@ -5673,20 +5640,20 @@ fieldset.field > legend.field-label,
 }
 
 /* 10. Custom Sculpted Neomorphic Range Sliders, Checkboxes & Radios */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"] {
+:root[data-surface="soft"] input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-webkit-slider-runnable-track {
+:root[data-surface="soft"] input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 999px;
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-webkit-slider-thumb {
+:root[data-surface="soft"] input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 20px;
@@ -5700,22 +5667,22 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]:hover::-webkit-slider-thumb {
+:root[data-surface="soft"] input[type="range"]:hover::-webkit-slider-thumb {
   border-color: var(--accent);
   transform: scale(1.07);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]:active::-webkit-slider-thumb {
+:root[data-surface="soft"] input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(0.96);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-moz-range-track {
+:root[data-surface="soft"] input[type="range"]::-moz-range-track {
   height: 8px;
   border-radius: 999px;
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="range"]::-moz-range-thumb {
+:root[data-surface="soft"] input[type="range"]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -5726,8 +5693,8 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-sm);
   transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="checkbox"],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"] {
+:root[data-surface="soft"] input[type="checkbox"],
+:root[data-surface="soft"] input[type="radio"] {
   width: 19px;
   height: 19px;
   border-radius: 6px;
@@ -5735,17 +5702,17 @@ fieldset.field > legend.field-label,
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"] {
+:root[data-surface="soft"] input[type="radio"] {
   border-radius: 50%;
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .clip-item {
+:root[data-surface="soft"] .clip-item {
   background: var(--nm-convex); border-color: var(--nm-border); box-shadow: var(--nm-raise-xs);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .pick-card > input[type="checkbox"] {
+:root[data-surface="soft"] .pick-card > input[type="checkbox"] {
   width: calc(var(--k) * 1em); height: calc(var(--k) * 1em); border-radius: 50%;
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="checkbox"]:checked,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) input[type="radio"]:checked {
+:root[data-surface="soft"] input[type="checkbox"]:checked,
+:root[data-surface="soft"] input[type="radio"]:checked {
   background: var(--accent);
   border-color: var(--accent);
   box-shadow:
@@ -5754,62 +5721,62 @@ fieldset.field > legend.field-label,
 }
 
 /* 11. Chips, Tabs, Choice Chips & Creator Pills */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chip {
+:root[data-surface="soft"] .chip {
   background: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) button.chip,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-pill {
+:root[data-surface="soft"] button.chip,
+:root[data-surface="soft"] .choice-chip,
+:root[data-surface="soft"] .comm-creator-pill {
   background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(button.chip, .choice-chip, .comm-creator-pill):hover {
+  :root[data-surface="soft"] :is(button.chip, .choice-chip, .comm-creator-pill):hover {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-sm);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) :is(button.chip, .choice-chip):active {
+:root[data-surface="soft"] :is(button.chip, .choice-chip):active {
   transform: translateY(0);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) button.chip[aria-pressed="true"],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .series-filter button.chip[aria-pressed="true"] {
+:root[data-surface="soft"] button.chip[aria-pressed="true"],
+:root[data-surface="soft"] .series-filter button.chip[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg));
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .choice-chip.is-active {
+:root[data-surface="soft"] .choice-chip.is-active {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-creator-chips {
+:root[data-surface="soft"] .comm-creator-chips {
   padding: 6px 4px 10px;
   margin: -6px -4px -4px;
 }
 
 /* 12. Sculpted Accordions, Color Theme Swatches & Font Pickers */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.home-disclosure,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child {
+:root[data-surface="soft"] details.more,
+:root[data-surface="soft"] details.more.home-disclosure,
+:root[data-surface="soft"] details.more.import-help,
+:root[data-surface="soft"] .card > details.more:first-child {
   background-image: none;
   background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
   transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more[open],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.home-disclosure[open],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more.import-help[open],
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card > details.more:first-child[open] {
+:root[data-surface="soft"] details.more[open],
+:root[data-surface="soft"] details.more.home-disclosure[open],
+:root[data-surface="soft"] details.more.import-help[open],
+:root[data-surface="soft"] .card > details.more:first-child[open] {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
@@ -5817,136 +5784,136 @@ fieldset.field > legend.field-label,
 }
 /* Inside a card the flat theme draws a disclosure as a ruled row with no insets.
    Neomorphic raises it into its own card, so it needs the same insets as a standalone accordion. */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more {
+:root[data-surface="soft"] .card details.more {
   --acc-pad: var(--s4);
   padding: 0 var(--acc-pad);
   border: 1px solid var(--nm-border);
   border-radius: var(--r-md);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more[open] {
+:root[data-surface="soft"] .card details.more[open] {
   padding-bottom: var(--acc-pad);
   border-color: var(--nm-border-strong);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more + details.more { margin-top: var(--s3); }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary {
+:root[data-surface="soft"] .card details.more + details.more { margin-top: var(--s3); }
+:root[data-surface="soft"] .card details.more > summary {
   margin: 0 calc(-1 * var(--acc-pad));
   padding: var(--s3) calc(var(--acc-pad) + 36px) var(--s3) var(--acc-pad);
   border-radius: calc(var(--r-md) - 1px);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more[open] > summary {
+:root[data-surface="soft"] .card details.more[open] > summary {
   border-bottom: 1px solid var(--line);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   background-color: color-mix(in srgb, var(--fill) 55%, var(--surface));
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more > summary::after { right: var(--acc-pad); }
-:root[data-corners="round"]:is([data-surface="sculpted"], [data-surface="soft"]) .card details.more { --acc-pad: 20px; }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary::before {
+:root[data-surface="soft"] .card details.more > summary::after { right: var(--acc-pad); }
+:root[data-corners="round"][data-surface="soft"] .card details.more { --acc-pad: 20px; }
+:root[data-surface="soft"] details.more > summary::before {
   background: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more[open] > summary::before {
+:root[data-surface="soft"] details.more[open] > summary::before {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   box-shadow: var(--nm-recess-sm);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) details.more > summary > :is(.more-val, .count) {
+:root[data-surface="soft"] details.more > summary > :is(.more-val, .count) {
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
 }
 
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card {
+:root[data-surface="soft"] .swatch,
+:root[data-surface="soft"] .font-card,
+:root[data-surface="soft"] .fate-card {
   background-image: none;
   background-color: var(--nm-ctrl);
   border-color: var(--nm-border);
   box-shadow: var(--nm-raise-sm);
 }
 @media (hover: hover) {
-  :root:is([data-surface="sculpted"], [data-surface="soft"]) :is(.swatch, .font-card, .fate-card):hover {
+  :root[data-surface="soft"] :is(.swatch, .font-card, .fate-card):hover {
     border-color: var(--nm-border-hover);
     box-shadow: var(--nm-raise-md);
   }
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch:has(input:checked),
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .font-card.is-active,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-card.is-selected {
+:root[data-surface="soft"] .swatch:has(input:checked),
+:root[data-surface="soft"] .font-card.is-active,
+:root[data-surface="soft"] .fate-card.is-selected {
   border-color: var(--ink);
   background-image: none;
   background-color: var(--nm-concave);
   box-shadow: var(--nm-recess), inset 0 0 0 1px var(--ink);
   transform: none;
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .swatch-chip {
+:root[data-surface="soft"] .swatch-chip {
   box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .24), inset -1px -1px 3px rgba(255, 255, 255, .14);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .accent-row input[type="color"] {
+:root[data-surface="soft"] .accent-row input[type="color"] {
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-sm);
 }
 
 /* 13. Recessed Showcase Wells (Live Preview, Notes, Thoughts, Code, Usage Tiles, Dossier Previews) */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .text-preview,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .look-font-preview,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .usage-tile,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .note,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .thought,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .prompt-preview,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-def-pre,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .letter-dialog-body,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .fate-preview,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .sync-callout {
+:root[data-surface="soft"] .text-preview,
+:root[data-surface="soft"] .look-font-preview,
+:root[data-surface="soft"] .usage-tile,
+:root[data-surface="soft"] .note,
+:root[data-surface="soft"] .thought,
+:root[data-surface="soft"] .prompt-preview,
+:root[data-surface="soft"] .comm-def-pre,
+:root[data-surface="soft"] .letter-dialog-body,
+:root[data-surface="soft"] .fate-preview,
+:root[data-surface="soft"] .sync-callout {
   background-image: none;
   background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .text-preview.is-sticky-preview {
+:root[data-surface="soft"] .text-preview.is-sticky-preview {
   background-image: none;
   background-color: var(--nm-convex);
   box-shadow: var(--nm-raise-lg);
 }
 
 /* 14. Concentric Sculpted Avatars, Medallions, Step Marks & Keyboard Keycaps */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .avatar {
+:root[data-surface="soft"] .avatar {
   box-shadow:
     0 0 0 2.5px var(--surface),
     4px 4px 10px var(--nm-lo),
     -2px -2px 6px var(--nm-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .sanctuary-hero-pic .avatar {
+:root[data-surface="soft"] .sanctuary-hero-pic .avatar {
   box-shadow:
     0 0 0 3px var(--surface),
     0 0 0 4.5px color-mix(in srgb, var(--accent) 42%, var(--line)),
     6px 6px 15px var(--nm-lo),
     -3px -3px 9px var(--nm-hi);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .stage-portrait-wrap,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-hero-media {
+:root[data-surface="soft"] .stage-portrait-wrap,
+:root[data-surface="soft"] .comm-hero-media {
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-md);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .step-mark,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .notice-icon,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .tour-art {
+:root[data-surface="soft"] .step-mark,
+:root[data-surface="soft"] .notice-icon,
+:root[data-surface="soft"] .tour-art {
   box-shadow: var(--nm-raise-xs);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .setup-steps .is-done .step-mark {
+:root[data-surface="soft"] .setup-steps .is-done .step-mark {
   box-shadow: var(--nm-primary-shadow);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) kbd {
+:root[data-surface="soft"] kbd {
   background: var(--nm-ctrl);
   border: 1px solid var(--nm-border);
   box-shadow: var(--nm-raise-xs);
 }
 
 /* 15. Lists, Studio Rows, Comments & Journal Entries */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .list-item:not(#recent-list .list-item),
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .studio-row,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .comm-comment,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .journal-entry {
+:root[data-surface="soft"] .list-item:not(#recent-list .list-item),
+:root[data-surface="soft"] .studio-row,
+:root[data-surface="soft"] .comm-comment,
+:root[data-surface="soft"] .journal-entry {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border);
@@ -5954,57 +5921,57 @@ fieldset.field > legend.field-label,
 }
 
 /* 16. Chat Workspace — Sculpted Composer Dock, Sidebar Active Pills, Recessed Bond Channel & Bubbles */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box {
+:root[data-surface="soft"] .composer-box {
   background-image: none;
   background-color: var(--nm-concave);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-recess-deep);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .composer-box:focus-within {
+:root[data-surface="soft"] .composer-box:focus-within {
   border-color: var(--ink);
   box-shadow: var(--nm-recess);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-list li.is-active,
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .lore-nav a[aria-current] {
+:root[data-surface="soft"] .chat-list li.is-active,
+:root[data-surface="soft"] .lore-nav a[aria-current] {
   background-image: none;
   background-color: var(--nm-ctrl);
   border-color: var(--nm-border-hover);
   box-shadow: var(--nm-raise-xs);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .bond-bar {
+:root[data-surface="soft"] .bond-bar {
   height: 8px;
   background: var(--nm-concave);
   box-shadow: var(--nm-recess-sm);
   border: 1px solid var(--nm-border);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .bond-fill {
+:root[data-surface="soft"] .bond-fill {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32);
 }
 /* Each bubble lifts on its own; the message column itself stays flat. */
-:root[data-chat-layout="messages"]:is([data-surface="sculpted"], [data-surface="soft"]) .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing),
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .chat-main.is-texting .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing) {
+:root[data-chat-layout="messages"][data-surface="soft"] .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing),
+:root[data-surface="soft"] .chat-main.is-texting .msg:not(.narrator) .msg-body > :is(p:not(.act), ul, ol, blockquote, .typing) {
   box-shadow: var(--nm-raise-sm);
 }
 
 /* 17. Elevated Overlays: Dialogs, Command Palette, Menus, Floating Save Bars, Jump Pill & Toasts */
-:root:is([data-surface="sculpted"], [data-surface="soft"]) dialog {
+:root[data-surface="soft"] dialog {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
+:root[data-surface="soft"] :is(.menu, .slash-menu, .save-bar, .save-pill, .toast, .jump-bottom) {
   background-image: none;
   background-color: var(--nm-convex);
   border-color: var(--nm-border-strong);
   box-shadow: var(--nm-raise-lg);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .toast.error {
+:root[data-surface="soft"] .toast.error {
   background-image: var(--danger);
   color: var(--on-primary);
   box-shadow: var(--nm-primary-shadow);
 }
-:root:is([data-surface="sculpted"], [data-surface="soft"]) .pal-item[aria-selected="true"] {
+:root[data-surface="soft"] .pal-item[aria-selected="true"] {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
   box-shadow: var(--nm-recess-sm);
 }

@@ -49,7 +49,9 @@ try {
   if (measure) root.dataset.measure = measure;
   const textures = localStorage.getItem("textures");
   if (textures) root.dataset.textures = textures;
-  root.dataset.surface = localStorage.getItem("surfaceStyle") ?? "soft";
+  const surface = localStorage.getItem("surfaceStyle");
+  if (surface === "sculpted") localStorage.removeItem("surfaceStyle"); // Neomorphic was retired: back to Subtle
+  root.dataset.surface = surface && surface !== "sculpted" ? surface : "soft";
   const avatarShape = localStorage.getItem("avatarShape");
   if (avatarShape) root.dataset.avatarShape = avatarShape;
   const chatDensity = localStorage.getItem("chatDensity");
