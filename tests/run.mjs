@@ -119,7 +119,7 @@ await test("the explicit content prompt is sent only at the Explicit level", asy
     const bot = await store.bots.get("builtin-Morgan");
     const preset = (await store.getPresets())[0];
     const base = await store.getSettings();
-    const has = (b, content) => JSON.stringify(buildPrompt({ bot: b, persona: { name: "You" }, preset, settings: { ...base, content }, history: [], loreEntries: [] })).includes("EXPLICIT CONTENT");
+    const has = (b, content) => JSON.stringify(buildPrompt({ bot: b, persona: { name: "You" }, preset, settings: { ...base, content }, history: [], loreEntries: [] })).includes("NO FADE TO BLACK");
     return {
       off: has(bot, { adult: false, level: "off" }),
       mature: has(bot, { adult: true, level: "mature" }),
@@ -157,38 +157,43 @@ await test("each prompt preset keeps its own temperature, and a character's own 
   assert(got.hot === 1.5 && got.first !== 1.5 && got.botWins === 0.3 && shownFirst !== "1.5", `got: ${JSON.stringify(got)}, first preset shows ${shownFirst}`);
 });
 
-await test("built-in model presets are added once, and a deleted one stays deleted", async (page) => {
-  await open(page, "#/prompt");
-  const r = await page.evaluate(async () => {
-    const store = await import("/js/store.js");
-    const first = (await store.getPresets()).map((p) => p.id);
-    await store.savePresets((await store.getPresets()).filter((p) => p.id !== "builtin-deepseek"));
-    const after = (await store.getPresets()).map((p) => p.id);
-    return { first, after };
-  });
-  assert(r.first.includes("default") && r.first.includes("builtin-deepseek") && r.first.includes("builtin-gemini"), `first: ${r.first}`);
-  assert(!r.after.includes("builtin-deepseek") && r.after.includes("builtin-gemini"), `after delete: ${r.after}`);
-});
-
-await test("an unedited old Pawan.Krd preset is replaced by the CosmosRP ones; an edited one stays", async (page) => {
+await test("withdrawn model presets leave only if unedited, and an old Default moves to the new prompts", async (page) => {
   await open(page, "#/prompt");
   const r = await page.evaluate(async () => {
     const store = await import("/js/store.js");
     const { db } = await import("/js/db.js");
-    const oldMain = "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
-      "Stay in character. React to {{user}}'s last message and keep each reply to one to three paragraphs.\n" +
-      "Describe {{char}}'s actions and surroundings, and give {{char}} something to say.\n" +
-      "Never write {{user}}'s words, actions or feelings. Never mention being an AI.";
-    const base = (await store.getPresets()).filter((p) => !p.id.startsWith("builtin-cosmosrp"));
-    await db.setKV("presets", [...base, { ...store.DEFAULT_PRESET, id: "builtin-pawan", name: "Pawan.Krd", main: oldMain, builtin: true }]);
-    await db.setKV("presetSeeds", (await db.getKV("presetSeeds", [])).filter((id) => !id.startsWith("builtin-cosmosrp")));
-    const untouched = (await store.getPresets()).map((p) => p.id);
-    await db.setKV("presets", [...base, { ...store.DEFAULT_PRESET, id: "builtin-pawan", name: "Pawan.Krd", main: oldMain + " Edited.", builtin: true }]);
-    const edited = (await store.getPresets()).map((p) => p.id);
-    return { untouched, edited };
+    const oldDefault = "You are {{char}}. Write {{char}}'s next reply in a fictional roleplay with {{user}}.\n" +
+      "Stay in character at all times. Be vivid and specific, move the scene forward, and react to what {{user}} actually said.\n" +
+      "Never speak, think, or act for {{user}}. Never mention being an AI.";
+    const gemini = "<role>You are {{char}} in an ongoing fictional roleplay with {{user}}.</role>\n" +
+      "<task>Write {{char}}'s next reply only.</task>\n" +
+      "<style>\n" +
+      "- Rich, specific prose: show actions, dialogue, body language and the setting through concrete detail. Aim for two to four paragraphs.\n" +
+      "- Stay true to {{char}}'s personality, voice and goals as described, flaws included.\n" +
+      "- Respond to what {{user}} did. Do not repeat or paraphrase {{user}}'s message back.\n" +
+      "- Move the scene forward with a new action, decision or complication.\n" +
+      "</style>\n" +
+      "<rules>Never write {{user}}'s words, actions, thoughts or feelings. Never mention being an AI.</rules>";
+    await db.setKV("presets", [
+      { ...store.DEFAULT_PRESET, main: oldDefault, postHistory: "" },
+      { ...store.DEFAULT_PRESET, id: "builtin-gemini", name: "Google Gemini", main: gemini, builtin: true },
+      { ...store.DEFAULT_PRESET, id: "builtin-claude", name: "Claude", main: "My own edit.", builtin: true },
+      { ...store.DEFAULT_PRESET, id: "mine", name: "Mine", main: oldDefault },
+    ]);
+    const list = await store.getPresets();
+    const byId = Object.fromEntries(list.map((p) => [p.id, p]));
+    const out = {
+      ids: list.map((p) => p.id),
+      defaultIsNew: byId.default.main === store.DEFAULT_MAIN_PROMPT && byId.default.postHistory === store.DEFAULT_POST_HISTORY,
+      mineKept: byId.mine?.main === oldDefault,
+    };
+    await db.setKV("presets", null);
+    out.fresh = (await store.getPresets()).map((p) => p.id);
+    return out;
   });
-  assert(!r.untouched.includes("builtin-pawan") && r.untouched.includes("builtin-cosmosrp-4") && r.untouched.includes("builtin-cosmosrp-4-pro"), `untouched: ${r.untouched}`);
-  assert(r.edited.includes("builtin-pawan"), `edited: ${r.edited}`);
+  assert(!r.ids.includes("builtin-gemini") && r.ids.includes("builtin-claude"), `ids: ${r.ids}`);
+  assert(r.defaultIsNew && r.mineKept, `default upgraded: ${r.defaultIsNew}, own preset kept: ${r.mineKept}`);
+  assert(r.fresh.length === 1 && r.fresh[0] === "default", `a new user gets: ${r.fresh}`);
 });
 
 await test("OpenAI reasoning models get max_completion_tokens and no temperature", async (page) => {
