@@ -637,6 +637,7 @@ export function buildPrompt({
     if (explicitInst) mainInst = [mainInst, explicitInst].filter(Boolean).join("\n\n");
   }
   if (texting) {
+    mainInst += `\n\n${chatVoiceRule(asUser ? names.user : names.char)}`;
     mainInst += `\n\nIMPORTANT: This conversation is currently in Chat (dialogue-only) mode. Stay right inside the current scene, location, and story continuity. Do NOT move the characters apart onto phones unless the scene itself is already about texting. Write ONLY ${asUser ? names.user : names.char}'s direct spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, and do not wrap lines in quotation marks, even if the character definition or earlier story turns included narration.`;
   } else if (noNarration) {
     mainInst += `\n\nIMPORTANT: Narration is turned off. Stay right inside the current scene and write ONLY ${asUser ? names.user : names.char}'s spoken dialogue. Never write narration, physical actions, stage directions, scene descriptions, or text in *asterisks*, even if the character definition or opening greeting used roleplay narration.`;
@@ -748,7 +749,8 @@ export function buildPrompt({
       : `Chat mode (dialogue only): stay right inside the current scene, setting, and continuity. Do NOT move ${names.char} and ${names.user} apart onto phones unless the scene itself is already over text. ` +
         `Write ONLY what ${names.char} says directly to ${names.user} in this moment. ` +
         "Do NOT write any narration, scene descriptions, physical actions, stage directions, or text in *asterisks*, and do not wrap spoken lines in quotation marks, even if earlier turns or the opening greeting used narration. " +
-        `Keep the back-and-forth natural and immersive in ${names.char}'s own voice; you may split a reply into 1 to 3 short spoken beats, each in its own paragraph.`,
+        `Keep the back-and-forth natural and immersive in ${names.char}'s own voice; you may split a reply into 1 to 3 short spoken beats, each in its own paragraph. ` +
+        `Type it the way ${names.char} would type it, not in tidy textbook sentences.`,
     ].filter(Boolean).join("\n\n");
   } else if (noNarration) {
     post = [post, asUser
@@ -884,6 +886,18 @@ function impersonateInstruction(names, hint) {
     "This may be a keyword, a fragment or a rough line. Work out what they mean and write it as a complete message " +
     `in ${names.user}'s voice. Keep their intent, and anything they wrote as dialogue or action. ` +
     "Do not add major decisions or events they did not suggest.";
+}
+
+// Chat mode looks like a messaging app, so how a line is typed is part of the
+// character's voice. Prose rules from the main prompt (paragraph counts,
+// asterisks, "standard punctuation only") are written for Story mode and would
+// make every character type like a careful novelist.
+export function chatVoiceRule(who) {
+  return `CHAT MODE TYPING STYLE (overrides any prose, length, formatting, or punctuation rules above, which are for Story mode):\n` +
+    `- Write ${who}'s lines the way ${who} would actually type them in a chat. Capitalisation, punctuation, spelling, slang, abbreviations, emoji, message length and rhythm all come from ${who}'s personality, age, mood and background.\n` +
+    `- A laid-back or playful character can skip capitals and full stops, drag words out ("sooo"), use lowercase, trail off with "...", or send a few quick lines in a row. A theatrical one can use CAPS for emphasis, dramatic pauses and flourishes. A formal, old-fashioned or precise character types in complete, correct sentences. A curt one sends short, clipped replies.\n` +
+    `- Keep the style consistent from message to message, and let it shift only when ${who}'s mood does (rushed when panicked, sloppier when drunk or tired, colder when angry).\n` +
+    `- Never write narration or actions to describe how something was typed: the typing itself shows it.`;
 }
 
 // Settings sent to the API. A bot's own values win, then the active prompt
