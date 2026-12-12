@@ -132,6 +132,10 @@ export async function render(main) {
   let savedProfile = cloneProfile(settings.profile);
   let draft = cloneProfile(settings.profile);
   let editing = params.get("edit") === "1";
+  // Signed out on a site with accounts, this page is only the sign-in page: the profile
+  // belongs to an account. (Before the first session check, assume accounts exist.)
+  const isGuest = (st) => !st.user && (st.configured || !st.ready);
+  if (isGuest(getSyncState())) editing = false;
 
   let allBots = [];
   let counts = { bots: 0, chats: 0, messages: 0, personas: 0, lore: 0 };
@@ -300,7 +304,7 @@ export async function render(main) {
     });
   }
 
-  function cloudSectionHTML(st) {
+  function cloudSectionHTML(st, { bare = false } = {}) {
     if (st.user) {
       return `
         <div class="card">
@@ -340,9 +344,9 @@ export async function render(main) {
     return `
       <div class="card">
         <h2 class="card-title">${unconfigured ? "Local Sanctuary" : "Sign in or create an account"}</h2>
-        <p class="lead">${unconfigured
+        ${bare ? "" : `<p class="lead">${unconfigured
           ? "Multi-user accounts aren't enabled on this deployment yet. Your profile, characters, stories, and worlds stay safely in this browser."
-          : "Sign in to sync your devices and publish characters."}</p>
+          : "Sign in to sync your devices and publish characters."}</p>`}
         ${authError ? `<div class="note bad" role="alert" style="margin-bottom:var(--s3)">${esc(authError)}</div>` : ""}
         ${unconfigured ? `
           <details class="more auth-setup-details" open>
@@ -546,7 +550,21 @@ export async function render(main) {
     const prevFocus = document.activeElement;
     const keepTitleFocus = !paint.newPassFocused || prevFocus?.id === "new-pass-title" || prevFocus === document.body || prevFocus === main;
 
-    main.innerHTML = `<div class="wrap page page-narrow">
+    if (isGuest(st)) {
+      editing = false;
+      document.title = "Sign in · MoonPaper";
+      main.innerHTML = `<div class="wrap page page-narrow">
+        <header class="page-head">
+          <div>
+            <h1>Sign in</h1>
+            <p class="lead">Keep your characters and stories on all your devices, and share characters on Explore. You can use MoonPaper without an account too: everything stays in this browser.</p>
+          </div>
+        </header>
+        ${cloudSectionHTML(st, { bare: true })}
+      </div>`;
+    } else {
+      document.title = "Profile & Account · MoonPaper";
+      main.innerHTML = `<div class="wrap page page-narrow">
       <header class="page-head">
         <div>
           <h1>Profile &amp; Account</h1>
@@ -579,6 +597,7 @@ export async function render(main) {
 
       ${cloudSectionHTML(st)}
     </div>`;
+    }
 
     paintHeroCard();
 
