@@ -253,7 +253,8 @@ export async function render(main) {
   const sort = $("#sort", main);
   const activeTags = new Set();
   let activeSeries = "";
-  try { activeSeries = localStorage.getItem("botSeries") ?? ""; } catch { /* private mode */ }
+  // The series filter lasts for this visit only, so a new visit never opens with characters hidden.
+  try { localStorage.removeItem("botSeries"); activeSeries = sessionStorage.getItem("botSeries") ?? ""; } catch { /* private mode */ }
   if (activeSeries && !allGroups.some((g) => (g.key || NONE) === activeSeries)) activeSeries = "";
   const inSeries = (b) => !activeSeries || (activeSeries === NONE ? !seriesKeyOf(b) : seriesKeyOf(b) === activeSeries);
 
@@ -407,7 +408,7 @@ export async function render(main) {
   });
   $$("[data-series]", main).forEach((btn) => btn.addEventListener("click", () => {
     activeSeries = btn.dataset.series;
-    try { activeSeries ? localStorage.setItem("botSeries", activeSeries) : localStorage.removeItem("botSeries"); } catch { /* private mode */ }
+    try { activeSeries ? sessionStorage.setItem("botSeries", activeSeries) : sessionStorage.removeItem("botSeries"); } catch { /* private mode */ }
     paint();
   }));
   $$("[data-tag]", main).forEach((btn) => btn.addEventListener("click", () => {

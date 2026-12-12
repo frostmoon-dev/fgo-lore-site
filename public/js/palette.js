@@ -12,7 +12,7 @@ export function registerCommands(fn) { providers.add(fn); return () => providers
 // Opens Settings at one card, even when Settings is already open.
 export function goToSettings(section) {
   try { sessionStorage.setItem("settingsFocus", section); } catch { /* private mode */ }
-  if (location.hash === "#/settings") {
+  if (location.hash.startsWith("#/settings") && document.getElementById(`set-${section}`)?.closest("[data-panel]:not([hidden])")) {
     const el = document.getElementById(`set-${section}`);
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     el?.scrollIntoView({ block: "start", behavior });

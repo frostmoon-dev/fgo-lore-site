@@ -45,7 +45,7 @@ function bytes(n) {
   return `${(n / 1024 ** i).toFixed(i > 1 ? 1 : 0)} ${units[i]}`;
 }
 
-export async function render(main) {
+export async function render(main, [tabParam] = []) {
   const settings = await getSettings();
   const themePref = readPref("theme", "dark");
   const contentPref = settings.content.adult ? settings.content.level : "off";
@@ -440,9 +440,12 @@ export async function render(main) {
     const savedTab = sessionStorage.getItem("settingsTab");
     if (savedTab && ["appearance", "chat", "story", "usage", "data"].includes(savedTab)) activeTab = savedTab;
   } catch {}
+  if (tabParam) activeTab = tabParam;
   function setTab(tab, { scroll = false } = {}) {
     activeTab = tab;
     try { sessionStorage.setItem("settingsTab", tab); } catch {}
+    // The address names the tab, so a reload or a shared link opens it. No new history entry.
+    if (location.hash !== `#/settings/${tab}`) history.replaceState(history.state, "", `#/settings/${tab}`);
     $$(".settings-jump [data-tab]", main).forEach((b) => {
       const on = b.dataset.tab === tab;
       b.setAttribute("aria-selected", String(on));

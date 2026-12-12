@@ -23,7 +23,7 @@ const routes = [
   [/^\/prompt$/, "settings", "prompt", () => import("./views/prompt.js")],
   [/^\/lore(?:\/([^/]+))?$/, "lore", "lore", () => import("./views/lore.js")],
   [/^\/connection$/, "settings", "connection", () => import("./views/connection.js")],
-  [/^\/settings$/, "settings", "settings", () => import("./views/settings.js")],
+  [/^\/settings(?:\/(appearance|chat|story|usage|data))?$/, "settings", "settings", () => import("./views/settings.js")],
   [/^\/account(?:\?.*)?$/, "account", "account", () => import("./views/account.js")],
   [/^\/scrapbook\/([^/]+)$/, "home", "scrapbook", () => import("./views/scrapbook.js")],
 ];
