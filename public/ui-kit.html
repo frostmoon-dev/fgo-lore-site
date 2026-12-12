@@ -24,10 +24,15 @@
   .kit-section { padding-top: var(--s7); }
   .kit-section > h2 { margin: 0 0 var(--s1); font-size: var(--t-lg); }
   .kit-sub > h2 { font-size: var(--t-md); }
+  .kit-section > h2:has(+ .kit-row) { margin-bottom: var(--s4); }
+  .kit-row.center { align-items: center; }
   .kit-section > p { margin: 0 0 var(--s5); color: var(--muted); max-width: var(--measure); }
   .kit-row { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
   .kit-sizes > * { flex: none; }
   .kit-sub { padding-top: var(--s6); }
+  .kit-states { display: grid; grid-template-columns: repeat(4, max-content); gap: var(--s4) var(--s5); align-items: center; overflow-x: auto; }
+  .kit-states .h { font-size: var(--t-xs); color: var(--muted); }
+  .kit-narrow { max-width: 320px; margin-top: var(--s4); }
   .kit-caption { margin-top: var(--s2); font-size: var(--t-xs); color: var(--muted); }
   .kit-code { margin-top: var(--s5); padding: var(--s4); overflow-x: auto; border: 1px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: var(--t-sm); line-height: 1.6; white-space: pre; }
 </style>
@@ -69,6 +74,20 @@
     </div>
 
     <pre class="kit-code" id="kit-card-code"></pre>
+  </section>
+
+  <section class="kit-section" aria-labelledby="kit-buttons">
+    <h2 id="kit-buttons">Buttons</h2>
+    <p>Primary for the main action on a screen, secondary for everything else. The middle column shows the hover look; hover or tab to the others to try them.</p>
+    <div class="kit-states" id="kit-btn-states"></div>
+
+    <div class="kit-section kit-sub">
+      <h2>With an icon, small, full width</h2>
+      <div class="kit-row center" id="kit-btn-more"></div>
+      <div class="kit-narrow" id="kit-btn-block"></div>
+    </div>
+
+    <pre class="kit-code" id="kit-btn-code"></pre>
   </section>
 </main>
 <script type="module" src="js/ui-kit-preview.js"></script>
