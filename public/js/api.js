@@ -258,6 +258,16 @@ export async function chatCompletion(conn, body, { signal, onDelta = () => {}, o
   }
 }
 
+// OpenAI's own API rejects sampling settings and max_tokens on its reasoning
+// models (o-series, GPT-5 except the chat variants): send only what they accept.
+function forOpenAIReasoning(conn, body) {
+  let host = "";
+  try { host = new URL(normalizeBaseUrl(conn?.baseUrl)).hostname; } catch { return body; }
+  if (host !== "api.openai.com" || !/^(o[1-9]|gpt-5)(?!.*chat)/i.test(String(body.model ?? ""))) return body;
+  const { temperature, top_p, frequency_penalty, presence_penalty, top_k, repetition_penalty, max_tokens, ...rest } = body;
+  return max_tokens ? { ...rest, max_completion_tokens: max_tokens } : rest;
+}
+
 async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
   let extra = {};
   try { extra = parseExtraBody(conn.extraBody); } catch { /* shown on the Connection page */ }
@@ -274,7 +284,7 @@ async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
   // own so it cannot use up the reply and force a second, paid request.
   const room = HEADROOM[level] && Number(payload.max_tokens) ? { max_tokens: Number(payload.max_tokens) + HEADROOM[level] } : {};
   const marked = cache && wantsCacheMarks(conn, payload.model) && !unmarkable.has(conn.id);
-  const build = ({ marks = marked, withThinking = thinking } = {}) => ({
+  const build = ({ marks = marked, withThinking = thinking } = {}) => forOpenAIReasoning(conn, {
     ...payload, ...(withThinking ? { ...think, ...room } : {}),
     ...(marks ? { messages: withCacheMarks(payload.messages) } : {}),
   });
