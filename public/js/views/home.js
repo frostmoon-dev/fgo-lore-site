@@ -4,7 +4,7 @@ import {
 } from "../store.js";
 import { whatsNewCardHTML, showWhatsNew, APP_VERSION } from "../help.js";
 import { importCardFile, importChubLink } from "../card.js";
-import { $, $$, esc, icon, avatarHTML, toast, timeAgo, download, openDialog } from "../ui.js";
+import { $, $$, esc, icon, avatarHTML, botCardHTML, toast, timeAgo, download, openDialog } from "../ui.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
 import { epigraph } from "../looks.js";
@@ -299,22 +299,7 @@ export async function render(main) {
       const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
         ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
-        <article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${b.id}">
-          <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
-          <div class="bot-card-body">
-            <${cardH} class="bot-card-name"><a href="#/chat/${b.id}">${esc(b.name || "Unnamed")}</a></${cardH}>
-            <p class="bot-card-tagline">${esc(b.tagline || b.description.slice(0, 120) || "No description yet.")}</p>
-            <div class="bot-card-meta">
-              <span class="when">${(b.lastChatAt || lastSeen.get(b.id)) ? timeAgo(Math.max(b.lastChatAt || 0, lastSeen.get(b.id) ?? 0)) : "Unopened"}</span>
-              <span class="bot-card-actions">
-                <button class="icon-btn fav-btn${b.favorite ? " is-on" : ""}" type="button" data-fav="${b.id}" aria-pressed="${b.favorite ? "true" : "false"}"
-                  aria-label="${b.favorite ? `Remove ${esc(b.name)} from favourites` : `Add ${esc(b.name)} to favourites`}" title="${b.favorite ? "Favourite" : "Add to favourites"}">${icon("star")}</button>
-                <a class="icon-btn" href="#/scrapbook/${b.id}" aria-label="${esc(b.name)}'s dossier and keepsakes" title="Dossier">${icon("book")}</a>
-                <a class="icon-btn" href="#/bot/${b.id}" aria-label="Edit ${esc(b.name)}" title="Edit">${icon("edit")}</a>
-              </span>
-            </div>
-          </div>
-        </article>`).join("")).join("") +
+        ${botCardHTML(b, { heading: cardH, when: (b.lastChatAt || lastSeen.get(b.id)) ? timeAgo(Math.max(b.lastChatAt || 0, lastSeen.get(b.id) ?? 0)) : "Unopened" })}`).join("")).join("") +
         // Under series headings it would look like part of the last series; New character is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
       // Cards rise in one after another when the set shown changes (first
