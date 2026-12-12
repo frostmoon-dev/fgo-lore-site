@@ -281,12 +281,24 @@ export const BUILTIN_PRESETS = [
     "- Never speak, think, act or feel for {{user}}. End where {{user}} can respond.\n" +
     "- Never mention being an AI or add notes outside the story.",
     { temperature: 1.2, top_p: 1, max_tokens: 800, frequency_penalty: 0, presence_penalty: 0, contextTokens: 16000 }),
-  makePreset("builtin-pawan", "Pawan.Krd",
+  // Pawan.Krd's recommended values for CosmosRP 4.0 (pawan.krd/models). Its
+  // context goes to 64K; 32K keeps replies quick.
+  makePreset("builtin-cosmosrp-4", "CosmosRP 4.0 (Pawan.Krd)",
     "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
-    "Stay in character. React to {{user}}'s last message and keep each reply to one to three paragraphs.\n" +
-    "Describe {{char}}'s actions and surroundings, and give {{char}} something to say.\n" +
-    "Never write {{user}}'s words, actions or feelings. Never mention being an AI.",
-    { temperature: 0.9, top_p: 1, max_tokens: 400, frequency_penalty: 0, presence_penalty: 0, contextTokens: 7500 }),
+    "- Stay in character: keep {{char}}'s personality, voice and goals consistent with the description.\n" +
+    "- React to {{user}}'s last message, then move the scene forward with a new action, feeling or turn of events.\n" +
+    "- Describe {{char}}'s actions, body language and surroundings in concrete detail, and give {{char}} something to say.\n" +
+    "- Vary your wording and do not repeat earlier replies.\n" +
+    "- Never write {{user}}'s words, actions, thoughts or feelings. Never mention being an AI.",
+    { temperature: 0.7, top_p: 0.9, top_k: 40, max_tokens: 1024, frequency_penalty: 0, presence_penalty: 0, contextTokens: 32000 }),
+  makePreset("builtin-cosmosrp-4-pro", "CosmosRP 4.0 Pro (Pawan.Krd)",
+    "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
+    "- Stay in character: keep {{char}}'s personality, voice and goals consistent with the description.\n" +
+    "- React to {{user}}'s last message, then move the scene forward with a new action, feeling or turn of events.\n" +
+    "- Describe {{char}}'s actions, body language and surroundings in concrete detail, and give {{char}} something to say.\n" +
+    "- Vary your wording and do not repeat earlier replies.\n" +
+    "- Never write {{user}}'s words, actions, thoughts or feelings. Never mention being an AI.",
+    { temperature: 0.7, top_p: 0.9, top_k: 40, max_tokens: 2048, frequency_penalty: 0, presence_penalty: 0, contextTokens: 32000 }),
   makePreset("builtin-openai", "OpenAI (GPT)",
     "You are {{char}}, a character in an ongoing interactive story with {{user}}. Write {{char}}'s next turn as immersive fiction.\n" +
     "- Write flowing prose, never lists or headings. Show {{char}} through action, dialogue and specific sensory detail.\n" +
@@ -517,9 +529,22 @@ export async function getActiveConnection() {
   return list.find((c) => c.id === settings.connectionId) ?? list[0] ?? null;
 }
 
+// Built-ins that were replaced. A copy the user never edited is removed.
+const RETIRED_PRESETS = {
+  "builtin-pawan": "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
+    "Stay in character. React to {{user}}'s last message and keep each reply to one to three paragraphs.\n" +
+    "Describe {{char}}'s actions and surroundings, and give {{char}} something to say.\n" +
+    "Never write {{user}}'s words, actions or feelings. Never mention being an AI.",
+};
+
 export async function getPresets() {
   let list = await db.getKV("presets", null);
   if (!list?.length) list = [structuredClone(DEFAULT_PRESET)];
+  const kept = list.filter((p) => !(p.builtin && RETIRED_PRESETS[p.id] === p.main));
+  if (kept.length && kept.length < list.length) {
+    list = kept;
+    await db.setKV("presets", list);
+  }
   // Add each built-in preset once. Remembering which were added means one
   // the user deleted does not come back.
   const seeded = await db.getKV("presetSeeds", []);
