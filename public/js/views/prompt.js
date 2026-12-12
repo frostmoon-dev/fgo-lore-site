@@ -43,7 +43,8 @@ export async function render(main) {
         <div class="form-row form-row-end card-bar-head">
           <div class="field">
             <label for="preset">Prompt preset</label>
-            <select id="preset"></select>
+            <select id="preset" aria-describedby="preset-hint"></select>
+            <p class="hint" id="preset-hint">Ready-made presets are tuned for DeepSeek, Pawan.Krd, OpenAI, Gemini, Claude and open models. Pick the one that matches your connection.</p>
           </div>
           <div class="actions preset-actions">
             <button class="btn btn-sm" type="button" id="p-new">New preset</button>

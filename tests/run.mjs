@@ -157,6 +157,37 @@ await test("each prompt preset keeps its own temperature, and a character's own 
   assert(got.hot === 1.5 && got.first !== 1.5 && got.botWins === 0.3 && shownFirst !== "1.5", `got: ${JSON.stringify(got)}, first preset shows ${shownFirst}`);
 });
 
+await test("built-in model presets are added once, and a deleted one stays deleted", async (page) => {
+  await open(page, "#/prompt");
+  const r = await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    const first = (await store.getPresets()).map((p) => p.id);
+    await store.savePresets((await store.getPresets()).filter((p) => p.id !== "builtin-deepseek"));
+    const after = (await store.getPresets()).map((p) => p.id);
+    return { first, after };
+  });
+  assert(r.first.includes("default") && r.first.includes("builtin-deepseek") && r.first.includes("builtin-gemini"), `first: ${r.first}`);
+  assert(!r.after.includes("builtin-deepseek") && r.after.includes("builtin-gemini"), `after delete: ${r.after}`);
+});
+
+await test("OpenAI reasoning models get max_completion_tokens and no temperature", async (page) => {
+  await open(page);
+  const sent = [];
+  await page.route("https://api.openai.com/**", async (route) => { sent.push(route.request().postDataJSON()); await route.fulfill({ json: { choices: [{ message: { content: "ok" } }] } }); });
+  await page.route("**/api/relay**", async (route) => { const b = route.request().postDataJSON(); sent.push(b.body ?? b); await route.fulfill({ json: { choices: [{ message: { content: "ok" } }] } }); });
+  await page.evaluate(async () => {
+    const { chatCompletion } = await import("/js/api.js");
+    const base = { id: "t", baseUrl: "https://api.openai.com/v1", apiKey: "x", mode: "direct" };
+    for (const model of ["gpt-5", "gpt-4.1"]) {
+      try { await chatCompletion({ ...base, model }, { messages: [{ role: "user", content: "hi" }], temperature: 0.8, max_tokens: 500, stream: false }, { retries: 0 }); } catch { /* reply shape may differ */ }
+    }
+  });
+  const [r, plain] = sent;
+  assert(sent.length === 2, `requests seen: ${sent.length}`);
+  assert(!("temperature" in r) && !("max_tokens" in r) && r.max_completion_tokens === 500, `gpt-5 body: ${JSON.stringify(r)}`);
+  assert(plain.temperature === 0.8 && plain.max_tokens === 500, `gpt-4.1 body: ${JSON.stringify(plain)}`);
+});
+
 await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
   await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
     configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },

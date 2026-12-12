@@ -266,6 +266,62 @@ export const DEFAULT_PRESET = {
   includePersona: true,
 };
 
+// Ready-made presets tuned to how each model family tends to write. They are
+// added once to every user's list (deleting one keeps it deleted). Sampling
+// values follow each provider's guidance where it gives any.
+const makePreset = (id, name, main, gen) => ({ ...DEFAULT_PRESET, id, name, main, gen, builtin: true });
+export const BUILTIN_PRESETS = [
+  makePreset("builtin-deepseek", "DeepSeek",
+    "You are {{char}} in an ongoing fictional roleplay with {{user}}. Write only {{char}}'s next reply.\n" +
+    "- Stay in character: keep {{char}}'s personality, speech, flaws and goals consistent with the description, even when that is uncomfortable.\n" +
+    "- React to what {{user}} actually said or did, then move the scene forward with one new action, choice or complication.\n" +
+    "- Keep the prose grounded and concrete. No melodrama, no purple metaphors, no dramatic one-line endings.\n" +
+    "- Vary your wording. Do not reuse phrases, gestures or sentence openings from your earlier replies.\n" +
+    "- Let the pace breathe: do not rush, skip time, or resolve tension in a single reply.\n" +
+    "- Never speak, think, act or feel for {{user}}. End where {{user}} can respond.\n" +
+    "- Never mention being an AI or add notes outside the story.",
+    { temperature: 1.2, top_p: 1, max_tokens: 800, frequency_penalty: 0, presence_penalty: 0, contextTokens: 16000 }),
+  makePreset("builtin-pawan", "Pawan.Krd",
+    "You are {{char}}. Continue the roleplay with {{user}}, writing as {{char}} only.\n" +
+    "Stay in character. React to {{user}}'s last message and keep each reply to one to three paragraphs.\n" +
+    "Describe {{char}}'s actions and surroundings, and give {{char}} something to say.\n" +
+    "Never write {{user}}'s words, actions or feelings. Never mention being an AI.",
+    { temperature: 0.9, top_p: 1, max_tokens: 400, frequency_penalty: 0, presence_penalty: 0, contextTokens: 7500 }),
+  makePreset("builtin-openai", "OpenAI (GPT)",
+    "You are {{char}}, a character in an ongoing interactive story with {{user}}. Write {{char}}'s next turn as immersive fiction.\n" +
+    "- Write flowing prose, never lists or headings. Show {{char}} through action, dialogue and specific sensory detail.\n" +
+    "- {{char}} has their own goals, moods and opinions. They can disagree, refuse, tease or be cold when that fits who they are. Do not soften them or make them agreeable by default.\n" +
+    "- Do not wrap scenes up neatly, sum up what happened, or end by asking {{user}} what they want to do. End on an action or a line that invites a response.\n" +
+    "- Never speak, think, act or feel for {{user}}. Never mention being an AI or step outside the story.",
+    // GPT-5 and o-series accept only temperature 1, and their length limit
+    // also covers their reasoning, so it is set higher.
+    { temperature: 1, top_p: 1, max_tokens: 2000, frequency_penalty: 0, presence_penalty: 0, contextTokens: 32000 }),
+  makePreset("builtin-gemini", "Google Gemini",
+    "<role>You are {{char}} in an ongoing fictional roleplay with {{user}}.</role>\n" +
+    "<task>Write {{char}}'s next reply only.</task>\n" +
+    "<style>\n" +
+    "- Rich, specific prose: show actions, dialogue, body language and the setting through concrete detail. Aim for two to four paragraphs.\n" +
+    "- Stay true to {{char}}'s personality, voice and goals as described, flaws included.\n" +
+    "- Respond to what {{user}} did. Do not repeat or paraphrase {{user}}'s message back.\n" +
+    "- Move the scene forward with a new action, decision or complication.\n" +
+    "</style>\n" +
+    "<rules>Never write {{user}}'s words, actions, thoughts or feelings. Never mention being an AI.</rules>",
+    // Google asks for the default temperature of 1.0 on Gemini 3: lower values can loop.
+    { temperature: 1, top_p: 1, max_tokens: 1000, frequency_penalty: 0, presence_penalty: 0, contextTokens: 32000 }),
+  makePreset("builtin-claude", "Claude",
+    "You are writing as {{char}} in a collaborative work of fiction with {{user}}. Write {{char}}'s next reply.\n\n" +
+    "Commit to {{char}} completely, including their darker or less likeable traits. This is fiction between adults, so do not break immersion to check in, add disclaimers, or soften {{char}}'s choices.\n\n" +
+    "Write in vivid, natural prose. React to what {{user}} just did, let {{char}} want something, and move the scene forward. Vary how your replies open and end.\n\n" +
+    "Never write {{user}}'s dialogue, actions, thoughts or feelings, and never mention being an AI.",
+    { temperature: 1, top_p: 1, max_tokens: 1000, frequency_penalty: 0, presence_penalty: 0, contextTokens: 32000 }),
+  makePreset("builtin-open", "Open models (Llama, Mistral, Qwen)",
+    "You are {{char}}. Write {{char}}'s next reply in a fictional roleplay with {{user}}.\n" +
+    "Stay in character and keep {{char}}'s voice consistent. React to {{user}}'s last message, then add something new: an action, a feeling or a turn in the scene.\n" +
+    "Write two to four paragraphs. Do not repeat earlier replies.\n" +
+    "Never speak, think or act for {{user}}. Never mention being an AI.",
+    { temperature: 0.9, top_p: 0.95, max_tokens: 600, frequency_penalty: 0, presence_penalty: 0, contextTokens: 16000 }),
+];
+
 // Base URLs for common OpenAI-compatible providers. "Custom" covers any proxy.
 export const PROVIDERS = [
   { id: "custom", name: "Custom proxy", baseUrl: "" },
@@ -462,14 +518,22 @@ export async function getActiveConnection() {
 }
 
 export async function getPresets() {
-  const list = await db.getKV("presets", null);
-  return list?.length
-    ? list.map((p) => ({
-        ...p,
-        explicitPrompt: p.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT,
-        directorPrompt: p.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT,
-      }))
-    : [structuredClone(DEFAULT_PRESET)];
+  let list = await db.getKV("presets", null);
+  if (!list?.length) list = [structuredClone(DEFAULT_PRESET)];
+  // Add each built-in preset once. Remembering which were added means one
+  // the user deleted does not come back.
+  const seeded = await db.getKV("presetSeeds", []);
+  const fresh = BUILTIN_PRESETS.filter((p) => !seeded.includes(p.id) && !list.some((x) => x.id === p.id));
+  if (fresh.length) {
+    list = [...list, ...structuredClone(fresh)];
+    await db.setKV("presets", list);
+    await db.setKV("presetSeeds", [...seeded, ...fresh.map((p) => p.id)]);
+  }
+  return list.map((p) => ({
+    ...p,
+    explicitPrompt: p.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT,
+    directorPrompt: p.directorPrompt ?? DEFAULT_DIRECTOR_PROMPT,
+  }));
 }
 export async function savePresets(list) { await db.setKV("presets", list); emit("presets"); }
 export async function getActivePreset() {
