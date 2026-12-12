@@ -5,7 +5,7 @@ import {
 import { buildPrompt, generationParams, estimateTokens } from "../prompt.js";
 import { defaultSessionMemory } from "../memory.js";
 import {
-  $, esc, icon, toast, confirmDialog, promptDialog, openDialog, openMenu, debounce, autosize, sliderHTML, wireSlider,
+  $, esc, icon, toast, confirmDialog, promptDialog, openDialog, openMenu, debounce, autosize, sliderHTML, wireSlider, download,
 } from "../ui.js";
 
 const GEN_CORE = [
@@ -22,6 +22,40 @@ const GEN_ADVANCED = [
   { k: "repetition_penalty", label: "Repetition penalty", min: 1, max: 2, step: 0.01, optional: true, hint: "Above 1 discourages repeating words; 1 is off. Empty = not sent. Not every provider supports it." },
 ];
 const GEN = [...GEN_CORE, ...GEN_ADVANCED];
+
+// A preset as a shareable file: its prompts, switches and sampling, nothing else.
+const PRESET_FORMAT = "moonpaper-preset";
+const TEXT_FIELDS = ["main", "explicitPrompt", "postHistory", "impersonate", "directorPrompt"];
+const FLAG_FIELDS = ["includeExamples", "includeScenario", "includePersona"];
+function presetFile(p) {
+  const out = { name: p.name };
+  for (const k of TEXT_FIELDS) if (typeof p[k] === "string") out[k] = p[k];
+  for (const k of FLAG_FIELDS) if (typeof p[k] === "boolean") out[k] = p[k];
+  if (Number.isFinite(Number(p.examplesUntil))) out.examplesUntil = Number(p.examplesUntil);
+  if (p.gen) out.gen = p.gen;
+  return { format: PRESET_FORMAT, version: 1, preset: out };
+}
+// Reads a preset file, keeping only known fields with sane values.
+function presetFromFile(json, existingNames) {
+  const src = json?.format === PRESET_FORMAT ? json.preset : json;
+  if (!src || typeof src !== "object" || typeof src.main !== "string") throw new Error("That file isn't a MoonPaper prompt preset.");
+  const p = { ...structuredClone(DEFAULT_PRESET), id: uid() };
+  for (const k of TEXT_FIELDS) if (typeof src[k] === "string") p[k] = src[k].slice(0, 50000);
+  for (const k of FLAG_FIELDS) if (typeof src[k] === "boolean") p[k] = src[k];
+  if (Number.isFinite(Number(src.examplesUntil))) p.examplesUntil = Math.max(0, Number(src.examplesUntil));
+  if (src.gen && typeof src.gen === "object") {
+    p.gen = {};
+    for (const g of GEN) {
+      const v = src.gen[g.k];
+      if (v === "" && g.optional) p.gen[g.k] = "";
+      else if (v !== undefined && v !== null && v !== "" && Number.isFinite(Number(v))) p.gen[g.k] = Math.min(g.max, Math.max(g.min, Number(v)));
+    }
+  }
+  let name = String(src.name ?? "").trim().slice(0, 80) || "Imported preset";
+  for (let n = 2, base = name; existingNames.includes(name); n++) name = `${base} (${n})`;
+  p.name = name;
+  return p;
+}
 
 export async function render(main) {
   let presets = await getPresets();
@@ -258,6 +292,36 @@ export async function render(main) {
     presets.push(p); await savePresets(presets); selectPreset(p.id);
   });
   $("#p-more", main).addEventListener("click", (e) => openMenu(e.currentTarget, [
+    {
+      label: "Export preset",
+      onSelect: () => {
+        const slug = preset.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "preset";
+        download(`moonpaper-preset-${slug}.json`, presetFile(preset));
+        toast("Preset exported. It holds only this preset's prompts and settings.", "ok");
+      },
+    },
+    {
+      label: "Import preset",
+      onSelect: () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json";
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          try {
+            if (file.size > 500000) throw new Error("That file is too large to be a prompt preset.");
+            const p = presetFromFile(JSON.parse(await file.text()), presets.map((x) => x.name));
+            presets.push(p); await savePresets(presets); await selectPreset(p.id);
+            toast(`Imported \u201c${p.name}\u201d.`, "ok");
+          } catch (err) {
+            toast(err instanceof SyntaxError ? "That file isn't valid JSON." : err.message, "error");
+          }
+        };
+        input.click();
+      },
+    },
+    "-",
     {
       label: "Duplicate preset",
       onSelect: async () => {
