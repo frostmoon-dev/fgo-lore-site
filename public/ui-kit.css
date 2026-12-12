@@ -1,0 +1,147 @@
+/* MoonPaper UI kit: a small, minimal component set.
+   Flat fills, 1px lines, straight edges, at most one cut corner and one accent
+   detail per component, 150ms hover changes only.
+
+   Theme: every --ui-* value below points at a MoonPaper palette token from
+   style.css, so light/dark and the Settings palettes restyle the kit too.
+   To retheme the kit on its own, change the values in this one block. */
+:root {
+  --ui-bg: var(--surface);                                        /* component fill */
+  --ui-panel: color-mix(in srgb, var(--surface) 85%, transparent); /* translucent panel */
+  --ui-fill: var(--fill);                                         /* empty slots, portrait backdrop */
+  --ui-text: var(--ink);
+  --ui-muted: var(--muted);
+  --ui-accent: var(--accent);                                     /* use sparingly */
+  --ui-line: var(--line-strong);                                  /* 1px outlines */
+  --ui-line-quiet: var(--line);                                   /* inner dividers */
+  --ui-line-hover: var(--line-hover);
+  --ui-font: var(--font);
+  --ui-font-display: var(--font-display);
+  --ui-track: .16em;                                              /* uppercase label spacing */
+  --ui-cut: 12px;                                                 /* the one cut corner */
+  --ui-dur: 150ms;
+  --ui-focus: var(--accent);
+}
+
+/* ========================================================================
+   1. Character card
+   Vertical frame: portrait, then a name bar with a class slot. The top-right
+   corner is cut. The outline is two clipped layers (line, then fill 1px in),
+   so the 1px edge follows the cut; the element itself is not clipped, so its
+   focus ring stays whole.
+   ======================================================================== */
+.ui-card {
+  --cut: var(--ui-cut);
+  --cut-in: calc(var(--cut) - .586px); /* the same 45° cut, 1px further in */
+  --edge: var(--ui-line);
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--ui-text); font-family: var(--ui-font);
+  text-decoration: none;
+}
+.ui-card::before, .ui-card::after { content: ""; position: absolute; z-index: -1; }
+.ui-card::before {
+  inset: 0; background: var(--edge);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  transition: background-color var(--ui-dur) ease;
+}
+.ui-card::after {
+  inset: 1px; background: var(--ui-bg);
+  clip-path: polygon(0 0, calc(100% - var(--cut-in)) 0, 100% var(--cut-in), 100% 100%, 0 100%);
+}
+
+.ui-card-portrait {
+  position: relative; overflow: hidden;
+  margin: 1px 1px 0;
+  aspect-ratio: 3 / 4;
+  display: grid; place-items: center;
+  background: var(--ui-fill);
+  clip-path: polygon(0 0, calc(100% - var(--cut-in)) 0, 100% var(--cut-in), 100% 100%, 0 100%);
+}
+.ui-card-portrait img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: filter var(--ui-dur) ease;
+}
+/* No picture: the name's first letter, quiet and centred. */
+.ui-card-mono {
+  font-family: var(--ui-font-display); font-size: 2.75rem; line-height: 1;
+  color: var(--ui-muted); user-select: none;
+}
+
+.ui-card-bar {
+  position: relative;
+  display: flex; align-items: center; gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--ui-line-quiet);
+}
+/* The one accent detail: a short gold line where the bar meets the portrait. */
+.ui-card-bar::before {
+  content: ""; position: absolute; top: -1px; left: var(--s4);
+  width: 16px; height: 1px; background: var(--ui-accent);
+}
+.ui-card-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ui-card-name {
+  margin: 0;
+  font-family: var(--ui-font); font-size: var(--t-ui); font-weight: 600;
+  line-height: 1.3; letter-spacing: var(--ui-track); text-transform: uppercase;
+  color: var(--ui-text);
+  overflow-wrap: break-word; hyphens: auto;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ui-card-sub {
+  margin: 0;
+  font-size: var(--t-xs); line-height: 1.35; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ui-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Class slot: a 32px square for a line glyph, or a short text code. */
+.ui-card-class {
+  flex: none;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 1px solid var(--ui-line-quiet);
+  color: var(--ui-text);
+  font-size: .625rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.ui-card-class svg { width: 20px; height: 20px; }
+.ui-card-class:empty { display: none; }
+
+/* Narrow cards (under 180px): tighter bar and tracking, so names break between words. */
+@container (max-width: 180px) {
+  .ui-card-bar { gap: var(--s2); padding: var(--s3); min-height: 52px; }
+  .ui-card-bar::before { left: var(--s3); }
+  .ui-card-name { font-size: var(--t-sm); letter-spacing: .1em; }
+  .ui-card-sub { letter-spacing: .06em; }
+  .ui-card-class { width: 28px; height: 28px; }
+  .ui-card-class svg { width: 18px; height: 18px; }
+  .ui-card-mono { font-size: 2.25rem; }
+}
+
+/* Interactive cards (a link or button): edge and picture brighten a little. */
+a.ui-card, button.ui-card { cursor: pointer; }
+button.ui-card { padding: 0; border: 0; background: none; text-align: left; font: inherit; }
+@media (hover: hover) {
+  a.ui-card:hover, button.ui-card:hover { --edge: var(--ui-line-hover); }
+  a.ui-card:hover .ui-card-portrait img, button.ui-card:hover .ui-card-portrait img { filter: brightness(1.06); }
+}
+.ui-card:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+a.ui-card:focus-visible, button.ui-card:focus-visible { --edge: var(--ui-accent); }
+
+/* Grid helper: cards fill their column; columns never get narrower than 148px (two across on a phone). */
+.ui-card-grid {
+  display: grid; gap: var(--s5);
+  grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-card::before, .ui-card-portrait img { transition: none; }
+}
+/* Windows high contrast: the clipped layers vanish, so draw a plain border. */
+@media (forced-colors: active) {
+  .ui-card { border: 1px solid CanvasText; }
+  .ui-card::before, .ui-card::after, .ui-card-bar::before { display: none; }
+  .ui-card-portrait { clip-path: none; margin: 0; }
+}

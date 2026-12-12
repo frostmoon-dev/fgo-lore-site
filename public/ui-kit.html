@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoonPaper UI kit</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png?v=9" type="image/png">
+<script src="js/theme-init.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400..700&amp;family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;family=Instrument+Serif:ital@0;1&amp;family=Marcellus&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&amp;family=Piazzolla:ital,opsz,wght@0,8..30,400..600;1,8..30,400..600&amp;family=Source+Sans+3:ital,wght@0,400..700;1,400..600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=82">
+<link rel="stylesheet" href="ui-kit.css?v=1">
+<style>
+  /* Preview page layout only; the components live in ui-kit.css. */
+  .kit { width: min(100% - 2 * var(--s5), 1040px); margin: 0 auto; padding: var(--s7) 0 var(--s9); }
+  .kit-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4); padding-bottom: var(--s5); border-bottom: 1px solid var(--line); }
+  .kit-head h1 { margin: 0; font-size: var(--t-xl); }
+  .kit-head p { margin: var(--s1) 0 0; color: var(--muted); }
+  .kit-controls { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+  .kit-controls label { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); color: var(--muted); }
+  .kit-controls select { width: auto; min-height: 36px; }
+  .kit-section { padding-top: var(--s7); }
+  .kit-section > h2 { margin: 0 0 var(--s1); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .kit-section > p { margin: 0 0 var(--s5); color: var(--muted); max-width: var(--measure); }
+  .kit-row { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
+  .kit-sizes > * { flex: none; }
+  .kit-sub { padding-top: var(--s6); }
+  .kit-glyph { margin: 0; display: grid; justify-items: center; gap: var(--s2); width: 64px; }
+  .kit-glyph figcaption { font-size: var(--t-xs); color: var(--muted); }
+  .kit-caption { margin-top: var(--s2); font-size: var(--t-xs); color: var(--muted); }
+  .kit-code { margin-top: var(--s5); padding: var(--s4); overflow-x: auto; border: 1px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: var(--t-sm); line-height: 1.6; white-space: pre; }
+</style>
+</head>
+<body>
+<main class="kit" id="kit">
+  <header class="kit-head">
+    <div>
+      <h1>MoonPaper UI kit</h1>
+      <p>Minimal components. Switch the palette to see each one in every theme.</p>
+    </div>
+    <div class="kit-controls">
+      <label>Mode
+        <select id="kit-mode"><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+      <label>Palette
+        <select id="kit-palette">
+          <option value="nightshade">Nightshade</option>
+          <option value="paper">Paper</option>
+          <option value="storm">Storm</option>
+          <option value="frostmoon">Frostmoon</option>
+          <option value="sith">Sith</option>
+          <option value="avalon">Avalon</option>
+          <option value="mono">Mono</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="kit-section" aria-labelledby="kit-card">
+    <h2 id="kit-card">1 · Character card</h2>
+    <p>Portrait, name bar and class slot. Cards without a picture show the first letter. A class without its own glyph shows a short code.</p>
+    <div class="ui-card-grid" id="kit-cards"></div>
+
+    <div class="kit-section kit-sub">
+      <h2>Class slot glyphs</h2>
+      <p>Original line drawings. Any other class (Moon Cancer, Avenger…) shows a short code, as on the BB card.</p>
+      <div class="kit-row" id="kit-glyphs"></div>
+    </div>
+
+    <div class="kit-section kit-sub">
+      <h2>Sizes</h2>
+      <p>The card fills whatever width it is given.</p>
+      <div class="kit-row kit-sizes" id="kit-card-sizes"></div>
+    </div>
+
+    <pre class="kit-code" id="kit-card-code"></pre>
+  </section>
+</main>
+<script type="module" src="js/ui-kit-preview.js"></script>
+</body>
+</html>
