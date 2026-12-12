@@ -1321,7 +1321,9 @@ dialog::backdrop { background: var(--scrim); }
 .toast .icon-btn { color: var(--muted); }
 @media (hover: hover) { .toast .icon-btn:hover { color: var(--ink); background: var(--fill); border-color: transparent; } }
 .toast .link-btn { color: var(--accent); font-weight: 600; text-decoration: underline; }
-.toast.error { background: var(--danger); border-color: var(--danger); color: var(--on-primary); }
+.toast.error { background: var(--danger); border-color: var(--danger); color: var(--bg); }
+/* --danger is dark red on light themes and pale red on dark ones; the page colour reads on both. */
+:root .toast.error :is(.icon-btn, .link-btn) { color: inherit; }
 @media (max-width: 600px) { .toasts { right: var(--s4); left: var(--s4); bottom: var(--s4); width: auto; } }
 
 /* ---------- Chat ---------- */
@@ -5781,8 +5783,9 @@ fieldset.field > legend.field-label,
   box-shadow: var(--nm-raise-lg);
 }
 :root[data-surface="soft"] .toast.error {
-  background-image: var(--danger);
-  color: var(--on-primary);
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--bg);
   box-shadow: var(--nm-primary-shadow);
 }
 :root[data-surface="soft"] .pal-item[aria-selected="true"] {
