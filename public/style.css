@@ -1753,6 +1753,10 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 
 .site-footer { border-top: 1px solid var(--line); padding: var(--s5) 0; color: var(--muted); font-size: var(--t-sm); }
 .site-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; }
+.site-footer .footer-links { display: inline-flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.site-footer .footer-support { gap: 6px; color: var(--ink); }
+.site-footer .footer-support svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+@media (hover: hover) { .site-footer .footer-support:hover svg { fill: currentColor; } }
 
 .shortcut-list { padding-left: 1.2em; display: grid; gap: var(--s1); }
 
