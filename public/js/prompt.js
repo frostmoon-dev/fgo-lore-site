@@ -631,7 +631,8 @@ export function buildPrompt({
   let mainInst = asUser
     ? m(preset.impersonate?.trim() || DEFAULT_IMPERSONATE_PROMPT)
     : m(override(bot.systemPrompt, preset.main));
-  if (!asUser && bot?.contentMode !== "safe") {
+  // Only at the Explicit level: at Mature the content rule asks for non-explicit writing, and Off means off.
+  if (!asUser && contentLevel(settings, bot) === "explicit") {
     const explicitInst = m(preset.explicitPrompt ?? DEFAULT_EXPLICIT_PROMPT);
     if (explicitInst) mainInst = [mainInst, explicitInst].filter(Boolean).join("\n\n");
   }

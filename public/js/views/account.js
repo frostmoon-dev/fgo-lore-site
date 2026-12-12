@@ -245,7 +245,7 @@ export async function render(main) {
             </div>
           </div>
 
-          ${bio ? `<p class="profile-bio">${esc(bio)}</p>` : `<p class="hint profile-bio-empty">Add a short bio, epithet, or cover scene to make your study yours.</p>`}
+          ${bio ? `<p class="profile-bio">${esc(bio)}</p>` : `<p class="hint profile-bio-empty">Add a short bio, epithet, or cover scene to make your profile yours.</p>`}
           ${studyTitle ? `<p class="hint profile-study-note">Sanctuary title: <strong>${esc(studyTitle)}</strong></p>` : ""}
 
           ${favs.length ? `
@@ -471,7 +471,7 @@ export async function render(main) {
               <label for="prof-bio">Bio or personal motto</label>
               <span class="hint" id="prof-bio-count">${bioLen}/240</span>
             </div>
-            <textarea id="prof-bio" maxlength="240" rows="3" placeholder="A line about your stories, worlds, or study…">${esc(draft.bio)}</textarea>
+            <textarea id="prof-bio" maxlength="240" rows="3" placeholder="A line about your stories or worlds…">${esc(draft.bio)}</textarea>
           </div>
 
           <div class="profile-media-grid">
@@ -550,7 +550,7 @@ export async function render(main) {
       <header class="page-head">
         <div>
           <h1>Profile &amp; Account</h1>
-          <p class="lead">Personalize your study identity, preferences, and cross-device sync.</p>
+          <p class="lead">Your profile, preferences, and sync across devices.</p>
         </div>
       </header>
 

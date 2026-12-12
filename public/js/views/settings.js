@@ -57,7 +57,7 @@ export async function render(main, [tabParam] = []) {
       <div class="page-head">
         <div>
           <h1>Settings</h1>
-          <p class="lead">How the study looks, behaves, and keeps your data.</p>
+          <p class="lead">How MoonPaper looks, behaves, and keeps your data.</p>
         </div>
         <div class="actions">
           <a class="btn" href="#/connection">API Connection</a>

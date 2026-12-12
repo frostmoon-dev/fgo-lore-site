@@ -146,7 +146,7 @@ export async function render(main) {
           <a class="btn btn-sm" href="${next.href}">Set up</a>
         </div>` : `
         <section class="card" aria-labelledby="setup-title">
-          <h2 class="card-title" id="setup-title">Prepare your desk</h2>
+          <h2 class="card-title" id="setup-title">Get started</h2>
           <ol class="setup-steps">
             ${steps.map((s, i) => `<li class="${s.done ? "is-done" : ""}">
               <span class="step-mark" aria-hidden="true">${s.done ? icon("check") : i + 1}</span>
@@ -277,7 +277,7 @@ export async function render(main) {
 
     if (!allBots.length) {
       grid.innerHTML = `<div class="empty span-all">
-        <h3>A quiet desk</h3>
+        <h3>No characters yet</h3>
         <p>Write your first character, or import a character card in PNG or JSON form to begin a story.</p>
         <div class="actions"><a class="btn btn-primary" href="#/bot/new">New character</a></div></div>`;
     } else if (!list.length) {
