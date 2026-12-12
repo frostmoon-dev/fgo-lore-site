@@ -26,11 +26,12 @@ const routes = [
   [/^\/settings(?:\/(appearance|chat|story|usage|data))?$/, "settings", "settings", () => import("./views/settings.js")],
   [/^\/account(?:\?.*)?$/, "account", "account", () => import("./views/account.js")],
   [/^\/scrapbook\/([^/]+)$/, "home", "scrapbook", () => import("./views/scrapbook.js")],
+  [/^\/rules$/, "explore", "rules", () => import("./views/rules.js")],
 ];
 
 // Where the Back button goes when there is no earlier page in this visit.
 const parents = [
-  [/^\/(?:c|u|studio)(?:\/.+)?$/, "#/explore"],
+  [/^\/(?:c|u|studio|rules)(?:\/.+)?$/, "#/explore"],
   [/^\/lore\/.+/, "#/lore"],
   [/^\/(?:prompt|connection)$/, "#/settings"],
   [/./, "#/"],

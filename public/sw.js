@@ -2,7 +2,7 @@
 // everything except talking to the model. Network first, so an update is
 // picked up on the next visit; the cache is only the fallback when offline.
 // API calls and other sites are never cached.
-const CACHE = "moonpaper-v95";
+const CACHE = "moonpaper-v96";
 const SHELL = [
   "/", "/index.html", "/style.css?v=91", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
   "/js/app.js", "/js/theme-init.js", "/js/store.js", "/js/db.js", "/js/sync.js", "/js/community.js", "/js/ui.js", "/js/api.js", "/js/prompt.js",
@@ -10,7 +10,7 @@ const SHELL = [
   "/js/chat/utils.js", "/js/chat/scroll.js", "/js/chat/find.js", "/js/chat/cards.js", "/js/chat/clipboard.js", "/js/chat/stage.js",
   "/js/views/home.js", "/js/views/explore.js", "/js/views/character-public.js", "/js/views/creator.js", "/js/views/studio.js",
   "/js/views/chat.js", "/js/views/bot-edit.js", "/js/views/personas.js", "/js/views/prompt.js",
-  "/js/views/lore.js", "/js/views/scrapbook.js", "/js/views/connection.js", "/js/views/settings.js", "/js/views/search.js", "/js/views/account.js",
+  "/js/views/lore.js", "/js/views/scrapbook.js", "/js/views/connection.js", "/js/views/settings.js", "/js/views/search.js", "/js/views/account.js", "/js/views/rules.js",
 ];
 
 self.addEventListener("install", (e) => {

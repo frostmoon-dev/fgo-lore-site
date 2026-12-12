@@ -16,7 +16,7 @@ export function openPublishDialog(bot, existingPublished = null, { onPublished }
   const dlg = openDialog(`
     <form method="dialog" class="dialog-body">
       <h2>${existingPublished || bot.published ? `Update “${esc(bot.name)}”` : `Publish “${esc(bot.name)}”`}</h2>
-      <p class="hint">Share this character with the MoonPaper community. Your private chats, personas, and API keys are never included.</p>
+      <p class="hint">Share this character with the MoonPaper community. Your private chats, personas, and API keys are never included. Publishing means it follows the <a href="#/rules" target="_blank" rel="noopener">content rules</a>.</p>
       <div class="form-grid" style="margin-top:var(--s3)">
         <div class="form-row">
           <div class="field">

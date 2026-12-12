@@ -265,7 +265,7 @@ export async function render(main, [slugParam]) {
       const dlg = openDialog(`
         <form method="dialog" class="dialog-body">
           <h2>Report ${esc(bot.name)}</h2>
-          <p class="hint">Reports are reviewed privately by site moderators.</p>
+          <p class="hint">Reports are private and reviewed by the developer. See the <a href="#/rules" target="_blank" rel="noopener">content rules</a>.</p>
           <div class="field">
             <label for="rep-reason">Reason</label>
             <select id="rep-reason">
