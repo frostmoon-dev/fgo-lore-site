@@ -5,7 +5,9 @@
 // Each screen is shot full-page at desktop and phone sizes in several palette,
 // mode and surface combinations, from a fresh browser so nothing carries over.
 import { createServer } from "node:http";
-import { readFile, mkdir, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { extname, join, normalize } from "node:path";
@@ -21,6 +23,8 @@ try {
 }
 
 const [cmd, a, b] = process.argv.slice(2);
+// VT_ONLY=<regex> records only the screenshots whose file names match, for a quick re-check.
+const ONLY = process.env.VT_ONLY ? new RegExp(process.env.VT_ONLY) : null;
 
 const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/lore/new", "#/settings/appearance", "#/settings/chat",
   "#/settings/story", "#/settings/data", "#/connection", "#/account", "#/bot/new", "#/bot/builtin-Morgan",
@@ -49,7 +53,13 @@ async function record(dir) {
   await mkdir(dir, { recursive: true });
   const browser = await chromium.launch();
   let n = 0;
+  // Web fonts are saved to disk on first use and replayed after that. Google can serve slightly
+  // different font files from one request to the next, which would shift text by a pixel.
+  const fontDir = join(tmpdir(), "moonpaper-visual-fonts");
+  await mkdir(fontDir, { recursive: true });
   for (const [size, opts] of Object.entries(SIZES)) for (const look of LOOKS) for (const screen of SCREENS) {
+    const name = `${size}-${look.palette}-${look.theme}-${look.surface}-${screen.replace(/[#/.]+/g, "_")}.png`;
+    if (ONLY && !ONLY.test(name)) continue;
     const ctx = await browser.newContext({ ...opts, reducedMotion: "reduce" });
     // Saved before the app's first paint, as a returning visitor would have them.
     await ctx.addInitScript((l) => {
@@ -59,14 +69,28 @@ async function record(dir) {
       localStorage.setItem("palette", l.palette);
       localStorage.setItem("surfaceStyle", l.surface);
     }, look);
+    await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
+      const key = join(fontDir, createHash("sha1").update(route.request().url()).digest("hex"));
+      let saved;
+      try { saved = JSON.parse(await readFile(key + ".json", "utf8")); saved.body = await readFile(key); }
+      catch {
+        const r = await route.fetch();
+        saved = { status: r.status(), headers: r.headers(), body: await r.body() };
+        await writeFile(key, saved.body);
+        await writeFile(key + ".json", JSON.stringify({ status: saved.status, headers: saved.headers }));
+      }
+      await route.fulfill(saved);
+    });
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z")); // times shown on screen stay the same
     const url = screen.startsWith("#") ? base + screen : base + screen;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.addStyleTag({ content: "*, *::before, *::after { caret-color: transparent !important; animation: none !important; transition: none !important; }" });
     await page.evaluate((l) => { const r = document.documentElement; r.dataset.theme = l.theme; r.dataset.surface = l.surface; if (l.palette === "paper") delete r.dataset.palette; else r.dataset.palette = l.palette; }, look);
+    await page.evaluate(async () => { document.querySelectorAll("*").forEach((el) => getComputedStyle(el).fontFamily); await document.fonts.ready; });
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(700);
-    const name = `${size}-${look.palette}-${look.theme}-${look.surface}-${screen.replace(/[#/.]+/g, "_")}.png`;
     await page.screenshot({ path: join(dir, name), fullPage: true });
     await ctx.close();
     n++;
