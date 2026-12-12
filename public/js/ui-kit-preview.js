@@ -16,12 +16,11 @@ palette.addEventListener("change", () => {
   else root.dataset.palette = palette.value;
 });
 
-// ---------- 1. Bot card ----------
+// ---------- Bot card ----------
 const cards = [
   { name: "Morgan", tagline: "Queen of Fairy Britain. Cold, regal, and exact.", href: "#" },
   { name: "BB", tagline: "Your adorable, slightly evil kouhai from the Moon Cell.", href: "#" },
   { name: "Rimuru Tempest", href: "#" },
-  { name: "The Archivist of Forgotten Letters", tagline: "Keeps every letter nobody sent, and will read you one if you ask nicely." },
 ];
 $("#kit-cards").innerHTML = cards.map((c) => uiCard(c)).join("");
 

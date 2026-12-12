@@ -22,7 +22,8 @@
   .kit-controls label { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); color: var(--muted); }
   .kit-controls select { width: auto; min-height: 36px; }
   .kit-section { padding-top: var(--s7); }
-  .kit-section > h2 { margin: 0 0 var(--s1); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .kit-section > h2 { margin: 0 0 var(--s1); font-size: var(--t-lg); }
+  .kit-sub > h2 { font-size: var(--t-md); }
   .kit-section > p { margin: 0 0 var(--s5); color: var(--muted); max-width: var(--measure); }
   .kit-row { display: flex; flex-wrap: wrap; gap: var(--s5); align-items: flex-start; }
   .kit-sizes > * { flex: none; }
@@ -36,7 +37,7 @@
   <header class="kit-head">
     <div>
       <h1>MoonPaper UI kit</h1>
-      <p>Minimal components. Switch the palette to see each one in every theme.</p>
+      <p>Mode and palette changes on this page aren't saved.</p>
     </div>
     <div class="kit-controls">
       <label>Mode
@@ -57,13 +58,13 @@
   </header>
 
   <section class="kit-section" aria-labelledby="kit-card">
-    <h2 id="kit-card">1 · Bot card</h2>
-    <p>Picture, name and a one-line tagline. Cards without a picture show the first letter; long taglines stop after two lines.</p>
+    <h2 id="kit-card">Bot card</h2>
+    <p>Picture, name and tagline. Without a picture the card shows the first letter. Taglines stop after two lines.</p>
     <div class="ui-card-grid" id="kit-cards"></div>
 
     <div class="kit-section kit-sub">
       <h2>Sizes</h2>
-      <p>The card fills whatever width it is given.</p>
+      <p>The card fills the width it's given.</p>
       <div class="kit-row kit-sizes" id="kit-card-sizes"></div>
     </div>
 
