@@ -100,7 +100,10 @@ async function handle(request) {
     let res;
     try {
       res = action === "email_signup"
-        ? await supaAuthFetch(cfg, "/signup", {
+        // The confirmation link comes back to the address the person signed
+        // up on (see takeAuthReturn in sync.js); Supabase only honours it if
+        // it is in the project's Redirect URLs, otherwise it uses the Site URL.
+        ? await supaAuthFetch(cfg, `/signup?redirect_to=${encodeURIComponent(`${originOf(request)}/`)}`, {
             method: "POST",
             body: {
               email,
