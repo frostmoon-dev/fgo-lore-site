@@ -2,12 +2,49 @@ import { getConnections, saveConnections, getSettings, saveSettings, newConnecti
 import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf } from "../api.js";
 import { $, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
 
+// Step-by-step key tutorials, one per provider, picked from a dropdown.
+const GUIDES = [
+  { id: "pawan", name: "Pawan.Krd", label: "Pawan.Krd",
+    steps: (ext) => [
+      `Go to ${ext("https://pawan.krd", "pawan.krd")}, create an account, and verify your email.`,
+      "Open <strong>API Keys</strong> in your dashboard, create a key, and copy it.",
+      "Press <strong>Set up Pawan.Krd</strong> below and paste the key into <strong>API key</strong>.",
+      "Press <strong>Load list</strong> and pick a model.",
+    ],
+    note: "Pawan.Krd is a third-party service. Its limits and models change, so check its site if a step looks different." },
+  { id: "deepseek", name: "DeepSeek", label: "DeepSeek (cheap, paid)",
+    steps: (ext) => [
+      `Go to ${ext("https://platform.deepseek.com", "platform.deepseek.com")} and sign up.`,
+      "Open <strong>Top up</strong> and add a small amount. A few dollars lasts a long time.",
+      "Open <strong>API keys</strong>, choose <strong>Create new API key</strong>, and copy it.",
+      "Press <strong>Set up DeepSeek</strong> below, paste the key into <strong>API key</strong>, then press <strong>Load list</strong> and pick a model.",
+    ],
+    note: "DeepSeek has no free tier: an empty balance gives an \u201cinsufficient balance\u201d error." },
+  { id: "openrouter", name: "OpenRouter", label: "OpenRouter (some free models)",
+    steps: (ext) => [
+      `Go to ${ext("https://openrouter.ai", "openrouter.ai")} and sign up.`,
+      "Open <strong>Keys</strong> from your account menu, choose <strong>Create key</strong>, and copy it.",
+      "Press <strong>Set up OpenRouter</strong> below and paste the key into <strong>API key</strong>.",
+      "Press <strong>Load list</strong>, type <code>free</code> in the Model box, and pick a model ending in <code>:free</code>.",
+    ],
+    note: "Free models have daily limits and can be busy at peak times. Adding a little credit on OpenRouter raises the limits." },
+  { id: "gemini", name: "Gemini", label: "Google Gemini (free tier)",
+    steps: (ext) => [
+      `Go to ${ext("https://aistudio.google.com", "Google AI Studio")} and sign in with Google.`,
+      "Choose <strong>Get API key</strong>, then <strong>Create API key</strong>, and copy it.",
+      "Press <strong>Set up Gemini</strong> below and paste the key into <strong>API key</strong>.",
+      "Press <strong>Load list</strong> and pick a <strong>Flash</strong> model.",
+    ],
+    note: "Google's free tier is stricter about mature content, and its terms allow free-tier chats to be used to improve Google's products." },
+];
+
 export async function render(main) {
   let list = await getConnections();
   const settings = await getSettings();
   const server = await serverConfig();
   let conn = list.find((c) => c.id === settings.connectionId) ?? list[0] ?? null;
   let models = [];
+  const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}<span class="sr-only"> (opens in a new tab)</span></a>`;
 
   main.innerHTML = `
     <div class="wrap page">
@@ -17,9 +54,43 @@ export async function render(main) {
           <p class="lead">Connect any OpenAI-compatible API, reverse proxy, or local server. Save multiple connections and switch anytime.</p>
         </div>
       </div>
+      <div class="card card-tight key-guide">
+        <details class="more" id="key-guide" ${list.length ? "" : "open"}>
+          <summary>New to this? How to get an API key</summary>
+          <div class="prose" style="margin-top:var(--s3)">
+            <p>An API key lets this site talk to an AI model for you. Treat it like a password: never post or share it.</p>
+            <div class="field">
+              <label for="guide-pick">Show me how to set up</label>
+              <select id="guide-pick">${GUIDES.map((g) => `<option value="${g.id}">${esc(g.label)}</option>`).join("")}</select>
+            </div>
+            ${GUIDES.map((g, i) => `<div class="guide-panel" data-panel="${g.id}" ${i ? "hidden" : ""}>
+              <ol>${g.steps(ext).map((x) => `<li>${x}</li>`).join("")}</ol>
+              <p class="hint">${g.note}</p>
+              <div class="actions"><button class="btn btn-primary btn-sm" type="button" data-guide="${g.id}">Set up ${esc(g.name)}</button></div>
+            </div>`).join("")}
+          </div>
+        </details>
+      </div>
       <div id="conn-root"></div>
     </div>`;
   const root = $("#conn-root", main);
+
+  $("#guide-pick", main).addEventListener("change", (e) => {
+    for (const el of main.querySelectorAll(".guide-panel")) el.hidden = el.dataset.panel !== e.target.value;
+  });
+
+  // Guide buttons start a fresh connection for that provider and put the
+  // cursor in the key box, so a newcomer only has to paste.
+  $(".key-guide", main).addEventListener("click", async (e) => {
+    const id = e.target.closest("[data-guide]")?.dataset.guide;
+    const p = id && PROVIDERS.find((x) => x.id === id);
+    if (!p) return;
+    await add({ provider: p.id, name: p.name, baseUrl: p.baseUrl, mode: "relay" });
+    $("#key-guide", main).open = false;
+    const key = $("#c-key", root);
+    key?.scrollIntoView({ block: "center", behavior: "smooth" });
+    key?.focus({ preventScroll: true });
+  });
 
   const persist = debounce(async () => {
     await saveConnections(list);
