@@ -1241,7 +1241,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       model: chat.model || speaker.model || conn.model || undefined,
       messages: prompt.messages,
       stream: freshSettings.gen.stream,
-      ...generationParams(freshSettings, speaker),
+      ...generationParams(freshSettings, speaker, preset),
     };
 
     setActivity("reply", kind === "continue" ? `${speaker.name} is finishing the reply…` : `${speaker.name} is writing…`);
@@ -2909,7 +2909,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       model: chat.model || partner.model || conn.model || undefined,
       messages: prompt.messages,
       stream: freshSettings.gen.stream,
-      ...generationParams(freshSettings, partner),
+      ...generationParams(freshSettings, partner, preset),
     };
 
     drafting = new AbortController();
@@ -4110,7 +4110,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         { userTexts: chat.messages.filter((x) => x.role === "user").slice(-10).map((x) => currentText(x)) }) : [],
       clock: speaker.realTime ? clockNote({ gapMs: gapBefore(hist), user: userName(), char: speaker.name }) : "",
     });
-    const params = generationParams(s, speaker);
+    const params = generationParams(s, speaker, preset);
     openDialog(`<div class="dialog-body">
       <h2>What the model sees</h2>
       <p class="hint">The next request${group() ? `, answered by ${esc(speaker.name)}` : ""}${draft ? ", including your unsent message" : ""}. About <strong>${p.tokens.toLocaleString()}</strong> tokens

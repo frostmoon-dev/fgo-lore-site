@@ -130,6 +130,33 @@ await test("the explicit content prompt is sent only at the Explicit level", asy
   assert(!sent.off && !sent.mature && sent.explicit && !sent.safeBot, `sent: ${JSON.stringify(sent)}`);
 });
 
+await test("each prompt preset keeps its own temperature, and a character's own value still wins", async (page) => {
+  await open(page, "#/prompt");
+  // Make a second preset, give it its own temperature, then switch back.
+  await page.click("#p-new");
+  await page.fill("#pd-input", "Hot");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  await page.fill("#gen-temperature", "1.5");
+  await page.waitForTimeout(700);
+  const firstId = await page.$eval("#preset option", (o) => o.value);
+  await page.selectOption("#preset", firstId);
+  await page.waitForTimeout(400);
+  const shownFirst = await page.inputValue("#gen-temperature");
+  const got = await page.evaluate(async () => {
+    const { generationParams } = await import("/js/prompt.js");
+    const store = await import("/js/store.js");
+    const [presets, s] = await Promise.all([store.getPresets(), store.getSettings()]);
+    const hot = presets.find((p) => p.name === "Hot");
+    return {
+      hot: generationParams(s, {}, hot).temperature,
+      first: generationParams(s, {}, presets[0]).temperature,
+      botWins: generationParams(s, { gen: { temperature: 0.3 } }, hot).temperature,
+    };
+  });
+  assert(got.hot === 1.5 && got.first !== 1.5 && got.botWins === 0.3 && shownFirst !== "1.5", `got: ${JSON.stringify(got)}, first preset shows ${shownFirst}`);
+});
+
 await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
   await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
     configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },
