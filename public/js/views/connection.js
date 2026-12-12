@@ -8,6 +8,7 @@ export async function render(main) {
   const server = await serverConfig();
   let conn = list.find((c) => c.id === settings.connectionId) ?? list[0] ?? null;
   let models = [];
+  const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}<span class="sr-only"> (opens in a new tab)</span></a>`;
 
   main.innerHTML = `
     <div class="wrap page">
@@ -17,9 +18,50 @@ export async function render(main) {
           <p class="lead">Connect any OpenAI-compatible API, reverse proxy, or local server. Save multiple connections and switch anytime.</p>
         </div>
       </div>
+      <div class="card card-tight key-guide">
+        <details class="more" id="key-guide" ${list.length ? "" : "open"}>
+          <summary>New to this? Get a free key in about 2 minutes</summary>
+          <div class="prose" style="margin-top:var(--s3)">
+            <p>An API key lets this site talk to an AI model for you. Treat it like a password: never post or share it.</p>
+            <h3>Option 1: OpenRouter (many models, some free)</h3>
+            <ol>
+              <li>Go to ${ext("https://openrouter.ai", "openrouter.ai")} and sign up.</li>
+              <li>Open <strong>Keys</strong> from your account menu, choose <strong>Create key</strong>, and copy it.</li>
+              <li>Press <strong>Set up OpenRouter</strong> below and paste the key into <strong>API key</strong>.</li>
+              <li>Press <strong>Load list</strong>, type <code>free</code> in the Model box, and pick a model ending in <code>:free</code>.</li>
+            </ol>
+            <p class="hint">Free models have daily limits and can be busy at peak times. Adding a little credit on OpenRouter raises the limits.</p>
+            <h3>Option 2: Google Gemini</h3>
+            <ol>
+              <li>Go to ${ext("https://aistudio.google.com", "Google AI Studio")} and sign in with Google.</li>
+              <li>Choose <strong>Get API key</strong>, then <strong>Create API key</strong>, and copy it.</li>
+              <li>Press <strong>Set up Gemini</strong> below and paste the key into <strong>API key</strong>.</li>
+              <li>Press <strong>Load list</strong> and pick a <strong>Flash</strong> model.</li>
+            </ol>
+            <p class="hint">Google's free tier is stricter about mature content, and its terms allow free-tier chats to be used to improve Google's products.</p>
+            <div class="actions">
+              <button class="btn btn-primary btn-sm" type="button" data-guide="openrouter">Set up OpenRouter</button>
+              <button class="btn btn-sm" type="button" data-guide="gemini">Set up Gemini</button>
+            </div>
+          </div>
+        </details>
+      </div>
       <div id="conn-root"></div>
     </div>`;
   const root = $("#conn-root", main);
+
+  // Guide buttons start a fresh connection for that provider and put the
+  // cursor in the key box, so a newcomer only has to paste.
+  $(".key-guide", main).addEventListener("click", async (e) => {
+    const id = e.target.closest("[data-guide]")?.dataset.guide;
+    const p = id && PROVIDERS.find((x) => x.id === id);
+    if (!p) return;
+    await add({ provider: p.id, name: p.name, baseUrl: p.baseUrl, mode: "relay" });
+    $("#key-guide", main).open = false;
+    const key = $("#c-key", root);
+    key?.scrollIntoView({ block: "center", behavior: "smooth" });
+    key?.focus({ preventScroll: true });
+  });
 
   const persist = debounce(async () => {
     await saveConnections(list);

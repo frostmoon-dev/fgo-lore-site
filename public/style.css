@@ -932,6 +932,8 @@ h2.sub {
 .card > .lead + .hint { margin-bottom: var(--s4); }
 .card > .check + details.more { margin-top: var(--s4); }
 .card-tight { padding: var(--s4); }
+.key-guide { margin-bottom: var(--s4); }
+.key-guide h3 { font-size: var(--t-md); margin: var(--s4) 0 var(--s2); }
 @media (max-width: 600px) { .card { padding: var(--s4); } }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s5); }
