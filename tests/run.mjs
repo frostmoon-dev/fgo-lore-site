@@ -209,6 +209,32 @@ await test("OpenAI reasoning models get max_completion_tokens and no temperature
   assert(plain.temperature === 0.8 && plain.max_tokens === 500, `gpt-4.1 body: ${JSON.stringify(plain)}`);
 });
 
+await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
+  await open(page, "#/prompt");
+  await page.fill("#main-prompt", "My tuned main prompt.");
+  await page.fill("#gen-temperature", "1.1");
+  await page.waitForTimeout(700);
+  await page.click("#p-more");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Export preset" }).click()]);
+  const path = await dl.path();
+  const file = JSON.parse(await (await import("node:fs/promises")).readFile(path, "utf8"));
+  assert(file.format === "moonpaper-preset" && file.preset.main === "My tuned main prompt." && file.preset.gen.temperature === 1.1, `exported: ${JSON.stringify(file).slice(0, 200)}`);
+  assert(!("id" in file.preset), "export should not carry the preset id");
+  await page.click("#p-more");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import preset" }).click()]);
+  await chooser.setFiles(path);
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    const list = await store.getPresets();
+    const names = list.map((p) => p.name);
+    const copy = list.filter((p) => p.main === "My tuned main prompt.");
+    return { names, copies: copy.length, ids: new Set(copy.map((p) => p.id)).size, temp: copy.at(-1)?.gen?.temperature };
+  });
+  assert(r.copies === 2 && r.ids === 2 && r.temp === 1.1 && r.names.some((n) => / \(2\)$/.test(n)), `after import: ${JSON.stringify(r)}`);
+  assert(await page.inputValue("#main-prompt") === "My tuned main prompt.", "imported preset should be selected");
+});
+
 await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
   await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
     configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },
