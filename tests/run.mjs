@@ -240,6 +240,20 @@ await test("a prompt preset exports to a file and imports back as a new preset",
   assert(await page.inputValue("#main-prompt") === "My tuned main prompt.", "imported preset should be selected");
 });
 
+await test("Chat mode tells the model to type in the character's own style, and Story mode does not", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const { buildPrompt } = await import("/js/prompt.js");
+    const store = await import("/js/store.js");
+    const bot = await store.bots.get("builtin-Morgan");
+    const preset = (await store.getPresets())[0];
+    const settings = await store.getSettings();
+    const text = (texting) => JSON.stringify(buildPrompt({ bot, persona: { name: "You" }, preset, settings, history: [], loreEntries: [], texting }));
+    return { chat: text(true).includes("CHAT MODE TYPING STYLE"), story: text(false).includes("CHAT MODE TYPING STYLE") };
+  });
+  assert(r.chat && !r.story, `chat: ${r.chat}, story: ${r.story}`);
+});
+
 await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
   await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
     configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },
