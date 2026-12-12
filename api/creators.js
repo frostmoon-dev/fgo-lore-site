@@ -39,10 +39,17 @@ async function handleGet(request, { session, cookies, cfg }) {
   }
 
   if (url.searchParams.get("featured") === "1") {
-    const res = await supaPublicRestFetch(cfg, "/mp_profiles?select=user_id,handle,display_name,bio,avatar,pronouns,updated_at&order=updated_at.desc&limit=24");
+    // Only people who have shared at least one public character: signing up
+    // doesn't make someone a creator.
+    const botsRes = await supaPublicRestFetch(cfg, "/mp_published_bots?visibility=eq.public&select=creator_id&order=published_at.desc&limit=500");
+    const rows = botsRes.ok ? await botsRes.json().catch(() => []) : [];
+    const ids = [...new Set((Array.isArray(rows) ? rows : []).map((r) => r.creator_id).filter(isUuid))].slice(0, 24);
+    if (!ids.length) return json({ configured: true, creators: [] }, 200, cookies);
+    const res = await supaPublicRestFetch(cfg, `/mp_profiles?user_id=in.(${ids.join(",")})&select=user_id,handle,display_name,bio,avatar,pronouns,updated_at`);
     if (!res.ok) return json({ configured: true, creators: [] }, 200, cookies);
-    const creators = await res.json().catch(() => []);
-    return json({ configured: true, creators: Array.isArray(creators) ? creators : [] }, 200, cookies);
+    const found = await res.json().catch(() => []);
+    const byId = new Map((Array.isArray(found) ? found : []).map((p) => [p.user_id, p]));
+    return json({ configured: true, creators: ids.map((id) => byId.get(id)).filter(Boolean) }, 200, cookies);
   }
 
   const rawHandle = url.searchParams.get("handle") || "";

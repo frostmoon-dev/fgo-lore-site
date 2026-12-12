@@ -4889,7 +4889,8 @@ fieldset.field > legend.field-label,
   gap: var(--s3);
   margin-bottom: var(--s3);
 }
-.comm-creators-strip { margin-bottom: var(--s5); }
+.comm-creators-strip { margin-top: var(--s7); }
+.comm-share-note { margin-top: var(--s6); text-align: center; }
 .comm-creator-chips {
   display: flex;
   flex-wrap: nowrap;
