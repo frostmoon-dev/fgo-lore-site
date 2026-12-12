@@ -3758,6 +3758,18 @@ body.in-chat .header-status { display: none !important; }
   .header-account.is-signed-in .account-pic img,
   .header-account.is-signed-in .account-monogram { width: 24px; height: 24px; }
 }
+/* Signed out, the account button reads "Sign in" at every width, so new visitors can see
+   where to sign in. Signed in, it shrinks to the profile picture on small screens. */
+.header-account.is-guest { width: auto; padding: 0 var(--s3); gap: var(--s2); }
+.header-account.is-guest .account-label { display: inline; }
+@media (max-width: 420px) {
+  .header-account.is-guest { padding: 0 var(--s2); gap: 6px; }
+  .header-account.is-guest .account-ico { display: none; }
+}
+/* The narrowest phones: the cat mark makes room for the label, so the name stays whole. */
+@media (max-width: 339px) {
+  .header-inner:has(.header-account.is-guest) .brand-mark { display: none; }
+}
 
 /* ---------- Menu button navigation (used when the links do not fit) ---------- */
 .nav-menu-btn {
