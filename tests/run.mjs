@@ -277,7 +277,7 @@ await test("the character core and a drift correction go near the end of the pro
     const { buildPrompt } = await import("/js/prompt.js");
     const { normalizeSessionMemory } = await import("/js/memory.js");
     const store = await import("/js/store.js");
-    const bot = { ...(await store.bots.get("builtin-Morgan")), character_core: "Core traits: wry, guarded\nNever: begs" };
+    const bot = { ...(await store.bots.get("builtin-Morgan")), character_core: "Does: changes the subject when thanked\nWon't say, even when pushed: that home still hurts\nNever: begs" };
     const preset = (await store.getPresets())[0];
     const settings = await store.getSettings();
     const history = [

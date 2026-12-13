@@ -523,9 +523,14 @@ export async function draftCharacterCore({ bot, model = "", names, signal }) {
   ].filter(Boolean).join("\n\n"), names);
   if (!definition.trim()) throw new Error("Add a description or personality first.");
   const system =
-    `From this character definition, write ${names.char}'s core: who they are, in 5 short lines, each starting with its label: ` +
-    "Core traits:, Wants:, Values:, Never:, Speech:. Use only what the definition says or clearly shows; invent nothing. " +
-    "Under 90 words in total. Plain text, one line per label, no markdown.";
+    `From this character definition, write ${names.char}'s core in third person, in 5 short lines, each starting with its label:\n` +
+    `Does: what ${names.char} does, shown as habits and reactions (for example "Changes the subject when thanked"), never a list of adjectives.\n` +
+    `Wants: what ${names.char} is after.\n` +
+    `Won't say, even when pushed: the one thing ${names.char} keeps back, even when the scene pushes for it.\n` +
+    `Never: what ${names.char} would never do.\n` +
+    `Speech: how ${names.char} talks, with one verbal habit.\n` +
+    "Use only what the definition says or clearly shows; invent nothing. If the definition gives nothing for a label, leave that label out. " +
+    "Under 100 words in total. Plain text, one line per label, no markdown.";
   const text = await ask([{ role: "system", content: system }, { role: "user", content: clip(definition, 9000) }],
     { bot, model, maxTokens: 300, temperature: 0.3, signal });
   return sanitizeDashes(String(text ?? "")).split(/\n+/).map((l) => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean).slice(0, 6).join("\n");

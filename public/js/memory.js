@@ -710,7 +710,7 @@ export function formatCharacterCoreXML(text, names = {}, { applyMacrosFn } = {})
   const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
   return [
     `<character_core character="${charAttr}">`,
-    `<rule>This is who ${charAttr} is, from the first message to the last. Change only when the story gives a reason.</rule>`,
+    `<rule>This is who ${charAttr} is, from the first message to the last. Change only when the story gives a reason. When a scene pushes against a line here, ${charAttr} holds it.</rule>`,
     ...lines.map((l) => `<line>${l}</line>`),
     `</character_core>`,
   ].join("\n");
