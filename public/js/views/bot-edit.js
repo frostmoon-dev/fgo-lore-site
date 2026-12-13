@@ -3,7 +3,7 @@ import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { estimateTokens } from "../prompt.js";
 import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
-import { draftBot, draftCanonBot, writeCanonSheet, sortDefinition, extractVoiceAnchorAI } from "../ai.js";
+import { draftBot, draftCanonBot, writeCanonSheet, sortDefinition, extractVoiceAnchorAI, draftCharacterCore } from "../ai.js";
 import { openCanonBuilder, hostOf } from "../canon.js";
 import { openSourcePicker } from "../sources.js";
 import { rollNumber } from "../motion.js";
@@ -192,6 +192,20 @@ export async function render(main, [id]) {
                   <textarea id="${f.key}" class="${f.rows ?? ""} ${f.mono ? "mono" : ""}" aria-describedby="${f.key}-hint">${esc(bot[f.key])}</textarea>
                   <p class="hint" id="${f.key}-hint">${f.hint}</p>
                 </div>`).join("")}
+
+              <details class="more" ${bot.character_core?.trim() ? "open" : ""}>
+                <summary>Character core <span class="count">${bot.character_core?.trim() ? "written" : bot.personality?.trim() ? "uses Personality" : "empty"}</span></summary>
+                <div class="field" style="margin-top:var(--s3)">
+                  <div class="field-head">
+                    <label class="field-label" for="core">Who they are, in a few lines</label>
+                    <div class="actions" style="gap:var(--s2)">
+                      <button type="button" class="btn btn-sm btn-quiet" id="core-draft">Draft with AI</button>
+                    </div>
+                  </div>
+                  <p class="hint">Optional. Sent near the end of every reply's prompt, so ${esc(bot.name || "the character")} stays the same person in long chats. When empty, the Personality field is used.</p>
+                  <textarea id="core" rows="5" maxlength="700" placeholder="Core traits: …\nWants: …\nValues: …\nNever: …\nSpeech: …">${esc(bot.character_core ?? "")}</textarea>
+                </div>
+              </details>
 
               <details class="more" ${anchorCount ? "open" : ""}>
                 <summary>Voice Anchor <span class="count">${anchorCount ? `${anchorCount} pinned` : "auto from examples"}</span></summary>
@@ -494,6 +508,28 @@ export async function render(main, [id]) {
     }
   });
 
+  // ---- Character core ----
+  $("#core-draft", main).addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    collect();
+    b.classList.add("is-loading");
+    b.disabled = true;
+    try {
+      $("#core", main).value = await draftCharacterCore({
+        bot,
+        model: String(settings.memory?.utilityModel ?? "").trim(),
+        names: { char: bot.name || "Character", user: "User" },
+      });
+      update();
+      toast("Drafted from the card. Check it, then save.", "ok");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      b.classList.remove("is-loading");
+      b.disabled = false;
+    }
+  });
+
   // ---- Canon sheet ----
   function paintCanon() {
     const text = val("#canon").trim();
@@ -538,6 +574,7 @@ export async function render(main, [id]) {
     bot.series = seriesNames.find((n) => n.toLowerCase() === bot.series.toLowerCase()) ?? bot.series;
     for (const k of ["description", "greeting", "scenario", "examples", "personality", "systemPrompt", "postHistory", "creatorNotes"]) bot[k] = val(`#${k}`);
     bot.character_voice_anchor = normalizeVoiceAnchor([val("#va-0"), val("#va-1"), val("#va-2")]);
+    bot.character_core = val("#core").trim().slice(0, 700);
     bot.canon = val("#canon").trim().slice(0, 4000);
     if (!bot.canon) bot.canonSources = [];
     bot.model = val("#model").trim();

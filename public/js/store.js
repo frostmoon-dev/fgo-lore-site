@@ -361,6 +361,7 @@ export function newBot(partial = {}) {
     description: "", personality: "", scenario: "",
     greeting: "", altGreetings: [], examples: "",
     character_voice_anchor: [],
+    character_core: "",
     systemPrompt: "", postHistory: "", creatorNotes: "",
     model: "", gen: {}, builtin: false,
     lorebookIds: [], background: null, bondEnabled: true,

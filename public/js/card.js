@@ -86,6 +86,7 @@ function fromCard(json) {
     character_voice_anchor: Array.isArray(ext.character_voice_anchor)
       ? ext.character_voice_anchor.map((s) => String(s ?? "").trim()).filter(Boolean).slice(0, 3)
       : [],
+    character_core: typeof ext.character_core === "string" ? ext.character_core.trim().slice(0, 700) : "",
     systemPrompt: d.system_prompt ?? "",
     postHistory: d.post_history_instructions ?? "",
     creatorNotes: d.creator_notes ?? "",
@@ -215,6 +216,7 @@ export function toCard(bot, loreEntries = []) {
       extensions: { shirus_garden: {
         tagline: bot.tagline, series: bot.series ?? "", model: bot.model, gen: bot.gen,
         character_voice_anchor: Array.isArray(bot.character_voice_anchor) ? bot.character_voice_anchor.filter(Boolean).slice(0, 3) : [],
+        ...(bot.character_core?.trim() ? { character_core: bot.character_core.trim() } : {}),
         bondKind: bot.bondKind, bondLevels: bot.bondLevels, bondMilestones: bot.bondMilestones, contentMode: bot.contentMode, look: bot.look ?? undefined,
         ...(bot.canon?.trim() ? { canon: bot.canon.trim(), canonSources: bot.canonSources ?? [] } : {}),
       } },

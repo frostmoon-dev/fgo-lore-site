@@ -5,6 +5,7 @@ import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
   formatRecalledMemoriesXML, formatDirectorNoteXML, detectStructuralSlop,
+  characterCoreText, formatCharacterCoreXML, formatDriftNoteXML,
   DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip,
 } from "./memory.js";
 export { DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip };
@@ -532,6 +533,9 @@ export function buildAntiDriftContextSlice(chat, bot, {
   const voiceAnchorXml = antiDrift && !asUser
     ? formatVoiceAnchorXML(resolvedAnchorLines, names, { applyMacrosFn: applyMacros })
     : "";
+  const characterCoreXml = antiDrift && !asUser
+    ? formatCharacterCoreXML(characterCoreText(bot), names, { applyMacrosFn: applyMacros })
+    : "";
   const worldStateXml = antiDrift
     ? formatWorldStateXML(sm, names, { applyMacrosFn: applyMacros })
     : "";
@@ -566,6 +570,7 @@ export function buildAntiDriftContextSlice(chat, bot, {
     triggeredLore,
     voiceAnchorLines: resolvedAnchorLines,
     voiceAnchorXml,
+    characterCoreXml,
     worldStateXml,
     characterMindXml,
     recalledBankNodes,
@@ -604,7 +609,7 @@ export function buildPrompt({
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
   texting = false, noNarration = false, choices = false, continuation = false,
-  sessionMemory = null, voiceAnchor = null, directorNote = null,
+  sessionMemory = null, voiceAnchor = null, directorNote = null, driftNote = null,
 }) {
   const asUser = mode === "impersonate";
   if (asUser) bond = null;
@@ -617,7 +622,7 @@ export function buildPrompt({
   const {
     antiDrift, slidingSize, effectiveStart, hasActiveEra, names, group, nameOf,
     matchedLore: matched, constantLore, triggeredLore,
-    voiceAnchorXml, worldStateXml, characterMindXml, recalledMemoriesXml, structuralSlop, bannedTics,
+    voiceAnchorXml, characterCoreXml, worldStateXml, characterMindXml, recalledMemoriesXml, structuralSlop, bannedTics,
   } = slice;
   let { clean } = slice;
   const m = (t) => applyMacros(t, names).trim();
@@ -690,6 +695,10 @@ export function buildPrompt({
 
   const directorNoteXml = !asUser && directorNote
     ? formatDirectorNoteXML(directorNote, names, { applyMacrosFn: applyMacros })
+    : "";
+  // A one-off correction from the drift monitor (see drift.js), for this reply only.
+  const driftNoteXml = antiDrift && !asUser && driftNote
+    ? formatDriftNoteXML(driftNote, names, { applyMacrosFn: applyMacros })
     : "";
 
   // When Anti-Drift is enabled, never inject legacy prose summaries, chapters, or facts
@@ -806,7 +815,8 @@ export function buildPrompt({
   // If the recent part is still too long, drop its oldest messages in blocks
   // of TRIM_STEP rather than one per turn, so the front of the request stays
   // the same for several turns. Always keep the latest message.
-  const injectedLen = voiceAnchorXml.length + depth2Block.length + directorNoteXml.length;
+  const depth3Block = [characterCoreXml, voiceAnchorXml].filter(Boolean).join("\n\n");
+  const injectedLen = depth3Block.length + depth2Block.length + directorNoteXml.length + driftNoteXml.length;
   const budget = (preset?.gen?.contextTokens ?? settings.gen.contextTokens) * 4 - system.length - post.length - injectedLen;
   const total = clean.reduce((n, x) => n + x.content.length, 0);
   let start = 0;
@@ -823,9 +833,9 @@ export function buildPrompt({
   if (!kept.length) kept.push({ role: "user", content: m("[Begin the roleplay. Write {{char}}'s opening message.]") });
 
   // Depth-based injection into the conversation window where LLM attention is strongest:
-  //   Depth 3 -> <voice_anchor> (3 messages from end)
+  //   Depth 3 -> <character_core> + <voice_anchor> (3 messages from end)
   //   Depth 2 -> <world_state> + <character_mind> + <recalled_memories> (2 messages from end)
-  //   Depth 0 -> instructions + <director_note> (bottom of prompt, right before generation)
+  //   Depth 0 -> instructions + <director_note> + <drift_correction> (bottom of prompt, right before generation)
   const conv = [...kept];
   if (antiDrift) {
     const baseLen = conv.length;
@@ -833,17 +843,18 @@ export function buildPrompt({
     const idx2 = Math.max(0, baseLen - 2);
     // Insert deeper-positioned index last (idx2 >= idx3), preserving order [Depth 3, Depth 2] when clamped to 0.
     if (depth2Block) conv.splice(idx2, 0, { role: "system", content: depth2Block });
-    if (voiceAnchorXml) conv.splice(idx3, 0, { role: "system", content: voiceAnchorXml });
+    if (depth3Block) conv.splice(idx3, 0, { role: "system", content: depth3Block });
   }
 
   const messages = [{ role: "system", content: system }, ...conv];
-  const depth0 = [post, directorNoteXml].filter(Boolean).join("\n\n");
+  const depth0 = [post, directorNoteXml, driftNoteXml].filter(Boolean).join("\n\n");
   if (depth0) messages.push({ role: "system", content: depth0 });
 
   // Where the tokens go, one row per section, largest first.
   const section = (text, fallback) => ({ label: /^## ([^\n(]+)/.exec(text)?.[1].trim() ?? fallback, tokens: estimateTokens(text) });
   const breakdown = [
     ...parts.filter(Boolean).map((t, i) => section(t, i ? "Other" : "Instructions")),
+    ...(characterCoreXml ? [{ label: "Character Core (Depth 3)", tokens: estimateTokens(characterCoreXml) }] : []),
     ...(voiceAnchorXml ? [{ label: "Voice Anchor (Depth 3)", tokens: estimateTokens(voiceAnchorXml) }] : []),
     ...(worldStateXml ? [{ label: "World State Ledger (Depth 2)", tokens: estimateTokens(worldStateXml) }] : []),
     ...(characterMindXml ? [{ label: "Character Mind (Depth 2)", tokens: estimateTokens(characterMindXml) }] : []),
@@ -851,6 +862,7 @@ export function buildPrompt({
     ...late.map((t) => section(t, "Other")),
     ...(afterChat ? [{ label: "Instructions after the chat", tokens: estimateTokens(afterChat) }] : []),
     ...(directorNoteXml ? [{ label: "Scene Director (Depth 0)", tokens: estimateTokens(directorNoteXml) }] : []),
+    ...(driftNoteXml ? [{ label: "Drift correction (Depth 0)", tokens: estimateTokens(driftNoteXml) }] : []),
     { label: antiDrift ? `Sliding window (${kept.length} msgs)` : `Chat messages (${kept.length})`, tokens: estimateTokens(kept.map((x) => x.content).join("")) },
   ].sort((a, b) => b.tokens - a.tokens);
 
@@ -869,6 +881,8 @@ export function buildPrompt({
       characterMindTokens: estimateTokens(characterMindXml),
       recalledMemoriesTokens: estimateTokens(recalledMemoriesXml),
       directorTokens: estimateTokens(directorNoteXml),
+      characterCoreTokens: estimateTokens(characterCoreXml),
+      driftNoteTokens: estimateTokens(driftNoteXml),
       switchingBackToStory,
     },
   };
