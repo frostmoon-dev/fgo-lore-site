@@ -202,8 +202,8 @@ export async function render(main, [id]) {
                       <button type="button" class="btn btn-sm btn-quiet" id="core-draft">Draft with AI</button>
                     </div>
                   </div>
-                  <p class="hint">Optional. Sent near the end of every reply's prompt, so ${esc(bot.name || "the character")} stays the same person in long chats. When empty, the Personality field is used.</p>
-                  <textarea id="core" rows="5" maxlength="700" placeholder="Core traits: …\nWants: …\nValues: …\nNever: …\nSpeech: …">${esc(bot.character_core ?? "")}</textarea>
+                  <p class="hint">Optional. Sent near the end of every reply's prompt, so ${esc(bot.name || "the character")} stays the same person in long chats. When empty, the Personality field is used. Write what they do, not adjectives: "Changes the subject when thanked" holds up better than "guarded".</p>
+                  <textarea id="core" rows="5" maxlength="700" placeholder="Does: …\nWants: …\nWon't say, even when pushed: …\nNever: …\nSpeech: …">${esc(bot.character_core ?? "")}</textarea>
                 </div>
               </details>
 
