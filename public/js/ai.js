@@ -482,6 +482,55 @@ export async function checkCharacter({ bot, model = "", names, reply, context, w
   return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
 }
 
+// ---------- Drift monitor ----------
+// Called when drift.js notices a character's habits moving (or every 4th reply,
+// if the chat asks for that). Research on persona drift found that a short,
+// specific correction ("what slipped, what to do instead") holds a character
+// far better than repeating the whole persona, so this names the slip.
+export async function driftCorrection({
+  bot, model = "", names, core = "", voiceLines = [], opening = "", recent = "", signals = [], texting = false, signal,
+}) {
+  const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
+  const system =
+    `You watch a long roleplay for character drift: ${names.char} slowly turning into someone else. ` +
+    `Compare ${names.char}'s latest replies with who they are (the core, the definition, the voice lines) and with how they sounded at the start of this chat. ` +
+    `Drift means: their personality softening or hardening with no story reason, becoming agreeable or eager to please, losing their quirks, slang or typing habits, ` +
+    `copying ${names.user}'s writing style, sounding like a generic assistant or narrator, or forgetting their goals, values or limits. ` +
+    "A change the story clearly caused (a fight, a confession, being drunk or scared) is growth, not drift. The automatic signals can be wrong; judge for yourself. " +
+    (texting ? `This chat is in Chat (texting) mode: the way ${names.char} types is part of their voice. ` : "") +
+    'Answer with JSON only: {"drifting": true or false, "issues": [at most 3 short strings], ' +
+    `"correction": "2 to 4 sentences to the writer of ${names.char}'s next reply: name exactly what slipped and exactly what to do instead, with one short example of how ${names.char} would say or do it. Empty when not drifting."}`;
+  const user = [
+    core && `Character core:\n${applyMacros(core, names)}`,
+    `Character definition:\n${clip(definition, 5000)}`,
+    voiceLines.length && `Voice lines:\n${voiceLines.map((l) => `- ${applyMacros(l, names)}`).join("\n")}`,
+    opening && `How ${names.char} sounded at the start of this chat:\n${clip(opening, 2500)}`,
+    signals.length && `Automatic signals:\n${signals.map((s) => `- ${s}`).join("\n")}`,
+    `Latest turns:\n${clip(recent, 3500)}`,
+  ].filter(Boolean).join("\n\n");
+  const out = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 400, temperature: 0.2, signal }));
+  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter(Boolean).slice(0, 3);
+  const correction = typeof out?.correction === "string" ? sanitizeDashes(out.correction).trim() : "";
+  const drifting = out?.drifting === true && !!correction;
+  return { drifting, issues: drifting ? issues : [], correction: drifting ? correction : "" };
+}
+
+// Drafts the Character Core (who they are, in a few labelled lines) from the card.
+export async function draftCharacterCore({ bot, model = "", names, signal }) {
+  const definition = applyMacros([
+    bot.description, bot.personality && `Personality: ${bot.personality}`, bot.scenario && `Scenario: ${bot.scenario}`,
+    bot.examples && `Example dialogue:\n${bot.examples}`,
+  ].filter(Boolean).join("\n\n"), names);
+  if (!definition.trim()) throw new Error("Add a description or personality first.");
+  const system =
+    `From this character definition, write ${names.char}'s core: who they are, in 5 short lines, each starting with its label: ` +
+    "Core traits:, Wants:, Values:, Never:, Speech:. Use only what the definition says or clearly shows; invent nothing. " +
+    "Under 90 words in total. Plain text, one line per label, no markdown.";
+  const text = await ask([{ role: "system", content: system }, { role: "user", content: clip(definition, 9000) }],
+    { bot, model, maxTokens: 300, temperature: 0.3, signal });
+  return sanitizeDashes(String(text ?? "")).split(/\n+/).map((l) => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean).slice(0, 6).join("\n");
+}
+
 // ---------- Phrases to avoid ----------
 // Rewrites only the sentences that use a listed phrase; everything else stays word for word.
 export async function rewriteAvoiding({ bot, model = "", text, phrases, signal }) {

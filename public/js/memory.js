@@ -283,11 +283,25 @@ export function defaultCharacterMind() {
   };
 }
 
+// Drift check (see drift.js): "spotted" asks the model for a correction only when
+// the free style check notices drift; "every4" also asks every 4th reply.
+export const DRIFT_CHECK_MODES = ["off", "spotted", "every4"];
+
+// A correction from the drift monitor, sent once with the next reply of that character.
+export function normalizeDriftNote(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const text = String(raw.text ?? "").replace(/\s+/g, " ").trim().slice(0, 700);
+  if (!text) return null;
+  return { text, botId: String(raw.botId ?? ""), at: Number(raw.at) || 0 };
+}
+
 export function defaultSessionMemory(settings = null) {
   return {
     anti_drift_enabled: settings?.memory?.antiDrift !== false,
     director_enabled: !!settings?.memory?.director,
     explicit_enabled: false,
+    drift_check: DRIFT_CHECK_MODES.includes(settings?.memory?.driftCheck) ? settings.memory.driftCheck : "spotted",
+    drift_note: null,
     sliding_window_size: clampWindowSize(settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW),
     last_synced_message_index: 0,
     arc_history: "",
@@ -388,6 +402,8 @@ export function normalizeSessionMemory(raw, settings = null) {
     anti_drift_enabled: typeof raw.anti_drift_enabled === "boolean" ? raw.anti_drift_enabled : base.anti_drift_enabled,
     director_enabled: typeof raw.director_enabled === "boolean" ? raw.director_enabled : base.director_enabled,
     explicit_enabled: typeof raw.explicit_enabled === "boolean" ? raw.explicit_enabled : base.explicit_enabled,
+    drift_check: DRIFT_CHECK_MODES.includes(raw.drift_check) ? raw.drift_check : base.drift_check,
+    drift_note: normalizeDriftNote(raw.drift_note),
     sliding_window_size: clampWindowSize(raw.sliding_window_size ?? base.sliding_window_size),
     last_synced_message_index: Math.max(0, Math.floor(Number(raw.last_synced_message_index) || 0)),
     arc_history: str(raw.arc_history, 360),
@@ -670,8 +686,47 @@ export function detectTimeSkip(text, currentEra = "") {
 }
 
 const xmlSafe = (s) => sanitizeDashes(String(s ?? ""))
-  .replace(/<\/?(?:voice_anchor|world_state|character_mind|recalled_memories|memory_ops|director_note|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|open_threads|banned_tics|arc_history|stance_toward_user|private_agenda|emotional_anchors|goal|hidden|blocking|fresh_detail|line|rule|mem|add|supersede)\b[^>]*>/gi, "")
+  .replace(/<\/?(?:voice_anchor|world_state|character_mind|recalled_memories|memory_ops|director_note|character_core|drift_correction|fix|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|open_threads|banned_tics|arc_history|stance_toward_user|private_agenda|emotional_anchors|goal|hidden|blocking|fresh_detail|line|rule|mem|add|supersede)\b[^>]*>/gi, "")
   .trim();
+
+// ---------- Character Core (Depth 3, with the Voice Anchor) ----------
+// Who the character is, in a few lines: the voice anchor says how they sound,
+// the core says what they want, value and would never do. Written on the
+// character page; the card's short Personality field stands in when empty.
+export const MAX_CHARACTER_CORE_CHARS = 700;
+
+export function characterCoreText(bot) {
+  const own = String(bot?.character_core ?? "").trim();
+  if (own) return own.slice(0, MAX_CHARACTER_CORE_CHARS);
+  const personality = String(bot?.personality ?? "").replace(/\s+/g, " ").trim();
+  if (!personality) return "";
+  return personality.length > 420 ? `${personality.slice(0, 419).replace(/\s+\S*$/, "")}…` : personality;
+}
+
+export function formatCharacterCoreXML(text, names = {}, { applyMacrosFn } = {}) {
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const lines = String(text ?? "").split(/\n+/).map((l) => apply(l)).filter(Boolean);
+  if (!lines.length) return "";
+  const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
+  return [
+    `<character_core character="${charAttr}">`,
+    `<rule>This is who ${charAttr} is, from the first message to the last. Change only when the story gives a reason.</rule>`,
+    ...lines.map((l) => `<line>${l}</line>`),
+    `</character_core>`,
+  ].join("\n");
+}
+
+export function formatDriftNoteXML(note, names = {}, { applyMacrosFn } = {}) {
+  const text = note?.text ? xmlSafe(applyMacrosFn ? applyMacrosFn(note.text, names) : note.text) : "";
+  if (!text) return "";
+  const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
+  return [
+    `<drift_correction character="${charAttr}">`,
+    `<rule>${charAttr}'s last replies drifted away from who they are. Correct course in this reply, smoothly, without mentioning it.</rule>`,
+    `<fix>${text}</fix>`,
+    `</drift_correction>`,
+  ].join("\n");
+}
 
 export function formatVoiceAnchorXML(lines, names = {}, { applyMacrosFn } = {}) {
   const clean = normalizeVoiceAnchor(lines);
