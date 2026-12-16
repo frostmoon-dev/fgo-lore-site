@@ -5,6 +5,7 @@ import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
 import { applyLooks, captureLookSnapshot, applyLookSnapshot, getCustomThemes, setCustomThemes } from "./looks.js";
 import { initSync, onSyncChange, getSyncState, takeAuthReturn } from "./sync.js";
+import { inject } from "./vendor/analytics.js";
 
 // ---------- Routes ----------
 // Each view module exports render(main, params) and may return
@@ -496,6 +497,7 @@ initSync();
 applyLooks();
 syncResponsiveNav();
 registerServiceWorker();
+inject();
 maybeShowTour();
 
 // ---------- Command palette ----------
