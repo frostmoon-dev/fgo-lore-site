@@ -5,6 +5,7 @@ import { $, $$, esc, icon, toast, openMenu, openDialog, confirmDialog, promptDia
 import { writeLoreEntries } from "../ai.js";
 import { openSourcePicker } from "../sources.js";
 import { stagger } from "../motion.js";
+import { importLorebookJson, lorebookSummary, SELECTIVE_LABELS } from "../lorebook-io.js";
 
 export async function render(main, [id]) {
   let entries = await lore.all();
@@ -109,6 +110,7 @@ export async function render(main, [id]) {
     const ruleSummary = () => [
       entry.category || "Other",
       entry.enabled === false ? "disabled" : (entry.constant ? "always on" : `priority ${entry.priority || 0}`),
+      ...(entry.secondaryKeywords?.length && !entry.constant ? ["with secondary keywords"] : []),
     ].join(" · ");
 
     box.innerHTML = `
@@ -131,6 +133,18 @@ export async function render(main, [id]) {
         <details class="more">
           <summary>Placement &amp; trigger rules <span class="count" id="l-rule-sum">${esc(ruleSummary())}</span></summary>
           <div class="form-grid" style="margin-top:var(--s3)">
+            <div class="form-row">
+              <div class="field">
+                <label for="l-logic">Only when a keyword matches</label>
+                <select id="l-logic" aria-describedby="l-sec-hint">${SELECTIVE_LABELS.map(([v, label]) =>
+                  `<option value="${v}" ${(Number(entry.selectiveLogic) || 0) === v ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
+              </div>
+              <div class="field">
+                <label for="l-sec">Secondary keywords</label>
+                <input type="text" id="l-sec" value="${esc((entry.secondaryKeywords ?? []).join(", "))}" placeholder="night, battle" autocomplete="off" aria-describedby="l-sec-hint">
+              </div>
+            </div>
+            <p class="hint" id="l-sec-hint">Optional. Narrows when the entry is added, the same as SillyTavern's optional filter. Leave empty to use the keywords alone.</p>
             <div class="form-row">
               <div class="field">
                 <label for="l-book">Move to lorebook</label>
@@ -179,6 +193,10 @@ export async function render(main, [id]) {
       entry.category = $("#l-cat", box).value.trim() || "Other";
       entry.bookId = $("#l-book", box).value;
       entry.keywords = parseTags($("#l-keys", box).value);
+      // Set only when used, so older entries don't look edited.
+      const sec = parseTags($("#l-sec", box).value);
+      if (sec.length || "secondaryKeywords" in entry) entry.secondaryKeywords = sec;
+      if (sec.length || "selectiveLogic" in entry) entry.selectiveLogic = Number($("#l-logic", box).value) || 0;
       entry.priority = Number($("#l-pri", box).value) || 0;
       entry.enabled = $("#l-on", box).checked;
       entry.constant = $("#l-const", box).checked;
@@ -197,7 +215,8 @@ export async function render(main, [id]) {
       const test = $("#l-test", box).value;
       const hit = test && matchLore([{ ...entry, constant: false, enabled: true }], test, 1).length;
       $("#l-test-out", box).innerHTML = !test ? "" : hit
-        ? `${icon("check")} This entry would be added.` : `${icon("x")} No keyword matched.`;
+        ? `${icon("check")} This entry would be added.`
+        : `${icon("x")} ${matchLore([{ ...entry, secondaryKeywords: [], constant: false, enabled: true }], test, 1).length ? "A keyword matched, but the secondary keywords rule blocked it." : "No keyword matched."}`;
     };
     form.addEventListener("input", update);
     form.addEventListener("submit", async (e) => {
@@ -236,32 +255,26 @@ export async function render(main, [id]) {
     return JSON.stringify(entry) !== saved;
   };
 
+  // A lorebook file becomes its own book, named as in the file. A book of the
+  // same name gets only the entries it lacks, and characters imported from
+  // SillyTavern that were linked to that name are linked to it.
   async function importBook() {
     const file = await pickFile(".json,application/json");
     if (!file) return;
+    let json;
+    try { json = JSON.parse(await file.text()); }
+    catch { toast(`${file.name} is not a JSON file.`, "error"); return; }
     try {
-      const data = JSON.parse(await file.text());
-      // Our own export, a plain array, or a SillyTavern-style world/character book.
-      let rows = data.entries ?? data;
-      if (!Array.isArray(rows)) rows = Object.values(rows ?? {});
-      const made = rows.map((r) => newLore({
-        bookId,
-        title: r.title ?? r.name ?? r.comment ?? "Imported entry",
-        category: r.category ?? "Imported",
-        keywords: (r.keywords ?? r.keys ?? r.key ?? []).map(String),
-        priority: Number(r.priority ?? r.order ?? r.insertion_order ?? 0),
-        content: r.content ?? "",
-        enabled: r.enabled ?? !r.disable,
-        constant: !!r.constant,
-      })).filter((e) => e.content.trim());
-      if (!made.length) throw new Error("No lore entries found in that file.");
-      for (const e of made) await lore.save(e);
+      const result = await importLorebookJson(json, file.name);
+      books = await getLorebooks();
       entries = await lore.all();
-      paintNav();
-      paintBooks();
-      toast(`Imported ${made.length} entries into ${book()?.name}.`, "ok");
+      bookId = result.book.id;
+      rememberBook();
+      entry = null;
+      paintBooks(); paintNav(); paintMain();
+      toast(lorebookSummary(result), "ok", { timeout: 8000 });
     } catch (err) {
-      toast(err.message.startsWith("No lore") ? err.message : "That file is not a lorebook this site can read.", "error");
+      toast(err.message, "error");
     }
   }
 
@@ -325,7 +338,7 @@ export async function render(main, [id]) {
         },
       },
       "-",
-      { label: "Import JSON lorebook", onSelect: importBook },
+      { label: "Import a lorebook file", hint: "SillyTavern, NovelAI, Agnai or JSON", onSelect: importBook },
       { label: "Export this lorebook", disabled: count === 0, onSelect: exportBook },
       "-",
       {

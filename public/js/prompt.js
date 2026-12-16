@@ -193,7 +193,14 @@ function escapeRegex(s) {
 
 // Whole-word match on ASCII word edges, so "art" does not trigger on "Artoria",
 // while CJK, accented words and symbol keywords like "C.C." or "F/GO" still match.
+// A keyword written as /pattern/flags is a regular expression, as in SillyTavern.
+const REGEX_KEY = /^\/(.+)\/([dgimsuy]*)$/s;
 function loreRegex(keyword) {
+  const rx = String(keyword).match(REGEX_KEY);
+  if (rx) {
+    try { return new RegExp(rx[1], rx[2].replace(/[gy]/g, "").includes("i") ? rx[2].replace(/[gy]/g, "") : `${rx[2].replace(/[gy]/g, "")}i`); }
+    catch { /* not a valid pattern: match it as plain text below */ }
+  }
   const k = keyword.toLowerCase();
   return new RegExp(`${/^\w/.test(k) ? "\\b" : ""}${escapeRegex(k)}${/\w$/.test(k) ? "\\b" : ""}`);
 }
@@ -232,12 +239,26 @@ export function dedupeLoreEntries(entries = [], { bot = null, allowedBookIds = n
   return out;
 }
 
+// Secondary keywords narrow an entry that a main keyword already triggered,
+// with SillyTavern's four rules: 0 and any, 1 not all, 2 none, 3 and all.
+export function secondaryAllows(entry, lower) {
+  const keys = Array.isArray(entry?.secondaryKeywords) ? entry.secondaryKeywords.filter(Boolean) : [];
+  if (!keys.length) return true;
+  const hits = keys.filter((k) => loreRegex(k).test(lower)).length;
+  switch (Number(entry.selectiveLogic) || 0) {
+    case 1: return hits < keys.length;
+    case 2: return hits === 0;
+    case 3: return hits === keys.length;
+    default: return hits > 0;
+  }
+}
+
 export function matchLore(entries, text, maxEntries, opts = {}) {
   const lower = String(text ?? "").toLowerCase();
   const unique = dedupeLoreEntries(entries, opts);
   const constant = unique.filter((e) => e.constant);
   const triggered = unique
-    .filter((e) => !e.constant && Array.isArray(e.keywords) && e.keywords.some((k) => k && loreRegex(k).test(lower)))
+    .filter((e) => !e.constant && Array.isArray(e.keywords) && e.keywords.some((k) => k && loreRegex(k).test(lower)) && secondaryAllows(e, lower))
     .sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0))
     .slice(0, maxEntries);
   return [...constant, ...triggered];

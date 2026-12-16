@@ -1,7 +1,8 @@
 // Character Card V2/V3 import and export (the format SillyTavern, Chub and
 // most roleplay frontends share). PNG cards carry the JSON, base64-encoded,
 // in a tEXt chunk named "chara" (V2) or "ccv3" (V3).
-import { newBot, newLore } from "./store.js";
+import { newBot } from "./store.js";
+import { loreFromEntry, toCharacterBookEntry } from "./lorebook-io.js";
 import { autoCrop } from "./ui.js";
 
 const utf8ToB64 = (s) => {
@@ -105,18 +106,17 @@ function fromCard(json) {
         .map((x) => ({ title: String(x.title ?? x.url).slice(0, 200), url: String(x.url).slice(0, 500) })),
     } : {}),
   });
-  const lore = (d.character_book?.entries ?? []).map((e, i) =>
-    newLore({
-      title: e.name || e.comment || `${bot.name} entry ${i + 1}`,
-      category: bot.name || "Imported",
-      keywords: [...(e.keys ?? []), ...(e.secondary_keys ?? [])].map(String),
-      priority: Number(e.priority ?? e.insertion_order ?? 0),
-      content: e.content ?? "",
-      enabled: e.enabled !== false,
-      constant: !!e.constant,
-    }));
+  const book = d.character_book && typeof d.character_book === "object" ? d.character_book : null;
+  const lore = (Array.isArray(book?.entries) ? book.entries : [])
+    .map((e, i) => loreFromEntry(e, { category: bot.name || "Imported", fallbackTitle: `${bot.name} entry ${i + 1}` }))
+    .filter(Boolean);
+  // SillyTavern links a card to a lorebook by name. The book itself travels
+  // inside the card only if the character was saved after linking it.
+  const world = typeof d.extensions?.world === "string" ? d.extensions.world.trim().slice(0, 120) : "";
+  if (world) bot.linkedWorld = world;
+  const bookName = String(book?.name ?? "").trim().slice(0, 120) || world || `${bot.name} lore`;
   // Cards exported from this site also carry its own settings (model, bond…).
-  return { bot, lore, ownSettings: Object.keys(ext).length > 0 };
+  return { bot, lore, bookName, world, ownSettings: Object.keys(ext).length > 0 };
 }
 
 // What a file really is, from its first bytes rather than its name.
@@ -187,7 +187,7 @@ export async function importChubLink(link) {
 
 // ---------- Export ----------
 
-export function toCard(bot, loreEntries = []) {
+export function toCard(bot, loreEntries = [], { bookName = "" } = {}) {
   return {
     spec: "chara_card_v2",
     spec_version: "2.0",
@@ -207,13 +207,14 @@ export function toCard(bot, loreEntries = []) {
       creator: "",
       character_version: "",
       character_book: loreEntries.length ? {
-        entries: loreEntries.map((e, i) => ({
-          keys: e.keywords, content: e.content, name: e.title, enabled: e.enabled !== false,
-          insertion_order: i, priority: e.priority, constant: !!e.constant, extensions: {},
-        })),
+        ...(bookName ? { name: bookName } : {}),
+        entries: loreEntries.map(toCharacterBookEntry),
         extensions: {},
       } : undefined,
-      extensions: { shirus_garden: {
+      extensions: {
+        // SillyTavern links the character to a lorebook of this name.
+        ...(bookName && loreEntries.length ? { world: bookName } : {}),
+        shirus_garden: {
         tagline: bot.tagline, series: bot.series ?? "", model: bot.model, gen: bot.gen,
         character_voice_anchor: Array.isArray(bot.character_voice_anchor) ? bot.character_voice_anchor.filter(Boolean).slice(0, 3) : [],
         ...(bot.character_core?.trim() ? { character_core: bot.character_core.trim() } : {}),
@@ -243,8 +244,8 @@ async function avatarPng(bot) {
   return new Promise((r) => canvas.toBlob(r, "image/png"));
 }
 
-export async function cardPng(bot, loreEntries) {
+export async function cardPng(bot, loreEntries, opts = {}) {
   const png = await (await avatarPng(bot)).arrayBuffer();
-  const out = withTextChunk(png, "chara", utf8ToB64(JSON.stringify(toCard(bot, loreEntries))));
+  const out = withTextChunk(png, "chara", utf8ToB64(JSON.stringify(toCard(bot, loreEntries, opts))));
   return new Blob([out], { type: "image/png" });
 }
