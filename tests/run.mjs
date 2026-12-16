@@ -304,6 +304,80 @@ await test("the character core and a drift correction go near the end of the pro
   assert(r.defaultMode === "spotted", `default drift check: ${r.defaultMode}`);
 });
 
+await test("lore secondary keywords follow SillyTavern's four rules, and /regex/ keywords work", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const { matchLore } = await import("/js/prompt.js");
+    const e = (selectiveLogic, extra = {}) => ({ id: `e${selectiveLogic}`, title: `rule ${selectiveLogic}`, keywords: ["castle"], secondaryKeywords: ["night", "storm"], selectiveLogic, content: "x", enabled: true, ...extra });
+    const hit = (entry, text) => matchLore([entry], text, 5).length === 1;
+    return {
+      andAny: [hit(e(0), "the castle at night"), hit(e(0), "the castle")],
+      notAll: [hit(e(1), "castle, night and storm"), hit(e(1), "castle at night")],
+      notAny: [hit(e(2), "castle at night"), hit(e(2), "the castle")],
+      andAll: [hit(e(3), "castle at night in a storm"), hit(e(3), "castle at night")],
+      plain: hit({ id: "p", title: "p", keywords: ["castle"], content: "x" }, "the castle"),
+      regex: [hit({ id: "r", title: "r", keywords: ["/dragons?/"], content: "x" }, "Two Dragons"), hit({ id: "r2", title: "r2", keywords: ["/dragons?/"], content: "x" }, "a drake")],
+    };
+  });
+  assert(JSON.stringify(r.andAny) === "[true,false]", `and any ${r.andAny}`);
+  assert(JSON.stringify(r.notAll) === "[false,true]", `not all ${r.notAll}`);
+  assert(JSON.stringify(r.notAny) === "[false,true]", `none ${r.notAny}`);
+  assert(JSON.stringify(r.andAll) === "[true,false]", `and all ${r.andAll}`);
+  assert(r.plain, "plain keyword");
+  assert(JSON.stringify(r.regex) === "[true,false]", `regex ${r.regex}`);
+});
+
+await test("a SillyTavern lorebook file links to the character that named it, and round-trips through a card", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    const { importCardBytes, toCard } = await import("/js/card.js");
+    const io = await import("/js/lorebook-io.js");
+    const enc = (o) => new TextEncoder().encode(JSON.stringify(o)).buffer;
+    // A card that only names its lorebook, as SillyTavern exports before the book is embedded.
+    const card = { spec: "chara_card_v2", spec_version: "2.0", data: { name: "Wren", description: "A ferry pilot.", first_mes: "Hi.", extensions: { world: "Aldmere" } } };
+    const imported = await importCardBytes(enc(card), "wren.json");
+    await store.bots.save(imported.bot);
+    const world = {
+      entries: {
+        1: { uid: 1, key: ["harbor"], keysecondary: [], comment: "The Harbor", content: "Fog every morning.", constant: false, selective: true, selectiveLogic: 0, order: 100, disable: false },
+        0: { uid: 0, key: ["castle"], keysecondary: ["night"], comment: "The Castle", content: "Locked after dark.", constant: false, selective: true, selectiveLogic: 3, order: 50, disable: false },
+        2: { uid: 2, key: ["old"], keysecondary: [], comment: "Off", content: "Unused.", disable: true },
+      },
+    };
+    const first = await io.importLorebookJson(world, "Aldmere.json");
+    const again = await io.importLorebookJson(world, "Aldmere.json");
+    const wren = await store.bots.get(imported.bot.id);
+    const entries = (await store.lore.all()).filter((e) => e.bookId === first.book.id);
+    const castle = entries.find((e) => e.title === "The Castle");
+    const out = toCard(wren, entries, { bookName: first.book.name });
+    const back = await importCardBytes(enc(out), "wren-again.json");
+    const backCastle = back.lore.find((e) => e.title === "The Castle");
+    const notLore = io.lorebookKind(card);
+    return {
+      linkedWorld: imported.bot.linkedWorld, hadLore: imported.lore.length,
+      bookName: first.book.name, added: first.added, linked: first.linked.map((b) => b.name),
+      againAdded: again.added, againReused: again.reused, lorebookIds: wren.lorebookIds.includes(first.book.id),
+      count: entries.length, castle: castle && [castle.secondaryKeywords.join(), castle.selectiveLogic, castle.priority],
+      disabledKept: entries.some((e) => e.title === "Off" && e.enabled === false),
+      exportWorld: out.data.extensions.world, exportSec: out.data.character_book.entries.find((e) => e.comment === "The Castle"),
+      back: backCastle && [backCastle.secondaryKeywords.join(), backCastle.selectiveLogic], backBook: back.bookName, notLore,
+      summary: io.lorebookSummary(first),
+    };
+  });
+  assert(r.linkedWorld === "Aldmere" && r.hadLore === 0, `card import ${JSON.stringify(r)}`);
+  assert(r.bookName === "Aldmere" && r.added === 3 && r.count === 3, `book ${JSON.stringify(r)}`);
+  assert(r.linked.join() === "Wren" && r.lorebookIds, `linking ${JSON.stringify(r)}`);
+  assert(r.againAdded === 0 && r.againReused, `second import should reuse: ${JSON.stringify(r)}`);
+  assert(JSON.stringify(r.castle) === '["night",3,50]', `castle ${JSON.stringify(r.castle)}`);
+  assert(r.disabledKept, "disabled entry kept, still off");
+  assert(r.exportWorld === "Aldmere", "export names the world");
+  assert(r.exportSec?.secondary_keys?.join() === "night" && r.exportSec.selective === true && r.exportSec.extensions.selectiveLogic === 3, `export entry ${JSON.stringify(r.exportSec)}`);
+  assert(JSON.stringify(r.back) === '["night",3]' && r.backBook === "Aldmere", `round trip ${JSON.stringify(r)}`);
+  assert(r.notLore === null, "a character card is not taken for a lorebook");
+  assert(r.summary.includes("Linked to Wren"), r.summary);
+});
+
 await test("creator pages hide 18+ characters while Content is off", async (page, ctx) => {
   await ctx.route("**/api/creators?handle=*", (r) => r.fulfill({ json: {
     configured: true, isMe: false, following: false, stats: { bots: 2, followers: 0, likes: 0, imports: 0 },

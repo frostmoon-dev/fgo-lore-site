@@ -1,5 +1,6 @@
-import { bots, lore, newBot, newLorebook, getSettings, getActiveConnection, getLorebooks, saveLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
+import { bots, newBot, getSettings, getActiveConnection, getLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
 import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
+import { saveImportedBook } from "../lorebook-io.js";
 import { estimateTokens } from "../prompt.js";
 import { paletteSwatchesHTML, setBotLook, validLook } from "../looks.js";
 import { VISUALS } from "../ambience.js";
@@ -850,15 +851,14 @@ export async function render(main, [id]) {
     if (bad) { nameInput.focus(); toast("Give the bot a name before saving.", "error"); return false; }
     bot.altGreetings = bot.altGreetings.filter((g) => g.trim());
     if (pendingLore) {
-      const books = await getLorebooks();
-      const book = newLorebook({ name: pendingLore.name, description: "Came with a character card." });
-      books.push(book);
-      await saveLorebooks(books);
-      for (const e of pendingLore.entries) await lore.save({ ...e, bookId: book.id });
+      // A book of the same name is reused, with only the entries it lacks added.
+      const { book } = await saveImportedBook({ name: pendingLore.name, entries: pendingLore.entries, description: "Came with a character card." });
       // A ticked box, so later reads of the form keep the link.
-      $("#books", main).insertAdjacentHTML("beforeend", `<label class="pick-card">
+      const box = $(`#books [data-book="${CSS.escape(book.id)}"]`, main);
+      if (box) box.checked = true;
+      else $("#books", main).insertAdjacentHTML("beforeend", `<label class="pick-card">
         <input type="checkbox" data-book="${esc(book.id)}" checked><span class="grow"><span class="t">${esc(book.name)}</span><small>${esc(book.description)}</small></span></label>`);
-      bot.lorebookIds.push(book.id);
+      if (!bot.lorebookIds.includes(book.id)) bot.lorebookIds.push(book.id);
       pendingLore = null;
     }
     await bots.save(bot);
@@ -1105,7 +1105,7 @@ export async function render(main, [id]) {
         const before = structuredClone(bot);
         const lorebefore = pendingLore;
         fill(card, keys);
-        if (keys.includes("lore")) pendingLore = { name: `${card.name || bot.name} lore`, entries: result.lore };
+        if (keys.includes("lore")) pendingLore = { name: result.bookName || `${card.name || bot.name} lore`, entries: result.lore };
         update(); // shows "Unsaved changes" when only the lorebook was picked
         const n = keys.length;
         toast(`Replaced ${n} part${n === 1 ? "" : "s"} from ${card.name || "the card"}. Nothing is saved yet.`, "ok", {
@@ -1147,6 +1147,12 @@ export async function render(main, [id]) {
 
   // Everything the character can draw on, so the card travels complete.
   const loreFor = () => loreForBot(bot);
+  // The name SillyTavern will link the exported character to: its one linked
+  // book, or the name it was imported with.
+  const exportBookName = async () => {
+    const linked = (await getLorebooks()).filter((b) => (bot.lorebookIds ?? []).includes(b.id));
+    return linked.length === 1 ? linked[0].name : (bot.linkedWorld || "");
+  };
   $("#bot-publish", main)?.addEventListener("click", async () => {
     const st = getSyncState();
     if (!st.configured) {
@@ -1190,14 +1196,14 @@ export async function render(main, [id]) {
       label: "Export PNG card",
       hint: "Shareable character card with embedded definition",
       onSelect: async () => {
-        try { download(`${slug(bot.name)}.png`, await cardPng(bot, await loreFor())); }
+        try { download(`${slug(bot.name)}.png`, await cardPng(bot, await loreFor(), { bookName: await exportBookName() })); }
         catch (err) { toast(`Could not make the PNG: ${err.message}`, "error"); }
       },
     },
     {
       label: "Export JSON",
       hint: "Plain JSON card file",
-      onSelect: async () => { download(`${slug(bot.name)}.json`, toCard(bot, await loreFor())); },
+      onSelect: async () => { download(`${slug(bot.name)}.json`, toCard(bot, await loreFor(), { bookName: await exportBookName() })); },
     },
     {
       label: "Duplicate character",

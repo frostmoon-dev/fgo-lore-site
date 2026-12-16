@@ -1,9 +1,10 @@
 import {
-  bots, chats, lore, personas, getConnections, getLorebooks, saveLorebooks, newLorebook, seriesGroups,
+  bots, chats, personas, getConnections, seriesGroups,
   getMeta, setMeta, exportAll, markBackedUp, getSettings, bondPoints,
 } from "../store.js";
 import { whatsNewCardHTML, showWhatsNew, APP_VERSION } from "../help.js";
 import { importCardFile, importChubLink } from "../card.js";
+import { saveImportedBook, findBookNamed, importLorebookJson, lorebookSummary, readJsonIfLorebook } from "../lorebook-io.js";
 import { $, $$, esc, icon, avatarHTML, botCardHTML, toast, timeAgo, download, openDialog } from "../ui.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
@@ -405,7 +406,8 @@ export async function render(main) {
 
   // ---------- Import ----------
   // Saves one imported card: the bot, and its lorebook if it came with one.
-  async function keep({ bot, lore: entries }) {
+  async function keep({ bot, lore: entries, bookName = "", world = "" }) {
+    let missing = "";
     // A card with no series joins one you already use when a tag names it,
     // e.g. a Chub card tagged "Honkai: Star Rail". The tag then goes.
     if (!bot.series) {
@@ -413,38 +415,53 @@ export async function render(main) {
       const match = known.find((g) => bot.tags.some((t) => t.trim().toLowerCase() === g.key));
       if (match) { bot.series = match.name; bot.tags = bot.tags.filter((t) => t.trim().toLowerCase() !== match.key); }
     }
+    let note = "";
     if (entries.length) {
-      const books = await getLorebooks();
-      const book = newLorebook({ name: `${bot.name} lore`, description: "Came with an imported character card." });
-      books.push(book);
-      await saveLorebooks(books);
+      const { book, reused } = await saveImportedBook({ name: bookName || `${bot.name} lore`, entries, description: "Came with an imported character card." });
       bot.lorebookIds = [book.id];
-      for (const e of entries) await lore.save({ ...e, bookId: book.id });
+      note = reused ? ` and linked to ${book.name}, which you already had` : ` with a lorebook of ${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+    } else if (world) {
+      // The card only names its SillyTavern lorebook.
+      const book = await findBookNamed(world);
+      if (book) { bot.lorebookIds = [book.id]; note = ` and linked to ${book.name}`; }
+      else missing = world;
     }
     await bots.save(bot);
-    return bot;
+    return { bot, note, missing };
   }
-  const saved = (bot, entries) => `Imported ${bot.name}${entries.length ? ` with a lorebook of ${entries.length} entries` : ""}.`;
+  // Says when a card only names its lorebook, and how to bring the book over.
+  const saved = ({ bot, note, missing: m }) => `Imported ${bot.name}${note}.${m
+    ? ` It's linked to a SillyTavern lorebook called “${m}” that isn't inside the card. In SillyTavern, open World Info, pick ${m}, export it, then import that file here: it links to ${bot.name} by itself.`
+    : ""}`;
 
   // Several files at once: each one is tried, and every problem is reported.
   async function importFiles(files) {
     files = [...files];
     if (!files.length) return;
     const done = [];
+    const books = [];
     for (const file of files) {
       try {
-        const result = await importCardFile(file);
-        done.push({ bot: await keep(result), entries: result.lore });
+        // A SillyTavern lorebook (or any lorebook file) dropped here too.
+        const json = await readJsonIfLorebook(file);
+        if (json) { books.push(await importLorebookJson(json, file.name)); continue; }
+        done.push(await keep(await importCardFile(file)));
       } catch (err) {
         toast(err.message, "error");
       }
     }
+    for (const b of books) toast(lorebookSummary(b), "ok", { timeout: 8000 });
+    const waiting = done.filter((d) => d.missing);
     if (done.length === 1) {
-      toast(saved(done[0].bot, done[0].entries), "ok");
-      location.hash = `#/bot/${done[0].bot.id}`;
+      toast(saved(done[0]), "ok", done[0].missing ? { timeout: 15000 } : {});
+      if (!books.length) location.hash = `#/bot/${done[0].bot.id}`;
+      else window.dispatchEvent(new HashChangeEvent("hashchange"));
     } else if (done.length > 1) {
       toast(`Imported ${done.length} characters: ${done.map((d) => d.bot.name).join(", ")}.`, "ok");
+      for (const d of waiting) toast(saved(d), "info", { timeout: 15000 });
       window.dispatchEvent(new HashChangeEvent("hashchange")); // redraw the list
+    } else if (books.length) {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
   }
 
@@ -463,7 +480,7 @@ export async function render(main) {
         <h2>Import a character</h2>
         <section class="import-way" aria-labelledby="imp-file-h">
           <h3 id="imp-file-h">From a card file</h3>
-          <p class="hint">PNG or JSON character cards, from Chub, SillyTavern or any site that exports them. You can pick several.</p>
+          <p class="hint">PNG or JSON character cards, from Chub, SillyTavern or any site that exports them. SillyTavern lorebook files work here too. You can pick several.</p>
           <button type="button" class="drop-zone" id="imp-drop">
             ${icon("upload")}<span><strong>Choose card files</strong><span class="drop-hint"> or drop them here</span></span>
           </button>
@@ -510,11 +527,10 @@ export async function render(main) {
       state.textContent = "Fetching the card from Chub…";
       state.classList.remove("error-text");
       try {
-        const result = await importChubLink(input.value);
-        const bot = await keep(result);
+        const kept = await keep(await importChubLink(input.value));
         dlg.close();
-        toast(saved(bot, result.lore), "ok");
-        location.hash = `#/bot/${bot.id}`;
+        toast(saved(kept), "ok", kept.missing ? { timeout: 15000 } : {});
+        location.hash = `#/bot/${kept.bot.id}`;
       } catch (err) {
         input.setAttribute("aria-invalid", "true");
         state.textContent = err.message;
