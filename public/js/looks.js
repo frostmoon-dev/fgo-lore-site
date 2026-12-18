@@ -208,6 +208,155 @@ export const PALETTES = [
       },
     },
   },
+  // American Horror Story seasons. Unlike the colour-only themes above, these
+  // also bring textures, borders and frames, all in ahs.css.
+  {
+    key: "ahs-murder",
+    label: "AHS · Murder House",
+    about: "American Horror Story: Murder House. Faded rose damask, oxblood and tarnished brass by day; black rubber and old blood by night. Damask wallpaper, double-ruled frames and a candlelit vignette.",
+    swatch: ["#ece3dc", "#3a1418", "#8a1f2c"],
+    dark: ["#130d0e", "#f2e4e2", "#f0a3ab"],
+    modes: {
+      light: {
+        bg: "#ece3dc", surface: "#f6efe9", raised: "#fcf8f4",
+        ink: "#1c1214", narration: "#3d2a2c", muted: "#5e484a",
+        primary: "#3a1418", accent: "#8a1f2c", spark: "#6b4a12",
+        danger: "#a3242f", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#130d0e", surface: "#1c1416", raised: "#241a1c",
+        ink: "#f2e4e2", narration: "#e0cccb", muted: "#c9b2b1",
+        primary: "#f0dcdc", accent: "#f0a3ab", spark: "#e2c286",
+        danger: "#ffa3ad", ok: "#93c9a8",
+      },
+    },
+  },
+  {
+    key: "ahs-coven",
+    label: "AHS · Coven",
+    about: "American Horror Story: Coven. Bone white and black lace with Supreme's gold and a drop of voodoo crimson. Lace netting, a scalloped header hem and gilt inner frames.",
+    swatch: ["#efedea", "#121012", "#6e5210"],
+    dark: ["#0a090b", "#f5f2ec", "#e6c47c"],
+    modes: {
+      light: {
+        bg: "#efedea", surface: "#f8f7f4", raised: "#ffffff",
+        ink: "#121012", narration: "#343034", muted: "#57525a",
+        primary: "#121012", accent: "#6e5210", spark: "#7d1d36",
+        danger: "#9b2335", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#0a090b", surface: "#131115", raised: "#1b181d",
+        ink: "#f5f2ec", narration: "#ddd7cf", muted: "#c4bdb5",
+        primary: "#f5f2ec", accent: "#e6c47c", spark: "#f2a7b8",
+        danger: "#ffa3ae", ok: "#93c9a8",
+      },
+    },
+  },
+  {
+    key: "ahs-freak",
+    label: "AHS · Freak Show",
+    about: "American Horror Story: Freak Show. Big-top canvas, tent red and circus navy by day; a midway at night under marquee gold. Striped awnings, marquee bulbs and ticket-stub cards.",
+    swatch: ["#efe3c8", "#8c1a22", "#1f3a6b"],
+    dark: ["#140d0b", "#f7ead3", "#f2c45a"],
+    modes: {
+      light: {
+        bg: "#efe3c8", surface: "#f8efdb", raised: "#fdf8ec",
+        ink: "#1d1410", narration: "#3f2e24", muted: "#5f4b3c",
+        primary: "#8c1a22", accent: "#1f3a6b", spark: "#6e4c00",
+        danger: "#9b1f2a", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#140d0b", surface: "#1e1512", raised: "#271c18",
+        ink: "#f7ead3", narration: "#e6d5bc", muted: "#cdbb9f",
+        primary: "#ff9d8f", accent: "#f2c45a", spark: "#9ec5ff",
+        danger: "#ffa3a3", ok: "#93c9a8",
+      },
+    },
+  },
+  {
+    key: "ahs-hotel",
+    label: "AHS · Hotel",
+    about: "American Horror Story: Hotel. Jet black lobby, champagne and deco gold with a garnet stain. Art deco fan tiling, stepped double frames and a gilt hairline under the header.",
+    swatch: ["#efe8da", "#17130d", "#765510"],
+    dark: ["#0b0907", "#f4ead6", "#e4c070"],
+    modes: {
+      light: {
+        bg: "#efe8da", surface: "#f8f3e9", raised: "#fdfaf3",
+        ink: "#17130d", narration: "#3a3127", muted: "#5c5143",
+        primary: "#17130d", accent: "#765510", spark: "#85203a",
+        danger: "#9a2138", ok: "#2b6340",
+      },
+      dark: {
+        bg: "#0b0907", surface: "#15110c", raised: "#1d1811",
+        ink: "#f4ead6", narration: "#e2d4bb", muted: "#c9b99c",
+        primary: "#f4ead6", accent: "#e4c070", spark: "#f3a3b6",
+        danger: "#ffa3b1", ok: "#93c9a8",
+      },
+    },
+  },
+  {
+    key: "ahs-1984",
+    label: "AHS · 1984",
+    about: "American Horror Story: 1984. Aerobics pastels by day; a synthwave night at camp in hot pink and electric cyan. VHS scanlines, neon-lit frames and chromatic titles.",
+    swatch: ["#f3edf4", "#2b0f3f", "#a0106a"],
+    dark: ["#0d0716", "#f8edff", "#ff7ad6"],
+    modes: {
+      light: {
+        bg: "#f3edf4", surface: "#fbf7fc", raised: "#ffffff",
+        ink: "#170f1f", narration: "#382b44", muted: "#5a4b66",
+        primary: "#2b0f3f", accent: "#a0106a", spark: "#00607a",
+        danger: "#a3202f", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#0d0716", surface: "#160d22", raised: "#1f1430",
+        ink: "#f8edff", narration: "#e4d2f2", muted: "#cdb8dd",
+        primary: "#ffd6f2", accent: "#ff7ad6", spark: "#6fe6ff",
+        danger: "#ffa3a8", ok: "#8fe3b0",
+      },
+    },
+  },
+  {
+    key: "ahs-double",
+    label: "AHS · Double Feature",
+    about: "American Horror Story: Double Feature, two films in one theme. Light is Red Tide: sea fog and blood. Dark is Death Valley: desert night and saucer green. Film grain, sprocket holes and framed reels.",
+    swatch: ["#e3e8ea", "#13252e", "#9a1b25"],
+    dark: ["#0b0d0a", "#eaf2e5", "#a6ec7e"],
+    modes: {
+      light: {
+        bg: "#e3e8ea", surface: "#eef2f3", raised: "#f9fbfb",
+        ink: "#0f1a20", narration: "#2c3c45", muted: "#4b5b64",
+        primary: "#13252e", accent: "#9a1b25", spark: "#2e5a68",
+        danger: "#a12432", ok: "#2a6347",
+      },
+      dark: {
+        bg: "#0b0d0a", surface: "#131611", raised: "#1b1f18",
+        ink: "#eaf2e5", narration: "#cfdcc8", muted: "#b5c4ad",
+        primary: "#eaf2e5", accent: "#a6ec7e", spark: "#ff9e9e",
+        danger: "#ffa3a3", ok: "#8fd3c0",
+      },
+    },
+  },
+  {
+    key: "ahs-apocalypse",
+    label: "AHS · Apocalypse",
+    about: "American Horror Story: Apocalypse. Fallout ash and the Cooperative's violet; the outpost at night in soot and candle gold. Drifting ash, iron-heavy frames and a shelter vignette.",
+    swatch: ["#e6e3e4", "#2a1f2e", "#5f2a73"],
+    dark: ["#0e0c0f", "#ece8ee", "#cfaaf0"],
+    modes: {
+      light: {
+        bg: "#e6e3e4", surface: "#f1eff0", raised: "#fbfafa",
+        ink: "#151215", narration: "#352f36", muted: "#575058",
+        primary: "#2a1f2e", accent: "#5f2a73", spark: "#7a3d06",
+        danger: "#9b2335", ok: "#2f6646",
+      },
+      dark: {
+        bg: "#0e0c0f", surface: "#17141a", raised: "#1f1b23",
+        ink: "#ece8ee", narration: "#d4cdd7", muted: "#bcb3bf",
+        primary: "#ece8ee", accent: "#cfaaf0", spark: "#e9c27f",
+        danger: "#ffa3ae", ok: "#93c9a8",
+      },
+    },
+  },
 ];
 
 const BUILTIN_KEYS = new Set(PALETTES.map((p) => p.key));

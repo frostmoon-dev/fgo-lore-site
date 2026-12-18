@@ -1,0 +1,508 @@
+/* American Horror Story themes: seven seasons as colour themes, each with
+   its own texture, borders and frames. Colours keep the site's rules (story
+   text at 7:1 or better, accents at 4.5:1); decoration never sits behind
+   story text. Keep the colours in step with PALETTES in js/looks.js. */
+
+:root[data-palette="ahs-murder"] {
+  --bg: #ece3dc;
+  --surface: #f6efe9;
+  --raised: #fcf8f4;
+  --fill: #e4d8cf;
+  --fill-strong: #d8c8bd;
+  --ink: #1c1214;
+  --narration: #3d2a2c;
+  --muted: #5e484a;
+  --primary: #3a1418;
+  --primary-hover: #521d23;
+  --on-primary: #f6efe9;
+  --accent: #8a1f2c;
+  --accent-hover: #6f1823;
+  --on-accent: #ffffff;
+  --danger: #a3242f;
+  --ok: #2f6646;
+  --spark: #6b4a12;
+  --spark-tint: #f3e6d0;
+  --scrim: rgba(24, 10, 12, .5);
+}
+:root[data-palette="ahs-murder"][data-theme="dark"] {
+  --bg: #130d0e;
+  --surface: #1c1416;
+  --raised: #241a1c;
+  --fill: #201718;
+  --fill-strong: #2b1f21;
+  --ink: #f2e4e2;
+  --narration: #e0cccb;
+  --muted: #c9b2b1;
+  --primary: #f0dcdc;
+  --primary-hover: #f8eaea;
+  --on-primary: #1c1214;
+  --accent: #f0a3ab;
+  --accent-hover: #f6bfc4;
+  --on-accent: #1c1214;
+  --danger: #ffa3ad;
+  --ok: #93c9a8;
+  --spark: #e2c286;
+  --spark-tint: #2e2418;
+  --scrim: rgba(6, 3, 4, .72);
+}
+:root[data-palette="ahs-coven"] {
+  --bg: #efedea;
+  --surface: #f8f7f4;
+  --raised: #ffffff;
+  --fill: #e6e3de;
+  --fill-strong: #d9d5ce;
+  --ink: #121012;
+  --narration: #343034;
+  --muted: #57525a;
+  --primary: #121012;
+  --primary-hover: #2a262b;
+  --on-primary: #f8f7f4;
+  --accent: #6e5210;
+  --accent-hover: #57400b;
+  --on-accent: #ffffff;
+  --danger: #9b2335;
+  --ok: #2f6646;
+  --spark: #7d1d36;
+  --spark-tint: #f4e1e5;
+  --scrim: rgba(10, 8, 10, .5);
+}
+:root[data-palette="ahs-coven"][data-theme="dark"] {
+  --bg: #0a090b;
+  --surface: #131115;
+  --raised: #1b181d;
+  --fill: #17141a;
+  --fill-strong: #221e25;
+  --ink: #f5f2ec;
+  --narration: #ddd7cf;
+  --muted: #c4bdb5;
+  --primary: #f5f2ec;
+  --primary-hover: #ffffff;
+  --on-primary: #0a090b;
+  --accent: #e6c47c;
+  --accent-hover: #f0d59c;
+  --on-accent: #0a090b;
+  --danger: #ffa3ae;
+  --ok: #93c9a8;
+  --spark: #f2a7b8;
+  --spark-tint: #2b1a1f;
+  --scrim: rgba(0, 0, 0, .72);
+}
+:root[data-palette="ahs-freak"] {
+  --bg: #efe3c8;
+  --surface: #f8efdb;
+  --raised: #fdf8ec;
+  --fill: #e7d8b8;
+  --fill-strong: #dccaa3;
+  --ink: #1d1410;
+  --narration: #3f2e24;
+  --muted: #5f4b3c;
+  --primary: #8c1a22;
+  --primary-hover: #a5222c;
+  --on-primary: #fdf8ec;
+  --accent: #1f3a6b;
+  --accent-hover: #172d55;
+  --on-accent: #ffffff;
+  --danger: #9b1f2a;
+  --ok: #2f6646;
+  --spark: #6e4c00;
+  --spark-tint: #f4e3b6;
+  --scrim: rgba(29, 20, 16, .5);
+}
+:root[data-palette="ahs-freak"][data-theme="dark"] {
+  --bg: #140d0b;
+  --surface: #1e1512;
+  --raised: #271c18;
+  --fill: #231915;
+  --fill-strong: #2e211c;
+  --ink: #f7ead3;
+  --narration: #e6d5bc;
+  --muted: #cdbb9f;
+  --primary: #ff9d8f;
+  --primary-hover: #ffb7ac;
+  --on-primary: #1e1512;
+  --accent: #f2c45a;
+  --accent-hover: #f6d483;
+  --on-accent: #1e1512;
+  --danger: #ffa3a3;
+  --ok: #93c9a8;
+  --spark: #9ec5ff;
+  --spark-tint: #1d2433;
+  --scrim: rgba(8, 5, 4, .72);
+}
+:root[data-palette="ahs-hotel"] {
+  --bg: #efe8da;
+  --surface: #f8f3e9;
+  --raised: #fdfaf3;
+  --fill: #e6ddcb;
+  --fill-strong: #d9cdb6;
+  --ink: #17130d;
+  --narration: #3a3127;
+  --muted: #5c5143;
+  --primary: #17130d;
+  --primary-hover: #2c251b;
+  --on-primary: #f8f3e9;
+  --accent: #765510;
+  --accent-hover: #5e430c;
+  --on-accent: #ffffff;
+  --danger: #9a2138;
+  --ok: #2b6340;
+  --spark: #85203a;
+  --spark-tint: #f4e0e4;
+  --scrim: rgba(16, 12, 8, .5);
+}
+:root[data-palette="ahs-hotel"][data-theme="dark"] {
+  --bg: #0b0907;
+  --surface: #15110c;
+  --raised: #1d1811;
+  --fill: #19140e;
+  --fill-strong: #241d14;
+  --ink: #f4ead6;
+  --narration: #e2d4bb;
+  --muted: #c9b99c;
+  --primary: #f4ead6;
+  --primary-hover: #fff7e8;
+  --on-primary: #0b0907;
+  --accent: #e4c070;
+  --accent-hover: #edd193;
+  --on-accent: #0b0907;
+  --danger: #ffa3b1;
+  --ok: #93c9a8;
+  --spark: #f3a3b6;
+  --spark-tint: #2c1a1e;
+  --scrim: rgba(0, 0, 0, .74);
+}
+:root[data-palette="ahs-1984"] {
+  --bg: #f3edf4;
+  --surface: #fbf7fc;
+  --raised: #ffffff;
+  --fill: #ebe2ed;
+  --fill-strong: #ddd0e1;
+  --ink: #170f1f;
+  --narration: #382b44;
+  --muted: #5a4b66;
+  --primary: #2b0f3f;
+  --primary-hover: #3d1858;
+  --on-primary: #fbf7fc;
+  --accent: #a0106a;
+  --accent-hover: #82095a;
+  --on-accent: #ffffff;
+  --danger: #a3202f;
+  --ok: #2f6646;
+  --spark: #00607a;
+  --spark-tint: #d9f1f6;
+  --scrim: rgba(23, 15, 31, .5);
+}
+:root[data-palette="ahs-1984"][data-theme="dark"] {
+  --bg: #0d0716;
+  --surface: #160d22;
+  --raised: #1f1430;
+  --fill: #1a1028;
+  --fill-strong: #251839;
+  --ink: #f8edff;
+  --narration: #e4d2f2;
+  --muted: #cdb8dd;
+  --primary: #ffd6f2;
+  --primary-hover: #ffe9f8;
+  --on-primary: #160d22;
+  --accent: #ff7ad6;
+  --accent-hover: #ff9fe1;
+  --on-accent: #160d22;
+  --danger: #ffa3a8;
+  --ok: #8fe3b0;
+  --spark: #6fe6ff;
+  --spark-tint: #10283a;
+  --scrim: rgba(5, 2, 10, .72);
+}
+:root[data-palette="ahs-double"] {
+  --bg: #e3e8ea;
+  --surface: #eef2f3;
+  --raised: #f9fbfb;
+  --fill: #d9e0e3;
+  --fill-strong: #cad3d7;
+  --ink: #0f1a20;
+  --narration: #2c3c45;
+  --muted: #4b5b64;
+  --primary: #13252e;
+  --primary-hover: #1f3a47;
+  --on-primary: #eef2f3;
+  --accent: #9a1b25;
+  --accent-hover: #7d141d;
+  --on-accent: #ffffff;
+  --danger: #a12432;
+  --ok: #2a6347;
+  --spark: #2e5a68;
+  --spark-tint: #d7e7ec;
+  --scrim: rgba(10, 18, 22, .5);
+}
+:root[data-palette="ahs-double"][data-theme="dark"] {
+  --bg: #0b0d0a;
+  --surface: #131611;
+  --raised: #1b1f18;
+  --fill: #171a14;
+  --fill-strong: #21261d;
+  --ink: #eaf2e5;
+  --narration: #cfdcc8;
+  --muted: #b5c4ad;
+  --primary: #eaf2e5;
+  --primary-hover: #f6fbf2;
+  --on-primary: #0b0d0a;
+  --accent: #a6ec7e;
+  --accent-hover: #c0f3a2;
+  --on-accent: #0b0d0a;
+  --danger: #ffa3a3;
+  --ok: #8fd3c0;
+  --spark: #ff9e9e;
+  --spark-tint: #2c1717;
+  --scrim: rgba(0, 0, 0, .74);
+}
+:root[data-palette="ahs-apocalypse"] {
+  --bg: #e6e3e4;
+  --surface: #f1eff0;
+  --raised: #fbfafa;
+  --fill: #dcd8da;
+  --fill-strong: #cdc8cb;
+  --ink: #151215;
+  --narration: #352f36;
+  --muted: #575058;
+  --primary: #2a1f2e;
+  --primary-hover: #3d2e43;
+  --on-primary: #f1eff0;
+  --accent: #5f2a73;
+  --accent-hover: #4b215b;
+  --on-accent: #ffffff;
+  --danger: #9b2335;
+  --ok: #2f6646;
+  --spark: #7a3d06;
+  --spark-tint: #f1e2d2;
+  --scrim: rgba(15, 12, 16, .5);
+}
+:root[data-palette="ahs-apocalypse"][data-theme="dark"] {
+  --bg: #0e0c0f;
+  --surface: #17141a;
+  --raised: #1f1b23;
+  --fill: #1b181e;
+  --fill-strong: #26212a;
+  --ink: #ece8ee;
+  --narration: #d4cdd7;
+  --muted: #bcb3bf;
+  --primary: #ece8ee;
+  --primary-hover: #ffffff;
+  --on-primary: #0e0c0f;
+  --accent: #cfaaf0;
+  --accent-hover: #dec3f5;
+  --on-accent: #0e0c0f;
+  --danger: #ffa3ae;
+  --ok: #93c9a8;
+  --spark: #e9c27f;
+  --spark-tint: #2b2417;
+  --scrim: rgba(0, 0, 0, .74);
+}
+
+/* ==========================================================================
+   Shared touches for every AHS theme
+   ========================================================================== */
+:root[data-palette^="ahs-"] {
+  --ahs-tex-o: 1;
+  scrollbar-color: color-mix(in srgb, var(--accent) 50%, transparent) transparent;
+}
+:root[data-palette^="ahs-"][data-textures="subtle"] { --ahs-tex-o: .55; }
+
+/* The season's texture lies on the page canvas only, under cards and never
+   behind chat text, and follows Settings > Appearance > Texture: Ruled shows
+   it, Faint shows it at about half, Clean turns it off. Each theme gives a
+   mask (--ahs-mask), a colour (--ahs-tex-color) and a strength (--ahs-o). */
+:root[data-palette^="ahs-"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--ahs-tex-color, var(--ink));
+  -webkit-mask: var(--ahs-mask); mask: var(--ahs-mask);
+  opacity: calc(var(--ahs-o, .08) * var(--ahs-tex-o));
+}
+
+/* Dark seasons light the chat like a stage: the edges of the story fall into
+   shadow, the middle where the words are stays plain. */
+:root[data-palette^="ahs-"][data-theme="dark"]:not([data-palette="ahs-1984"]) body.in-chat .chat-log {
+  box-shadow: inset 0 0 160px -30px rgba(0, 0, 0, .7);
+}
+:root[data-palette^="ahs-"][data-theme="light"] body.in-chat .chat-log {
+  box-shadow: inset 0 0 140px -40px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* ---------- Murder House: damask wallpaper, double-ruled frames ---------- */
+:root[data-palette="ahs-murder"] {
+  --ahs-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='84' viewBox='0 0 60 84'%3E%3Cg fill='%23000'%3E%3Cpath fill-rule='evenodd' d='M30 12C36 20 44 25 44 35S36 50 30 60C24 50 16 45 16 35S24 20 30 12ZM30 23C33 28 37 31 37 35S33 42 30 48C27 42 23 39 23 35S27 28 30 23Z'/%3E%3Ccircle cx='30' cy='35.5' r='3'/%3E%3Cpath d='M30 12C26 5 19 2 14 6C19 6 24 8 30 12ZM30 12C34 5 41 2 46 6C41 6 36 8 30 12Z'/%3E%3Cpath d='M30 60C30 67 25 71 20 72C25 73 29 71 30 68C31 71 35 73 40 72C35 71 30 67 30 60Z'/%3E%3Ccircle cx='0' cy='42' r='3'/%3E%3Ccircle cx='60' cy='42' r='3'/%3E%3Cpath d='M0 30L3 36L0 42L-3 36ZM60 30L63 36L60 42L57 36ZM0 54L3 48L0 42L-3 48ZM60 54L63 48L60 42L57 48Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 60px 84px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='84' viewBox='0 0 60 84'%3E%3Cg fill='%23000'%3E%3Cpath fill-rule='evenodd' d='M30 12C36 20 44 25 44 35S36 50 30 60C24 50 16 45 16 35S24 20 30 12ZM30 23C33 28 37 31 37 35S33 42 30 48C27 42 23 39 23 35S27 28 30 23Z'/%3E%3Ccircle cx='30' cy='35.5' r='3'/%3E%3Cpath d='M30 12C26 5 19 2 14 6C19 6 24 8 30 12ZM30 12C34 5 41 2 46 6C41 6 36 8 30 12Z'/%3E%3Cpath d='M30 60C30 67 25 71 20 72C25 73 29 71 30 68C31 71 35 73 40 72C35 71 30 67 30 60Z'/%3E%3Ccircle cx='0' cy='42' r='3'/%3E%3Ccircle cx='60' cy='42' r='3'/%3E%3Cpath d='M0 30L3 36L0 42L-3 36ZM60 30L63 36L60 42L57 36ZM0 54L3 48L0 42L-3 48ZM60 54L63 48L60 42L57 48Z'/%3E%3C/g%3E%3C/svg%3E") 30px 42px / 60px 84px;
+  --ahs-tex-color: var(--accent);
+  --ahs-o: .07;
+}
+:root[data-palette="ahs-murder"][data-theme="dark"] { --ahs-o: .07; }
+:root[data-palette="ahs-murder"] .site-header { border-bottom: 3px double var(--line-strong); }
+:root[data-palette="ahs-murder"] :is(.card, dialog) {
+  border: 3px double color-mix(in srgb, var(--accent) 38%, var(--line-strong));
+}
+:root[data-palette="ahs-murder"] h1 { letter-spacing: .015em; }
+:root[data-palette="ahs-murder"] .chapter-rule span { height: 3px; background: none; border-block: 1px solid var(--line-strong); }
+
+/* ---------- Coven: black lace, a scalloped hem, gilt inner frames ---------- */
+:root[data-palette="ahs-coven"] {
+  --ahs-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Ccircle cx='0' cy='0' r='7'/%3E%3Ccircle cx='24' cy='0' r='7'/%3E%3Ccircle cx='0' cy='24' r='7'/%3E%3Ccircle cx='24' cy='24' r='7'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='12' cy='12' r='1.6'/%3E%3Ccircle cx='0' cy='12' r='1'/%3E%3Ccircle cx='24' cy='12' r='1'/%3E%3Ccircle cx='12' cy='0' r='1'/%3E%3Ccircle cx='12' cy='24' r='1'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 24px 24px;
+  --ahs-o: .09;
+}
+:root[data-palette="ahs-coven"][data-theme="dark"] { --ahs-o: .075; }
+:root[data-palette="ahs-coven"] .site-header { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+:root[data-palette="ahs-coven"] .site-header::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 7px; pointer-events: none;
+  background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--ink) 28%, transparent) 0 4px, transparent 4.5px) 0 100% / 12px 7px repeat-x;
+}
+:root[data-palette="ahs-coven"] :is(.card, dialog) {
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-1);
+}
+:root[data-palette="ahs-coven"] h1 { letter-spacing: .05em; }
+
+/* ---------- Freak Show: awning stripes, marquee bulbs, ticket cards ---------- */
+:root[data-palette="ahs-freak"] {
+  --ahs-mask: repeating-linear-gradient(90deg, #000 0 38px, transparent 38px 76px);
+  --ahs-tex-color: var(--primary);
+  --ahs-o: .045;
+  --ahs-band: #8c1a22;
+  --ahs-bulb: #f8e3a8;
+}
+:root[data-palette="ahs-freak"][data-theme="dark"] { --ahs-o: .05; --ahs-band: #4a1216; --ahs-bulb: #f2c45a; }
+:root[data-palette="ahs-freak"] .site-header { border-bottom: 0; }
+:root[data-palette="ahs-freak"] .site-header::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 8px; pointer-events: none;
+  background:
+    radial-gradient(circle at 8px 50%, var(--ahs-bulb) 0 1.8px, color-mix(in srgb, var(--ahs-bulb) 40%, transparent) 2.4px, transparent 3.8px) 0 50% / 32px 8px repeat-x,
+    radial-gradient(circle at 24px 50%, color-mix(in srgb, var(--ahs-bulb) 45%, var(--ahs-band)) 0 1.8px, transparent 2.4px) 0 50% / 32px 8px repeat-x,
+    var(--ahs-band);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-palette="ahs-freak"] .site-header::after { animation: ahs-marquee 1.4s steps(2) infinite; }
+}
+@keyframes ahs-marquee { to { background-position: 32px 50%, 32px 50%, 0 0; } }
+:root[data-palette="ahs-freak"] .card {
+  border-top: 5px solid var(--primary);
+  outline: 1px dashed color-mix(in srgb, var(--line-strong) 80%, transparent); outline-offset: -8px;
+}
+:root[data-palette="ahs-freak"] dialog { border-top: 5px solid var(--primary); }
+:root[data-palette="ahs-freak"] h1 { text-shadow: 2px 2px 0 color-mix(in srgb, var(--primary) 24%, transparent); }
+
+/* ---------- Hotel: deco fan tiling, stepped gold frames, corner brackets ---------- */
+:root[data-palette="ahs-hotel"] {
+  --ahs-mask:
+    radial-gradient(circle at 50% 100%, transparent 0 9px, #000 9.5px 10.5px, transparent 11px 14px, #000 14.5px 15.5px, transparent 16px) 0 0 / 36px 18px,
+    radial-gradient(circle at 50% 100%, transparent 0 9px, #000 9.5px 10.5px, transparent 11px 14px, #000 14.5px 15.5px, transparent 16px) 18px 9px / 36px 18px;
+  --ahs-tex-color: var(--accent);
+  --ahs-o: .12;
+  --ahs-gold: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+:root[data-palette="ahs-hotel"][data-theme="dark"] { --ahs-o: .09; }
+:root[data-palette="ahs-hotel"] .site-header { border-bottom: 3px double color-mix(in srgb, var(--accent) 65%, transparent); }
+:root[data-palette="ahs-hotel"] :is(.card, dialog) {
+  box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent), var(--shadow-1);
+  background-image:
+    linear-gradient(var(--ahs-gold), var(--ahs-gold)), linear-gradient(var(--ahs-gold), var(--ahs-gold)),
+    linear-gradient(var(--ahs-gold), var(--ahs-gold)), linear-gradient(var(--ahs-gold), var(--ahs-gold)),
+    linear-gradient(var(--ahs-gold), var(--ahs-gold)), linear-gradient(var(--ahs-gold), var(--ahs-gold)),
+    linear-gradient(var(--ahs-gold), var(--ahs-gold)), linear-gradient(var(--ahs-gold), var(--ahs-gold));
+  background-position:
+    12px 12px, 12px 12px, calc(100% - 12px) 12px, calc(100% - 12px) 12px,
+    12px calc(100% - 12px), 12px calc(100% - 12px), calc(100% - 12px) calc(100% - 12px), calc(100% - 12px) calc(100% - 12px);
+  background-size: 16px 1.5px, 1.5px 16px, 16px 1.5px, 1.5px 16px, 16px 1.5px, 1.5px 16px, 16px 1.5px, 1.5px 16px;
+  background-repeat: no-repeat;
+}
+:root[data-palette="ahs-hotel"] .composer-box { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+:root[data-palette="ahs-hotel"] h1 { letter-spacing: .06em; }
+
+/* ---------- 1984: VHS scanlines, neon frames, a synthwave horizon ---------- */
+:root[data-palette="ahs-1984"] {
+  --ahs-mask: repeating-linear-gradient(to bottom, #000 0 1px, transparent 1px 3px);
+  --ahs-o: .045;
+  --ahs-glow: 30%;
+}
+:root[data-palette="ahs-1984"][data-theme="dark"] { --ahs-o: .06; --ahs-glow: 50%; }
+:root[data-palette="ahs-1984"] .site-header {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--accent), var(--spark)) 1;
+}
+:root[data-palette="ahs-1984"][data-theme="dark"] .site-header { box-shadow: 0 1px 18px -4px color-mix(in srgb, var(--accent) 55%, transparent); }
+:root[data-palette="ahs-1984"] :is(.card, dialog) {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 24px -6px color-mix(in srgb, var(--accent) var(--ahs-glow), transparent), var(--shadow-1);
+}
+:root[data-palette="ahs-1984"] .composer-box { border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong)); }
+:root[data-palette="ahs-1984"] h1 {
+  text-shadow: -1.5px 0 color-mix(in srgb, var(--accent) 55%, transparent), 1.5px 0 color-mix(in srgb, var(--spark) 55%, transparent);
+}
+:root[data-palette="ahs-1984"][data-theme="dark"]:is([data-textures="fgo"], [data-textures="subtle"]) body::after {
+  content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 40vh; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 70%, transparent) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, color-mix(in srgb, var(--spark) 55%, transparent) 1px, transparent 1px) 50% 0 / 48px 100%;
+  transform: perspective(320px) rotateX(58deg); transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(transparent, #000 75%); mask: linear-gradient(transparent, #000 75%);
+  opacity: calc(.5 * var(--ahs-tex-o));
+}
+
+/* Aerobics-class pastels by day: a pink to cyan wash across the page. */
+:root[data-palette="ahs-1984"][data-theme="light"] body {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--bg-desk)), var(--bg-desk) 45%, color-mix(in srgb, var(--spark) 7%, var(--bg-desk)));
+  background-attachment: fixed;
+}
+
+/* ---------- Double Feature: film grain, sprocket holes, framed reels ---------- */
+:root[data-palette="ahs-double"] {
+  --ahs-o: .12;
+  --ahs-film: #13252e;
+}
+:root[data-palette="ahs-double"][data-theme="dark"] { --ahs-o: .09; --ahs-film: #2a3024; }
+:root[data-palette="ahs-double"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+  -webkit-mask: none; mask: none;
+}
+:root[data-palette="ahs-double"] .site-header { border-bottom: 0; }
+:root[data-palette="ahs-double"] .site-header::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 9px; pointer-events: none;
+  background: linear-gradient(90deg, var(--bg) 0 7px, transparent 7px) 3px 50% / 14px 4px repeat-x, var(--ahs-film);
+}
+:root[data-palette="ahs-double"] .card {
+  background-image:
+    linear-gradient(90deg, var(--surface) 0 6px, transparent 6px), linear-gradient(90deg, var(--surface) 0 6px, transparent 6px),
+    linear-gradient(var(--fill-strong), var(--fill-strong)), linear-gradient(var(--fill-strong), var(--fill-strong));
+  background-position: 4px 3px, 4px calc(100% - 3px), 0 0, 0 100%;
+  background-size: 13px 4px, 13px 4px, 100% 10px, 100% 10px;
+  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat;
+}
+:root[data-palette="ahs-double"] dialog { border-top: 6px solid var(--fill-strong); border-bottom: 6px solid var(--fill-strong); }
+:root[data-palette="ahs-double"] h1 { letter-spacing: .02em; }
+
+/* ---------- Apocalypse: falling ash, riveted iron frames ---------- */
+:root[data-palette="ahs-apocalypse"] {
+  --ahs-mask:
+    radial-gradient(circle at 20% 30%, #000 0 1px, transparent 1.6px) 0 0 / 47px 60px,
+    radial-gradient(circle at 70% 60%, #000 0 1.3px, transparent 2px) 0 0 / 71px 90px,
+    radial-gradient(circle at 40% 80%, #000 0 .8px, transparent 1.4px) 0 0 / 29px 30px;
+  --ahs-o: .22;
+  --ahs-rivet: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+:root[data-palette="ahs-apocalypse"][data-theme="dark"] { --ahs-o: .16; }
+/* Ash falls slowly. The layer is 180px taller than the screen and slides down
+   one whole repeat of every dot pattern (60, 90 and 30 px all divide 180). */
+:root[data-palette="ahs-apocalypse"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before { inset: -180px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-palette="ahs-apocalypse"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before { animation: ahs-ash 48s linear infinite; }
+}
+@keyframes ahs-ash { to { transform: translateY(180px); } }
+:root[data-palette="ahs-apocalypse"] .site-header {
+  border-bottom: 3px solid var(--line-strong);
+  box-shadow: 0 2px 0 var(--bg), 0 3px 0 var(--line);
+}
+:root[data-palette="ahs-apocalypse"] :is(.card, dialog) {
+  border: 2px solid var(--line-strong);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line), var(--shadow-1);
+  background-image:
+    radial-gradient(circle, var(--ahs-rivet) 0 2.2px, transparent 2.8px), radial-gradient(circle, var(--ahs-rivet) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle, var(--ahs-rivet) 0 2.2px, transparent 2.8px), radial-gradient(circle, var(--ahs-rivet) 0 2.2px, transparent 2.8px);
+  background-position: 7px 7px, calc(100% - 7px) 7px, 7px calc(100% - 7px), calc(100% - 7px) calc(100% - 7px);
+  background-size: 8px 8px;
+  background-repeat: no-repeat;
+}
+:root[data-palette="ahs-apocalypse"] h1 { letter-spacing: .04em; }
