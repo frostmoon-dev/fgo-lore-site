@@ -214,6 +214,29 @@ await test("OpenAI reasoning models get max_completion_tokens and no temperature
   assert(plain.temperature === 0.8 && plain.max_tokens === 500, `gpt-4.1 body: ${JSON.stringify(plain)}`);
 });
 
+await test("DeepSeek gets instructions after the chat as notes inside it, and other models keep system messages", async (page) => {
+  await open(page);
+  const sent = [];
+  await page.route("https://api.deepseek.com/**", async (route) => { sent.push(route.request().postDataJSON()); await route.fulfill({ json: { choices: [{ message: { content: "ok" } }] } }); });
+  await page.route("https://api.openai.com/**", async (route) => { sent.push(route.request().postDataJSON()); await route.fulfill({ json: { choices: [{ message: { content: "ok" } }] } }); });
+  await page.evaluate(async () => {
+    const { chatCompletion } = await import("/js/api.js");
+    const messages = [
+      { role: "system", content: "MAIN" }, { role: "assistant", content: "hello" }, { role: "user", content: "u1" },
+      { role: "system", content: "WORLD" }, { role: "assistant", content: "a1" }, { role: "user", content: "u2" }, { role: "system", content: "POST" },
+    ];
+    for (const baseUrl of ["https://api.deepseek.com/v1", "https://api.openai.com/v1"]) {
+      try { await chatCompletion({ id: baseUrl, baseUrl, apiKey: "x", mode: "direct", model: "m" }, { messages, stream: false }, { retries: 0 }); } catch { /* reply shape may differ */ }
+    }
+  });
+  const [ds, oa] = sent;
+  assert(sent.length === 2, `requests seen: ${sent.length}`);
+  const roles = ds.messages.map((m) => m.role).join(",");
+  assert(roles === "system,assistant,user,assistant,user", `DeepSeek roles: ${roles}`);
+  assert(ds.messages.at(-1).content.endsWith("<system_note>\nPOST\n</system_note>") && ds.messages.at(-1).content.includes("u2"), `DeepSeek last: ${ds.messages.at(-1).content}`);
+  assert(oa.messages.filter((m) => m.role === "system").length === 3, `OpenAI roles: ${oa.messages.map((m) => m.role).join(",")}`);
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");

@@ -213,9 +213,42 @@ export function providerOf(conn) {
   try { host = new URL(normalizeBaseUrl(conn?.baseUrl)).hostname; } catch { /* server mode or no URL */ }
   if (/(^|\.)deepseek\.com$/i.test(host)) return "deepseek";
   if (/(^|\.)openrouter\.ai$/i.test(host)) return "openrouter";
+  if (/(^|\.)pawan\.krd$/i.test(host)) return "pawan";
   return "other";
 }
 export const isDeepSeek = (conn, model) => providerOf(conn) === "deepseek" || /deepseek/i.test(String(model ?? conn?.model ?? ""));
+
+// ---------- Where instructions go ----------
+// buildPrompt sends some instructions as extra system messages inside the
+// chat: the post-history instructions, scene, lore and bond after the last
+// message, and the Anti-Drift blocks a few messages from the end. DeepSeek's
+// chat template gathers every system message into one block at the very top,
+// so all of that lands before the chat, far from the reply, and the top of
+// the prompt changes every turn, so DeepSeek's prompt cache cannot reuse it.
+// For such models every system message after the first is sent as a note
+// inside the chat instead, and messages of the same role in a row are joined
+// (some DeepSeek models refuse two user messages in a row).
+export const PLACEMENTS = [["auto", "Automatic"], ["chat", "Inside the chat (DeepSeek, Pawan)"], ["system", "As system messages"]];
+
+export function foldsInstructions(conn, model) {
+  if (conn?.placement === "system") return false;
+  if (conn?.placement === "chat") return true;
+  return isDeepSeek(conn, model) || providerOf(conn) === "pawan";
+}
+
+export function foldSystemMessages(messages) {
+  const out = [];
+  messages.forEach((m, i) => {
+    const msg = i > 0 && m.role === "system"
+      ? { role: "user", content: `<system_note>\n${String(m.content ?? "").trim()}\n</system_note>` }
+      : m;
+    const last = out.at(-1);
+    if (i > 0 && last && last.role === msg.role && last.role !== "system" && typeof last.content === "string" && typeof msg.content === "string") {
+      out[out.length - 1] = { ...last, content: `${last.content}\n\n${msg.content}` };
+    } else out.push(msg);
+  });
+  return out;
+}
 
 // purpose: "reply" (a chat reply or Write my reply) or "task" (everything else).
 // DeepSeek does not think unless the connection says so; other providers
@@ -283,6 +316,7 @@ async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
   // Reasoning shares the length limit on most providers; give it room of its
   // own so it cannot use up the reply and force a second, paid request.
   const room = HEADROOM[level] && Number(payload.max_tokens) ? { max_tokens: Number(payload.max_tokens) + HEADROOM[level] } : {};
+  if (Array.isArray(payload.messages) && foldsInstructions(conn, payload.model)) payload.messages = foldSystemMessages(payload.messages);
   const marked = cache && wantsCacheMarks(conn, payload.model) && !unmarkable.has(conn.id);
   const build = ({ marks = marked, withThinking = thinking } = {}) => forOpenAIReasoning(conn, {
     ...payload, ...(withThinking ? { ...think, ...room } : {}),
