@@ -74,7 +74,7 @@ export const DEFAULT_SETTINGS = {
     every: 20,
     antiDrift: true,
     director: false,
-    windowSize: 10,
+    windowSize: 24,
     syncEvery: 6,
     utilityModel: "",
   },

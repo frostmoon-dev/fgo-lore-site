@@ -246,6 +246,9 @@ server-side storage of your key.
   {type: "disabled"}` on its own API, `reasoning: {effort: "none"}` through OpenRouter. With thinking
   on, `max_tokens` gets headroom for the reasoning. A provider that answers 400 to the fields is
   sent plain requests for the session. Usage counts reasoning tokens and takes a cached-input price.
+- **Anti-Drift window**: the last 24 messages are sent word for word by default (6 to 60, in Settings → Memory
+  and per chat from the book button). The window moves forward ten messages at a time, so the start of the chat
+  part of the prompt stays the same for several turns and providers that cache repeated prompts can reuse it.
 - **Where instructions go** (`api.js`, Connection page): the prompt sends post-history instructions, scene, lore,
   bond and the Anti-Drift blocks as extra system messages inside the chat. DeepSeek's chat template moves every
   system message to the top, which puts them far from the reply and changes the cached front of the prompt

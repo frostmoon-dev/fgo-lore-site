@@ -1441,7 +1441,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!quiet) toast("Memory ledger is already up to date.");
       return false;
     }
-    const span = Math.max(sm.sliding_window_size * 2, 16);
+    const span = Math.min(40, Math.max(sm.sliding_window_size * 2, 16));
     const from = force
       ? Math.max(0, chat.messages.length - span)
       : Math.max(0, Math.min(sm.last_synced_message_index, Math.max(0, chat.messages.length - span)));
@@ -1590,7 +1590,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <span>Anti-Drift Memory Engine<small>Tracks live scene state, character mind, and atomic memories instead of drifting prose summaries.</small></span></label>
           ${sliderHTML({
             id: "ad-window", label: "Recent message window", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
-            value: sm.sliding_window_size, hint: "Recommended: 8–10 messages. Earlier turning points stay alive in the Memory Bank.",
+            value: sm.sliding_window_size, hint: "Recommended: 20–30 messages for large-context models like DeepSeek, 10–16 for small ones. Earlier turning points stay alive in the Memory Bank.",
           })}
           <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
             <span>Scene Director <span class="count">optional</span><small>Runs a brief tactical pre-pass before each reply to keep pacing fresh, then discards it without saving.</small></span></label>

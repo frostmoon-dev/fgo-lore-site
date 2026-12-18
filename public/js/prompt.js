@@ -6,7 +6,7 @@ import {
   formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
   formatRecalledMemoriesXML, formatDirectorNoteXML, detectStructuralSlop,
   characterCoreText, formatCharacterCoreXML, formatDriftNoteXML,
-  DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip,
+  DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip, WINDOW_STEP,
 } from "./memory.js";
 export { DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip };
 
@@ -484,8 +484,10 @@ export function buildAntiDriftContextSlice(chat, bot, {
     ? Math.max(1, Math.floor(Number(windowSize)))
     : clampWindowSize(sm?.sliding_window_size ?? settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW);
 
+  // At least slidingSize messages, and fewer than slidingSize + WINDOW_STEP: the
+  // start moves in steps, so it stays put for several turns (prompt caching).
   const effectiveStart = antiDrift
-    ? Math.max(0, sourceHistory.length - slidingSize)
+    ? Math.floor(Math.max(0, sourceHistory.length - slidingSize) / WINDOW_STEP) * WINDOW_STEP
     : Math.max(0, Math.min(windowStart, Math.max(0, sourceHistory.length - 1)));
   const recentMessages = sourceHistory.slice(effectiveStart);
 
@@ -829,7 +831,7 @@ export function buildPrompt({
   post = [...late, post].filter(Boolean).join("\n\n");
 
   // Enforce sliding window cap in Anti-Drift mode before context-budget trimming.
-  if (antiDrift && clean.length > slidingSize) clean = clean.slice(-slidingSize);
+  if (antiDrift && clean.length >= slidingSize + WINDOW_STEP) clean = clean.slice(-(slidingSize + WINDOW_STEP - 1));
 
   const depth2Block = [worldStateXml, characterMindXml, recalledMemoriesXml].filter(Boolean).join("\n\n");
 

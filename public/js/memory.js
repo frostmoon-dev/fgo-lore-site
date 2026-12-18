@@ -245,9 +245,13 @@ export function trimMemory(chat, upTo) {
 //   5. Sliding raw history + Transient Scene Director (<director_note>, Depth 0)
 // ==========================================================================
 
-export const DEFAULT_SLIDING_WINDOW = 10;
+export const DEFAULT_SLIDING_WINDOW = 24;
 export const MIN_SLIDING_WINDOW = 6;
-export const MAX_SLIDING_WINDOW = 16;
+export const MAX_SLIDING_WINDOW = 60;
+// The window moves forward this many messages at a time, so the start of the
+// chat part of the prompt stays the same for several turns and providers that
+// cache repeated prompts (DeepSeek, OpenRouter, Claude) can reuse it.
+export const WINDOW_STEP = 10;
 export const DEFAULT_LEDGER_SYNC_EVERY = 6;
 export const MAX_WORLD_STATE_TOKENS = 320;
 const MAX_WORLD_STATE_CHARS = (MAX_WORLD_STATE_TOKENS - 1) * 4; // strict < 320 tokens

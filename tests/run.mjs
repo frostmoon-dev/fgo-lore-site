@@ -237,6 +237,22 @@ await test("DeepSeek gets instructions after the chat as notes inside it, and ot
   assert(oa.messages.filter((m) => m.role === "system").length === 3, `OpenAI roles: ${oa.messages.map((m) => m.role).join(",")}`);
 });
 
+await test("the Anti-Drift window moves in steps of ten, so its start stays put for several turns", async (page) => {
+  await open(page);
+  const starts = await page.evaluate(async () => {
+    const { buildAntiDriftContextSlice } = await import("/js/prompt.js");
+    const msg = (i) => ({ role: i % 2 ? "assistant" : "user", content: `message ${i}` });
+    return [24, 30, 33, 34, 43, 44].map((n) => {
+      const history = Array.from({ length: n }, (_, i) => msg(i));
+      const s = buildAntiDriftContextSlice({ messages: history }, { id: "b", name: "B" }, {
+        settings: { memory: { windowSize: 24 } }, history, sessionMemory: { anti_drift_enabled: true, sliding_window_size: 24 },
+      });
+      return [s.effectiveStart, s.recentMessages.length];
+    });
+  });
+  assert(JSON.stringify(starts) === JSON.stringify([[0, 24], [0, 30], [0, 33], [10, 24], [10, 33], [20, 24]]), `starts: ${JSON.stringify(starts)}`);
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");
