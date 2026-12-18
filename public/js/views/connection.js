@@ -1,5 +1,5 @@
 import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS } from "../store.js";
-import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf } from "../api.js";
+import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf, PLACEMENTS } from "../api.js";
 import { $, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
 
 // Step-by-step key tutorials, one per provider, picked from a dropdown.
@@ -192,6 +192,12 @@ export async function render(main) {
 
             <label class="check" id="c-cache-row"><input type="checkbox" id="c-cache" ${conn.cacheMarks === false ? "" : "checked"}>
               <span>Mark prompts for caching on Claude models<small>Cuts repeated prompt cost on Claude models; automatically dropped if a proxy rejects cache marks.</small></span></label>
+
+            <div class="field">
+              <label for="c-placement">Where instructions go</label>
+              <select id="c-placement" aria-describedby="c-placement-hint">${PLACEMENTS.map(([k, l]) => `<option value="${k}" ${(conn.placement ?? "auto") === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+              <p class="hint" id="c-placement-hint">Instructions after the chat (post-history, scene, lore, Anti-Drift) reach the model as notes inside the chat or as system messages. DeepSeek moves every system message to the top, so Automatic sends them inside the chat for DeepSeek and Pawan.Krd.</p>
+            </div>
           </div>
         </details>
 
@@ -274,6 +280,7 @@ export async function render(main) {
       conn.accessCode = $("#c-code", root).value;
       conn.extraBody = $("#c-extra", root).value;
       conn.cacheMarks = $("#c-cache", root).checked;
+      conn.placement = $("#c-placement", root).value;
       paintThinking();
       const xel = $("#c-extra", root);
       const xerr = $("#c-extra-err", root);

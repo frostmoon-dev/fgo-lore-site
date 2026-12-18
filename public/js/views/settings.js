@@ -249,11 +249,11 @@ export async function render(main, [tabParam] = []) {
           <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
             <span>Scene Director on by default <span class="count">optional</span><small>Runs a short tactical pre-pass before replies to keep pacing fresh, then discards it without saving. Edit its prompt in <a href="#/prompt">Prompt Craft</a>.</small></span></label>
           <details class="more">
-            <summary>Window &amp; utility model tuning <span class="count">${settings.memory.windowSize ?? 10} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
+            <summary>Window &amp; utility model tuning <span class="count">${settings.memory.windowSize ?? 24} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
               ${sliderHTML({
-                id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 16, step: 1,
-                value: settings.memory.windowSize ?? 10, hint: "Recommended: 8–10 messages. Earlier turning points stay alive in the Memory Bank.",
+                id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 60, step: 1,
+                value: settings.memory.windowSize ?? 24, hint: "Recommended: 20–30 messages for large-context models like DeepSeek, 10–16 for small ones. Earlier turning points stay alive in the Memory Bank. Raise Context size on the Prompt page to fit.",
               })}
               ${sliderHTML({
                 id: "mem-sync-every", label: "Sync memory every N replies", min: 3, max: 12, step: 1,
@@ -756,7 +756,7 @@ export async function render(main, [tabParam] = []) {
   $("#mem-antidrift", main).addEventListener("change", (e) => saveMemPatch({ antiDrift: e.target.checked }));
   $("#mem-director", main).addEventListener("change", (e) => saveMemPatch({ director: e.target.checked }));
   const saveWindow = debounce(() => {
-    const windowSize = Math.min(16, Math.max(6, Number($("#mem-window", main).value) || 10));
+    const windowSize = Math.min(60, Math.max(6, Number($("#mem-window", main).value) || 24));
     saveMemPatch({ windowSize }, true);
   }, 300);
   wireSlider(main, "mem-window", saveWindow);
