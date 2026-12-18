@@ -2,7 +2,7 @@
 const root = document.documentElement;
 // Defaults for a browser that has saved nothing: keep in step with DEFAULTS in looks.js.
 const DEFAULT_PALETTE = "nightshade";
-const BUILTIN_PALETTES = new Set(["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono"]);
+const BUILTIN_PALETTES = new Set(["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"]);
 try {
   const t = localStorage.getItem("theme");
   const dark = t ? t === "dark" : true;

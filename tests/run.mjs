@@ -40,7 +40,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/settings", "#/connection", "#/account", "#/bot/new",
   "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/bot/builtin-Morgan", "#/studio", "#/prompt"];
-const PALETTES = ["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono"];
+const PALETTES = ["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"];
 
 const browser = await chromium.launch();
 const results = [];
@@ -98,7 +98,7 @@ await test("every screen names itself in the browser tab", async (page) => {
   assert(!plain.length, `plain "MoonPaper" title on ${plain.join(", ")}`);
 });
 
-await test("button outlines reach 3:1 against the page in all 14 palette modes", async (page) => {
+await test("button outlines reach 3:1 against the page in all 28 palette modes", async (page) => {
   await open(page);
   await page.evaluate(() => { const d = document.createElement("div"); d.id = "t-btns"; d.innerHTML = '<button class="btn">a</button><button class="btn btn-ghost">b</button><button class="btn btn-primary">c</button>'; document.querySelector("main").prepend(d); });
   const low = [];
