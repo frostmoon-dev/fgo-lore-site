@@ -632,6 +632,8 @@ export const bots = {
   async setFavorite(bot, on) { bot.favorite = !!on; await db.put("bots", bot); emit("bots"); },
   // Replies you liked, used as style examples for this bot. Not an edit.
   async setLiked(bot, liked) { bot.liked = liked; await db.put("bots", bot); emit("bots"); },
+  // What you said was not this character: followed in every chat. Not an edit.
+  async setLessons(bot, lessons) { bot.lessons = lessons; await db.put("bots", bot); emit("bots"); },
   async remove(id) {
     for (const c of await chats.forBot(id)) await db.delete("chats", c.id);
     await db.delete("bots", id);

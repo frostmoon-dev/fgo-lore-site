@@ -131,6 +131,10 @@ server-side storage of your key.
 - **Liked replies**: the heart under a reply saves it on the bot that wrote it. The bot's latest 3
   liked replies, from any chat, are sent as examples of the style, voice and length you want
   (never content to reuse). ⋯ → Liked replies lists and removes them.
+- **Not Morgan** (named after the character): under the last reply, say what was off (too nice, too harsh,
+  too open, wrong voice, spoke for me, or your own words) and it is written again; the old version stays a
+  swipe back. What you said is kept on the character and followed in every chat (the latest 12). Older
+  replies have it in the ⋯ menu. See and remove corrections under Memory. They are not part of exported cards.
 - **Phrases to avoid**: Settings → Phrases to avoid holds phrases models overuse (a starter list
   is included). Every request says never to use them; any that still appear are marked in the
   reply, and the "overused phrases" chip rewrites only those sentences as a new version (the old

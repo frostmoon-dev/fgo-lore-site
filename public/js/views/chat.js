@@ -6,7 +6,7 @@ import {
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
 import {
-  buildPrompt, buildAntiDriftContextSlice, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
+  LESSONS_IN_PROMPT, buildPrompt, buildAntiDriftContextSlice, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
   readThought, readChoices, clockNote, sanitizeDashes,
   avoidedIn, markAvoided, repetitionHints,
 } from "../prompt.js";
@@ -893,6 +893,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       else info.push(`<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
     }
     if (meta.note) tech.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
+    if (meta.corrected) tech.push(`<span class="chip" title="${esc(applyMacros(meta.corrected.join(" "), namesFor(speaker ?? bot)) || "Written again after you rejected the last version")}">corrected</span>`);
     if (meta.varied?.length) tech.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
     const avoided = isBot && !streaming ? avoidedIn(stripBond(text), settings) : [];
     if (avoided.length) {
@@ -916,6 +917,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const speakerBond = isBot && bondOnFor(speaker);
     if (speakerBond && Number.isFinite(meta.bond) && meta.bond !== 0) {
       info.push(`<span class="bond-chip ${meta.bond > 0 ? "up" : "down"}" title="Bond change">${meta.bond > 0 ? "+" : "−"}${Math.abs(meta.bond)} bond</span>`);
+    }
+    if (isLastBot && !busy && !meta.greeting && text.trim()) {
+      info.push(`<button type="button" class="chip not-chip" data-action="not-them" title="Say what is off and get a new version">Not ${esc(name)}</button>`);
     }
     const isChecking = checking.has(m.id);
     if (isChecking) info.unshift(`<span class="chip">checking character…</span>`);
@@ -1122,7 +1126,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   });
 
   // ---------- Generation ----------
-  async function generate(kind = "new", { note = "", speaker: chosen = null, keepDirection = true, continuation = false } = {}) {
+  async function generate(kind = "new", { note = "", correction = null, speaker: chosen = null, keepDirection = true, continuation = false } = {}) {
     if (busy) return;
     const conn = await getActiveConnection();
     if (!conn) {
@@ -1169,7 +1173,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const rollNote = r
       ? `${userName()} rolled ${r.expr}${r.label ? ` to ${r.label}` : ""} and got ${r.total} (lowest possible ${r.n + r.mod}, highest ${r.n * r.sides + r.mod}). Respect this result: the outcome must match how good or bad the roll was. Do not reroll or ignore it.`
       : "";
-    const fullNote = [directed, note, shiftNote, continueNote, rollNote].filter(Boolean).join(" ");
+    // "Not <name>": the rejected version is shown so the new one can differ from it.
+    const correctionNote = correction
+      ? `${userName()} rejected your last version of this reply as not true to ${speaker.name}.${correction.said.length ? ` What was wrong: ${correction.said.join(" ")}` : ""} ` +
+        `Write it again as ${speaker.name} would really act and speak, without reusing its wording or mentioning this. The rejected version: "${correction.rejected.slice(0, 1500)}"`
+      : "";
+    const fullNote = [directed, note, correctionNote, shiftNote, continueNote, rollNote].filter(Boolean).join(" ");
 
     const [freshSettings, preset, loreEntries] = await Promise.all([getSettings(), getActivePreset(), loreForBot(speaker)]);
     const textingOn = isTextingMode();
@@ -1323,6 +1332,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           // Only the person's own direction or nudge earns the "directed" label.
           ...(directed || note ? { note: [directed, note].filter(Boolean).join(" ") } : {}),
           ...(directed ? { direction: directed } : {}),
+          ...(correction ? { corrected: correction.said } : {}),
           ...(varied.length ? { varied } : {}),
         };
       }
@@ -1564,6 +1574,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const anchorInfo = extractVoiceAnchor(bot);
     const anchorSlots = [0, 1, 2].map((i) => (bot.character_voice_anchor?.[i] ?? anchorInfo.lines[i] ?? ""));
     const initialAnchorJson = JSON.stringify(anchorSlots.map((s) => s.trim()));
+    const lessons = bot.lessons ?? [];
     const name = esc(bot.name);
     const you = esc(userName());
 
@@ -1620,6 +1631,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <button type="button" class="link-btn" id="ad-bank-archived" aria-pressed="false" hidden></button>
           </section>
         </div>
+
+        ${lessons.length ? `<section class="ad-section" id="mem-lessons">
+          <h3>What you've corrected</h3>
+          <p class="hint">Followed in every chat with ${name}.${lessons.length > LESSONS_IN_PROMPT ? ` The latest ${LESSONS_IN_PROMPT} are used.` : ""}</p>
+          <div class="ad-bank-list">${[...lessons].reverse().map((x) => `<div class="ad-mem-row">
+            <p class="ad-mem-text">${esc(applyMacros(x.text, namesFor()))}</p>
+            <div class="ad-mem-acts"><button type="button" class="btn btn-sm btn-quiet" data-unlearn="${esc(x.id)}" aria-pressed="false">Forget</button></div></div>`).join("")}</div>
+        </section>` : ""}
 
         <section class="ad-section" id="mem-legacy" ${sm.anti_drift_enabled ? "hidden" : ""}>
           <h3>Written chapters</h3>
@@ -1692,6 +1711,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
           bot.character_voice_anchor = normalizeVoiceAnchor(editedAnchor);
           await bots.save(bot);
         }
+        const unlearn = new Set($$('[data-unlearn][aria-pressed="true"]', dlg).map((b) => b.dataset.unlearn));
+        if (unlearn.size) await bots.setLessons(bot, (bot.lessons ?? []).filter((x) => !unlearn.has(x.id)));
         await persist(); paintHeader();
         toast("Memory saved.", "ok");
       },
@@ -1769,6 +1790,16 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const at = chat.session_memory?.updatedAt;
       $("#mem-status", dlg).textContent = !on ? "" : at ? `Last updated ${timeAgo(at)}.` : "Not filled in yet. The first update comes after two replies.";
     }
+
+    // Struck through until Save, so a slip can be taken back.
+    $("#mem-lessons", dlg)?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-unlearn]");
+      if (!b) return;
+      const off = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(off));
+      b.textContent = off ? "Restore" : "Forget";
+      b.closest(".ad-mem-row").classList.toggle("is-superseded", off);
+    });
 
     const touch = (id, change) => touched.set(id, { ...touched.get(id), ...change });
     $("#ad-bank-archived", dlg).addEventListener("click", () => { showForgotten = !showForgotten; paintBank(); });
@@ -2486,6 +2517,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     return [
       { label: "Regenerate", hint: directionOf(m.meta?.[m.swipeIndex ?? 0]) ? "Another version, with the same direction" : "Another version, same instructions", onSelect: () => generate("swipe") },
       ...(directionOf(m.meta?.[m.swipeIndex ?? 0]) ? [{ label: "Regenerate without the direction", hint: "A plain new version", onSelect: () => generate("swipe", { keepDirection: false }) }] : []),
+      { label: `Not ${speakerOf(m).name}`, hint: "Say what is off and get a new version", onSelect: () => openNotThem(m) },
       "-",
       ...NUDGES.map((n) => ({ label: n.label, onSelect: () => generate("swipe", { note: n.note }) })),
       ...(versions && count > 1 ? [
@@ -2504,11 +2536,84 @@ export async function render(main, [botId, chatId, jumpTo]) {
     openMenu(e.currentTarget, regenItems(last, { versions: true }), { align: "end" });
   });
 
+  // ---------- "Not <name>" ----------
+  // You say what was off in a reply. What you say is kept on the character that
+  // wrote it and sent with every later reply, in every chat (see lessonsFor in
+  // prompt.js); the last reply is also written again. The old version stays a
+  // swipe back. No extra request is spent on working out the lesson.
+  const NOT_THEM = [
+    { label: "Too nice", lesson: "Never make {{char}} softer, kinder or more agreeable than the story has earned." },
+    { label: "Too harsh", lesson: "Never make {{char}} colder or crueler than the story has earned." },
+    { label: "Too open", lesson: "{{char}} does not explain their feelings outright. Let actions and what goes unsaid show them." },
+    { label: "Wrong voice", lesson: "Keep to {{char}}'s own way of talking, never a generic one and never {{user}}'s." },
+    { label: "Spoke for me", lesson: "Never write what {{user}} says, does, thinks or feels." },
+  ];
+  function openNotThem(m) {
+    const who = speakerOf(m);
+    const text = stripBond(currentText(m)).trim();
+    if (!who || !text || !botById.has(who.id)) return;
+    const isLast = chat.messages.at(-1) === m;
+    const name = esc(who.name);
+    const where = who.id === bot.id ? "" : ` in a chat with ${name}`; // Memory shows this chat's own bot
+    const dlg = openDialog(`<form method="dialog" class="dialog-body">
+      <h2>Not ${name}?</h2>
+      <fieldset class="field">
+        <legend class="field-label">What was off?</legend>
+        <div class="chips">${NOT_THEM.map((x, i) => `<button type="button" class="chip" data-off="${i}" aria-pressed="false">${x.label}</button>`).join("")}</div>
+      </fieldset>
+      <div class="field"><label for="not-text">In your own words <span class="count">optional</span></label>
+        <textarea id="not-text" rows="2" maxlength="${LESSON_MAX}" placeholder="e.g. ${name} would never apologise first"></textarea></div>
+      ${isLast ? `<label class="check"><input type="checkbox" id="not-keep" checked>
+        <span>Remember this<small>${name} follows it in every chat. Remove it any time under Memory${where}.</small></span></label>`
+        : `<p class="hint">${name} follows this in every chat from the next reply. Remove it any time under Memory${where}.</p>`}
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="ok" id="not-go">${isLast ? "Rewrite" : "Remember"}</button>
+      </div></form>`, {
+      onClose: async (v) => {
+        if (v !== "ok") return;
+        const said = picked();
+        if (said.length && (!isLast || $("#not-keep", dlg).checked)) await learn(who, said);
+        // A rejected reply is no longer an example of the style to aim for.
+        if (isLiked(m)) await bots.setLiked(who, who.liked.filter((e) => e.key !== likeKey(m)));
+        paintLog({ scroll: false });
+        if (!isLast || chat.messages.at(-1) !== m) return;
+        await generate("swipe", { correction: { said, rejected: text } });
+      },
+    });
+    const picked = () => [
+      ...$$('[data-off][aria-pressed="true"]', dlg).map((b) => NOT_THEM[b.dataset.off].lesson),
+      $("#not-text", dlg).value.replace(/\s+/g, " ").trim(),
+    ].filter(Boolean);
+    // An older reply is not rewritten, so there must be something to remember.
+    const sync = () => { $("#not-go", dlg).disabled = !isLast && !picked().length; };
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-off]");
+      if (!b) return;
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      sync();
+    });
+    $("#not-text", dlg).addEventListener("input", sync);
+    sync();
+  }
+  async function learn(who, said) {
+    const before = who.lessons ?? [];
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    // Said again: it moves to the newest place instead of standing twice.
+    const kept = before.filter((x) => !said.some((t) => same(t, x.text)));
+    await bots.setLessons(who, [...kept, ...said.map((text) => ({ id: uid(), text, at: now() }))].slice(-LESSONS_KEPT));
+    toast(`${who.name} will remember that.`, "ok", {
+      action: "Undo", onAction: async () => { await bots.setLessons(who, before); toast("Forgotten."); },
+    });
+  }
+
   // ---------- Liked replies ----------
   // Liking a reply saves a copy on the bot that wrote it. Its latest liked
   // replies, from any chat, go into the prompt as examples of the style you want.
   const LIKED_IN_PROMPT = 3;
   const LIKED_KEPT = 30;
+  const LESSONS_KEPT = 30;
+  const LESSON_MAX = 240;
   const likeKey = (m) => `${m.id}:${m.swipeIndex ?? 0}`;
   function isLiked(m) {
     const who = speakerOf(m);
@@ -3440,12 +3545,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
         { label: "Copy", onSelect: () => copyMessage(m) },
         { label: "Save to clipboard", hint: "Paste it into any chat later", onSelect: () => clipMessage(m) },
         { label: hasTr ? "Hide translation" : `Translate into ${myLanguage()}`, onSelect: () => (hasTr ? hideTranslation(m) : translateMessage(m)) },
+        ...(isBot ? [{ label: `Not ${speakerOf(m).name}`, hint: "Say what is off, so it does not happen again", disabled: busy, onSelect: () => openNotThem(m) }] : []),
         ...(isBot ? [{ label: "Check character", hint: "Does this stay true to the definition?", disabled: checking.has(m.id), onSelect: () => runCheck(m) }] : []),
         { label: "Branch from here", hint: "A new chat that continues from this message", disabled: busy, onSelect: () => branchFrom(i) },
         ...(i < chat.messages.length - 1 ? [{ label: "Rewind to here", hint: "Delete every message after this one", disabled: busy, onSelect: () => rewindTo(i) }] : []),
         "-",
         { label: "Delete message", danger: true, disabled: busy, onSelect: () => deleteMessage(m) },
       ], { align: "start" });
+    } else if (action === "not-them") {
+      if (!busy) openNotThem(m);
     } else if (action === "like") {
       await toggleLike(m);
     } else if (action === "pin") {

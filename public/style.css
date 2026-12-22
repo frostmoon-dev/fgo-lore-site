@@ -2202,6 +2202,7 @@ button.check-chip.bad {
 .msg.flash .msg-body { animation: flash 1.6s var(--ease); border-radius: var(--r-sm); }
 @keyframes flash { 0%, 40% { background: var(--accent-soft); box-shadow: 0 0 0 8px var(--accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 8px transparent; } }
 
+.not-chip { display: inline-block; line-height: 22px; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pin-list { list-style: none; display: grid; gap: var(--s2); max-height: 56svh; overflow-y: auto; }
 .pin-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s3); background: var(--surface); border-radius: var(--r-md); }
 .pin-row .grow { flex: 1; min-width: 0; font-size: var(--t-ui); }

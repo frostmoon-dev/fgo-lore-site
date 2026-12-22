@@ -331,6 +331,77 @@ await test("the memory panel edits, forgets and adds, and keeps what a backgroun
   assert(sm.world_state.open_threads === "Return the ring", `edit overwritten: ${sm.world_state.open_threads}`);
 });
 
+await test("Not <name> rewrites the last reply, is followed in later replies, and can be taken back", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sent = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    if (!memory) sent.push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory ? "<world_state></world_state>" : `Version ${sent.length}.` }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const bot = await store.bots.get("builtin-Morgan");
+    await store.bots.setLiked(bot, [{ key: "a1:0", chatId: "not-chat", text: "Oh, thank you so much!", at: 1 }]);
+    await store.chats.save({ id: "not-chat", botId: bot.id, title: "Chat 1", model: "", createdAt: Date.now(), messages: [
+      { id: "a0", role: "assistant", swipes: ["Speak."], swipeIndex: 0, meta: [{ greeting: true }], at: Date.now() },
+      { id: "u0", role: "user", content: "A gift.", at: Date.now() },
+      { id: "a1", role: "assistant", swipes: ["Oh, thank you so much!"], swipeIndex: 0, meta: [{}], at: Date.now() }] });
+  });
+  const read = () => page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    return { bot: await store.bots.get("builtin-Morgan"), msg: (await store.chats.get("not-chat")).messages.find((x) => x.id === "a1") };
+  });
+  await go(page, "#/chat/builtin-Morgan");
+  const button = page.locator('[data-id="a1"] [data-action="not-them"]');
+  assert((await button.innerText()).trim() === "Not Morgan", "button label");
+  await button.click();
+  await page.click('dialog[open] [data-off="0"]');
+  await page.fill("#not-text", "Morgan never thanks anyone.");
+  await page.click("#not-go");
+  await page.waitForTimeout(800);
+  let { bot, msg } = await read();
+  assert(msg.swipes.join("|") === "Oh, thank you so much!|Version 1." && msg.swipeIndex === 1, `versions: ${JSON.stringify(msg.swipes)}`);
+  assert(bot.lessons.length === 2 && !bot.liked.length, `lessons ${bot.lessons.length}, liked ${bot.liked.length}`);
+  assert(sent.length === 1 && sent[0].includes("rejected your last version") && sent[0].includes("Oh, thank you so much!"), "the rewrite was not told what was rejected");
+
+  // The next reply follows the lessons, but no longer carries the rejected text.
+  await page.fill("#input", "And now?");
+  await page.click("#send");
+  await page.waitForTimeout(800);
+  assert(sent.length === 2 && sent[1].includes("Morgan never thanks anyone.") && sent[1].includes("Never make Morgan softer"), "lessons not sent");
+  assert(!sent[1].includes("Oh, thank you so much!") && !sent[1].includes("rejected your last version"), "the rejected version leaked into the next reply");
+
+  // Without "Remember this", only the rewrite is affected.
+  await page.locator('[data-action="not-them"]').click();
+  await page.fill("#not-text", "Just this once.");
+  await page.uncheck("#not-keep");
+  await page.click("#not-go");
+  await page.waitForTimeout(800);
+  assert(sent[2].includes("Just this once.") && (await read()).bot.lessons.length === 2, "a one-off was remembered");
+
+  // An older reply is only remembered, never rewritten.
+  await page.locator('[data-id="a1"]').hover();
+  await page.click('[data-id="a1"] [data-action="msg-menu"]');
+  await page.getByRole("menuitem", { name: /^Not Morgan/ }).click();
+  assert(await page.isDisabled("#not-go"), "nothing to remember, yet the button works");
+  await page.click('dialog[open] [data-off="4"]');
+  await page.click("#not-go");
+  await page.waitForTimeout(500);
+  assert(sent.length === 3 && (await read()).bot.lessons.length === 3, "older reply");
+
+  await page.click("#memory");
+  await page.locator("#mem-lessons [data-unlearn]").first().click();
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  ({ bot } = await read());
+  assert(bot.lessons.length === 2 && bot.lessons.some((x) => x.text === "Morgan never thanks anyone."), "take back");
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");

@@ -253,6 +253,11 @@ export function secondaryAllows(entry, lower) {
   }
 }
 
+// What the person said was not this character ("Not <name>" in a chat), newest last.
+export const LESSONS_IN_PROMPT = 12;
+export const lessonsFor = (bot) => (Array.isArray(bot?.lessons) ? bot.lessons : [])
+  .map((x) => String(x?.text ?? "").trim()).filter(Boolean).slice(-LESSONS_IN_PROMPT);
+
 export function matchLore(entries, text, maxEntries, opts = {}) {
   const lower = String(text ?? "").toLowerCase();
   const unique = dedupeLoreEntries(entries, opts);
@@ -809,6 +814,10 @@ export function buildPrompt({
   }
   post = [post, avoidRule(settings), DASH_HYGIENE_RULE].filter(Boolean).join("\n\n");
   if (canon) post = [post, `Stay true to ${names.char}'s canon sheet: never contradict its facts or break its rules.`].join("\n\n");
+  const lessons = asUser ? [] : lessonsFor(bot);
+  if (lessons.length) {
+    post = [post, `${names.user} has corrected how ${names.char} is written. Follow this in every reply, without mentioning it:\n${lessons.map((t) => `- ${m(t)}`).join("\n")}`].join("\n\n");
+  }
   if (antiDrift && continuation && !asUser) {
     post = [post, CONTINUE_GROUNDING_RULE].join("\n\n");
   }
