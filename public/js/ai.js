@@ -123,7 +123,7 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
 // psychological interpretation (<character_mind>) and non-destructive atomic
 // memory operations (<memory_ops>: ADD / SUPERSEDE) so long chats never lose
 // pivotal earlier events or collapse character psychology.
-export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, signal }) {
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, signal }) {
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const activeBank = activeMemories(sessionMemory).slice(-24);
@@ -131,9 +131,13 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     ? activeBank.map((m) => `[${m.id}] (${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
     : "(none yet)";
 
+  const changes = sessionMemory?.changes ?? [];
+  const known = changes.filter((c) => !c.rejected).slice(-6);
+  const undone = changes.filter((c) => c.rejected).slice(-6);
+
   const system =
     `You maintain the Dual-Stream Bi-Temporal Memory Engine for a long roleplay between ${names.user} and ${names.char}. ` +
-    "Output ONLY the three compact XML blocks below using concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
+    "Output ONLY the compact XML blocks below using concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
     "Reply with ONLY this XML structure:\n" +
     "<world_state>\n" +
     "<era_and_place>Current year/era, exact room/location, time, who is physically present.</era_and_place>\n" +
@@ -155,6 +159,9 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     '<add kind="fact|event|promise|insight" importance="1-5" entities="comma,separated,names" era="short era">One crisp atomic sentence.</add>\n' +
     '<supersede id="existing_id" />\n' +
     "</memory_ops>\n" +
+    `<change message="12">One sentence: how ${names.char} is different now, and why.</change>\n` +
+    `<change> is optional and usually left out. Emit at most one, only when a message caused a LASTING shift in how ${names.char} feels, trusts or behaves, ` +
+    "not a passing mood. message is the # number of the one message that caused it. If you cannot name that message, leave <change> out. Never write # numbers anywhere else.\n" +
     "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
     "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.";
 
@@ -163,14 +170,17 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     prevMindXml ? `Previous character mind:\n${prevMindXml}` : "Previous character mind: (empty)",
     `Currently active atomic memories (use IDs for <supersede id="..." /> if outdated):\n${bankListing}`,
     detectedTics.length ? `Locally detected repetitive habits & rhetorical crutches to fold into <banned_tics>:\n- ${detectedTics.join("\n- ")}` : "",
-    `Recent messages to sync:\n\n${clip(lines, 12000)}`,
+    known.length ? `Changes already recorded (do not report again):\n${known.map((c) => `- ${c.text}`).join("\n")}` : "",
+    undone.length ? `${names.user} says these are NOT true of ${names.char}. Never report them again, and do not let the character mind reflect them:\n${undone.map((c) => `- ${c.text}`).join("\n")}` : "",
+    // Too long to send whole: the newest messages matter most.
+    `Recent messages to sync:\n\n${lines.length > 12000 ? `…${lines.slice(-12000)}` : lines}`,
   ].filter(Boolean).join("\n\n");
 
   const raw = await ask(
     [{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 680, temperature: 0.2, signal },
+    { bot, model, maxTokens: 760, temperature: 0.2, signal },
   );
-  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex });
+  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex, causeOf });
 }
 
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues

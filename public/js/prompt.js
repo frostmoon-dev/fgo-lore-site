@@ -5,7 +5,7 @@ import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
   formatRecalledMemoriesXML, formatDirectorNoteXML, detectStructuralSlop,
-  characterCoreText, formatCharacterCoreXML,
+  characterCoreText, formatCharacterCoreXML, formatChangesXML,
   DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip, WINDOW_STEP,
 } from "./memory.js";
 export { DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip };
@@ -568,7 +568,7 @@ export function buildAntiDriftContextSlice(chat, bot, {
     ? formatWorldStateXML(sm, names, { applyMacrosFn: applyMacros })
     : "";
   const characterMindXml = antiDrift && !asUser
-    ? formatCharacterMindXML(sm, names, { applyMacrosFn: applyMacros })
+    ? [formatCharacterMindXML(sm, names, { applyMacrosFn: applyMacros }), formatChangesXML(sm, sourceHistory, names, { applyMacrosFn: applyMacros })].filter(Boolean).join("\n")
     : "";
   const recalledBankNodes = antiDrift
     ? recallMemoryBank(sm, scan, { limit: 5 })

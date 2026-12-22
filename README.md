@@ -131,6 +131,10 @@ server-side storage of your key.
 - **Liked replies**: the heart under a reply saves it on the bot that wrote it. The bot's latest 3
   liked replies, from any chat, are sent as examples of the style, voice and length you want
   (never content to reuse). ⋯ → Liked replies lists and removes them.
+- **What changed them**: when a memory update finds a lasting change in the character, it must name the message
+  that caused it, and "This changed Morgan" shows under that message (no extra request). Open it to see the
+  message and the feeling before and after. Keep holds it for the whole chat; Not Morgan undoes it. Rewinding
+  past the message undoes it too. A change with no message behind it is never recorded.
 - **Not Morgan** (named after the character): under the last reply, say what was off (too nice, too harsh,
   too open, wrong voice, spoke for me, or your own words) and it is written again; the old version stays a
   swipe back. What you said is kept on the character and followed in every chat (the latest 12). Older

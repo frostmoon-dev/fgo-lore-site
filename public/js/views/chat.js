@@ -19,7 +19,7 @@ import {
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
-  clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem,
+  clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
   DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW,
 } from "../memory.js";
 import { CHAT_FONTS, allThemes, getLook, setLook, setBotLook, validLook, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML } from "../looks.js";
@@ -1010,7 +1010,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       logInner.innerHTML = `<div class="empty"><h2>A quiet room</h2>
         <p>${esc(bot.name)} has no opening line. Say something to begin.</p></div>`;
     } else {
-      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i)).join("") + (pendingError ? `
+      const changes = changesHere();
+      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i) + changeHTML(m, changes)).join("") + (pendingError ? `
         <div class="msg"><span></span><div>
           <div class="msg-body error" role="alert">${esc(pendingError)}</div>
           <div class="msg-foot"><button class="btn btn-sm" type="button" data-action="retry">Try again</button>
@@ -1239,6 +1240,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       bot: speaker, persona: persona(), preset, settings: freshSettings, loreEntries, history: hist,
       bond: withBond ? beforeBond : null,
       ...memoryArgs(hist, freshSettings), directorNote,
+      // The private mind and its changes are this chat's own bot's, not another speaker's.
+      ...(speaker.id !== bot.id ? { sessionMemory: { ...sm, character_mind: {}, changes: [] } } : {}),
       continuation: continuation || kind === "continue",
       scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", note: fullNote, cast: group() ? others(speaker) : [],
       texting: textingOn, noNarration: noNarrationOn, choices: !!chat.choices,
@@ -1439,8 +1442,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const from = force
       ? Math.max(0, chat.messages.length - span)
       : Math.max(0, Math.min(sm.last_synced_message_index, Math.max(0, chat.messages.length - span)));
-    const lines = memoryLines(from);
-    if (!lines.trim()) return false;
+    // Numbered, so the update can name the message that caused a change.
+    const causes = new Map();
+    const lines = chat.messages.slice(from).map((m, k) => {
+      const line = transcript([m], nameOf, namesFor());
+      if (line && m.role !== "chapter" && !m.error) causes.set(from + k + 1, { messageId: m.id, version: m.swipeIndex ?? 0, at_msg: from + k + 1 });
+      return line && `#${from + k + 1} ${line}`;
+    }).filter(Boolean).join("\n\n");
+    if (!lines) return false;
 
     // Feed both lexical repetition hints and structural LLM slop patterns into <banned_tics>.
     const recentAssistant = chat.messages.filter((m) => m.role === "assistant").slice(-8).map((m) => stripBond(currentText(m)));
@@ -1458,6 +1467,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     try {
       const updated = await syncWorldState({
         bot, model: utilityModel(s), names: namesFor(), sessionMemory: sm, lines, detectedTics, atMessageIndex: syncAt,
+        causeOf: (n) => causes.get(n) ?? null,
       });
       // The person edited memory meanwhile: theirs wins, so read the chat again from it.
       if (edits !== memoryEdits) {
@@ -1475,6 +1485,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       };
       await persist();
       if (!quiet) toast("Memory updated.", "ok");
+      const seen = new Set(sm.changes.map((c) => c.id));
+      const fresh = heldChanges().find((c) => !seen.has(c.id));
+      if (fresh && !gone()) {
+        paintLog({ scroll: false });
+        toast(`Something changed ${bot.name}.`, "info", { action: "See why", onAction: () => { if (!gone()) openChange(fresh.id); }, timeout: 8000 });
+      }
       return true;
     } catch (err) {
       if (!quiet) toast(`Memory was not updated. ${err.message}`, "error");
@@ -1554,6 +1570,65 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (autoChapters(chat, every).length || chaptersToFold(chat).length) updateMemory({ quiet: true, every });
   }
 
+  // ---------- What changed them ----------
+  // A memory update may report one lasting change in the character, and must name
+  // the message that caused it (see parseChange in memory.js). It shows under that
+  // message. Keep holds it for the whole chat; Not <name> undoes it.
+  const shortText = (t, n) => { const x = String(t).replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+  function heldChanges() { return standingChanges(chat.session_memory, chat.messages); }
+  function changesHere() { return chat.session_memory?.anti_drift_enabled ? heldChanges() : []; }
+  function changeHTML(m, changes) {
+    const c = changes.find((x) => x.messageId === m.id);
+    return c ? `<div class="milestone change-mark"><button type="button" data-change="${esc(c.id)}" title="${esc(c.text)}">This changed ${esc(bot.name)}</button></div>` : "";
+  }
+  logInner.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-change]");
+    if (b) openChange(b.dataset.change);
+  });
+  function openChange(id, { panel = null, onDecide } = {}) {
+    const c = heldChanges().find((x) => x.id === id);
+    const cause = c && chat.messages.find((x) => x.id === c.messageId);
+    if (!cause) { toast("That change is no longer part of this chat."); return; }
+    const name = esc(bot.name);
+    const said = shortText(applyMacros(stripBond(currentText(cause)), namesFor()), 320);
+    const dlg = openDialog(`<div class="dialog-body">
+      <h2>What changed ${name}</h2>
+      <p>${esc(c.text)}</p>
+      <div class="field"><span class="field-label">Because of this</span>
+        <blockquote class="change-quote"><strong>${esc(cause.role === "narrator" ? "Narrator" : nameOf(cause))}</strong> ${esc(said)}</blockquote>
+        <button type="button" class="link-btn" id="chg-show">Show in chat</button></div>
+      ${c.to && c.to !== c.from ? `<div class="field"><span class="field-label">Before</span><p class="hint">${esc(c.from)}</p></div>
+      <div class="field"><span class="field-label">After</span><p class="hint">${esc(c.to)}</p></div>` : ""}
+      <p class="hint">${c.kept ? `You kept this. ${name} holds on to it for the whole chat.` : `Keep it and ${name} holds on to it for the whole chat. Choose Not ${name} to undo it.`}</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost push" id="chg-no">Not ${name}</button>
+        <button type="button" class="btn ${c.kept ? "btn-primary" : "btn-ghost"}" id="chg-close">Close</button>
+        ${c.kept ? "" : `<button type="button" class="btn btn-primary" id="chg-keep">Keep</button>`}
+      </div></div>`);
+    $("#chg-close", dlg).addEventListener("click", () => dlg.close());
+    $("#chg-show", dlg).addEventListener("click", () => {
+      dlg.close();
+      panel?.close("ok"); // saves what was typed there
+      if (!scrollToMessage(cause.id)) toast("That message is no longer in this chat.");
+    });
+    const decide = async (kept) => {
+      dlg.close();
+      await setChange(c.id, { kept, rejected: !kept });
+      onDecide?.();
+      toast(kept ? `Kept. ${bot.name} holds on to this.` : `Undone. ${bot.name} never changed that way.`, "ok", {
+        action: "Undo", onAction: async () => { await setChange(c.id, { kept: c.kept, rejected: false }); onDecide?.(); },
+      });
+    };
+    $("#chg-keep", dlg)?.addEventListener("click", () => decide(true));
+    $("#chg-no", dlg).addEventListener("click", () => decide(false));
+  }
+  async function setChange(id, state) {
+    chat.session_memory = applyChangeDecision(normalizeSessionMemory(chat.session_memory, settings), id, state);
+    memoryEdits++; // an update running now starts over from this
+    await persist();
+    paintLog({ scroll: false });
+  }
+
   // "What <name> remembers": the readable parts first (now, feelings, memories),
   // spoilers folded away, and every technical control under More settings.
   // Only fields the person changed are saved, so a background update that lands
@@ -1611,6 +1686,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
               <label class="sr-only" for="cm-stance">How ${name} feels about ${you}</label>
               <textarea id="cm-stance" rows="1" maxlength="220" placeholder="Trust, doubt, fondness, a grudge">${esc(cm.stance_toward_user)}</textarea>
             </div>
+            <div id="mem-changes" class="mem-fields"></div>
             <details class="more">
               <summary>${name}'s secrets <span class="count">spoilers</span></summary>
               <div class="mem-fields">
@@ -1800,6 +1876,28 @@ export async function render(main, [botId, chatId, jumpTo]) {
       b.textContent = off ? "Restore" : "Forget";
       b.closest(".ad-mem-row").classList.toggle("is-superseded", off);
     });
+
+    function paintChanges() {
+      const list = heldChanges().slice(-6).reverse();
+      $("#mem-changes", dlg).innerHTML = list.length ? `<span class="field-label">What changed ${name}</span>
+        <div class="ad-bank-list">${list.map((c) => `<div class="ad-mem-row${c.kept ? " is-pinned" : ""}"><p class="ad-mem-text">${esc(c.text)}</p>
+          <div class="ad-mem-acts"><button type="button" class="btn btn-sm btn-quiet" data-why="${esc(c.id)}">${c.kept ? "Kept" : "See why"}</button></div></div>`).join("")}</div>` : "";
+    }
+    $("#mem-changes", dlg).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-why]");
+      if (!b) return;
+      openChange(b.dataset.why, { panel: dlg, onDecide: () => {
+        if (!dlg.open) return;
+        paintChanges();
+        // The feeling may have gone back with it: show that, unless it was edited here.
+        const field = $("#cm-stance", dlg);
+        if (field.value !== opened["cm-stance"]) return;
+        field.value = chat.session_memory.character_mind.stance_toward_user;
+        opened["cm-stance"] = field.value;
+        refit();
+      } });
+    });
+    paintChanges();
 
     const touch = (id, change) => touched.set(id, { ...touched.get(id), ...change });
     $("#ad-bank-archived", dlg).addEventListener("click", () => { showForgotten = !showForgotten; paintBank(); });

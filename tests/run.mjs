@@ -402,6 +402,76 @@ await test("Not <name> rewrites the last reply, is followed in later replies, an
   assert(bot.lessons.length === 2 && bot.lessons.some((x) => x.text === "Morgan never thanks anyone."), "take back");
 });
 
+await test("a change in the character names the message that caused it, and can be kept, undone or rewound", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  let report = '<change message="12">Morgan starts to trust them, because they gave the ring back.</change>', memoryAsks = [], replies = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    (memory ? memoryAsks : replies).push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory
+      ? `<character_mind><stance_toward_user>Trusts them a little</stance_toward_user></character_mind>${report}` : "Hm." }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 13 }, (_, i) => (i % 2
+      ? { id: `u${i}`, role: "user", content: i === 11 ? "Here is your ring." : "Hello.", at: Date.now() }
+      : { id: `a${i}`, role: "assistant", swipes: ["Hm."], swipeIndex: 0, meta: [{}], at: Date.now() }));
+    await store.chats.save({ id: "chg", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 9, world_state: { era_and_place: "Hall" }, character_mind: { stance_toward_user: "Suspicious" } } });
+  });
+  const mem = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("chg")).session_memory);
+  const update = async () => { await page.click("#memory"); await page.click("#ad-sync-now"); await page.waitForTimeout(700); await page.click('dialog[open] button[value="cancel"]'); await page.waitForTimeout(400); };
+  await go(page, "#/chat/builtin-Morgan");
+
+  // A change that names no real message is not recorded.
+  report = '<change message="99">Morgan is suddenly in love.</change>';
+  await update();
+  assert(!(await mem()).changes.length, "a change without a cause was recorded");
+  await page.evaluate(async () => { const s = await import("/js/store.js"); const c = await s.chats.get("chg"); c.session_memory.character_mind.stance_toward_user = "Suspicious"; await s.chats.save(c); });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(600);
+
+  report = '<change message="12">Morgan starts to trust them, because they gave the ring back.</change>';
+  await update();
+  assert(memoryAsks.at(-1).includes("#12 ") && memoryAsks.at(-1).includes("Here is your ring."), "messages are not numbered");
+  await update(); // the same cause is not recorded twice
+  let sm = await mem();
+  assert(sm.changes.length === 1 && sm.changes[0].messageId === "u11" && sm.changes[0].from === "Suspicious", `changes: ${JSON.stringify(sm.changes)}`);
+  assert(await page.locator('[data-id="u11"] + .change-mark').count() === 1, "no mark under the message");
+
+  await page.click("[data-change]");
+  assert((await page.innerText("dialog[open]")).includes("Here is your ring."), "the cause is not quoted");
+  await page.click("#chg-keep");
+  await page.waitForTimeout(300);
+  await page.fill("#input", "Well?");
+  await page.click("#send");
+  await page.waitForTimeout(700);
+  assert((await mem()).changes[0].kept && replies.at(-1).includes("The story has changed Morgan"), "a kept change is not sent");
+
+  await page.click("[data-change]");
+  await page.click("#chg-no");
+  await page.waitForTimeout(300);
+  sm = await mem();
+  assert(sm.changes[0].rejected && sm.character_mind.stance_toward_user === "Suspicious", `undo: ${sm.character_mind.stance_toward_user}`);
+  assert(await page.locator("[data-change]").count() === 0, "an undone change still shows");
+  await page.fill("#input", "And?");
+  await page.click("#send");
+  await page.waitForTimeout(700);
+  assert(replies.at(-1).includes("These are not true of Morgan"), "the undone change is not ruled out");
+
+  const cut = await page.evaluate(async () => {
+    const { trimMemory } = await import("/js/memory.js");
+    const messages = Array.from({ length: 14 }, (_, i) => ({ id: `m${i + 1}` }));
+    const chat = { messages, session_memory: { last_synced_message_index: 14, character_mind: { stance_toward_user: "B" }, memory_bank: [], changes: [{ id: "c", text: "x", from: "A", to: "B", messageId: "m12", version: 0, at_msg: 12 }] } };
+    return [11, 12].map((n) => { const s = trimMemory(chat, n).session_memory; return `${s.changes.length}${s.character_mind.stance_toward_user}`; }).join();
+  });
+  assert(cut === "0A,1B", `rewind: ${cut}`);
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");
