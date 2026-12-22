@@ -253,6 +253,84 @@ await test("the Anti-Drift window moves in steps of ten, so its start stays put 
   assert(JSON.stringify(starts) === JSON.stringify([[0, 24], [0, 30], [0, 33], [10, 24], [10, 33], [20, 24]]), `starts: ${JSON.stringify(starts)}`);
 });
 
+await test("the memory panel edits, forgets and adds, and keeps what a background update brings", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Memory updates wait for `release`; chat replies come straight back.
+  let updates = 0, release = () => {}, held = Promise.resolve();
+  const hold = () => { held = new Promise((r) => { release = r; }); };
+  await page.route("**/api/chat", async (route) => {
+    const memory = route.request().postData().includes("Memory Engine for a long roleplay");
+    if (memory) { updates++; await held; }
+    const content = memory
+      ? "<world_state><era_and_place>The harbour, dawn</era_and_place></world_state><character_mind><stance_toward_user>Model view</stance_toward_user></character_mind><memory_ops></memory_ops>"
+      : "Speak.";
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 12 }, (_, i) => (i % 2
+      ? { id: `u${i}`, role: "user", content: "Hello.", at: Date.now() }
+      : { id: `a${i}`, role: "assistant", swipes: ["State your business."], swipeIndex: 0, meta: [{}], at: Date.now() }));
+    const item = (id, text) => ({ id, kind: "fact", text, importance: 3, created_at_msg: 4, superseded_at_msg: null });
+    await store.chats.save({ id: "mem-chat", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 12, world_state: { era_and_place: "The throne room", active_friction: "A cold war" },
+        character_mind: { stance_toward_user: "Suspicious" }, memory_bank: [item("m1", "They met at the bridge."), item("m2", "Morgan hates apples.")] } });
+  });
+  const saved = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("mem-chat")).session_memory);
+  await go(page, "#/chat/builtin-Morgan");
+
+  await page.click("#memory");
+  assert((await page.innerText("dialog[open] h2")).includes("Morgan remembers"), "title");
+  await page.fill("#cm-stance", "Starting to trust them");
+  await page.fill('[data-mem-id="m1"] textarea', "They met at the old bridge.");
+  await page.click('[data-mem-id="m2"] [data-mem-act="forget"]');
+  await page.fill("#ad-add-text", "Morgan owes them a favour.");
+  await page.press("#ad-add-text", "Enter");
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  let sm = await saved();
+  const active = sm.memory_bank.filter((x) => x.superseded_at_msg == null).map((x) => x.text).sort().join("|");
+  assert(active === "Morgan owes them a favour.|They met at the old bridge.", `active memories: ${active}`);
+  assert(sm.character_mind.stance_toward_user === "Starting to trust them", `stance: ${sm.character_mind.stance_toward_user}`);
+  assert(sm.world_state.active_friction === "A cold war", "an untouched field changed");
+
+  // The button ignores the pointer while an update runs; the phone menu and Ctrl+K do not.
+  const openWhileBusy = () => page.evaluate(() => document.querySelector("#memory").click());
+
+  // An update that lands while the panel is open is kept; the edited field wins.
+  const sendUntilUpdate = async () => {
+    const before = updates;
+    hold();
+    for (let i = 0; i < 8 && updates === before; i++) { await page.fill("#input", "Go on."); await page.click("#send"); await page.waitForTimeout(500); }
+    assert(updates > before, "no background update started");
+  };
+  await sendUntilUpdate();
+  await openWhileBusy();
+  await page.fill("#cm-stance", "Mine, while open");
+  release();
+  await page.waitForTimeout(600);
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  sm = await saved();
+  assert(sm.world_state.era_and_place === "The harbour, dawn", `update lost: ${sm.world_state.era_and_place}`);
+  assert(sm.character_mind.stance_toward_user === "Mine, while open", `edit lost: ${sm.character_mind.stance_toward_user}`);
+
+  // Saved while an update is still running: the update starts over from the edit.
+  await sendUntilUpdate();
+  await openWhileBusy();
+  await page.fill("#ws-threads", "Return the ring");
+  await page.click('dialog[open] button[value="ok"]');
+  const n = updates;
+  release();
+  await page.waitForTimeout(900);
+  sm = await saved();
+  assert(updates === n + 1, `updates after the edit: ${updates - n}`);
+  assert(sm.world_state.open_threads === "Return the ring", `edit overwritten: ${sm.world_state.open_threads}`);
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");

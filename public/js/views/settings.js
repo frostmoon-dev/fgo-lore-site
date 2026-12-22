@@ -239,35 +239,35 @@ export async function render(main, [tabParam] = []) {
       </div>
 
       <div class="card" id="set-memory" data-panel="chat" hidden>
-        <h2 class="card-title">Memory &amp; Anti-Drift Engine</h2>
+        <h2 class="card-title">Memory</h2>
         <p class="lead">Keeps long stories consistent by tracking the scene, feelings and lasting facts.</p>
         <div class="form-grid">
           <label class="check"><input type="checkbox" id="mem-antidrift" ${settings.memory.antiDrift !== false ? "checked" : ""}>
-            <span>Anti-Drift Memory Engine (default for new chats)<small>Keeps scene facts, character mindset, and voice sharp across 50+ turns instead of drifting summaries.</small></span></label>
+            <span>Smart memory for new chats<small>Keeps the scene, feelings and lasting facts. Off: older messages become written chapters instead.</small></span></label>
           <label class="check"><input type="checkbox" id="mem-enabled" ${settings.memory.enabled ? "checked" : ""}>
-            <span>Update memory automatically<small>Runs non-blocking background updates as your story progresses.</small></span></label>
+            <span>Update memory automatically<small>Runs in the background as your story moves along.</small></span></label>
           <label class="check"><input type="checkbox" id="mem-director" ${settings.memory.director ? "checked" : ""}>
-            <span>Scene Director on by default <span class="count">optional</span><small>Runs a short tactical pre-pass before replies to keep pacing fresh, then discards it without saving. Edit its prompt in <a href="#/prompt">Prompt Craft</a>.</small></span></label>
+            <span>Scene Director on by default<small>Plans the pacing before each reply, with one extra request. Edit its prompt in <a href="#/prompt">Prompt Craft</a>.</small></span></label>
           <details class="more">
-            <summary>Window &amp; utility model tuning <span class="count">${settings.memory.windowSize ?? 24} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
+            <summary>More settings <span class="count">${settings.memory.windowSize ?? 24} msgs · every ${settings.memory.syncEvery ?? 6} replies</span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
               ${sliderHTML({
-                id: "mem-window", label: "Default sliding window (messages)", min: 6, max: 60, step: 1,
-                value: settings.memory.windowSize ?? 24, hint: "Recommended: 20–30 messages for large-context models like DeepSeek, 10–16 for small ones. Earlier turning points stay alive in the Memory Bank. Raise Context size on the Prompt page to fit.",
+                id: "mem-window", label: "Recent messages sent in full", min: 6, max: 60, step: 1,
+                value: settings.memory.windowSize ?? 24, hint: "20 to 30 suits most models, 10 to 16 small ones. Raise Context size on the Prompt page to fit.",
               })}
               ${sliderHTML({
-                id: "mem-sync-every", label: "Sync memory every N replies", min: 3, max: 12, step: 1,
-                value: settings.memory.syncEvery ?? 6, hint: "Default: 6 assistant replies (plus automatic Turn-2 bootstrap and instant time-skip syncs).",
+                id: "mem-sync-every", label: "Update memory every N replies", min: 3, max: 12, step: 1,
+                value: settings.memory.syncEvery ?? 6, hint: "Default 6. It also updates after the second reply and after a time skip.",
               })}
               <div class="field">
-                <label for="mem-utility-model">Fast utility model <span class="count">optional</span></label>
+                <label for="mem-utility-model">Model for memory updates <span class="count">optional</span></label>
                 <input type="text" id="mem-utility-model" value="${esc(settings.memory.utilityModel ?? "")}" placeholder="e.g. google/gemini-2.5-flash, gpt-4o-mini (leave empty to use active model)" autocomplete="off" spellcheck="false">
-                <p class="hint">Used for background memory syncs and Scene Director so your main model stays fast and affordable.</p>
+                <p class="hint">A cheaper model for memory updates and the Scene Director. Empty uses your chat model.</p>
               </div>
               <div id="mem-classic-wrap" ${settings.memory.antiDrift !== false ? "hidden" : ""}>
                 ${sliderHTML({
-                  id: "mem-every", label: "Messages per classic chapter", min: 6, max: 60, step: 2,
-                  value: settings.memory.every, hint: "Used only when Anti-Drift is turned off for a chat.",
+                  id: "mem-every", label: "Messages per written chapter", min: 6, max: 60, step: 2,
+                  value: settings.memory.every, hint: "Used only when smart memory is off for a chat.",
                 })}
               </div>
             </div>

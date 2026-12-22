@@ -498,7 +498,7 @@
   .text-preview, .look-font-preview, .note, .thought, .list-item, .pal-item, .ad-mem-row,
   .archive-track-row, .pin-row, .usage-tile, .recap-card, .translation,
   .fate-card, .fate-preview, .prompt-preview, .journal-entry, .letter-dialog-body,
-  .scrap-ungathered, .sync-callout, .memory-status, .ad-status-bar, .ad-controls,
+  .scrap-ungathered, .sync-callout, .memory-status,
   .ad-voice-editor, .narrator-card
 ) { padding-inline: 20px; }
 :root[data-corners="round"] details.more:not(.card details.more) {
@@ -2524,93 +2524,22 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   .mode-switch button::before { content: ""; position: absolute; inset: -9px 0; }
 }
 
-/* Memory dialog: Anti-Drift Engine (State Ledger, Voice Anchor, Scene Director) + classic chapters. */
-.ad-status-bar {
-  font-size: var(--t-sm);
-  color: var(--ink);
-  padding: var(--s3) var(--s4);
-  background: var(--fill);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  line-height: 1.45;
-}
-.ad-status-bar:empty { display: none; }
-.ad-controls {
-  display: grid;
-  gap: var(--s3);
-  padding: var(--s4);
-  background: var(--fill);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-}
+/* Memory dialog: what the character remembers, then written chapters and settings. */
+.mem-smart, .mem-fields { display: grid; gap: var(--s4); }
+.mem-smart[hidden], .mem-fields[hidden], .ad-section[hidden] { display: none; }
+details > .mem-fields { margin-top: var(--s3); }
 .ad-section {
   display: grid;
   gap: var(--s3);
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
 }
-.ad-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  flex-wrap: wrap;
-}
-.ad-section-head h3 {
-  font-size: var(--t-md);
-  font-weight: 600;
-  margin: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--s2);
-}
-.ad-token-badge {
-  font-size: var(--t-xs); font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--fill);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  padding: 3px 10px;
-  white-space: nowrap;
-}
-.ad-token-badge.is-warn {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.ad-ledger-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s3);
-}
-.ad-ledger-grid textarea { min-height: 68px; }
-.ad-field-full { grid-column: 1 / -1; }
-.ad-voice-box,
-.ad-mind-box,
-.ad-bank-box {
-  padding-top: var(--s2);
-  border-top: 1px solid var(--line);
-}
-.ad-bank-wrap {
-  display: grid;
-  gap: var(--s3);
-  margin-top: var(--s3);
-}
-.ad-bank-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  flex-wrap: wrap;
-}
-.ad-bank-arch-toggle {
-  margin: 0;
-  font-size: var(--t-xs);
-  color: var(--muted);
-}
+.ad-section h3 { font-size: var(--t-md); font-weight: 600; margin: 0; }
+.ad-section .link-btn { justify-self: start; }
 .ad-bank-list {
   display: grid;
   gap: var(--s2);
-  max-height: 270px;
+  max-height: 360px;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -2635,25 +2564,9 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
 .ad-mem-row.is-superseded .ad-mem-text {
   text-decoration: line-through;
 }
-.ad-mem-main {
+.ad-mem-text {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-.ad-mem-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  flex-wrap: wrap;
-}
-.ad-mem-kind {
-  font-size: var(--t-xs);
-  padding: 1px 7px;
-  min-height: 0; text-transform: capitalize;
-  pointer-events: none;
-}
-.ad-mem-text {
   margin: 0;
   font-size: var(--t-ui);
   line-height: 1.4;
@@ -2672,11 +2585,6 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   gap: var(--s2);
   flex-wrap: wrap;
 }
-.ad-bank-add select {
-  width: auto;
-  min-width: 104px;
-  flex: none;
-}
 .ad-bank-add input {
   flex: 1;
   min-width: 180px;
@@ -2688,11 +2596,12 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   border-radius: var(--r-md);
 }
 @media (max-width: 640px) {
-  .ad-ledger-grid { grid-template-columns: 1fr; }
-  .ad-mem-row { flex-direction: column; }
+  .ad-mem-row { flex-direction: column; align-items: stretch; }
+  .ad-mem-text { flex: none; }
   .ad-mem-acts { align-self: flex-end; }
 }
-.memory-dialog textarea { min-height: 76px; }
+.memory-dialog textarea { min-height: 44px; resize: none; }
+.memory-dialog #mem-legacy textarea { min-height: 76px; resize: vertical; }
 .chapters { display: grid; gap: var(--s2); }
 .chapters .chapter { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .chapters .chapter:first-child { border-top: 0; padding-top: 0; }

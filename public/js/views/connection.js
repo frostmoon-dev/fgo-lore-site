@@ -196,7 +196,7 @@ export async function render(main) {
             <div class="field">
               <label for="c-placement">Where instructions go</label>
               <select id="c-placement" aria-describedby="c-placement-hint">${PLACEMENTS.map(([k, l]) => `<option value="${k}" ${(conn.placement ?? "auto") === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-              <p class="hint" id="c-placement-hint">Instructions after the chat (post-history, scene, lore, Anti-Drift) reach the model as notes inside the chat or as system messages. DeepSeek moves every system message to the top, so Automatic sends them inside the chat for DeepSeek and Pawan.Krd.</p>
+              <p class="hint" id="c-placement-hint">Instructions after the chat (post-history, scene, lore, memory) reach the model as notes inside the chat or as system messages. DeepSeek moves every system message to the top, so Automatic sends them inside the chat for DeepSeek and Pawan.Krd.</p>
             </div>
           </div>
         </details>
