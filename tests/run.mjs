@@ -442,6 +442,7 @@ await test("a change in the character names the message that caused it, and can 
   let sm = await mem();
   assert(sm.changes.length === 1 && sm.changes[0].messageId === "u11" && sm.changes[0].from === "Suspicious", `changes: ${JSON.stringify(sm.changes)}`);
   assert(await page.locator('[data-id="u11"] + .change-mark').count() === 1, "no mark under the message");
+  assert(!(await page.locator("#toasts").innerText()).includes("changed Morgan"), "a pop-up covers the composer");
 
   await page.click("[data-change]");
   assert((await page.innerText("dialog[open]")).includes("Here is your ring."), "the cause is not quoted");
@@ -470,6 +471,63 @@ await test("a change in the character names the message that caused it, and can 
     return [11, 12].map((n) => { const s = trimMemory(chat, n).session_memory; return `${s.changes.length}${s.character_mind.stance_toward_user}`; }).join();
   });
   assert(cut === "0A,1B", `rewind: ${cut}`);
+});
+
+await test("the Dossier tells how a character changed in story order, once per change, and links to the message", async (page) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    const messages = Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, role: "user", content: `Line ${i}`, at: 1e12 + i }));
+    const change = (n, more = {}) => ({ id: `c${n}`, text: `Change ${n}`, from: `Felt ${n}`, to: `Felt ${n + 1}`, messageId: `m${n}`, version: 0, at_msg: n + 1, ...more });
+    const save = (id, title, createdAt, changes) => store.chats.save({ id, title, createdAt, botId: "builtin-Morgan", messages, session_memory: { character_mind: { stance_toward_user: "Felt last" }, changes } });
+    await save("one", "First story", 1, [9, 1, 2, 3, 4, 5, 6, 7].map((n) => change(n)).concat(change(8, { rejected: true }), change(10, { messageId: "gone" })));
+    await save("two", "Its branch", 2, [change(1), change(2), change(12)]);
+  });
+  await go(page, "#/scrapbook/builtin-Morgan");
+  const seen = () => page.locator("#scrap-changes .arc-text:visible").allInnerTexts();
+  let texts = (await seen()).sort().join();
+  assert(texts === [12, 3, 4, 5, 6, 7, 9].map((n) => `Change ${n}`).sort().join(), `shown: ${texts}`);
+  await page.click('[data-expand="arc"]');
+  const first = page.locator(".arc", { hasText: "First story" });
+  texts = (await first.locator(".arc-text").allInnerTexts()).join();
+  assert(texts === [1, 2, 3, 4, 5, 6, 7, 9].map((n) => `Change ${n}`).join(), `order: ${texts}`);
+  assert((await first.innerText()).includes("Felt 1") && (await first.innerText()).includes("Felt last"), "first and last feeling");
+  await first.locator("a", { hasText: "Open in story" }).last().click();
+  await page.waitForTimeout(900);
+  assert(await page.locator('[data-id="m9"] + .change-mark').isVisible(), "the link does not reach the message");
+});
+
+await test("a long memory update sends the newest messages, and other speakers never get this character's mind", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const asks = [], replies = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    (memory ? asks : replies).push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory ? "<memory_ops></memory_ops>" : "Hm." }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 40 }, (_, i) => ({ id: `m${i}`, role: i % 2 ? "user" : "assistant", at: Date.now(),
+      ...(i % 2 ? { content: `MARK${i}. ${"word ".repeat(150)}` } : { swipes: [`MARK${i}. ${"word ".repeat(150)}`], swipeIndex: 0, meta: [{}] }) }));
+    await store.chats.save({ id: "long", botId: "builtin-Morgan", castIds: ["builtin-Rimuru"], title: "Long", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 40, character_mind: { private_agenda: "SECRETPLAN" },
+        changes: [{ id: "c", text: "BIGCHANGE", from: "a", to: "b", messageId: "m39", version: 0, at_msg: 40 }] } });
+  });
+  await go(page, "#/chat/builtin-Morgan");
+  await page.click("#memory");
+  await page.click("#ad-sync-now");
+  await page.waitForTimeout(700);
+  assert(asks[0].includes("MARK39.") && !asks[0].includes("MARK0."), "the newest messages were cut");
+  await page.click('dialog[open] button[value="cancel"]');
+  for (const name of ["Rimuru", "Morgan"]) { await page.fill("#input", `${name}, answer me.`); await page.click("#send"); await page.waitForTimeout(800); }
+  assert(replies.length === 2, `replies: ${replies.length}`);
+  assert(!/SECRETPLAN|BIGCHANGE/.test(replies[0]), "another speaker was sent her mind");
+  assert(/SECRETPLAN/.test(replies[1]) && /BIGCHANGE/.test(replies[1]), "she was not sent her own mind");
 });
 
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {

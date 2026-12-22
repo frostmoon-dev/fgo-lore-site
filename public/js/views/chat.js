@@ -1487,9 +1487,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!quiet) toast("Memory updated.", "ok");
       const seen = new Set(sm.changes.map((c) => c.id));
       const fresh = heldChanges().find((c) => !seen.has(c.id));
+      // Shown by its mark alone: a pop-up here would cover the Send button mid-story.
       if (fresh && !gone()) {
         paintLog({ scroll: false });
-        toast(`Something changed ${bot.name}.`, "info", { action: "See why", onAction: () => { if (!gone()) openChange(fresh.id); }, timeout: 8000 });
+        $(`[data-change="${fresh.id}"]`, logInner)?.classList.add("is-new");
       }
       return true;
     } catch (err) {

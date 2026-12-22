@@ -135,6 +135,7 @@ server-side storage of your key.
   that caused it, and "This changed Morgan" shows under that message (no extra request). Open it to see the
   message and the feeling before and after. Keep holds it for the whole chat; Not Morgan undoes it. Rewinding
   past the message undoes it too. A change with no message behind it is never recorded.
+  The Dossier tells them as a timeline per story, from how the character felt at first to now.
 - **Not Morgan** (named after the character): under the last reply, say what was off (too nice, too harsh,
   too open, wrong voice, spoke for me, or your own words) and it is written again; the old version stays a
   swipe back. What you said is kept on the character and followed in every chat (the latest 12). Older
@@ -230,7 +231,7 @@ server-side storage of your key.
   is a small caption, and "Read" shows under your message once it is answered.
 - **Dialogue only** (Chat narration: Hide): hides `p.act` paragraphs and actions outside quotes.
 - **Scrapbook per bot** (`#/scrapbook/<bot>`, views/scrapbook.js): gathers what chats already
-  store, with nothing new saved: days together, the bond chart (`bondPoints`, store.js, now shared
+  store, with nothing new saved: days together, how they changed, the bond chart (`bondPoints`, store.js, now shared
   with the chat), pinned moments, liked replies, hidden thoughts, journal entries and chapters, each
   linking back to its message.
 - **A look per bot**: `bot.look = { palette, season }`, chosen in the bot editor. `setBotLook`

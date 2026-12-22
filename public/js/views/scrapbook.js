@@ -1,8 +1,8 @@
-// A character's living dossier: active timelines & branches, bond arc, pinned
+// A character's living dossier: active timelines & branches, bond arc, how they changed, pinned
 // moments, liked replies, journal entries, chapters, and hidden thoughts.
 import { bots, chats, personas, getSettings, bondLevels, bondPoints } from "../store.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
-import { liveChapters } from "../memory.js";
+import { liveChapters, standingChanges } from "../memory.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
 import { bondChartHTML, wireBondChart } from "../chart.js";
 import { $, esc, avatarHTML, timeAgo } from "../ui.js";
@@ -59,6 +59,19 @@ export async function render(main, [id]) {
   const thoughtsSorted = [...thoughts].sort(newest);
   const journalSorted = [...journal].sort(newest);
 
+  // How they changed, story by story. A branch copies the changes it started with,
+  // so each one is told once, in the oldest story that has it.
+  const told = new Set();
+  const arcs = [...list].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)).map((c) => {
+    const place = new Map(c.messages.map((m, i) => [m.id, i]));
+    const changes = standingChanges(c.session_memory, c.messages).filter((x) => !told.has(x.id))
+      .sort((a, b) => place.get(a.messageId) - place.get(b.messageId))
+      .map((x) => ({ ...x, m: c.messages[place.get(x.messageId)] }));
+    changes.forEach((x) => told.add(x.id));
+    return { c, changes, now: c.session_memory?.character_mind?.stance_toward_user ?? "" };
+  }).filter((a) => a.changes.length).sort((a, b) => (b.c.updatedAt ?? 0) - (a.c.updatedAt ?? 0));
+  const changeCount = arcs.reduce((n, a) => n + a.changes.length, 0);
+
   const CAP = 4;
   const item = ({ c, m, text, at, label, full = false }, hidden = false) => {
     const ctx = [label, c?.title].filter(Boolean).join(" in ");
@@ -75,6 +88,28 @@ export async function render(main, [id]) {
     const more = arr.length > CAP
       ? `<button type="button" class="btn btn-sm btn-quiet scrap-more" data-expand="${key}">Show all ${arr.length}</button>` : "";
     return `<ul class="scrap-list">${arr.map((x, i) => renderOne(x, i >= CAP)).join("")}</ul>${more}`;
+  };
+
+  // Told in story order, from how they felt at first to how they feel now. A long
+  // one opens on its latest steps.
+  const ARC_CAP = 6;
+  const whoSaid = (m) => (m.role === "user" ? "You" : m.role === "narrator" ? "Narrator"
+    : (m.botId ?? bot.id) === bot.id ? bot.name : "Someone else");
+  const arcHTML = ({ c, changes, now }) => {
+    const early = Math.max(0, changes.length - ARC_CAP);
+    return `<section class="arc" data-arc>
+      <h3><a href="#/chat/${bot.id}/${c.id}">${esc(c.title ?? "A story")}</a></h3>
+      ${early ? `<button type="button" class="btn btn-sm btn-quiet" data-expand="arc">Show ${early} earlier</button>` : ""}
+      <ol class="arc-list">
+        ${changes[0].from ? `<li class="arc-end"${early ? " data-extra hidden" : ""}><strong>At first</strong><p>${esc(fill(changes[0].from))}</p></li>` : ""}
+        ${changes.map((x, i) => `<li${i < early ? " data-extra hidden" : ""}>
+          <p class="arc-text">${esc(fill(x.text))}</p>
+          <blockquote class="change-quote"><strong>${esc(whoSaid(x.m))}</strong> ${previewHTML(fill(stripBond(currentText(x.m))), 200, { quotes: true })}</blockquote>
+          <div class="scrap-meta-row"><p class="scrap-meta">${x.kept ? "Kept · " : ""}${x.m.at ? timeHTML(x.m.at) : ""}</p>
+            <a class="btn btn-sm btn-quiet" href="${jump(c, x.m)}">Open in story<span class="sr-only"> (${esc(fill(x.text))})</span></a></div>
+        </li>`).join("")}
+        ${now ? `<li class="arc-end"><strong>Now</strong><p>${esc(fill(now))}</p></li>` : ""}
+      </ol></section>`;
   };
 
   const timelinesBody = `
@@ -96,6 +131,11 @@ export async function render(main, [id]) {
 
   const defs = [
     { key: "timelines", group: "timelines", title: "Timelines &amp; branches", count: orderedTimelines.length, counted: true, body: timelinesBody, empty: "Start a story to begin your first timeline." },
+    {
+      key: "changes", group: "timelines", title: `How ${esc(bot.name)} has changed`, count: changeCount, counted: true,
+      body: arcs.map(arcHTML).join(""),
+      empty: "When something in a story changes them for good, it is told here with the message that did it.",
+    },
     ...(bondOn ? [{
       key: "bond", group: "timelines", title: "The bond", count: points.length ? 1 : 0, counted: false,
       body: `<p class="hint">In ${esc(bondChat?.title ?? "your latest story")}.</p>
@@ -203,7 +243,7 @@ export async function render(main, [id]) {
   main.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-expand]");
     if (!btn) return;
-    const sec = btn.closest(".scrap-section");
+    const sec = btn.closest("[data-arc]") ?? btn.closest(".scrap-section");
     sec?.querySelectorAll("[data-extra]").forEach((el) => { el.hidden = false; });
     btn.remove();
   }, { signal: listeners.signal });

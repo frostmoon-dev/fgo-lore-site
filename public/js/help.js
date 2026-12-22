@@ -7,6 +7,15 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.22",
+    items: [
+      ["See what changed a character", "When something in a story changes a character for good, This changed them shows under the message that did it, with their name. Open it to keep or undo the change. Their Dossier tells the whole path, from how they felt at first to now."],
+      ["Not them? Say so", "Under the last reply, press Not and the character's name, and say what was off. It is written again, and the correction is followed in every chat."],
+      ["Memory in plain words", "The Memory button shows what the character remembers: the scene, how they feel about you, and a list to edit, pin or forget. The technical controls are under More settings."],
+      ["No more drift check", "It mistook story growth for a mistake and could cost an extra request after a reply, so it is gone."],
+    ],
+  },
+  {
     version: "2026.12.11.1",
     items: [
       ["Swipe feels right", "On a phone, swiping a reply to see other versions now follows your finger, stretches and pulls back when there is nothing more that way, and a quick flick is enough to change version."],
