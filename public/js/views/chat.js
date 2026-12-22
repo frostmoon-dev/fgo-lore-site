@@ -6,23 +6,21 @@ import {
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
 import {
-  buildPrompt, buildAntiDriftContextSlice, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
+  LESSONS_IN_PROMPT, buildPrompt, buildAntiDriftContextSlice, generationParams, currentText, applyMacros, readBond, readMood, guessMood, stripBond, stripNarration, stripReplyNarration, cleanImpersonation, contentLevel,
   readThought, readChoices, clockNote, sanitizeDashes,
   avoidedIn, markAvoided, repetitionHints,
 } from "../prompt.js";
 import {
   summarize, suggestLore, checkCharacter, transcript, suggestReplies, translate, updateScene, recap, storyFrom, nameChat,
-  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, driftCorrection,
+  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector,
 } from "../ai.js";
-import { spotDrift, BASELINE_REPLIES, RECENT_REPLIES } from "../drift.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
-  extractVoiceAnchor, normalizeVoiceAnchor, estimateWorldStateTokens, parseBannedTics,
-  clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, activeMemories, MEMORY_KINDS,
-  DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
-  characterCoreText,
+  extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
+  clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
+  DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW,
 } from "../memory.js";
 import { CHAT_FONTS, allThemes, getLook, setLook, setBotLook, validLook, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape } from "../ambience.js";
@@ -895,8 +893,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       else info.push(`<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
     }
     if (meta.note) tech.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
-    if (meta.drift?.correction) tech.push(`<span class="chip" title="${esc(`${name} was drifting out of character. Correction sent with the next reply: ${meta.drift.correction}`)}">drift caught</span>`);
-    if (meta.driftFixed) tech.push(`<span class="chip" title="${esc(`Written with a drift correction: ${meta.driftFixed}`)}">course corrected</span>`);
+    if (meta.corrected) tech.push(`<span class="chip" title="${esc(applyMacros(meta.corrected.join(" "), namesFor(speaker ?? bot)) || "Written again after you rejected the last version")}">corrected</span>`);
     if (meta.varied?.length) tech.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
     const avoided = isBot && !streaming ? avoidedIn(stripBond(text), settings) : [];
     if (avoided.length) {
@@ -920,6 +917,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const speakerBond = isBot && bondOnFor(speaker);
     if (speakerBond && Number.isFinite(meta.bond) && meta.bond !== 0) {
       info.push(`<span class="bond-chip ${meta.bond > 0 ? "up" : "down"}" title="Bond change">${meta.bond > 0 ? "+" : "−"}${Math.abs(meta.bond)} bond</span>`);
+    }
+    if (isLastBot && !busy && !meta.greeting && text.trim()) {
+      info.push(`<button type="button" class="chip not-chip" data-action="not-them" title="Say what is off and get a new version">Not ${esc(name)}</button>`);
     }
     const isChecking = checking.has(m.id);
     if (isChecking) info.unshift(`<span class="chip">checking character…</span>`);
@@ -1010,7 +1010,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       logInner.innerHTML = `<div class="empty"><h2>A quiet room</h2>
         <p>${esc(bot.name)} has no opening line. Say something to begin.</p></div>`;
     } else {
-      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i)).join("") + (pendingError ? `
+      const changes = changesHere();
+      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i) + changeHTML(m, changes)).join("") + (pendingError ? `
         <div class="msg"><span></span><div>
           <div class="msg-body error" role="alert">${esc(pendingError)}</div>
           <div class="msg-foot"><button class="btn btn-sm" type="button" data-action="retry">Try again</button>
@@ -1126,7 +1127,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   });
 
   // ---------- Generation ----------
-  async function generate(kind = "new", { note = "", speaker: chosen = null, keepDirection = true, continuation = false } = {}) {
+  async function generate(kind = "new", { note = "", correction = null, speaker: chosen = null, keepDirection = true, continuation = false } = {}) {
     if (busy) return;
     const conn = await getActiveConnection();
     if (!conn) {
@@ -1173,7 +1174,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const rollNote = r
       ? `${userName()} rolled ${r.expr}${r.label ? ` to ${r.label}` : ""} and got ${r.total} (lowest possible ${r.n + r.mod}, highest ${r.n * r.sides + r.mod}). Respect this result: the outcome must match how good or bad the roll was. Do not reroll or ignore it.`
       : "";
-    const fullNote = [directed, note, shiftNote, continueNote, rollNote].filter(Boolean).join(" ");
+    // "Not <name>": the rejected version is shown so the new one can differ from it.
+    const correctionNote = correction
+      ? `${userName()} rejected your last version of this reply as not true to ${speaker.name}.${correction.said.length ? ` What was wrong: ${correction.said.join(" ")}` : ""} ` +
+        `Write it again as ${speaker.name} would really act and speak, without reusing its wording or mentioning this. The rejected version: "${correction.rejected.slice(0, 1500)}"`
+      : "";
+    const fullNote = [directed, note, correctionNote, shiftNote, continueNote, rollNote].filter(Boolean).join(" ");
 
     const [freshSettings, preset, loreEntries] = await Promise.all([getSettings(), getActivePreset(), loreForBot(speaker)]);
     const textingOn = isTextingMode();
@@ -1189,9 +1195,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const hist = withSpeakers(chat.messages.slice(0, chat.messages.indexOf(target) + (kind === "continue" ? 1 : 0)));
     const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
     chat.session_memory = sm;
-    // A drift correction waiting for this character is sent once, with this reply.
-    const driftNote = kind !== "continue" && sm.anti_drift_enabled && sm.drift_note
-      && (!sm.drift_note.botId || sm.drift_note.botId === speaker.id) ? sm.drift_note : null;
 
     // A continuation joins the cut-off text; add a space only where a new word starts.
     const join = (more) => base + (/\S$/.test(base) && /^[A-Z"“*]/.test(more) ? " " : "") + more;
@@ -1236,7 +1239,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const prompt = buildPrompt({
       bot: speaker, persona: persona(), preset, settings: freshSettings, loreEntries, history: hist,
       bond: withBond ? beforeBond : null,
-      ...memoryArgs(hist, freshSettings), directorNote, driftNote,
+      ...memoryArgs(hist, freshSettings), directorNote,
+      // The private mind and its changes are this chat's own bot's, not another speaker's.
+      ...(speaker.id !== bot.id ? { sessionMemory: { ...sm, character_mind: {}, changes: [] } } : {}),
       continuation: continuation || kind === "continue",
       scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", note: fullNote, cast: group() ? others(speaker) : [],
       texting: textingOn, noNarration: noNarrationOn, choices: !!chat.choices,
@@ -1330,6 +1335,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           // Only the person's own direction or nudge earns the "directed" label.
           ...(directed || note ? { note: [directed, note].filter(Boolean).join(" ") } : {}),
           ...(directed ? { direction: directed } : {}),
+          ...(correction ? { corrected: correction.said } : {}),
           ...(varied.length ? { varied } : {}),
         };
       }
@@ -1385,15 +1391,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       paintLog({ scroll: shouldStick });
     }
     if (ok) {
-      // Compare by content: the memory object is rebuilt while the prompt is made.
-      const waiting = chat.session_memory?.drift_note;
-      if (driftNote && waiting && waiting.at === driftNote.at && waiting.text === driftNote.text) {
-        chat.session_memory.drift_note = null;
-        target.meta[si] = { ...target.meta[si], driftFixed: driftNote.text };
-        await persist();
-        paintLog({ scroll: false });
-      }
-      if (kind !== "continue") checkDrift(target, speaker, freshSettings);
       if (freshSettings.check?.auto) runCheck(target, { quiet: true });
       if (chat.scene?.auto) refreshScene({ quiet: true });
       maybeRemember(freshSettings, { kind });
@@ -1433,20 +1430,26 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     if (!chat.messages.length) {
-      if (!quiet) toast("Send a few messages before syncing memory.");
+      if (!quiet) toast("Send a few messages first.");
       return false;
     }
     const syncEvery = ledgerSyncEvery(s);
     if (!force && !shouldSyncStateLedger(chat, { syncEvery })) {
-      if (!quiet) toast("Memory ledger is already up to date.");
+      if (!quiet) toast("Memory is already up to date.");
       return false;
     }
     const span = Math.min(40, Math.max(sm.sliding_window_size * 2, 16));
     const from = force
       ? Math.max(0, chat.messages.length - span)
       : Math.max(0, Math.min(sm.last_synced_message_index, Math.max(0, chat.messages.length - span)));
-    const lines = memoryLines(from);
-    if (!lines.trim()) return false;
+    // Numbered, so the update can name the message that caused a change.
+    const causes = new Map();
+    const lines = chat.messages.slice(from).map((m, k) => {
+      const line = transcript([m], nameOf, namesFor());
+      if (line && m.role !== "chapter" && !m.error) causes.set(from + k + 1, { messageId: m.id, version: m.swipeIndex ?? 0, at_msg: from + k + 1 });
+      return line && `#${from + k + 1} ${line}`;
+    }).filter(Boolean).join("\n\n");
+    if (!lines) return false;
 
     // Feed both lexical repetition hints and structural LLM slop patterns into <banned_tics>.
     const recentAssistant = chat.messages.filter((m) => m.role === "assistant").slice(-8).map((m) => stripBond(currentText(m)));
@@ -1456,14 +1459,21 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ...detectStructuralSlop(recentAssistant),
     ])].slice(0, 8);
     const syncAt = chat.messages.length;
+    const edits = memoryEdits;
 
     ledgerBusy = true;
-    setActivity("memory", "Syncing Anti-Drift memory…");
+    setActivity("memory", "Updating memory…");
     paintHeader();
     try {
       const updated = await syncWorldState({
         bot, model: utilityModel(s), names: namesFor(), sessionMemory: sm, lines, detectedTics, atMessageIndex: syncAt,
+        causeOf: (n) => causes.get(n) ?? null,
       });
+      // The person edited memory meanwhile: theirs wins, so read the chat again from it.
+      if (edits !== memoryEdits) {
+        ledgerBusy = false;
+        return await syncLedger({ quiet, force: true, s });
+      }
       chat.session_memory = {
         ...updated,
         anti_drift_enabled: sm.anti_drift_enabled,
@@ -1474,11 +1484,18 @@ export async function render(main, [botId, chatId, jumpTo]) {
         updatedAt: now(),
       };
       await persist();
-      if (!quiet) toast("Anti-Drift memory synced.", "ok");
+      if (!quiet) toast("Memory updated.", "ok");
+      const seen = new Set(sm.changes.map((c) => c.id));
+      const fresh = heldChanges().find((c) => !seen.has(c.id));
+      // Shown by its mark alone: a pop-up here would cover the Send button mid-story.
+      if (fresh && !gone()) {
+        paintLog({ scroll: false });
+        $(`[data-change="${fresh.id}"]`, logInner)?.classList.add("is-new");
+      }
       return true;
     } catch (err) {
-      if (!quiet) toast(`Memory was not synced. ${err.message}`, "error");
-      else console.warn("Anti-Drift memory sync failed:", err.message);
+      if (!quiet) toast(`Memory was not updated. ${err.message}`, "error");
+      else console.warn("Memory update failed:", err.message);
       return false;
     } finally {
       ledgerBusy = false;
@@ -1554,23 +1571,88 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (autoChapters(chat, every).length || chaptersToFold(chat).length) updateMemory({ quiet: true, every });
   }
 
+  // ---------- What changed them ----------
+  // A memory update may report one lasting change in the character, and must name
+  // the message that caused it (see parseChange in memory.js). It shows under that
+  // message. Keep holds it for the whole chat; Not <name> undoes it.
+  const shortText = (t, n) => { const x = String(t).replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
+  function heldChanges() { return standingChanges(chat.session_memory, chat.messages); }
+  function changesHere() { return chat.session_memory?.anti_drift_enabled ? heldChanges() : []; }
+  function changeHTML(m, changes) {
+    const c = changes.find((x) => x.messageId === m.id);
+    return c ? `<div class="milestone change-mark"><button type="button" data-change="${esc(c.id)}" title="${esc(c.text)}">This changed ${esc(bot.name)}</button></div>` : "";
+  }
+  logInner.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-change]");
+    if (b) openChange(b.dataset.change);
+  });
+  function openChange(id, { panel = null, onDecide } = {}) {
+    const c = heldChanges().find((x) => x.id === id);
+    const cause = c && chat.messages.find((x) => x.id === c.messageId);
+    if (!cause) { toast("That change is no longer part of this chat."); return; }
+    const name = esc(bot.name);
+    const said = shortText(applyMacros(stripBond(currentText(cause)), namesFor()), 320);
+    const dlg = openDialog(`<div class="dialog-body">
+      <h2>What changed ${name}</h2>
+      <p>${esc(c.text)}</p>
+      <div class="field"><span class="field-label">Because of this</span>
+        <blockquote class="change-quote"><strong>${esc(cause.role === "narrator" ? "Narrator" : nameOf(cause))}</strong> ${esc(said)}</blockquote>
+        <button type="button" class="link-btn" id="chg-show">Show in chat</button></div>
+      ${c.to && c.to !== c.from ? `<div class="field"><span class="field-label">Before</span><p class="hint">${esc(c.from)}</p></div>
+      <div class="field"><span class="field-label">After</span><p class="hint">${esc(c.to)}</p></div>` : ""}
+      <p class="hint">${c.kept ? `You kept this. ${name} holds on to it for the whole chat.` : `Keep it and ${name} holds on to it for the whole chat. Choose Not ${name} to undo it.`}</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost push" id="chg-no">Not ${name}</button>
+        <button type="button" class="btn ${c.kept ? "btn-primary" : "btn-ghost"}" id="chg-close">Close</button>
+        ${c.kept ? "" : `<button type="button" class="btn btn-primary" id="chg-keep">Keep</button>`}
+      </div></div>`);
+    $("#chg-close", dlg).addEventListener("click", () => dlg.close());
+    $("#chg-show", dlg).addEventListener("click", () => {
+      dlg.close();
+      panel?.close("ok"); // saves what was typed there
+      if (!scrollToMessage(cause.id)) toast("That message is no longer in this chat.");
+    });
+    const decide = async (kept) => {
+      dlg.close();
+      await setChange(c.id, { kept, rejected: !kept });
+      onDecide?.();
+      toast(kept ? `Kept. ${bot.name} holds on to this.` : `Undone. ${bot.name} never changed that way.`, "ok", {
+        action: "Undo", onAction: async () => { await setChange(c.id, { kept: c.kept, rejected: false }); onDecide?.(); },
+      });
+    };
+    $("#chg-keep", dlg)?.addEventListener("click", () => decide(true));
+    $("#chg-no", dlg).addEventListener("click", () => decide(false));
+  }
+  async function setChange(id, state) {
+    chat.session_memory = applyChangeDecision(normalizeSessionMemory(chat.session_memory, settings), id, state);
+    memoryEdits++; // an update running now starts over from this
+    await persist();
+    paintLog({ scroll: false });
+  }
+
+  // "What <name> remembers": the readable parts first (now, feelings, memories),
+  // spoilers folded away, and every technical control under More settings.
+  // Only fields the person changed are saved, so a background update that lands
+  // while this is open is kept.
+  let memoryEdits = 0;
   function openMemory() {
     const sm = normalizeSessionMemory(chat.session_memory, settings);
     chat.session_memory = sm;
     const ws = sm.world_state;
     const cm = sm.character_mind;
-    let draftBank = (sm.memory_bank ?? []).map((x) => ({ ...x }));
-    let bankFilter = "all";
-    let showArchived = false;
+    const added = [];             // memories written by hand here, newest first
+    const touched = new Map();    // memory id -> the fields changed here
+    const removed = new Set();    // memory ids deleted here
+    let showForgotten = false;
     const mem = chat.memory ?? { text: "", facts: "", auto: true };
     const live = liveChapters(chat);
     const folded = Math.min(mem.folded ?? 0, live.length);
-    const start = memoryWindowStart(chat);
-    const syncEvery = ledgerSyncEvery();
-    const repliesSince = countAssistantRepliesSince(chat, sm.last_synced_message_index);
     const anchorInfo = extractVoiceAnchor(bot);
     const anchorSlots = [0, 1, 2].map((i) => (bot.character_voice_anchor?.[i] ?? anchorInfo.lines[i] ?? ""));
     const initialAnchorJson = JSON.stringify(anchorSlots.map((s) => s.trim()));
+    const lessons = bot.lessons ?? [];
+    const name = esc(bot.name);
+    const you = esc(userName());
 
     const chapterHTML = (c, i) => `
       <details class="more chapter"${i >= folded ? " open" : ""}>
@@ -1578,155 +1660,111 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <label class="sr-only" for="ch-${c.id}">Chapter for messages ${c.from + 1} to ${c.to}</label>
         <textarea id="ch-${c.id}" data-chapter="${c.id}">${esc(c.text)}</textarea>
       </details>`;
+    const area = (id, label, value, placeholder, max) => `
+      <div class="field">
+        <label for="${id}">${label}</label>
+        <textarea id="${id}" rows="1" maxlength="${max}" placeholder="${placeholder}">${esc(value)}</textarea>
+      </div>`;
 
     const dlg = openDialog(`
       <form method="dialog" class="dialog-body memory-dialog">
-        <h2>Story Memory</h2>
-        <p class="hint">Keeps the current scene, ${esc(bot.name)}'s private feelings, and lasting facts sharp across long stories without losing character voice.</p>
-        <div class="ad-status-bar" id="mem-status"></div>
+        <h2>What ${name} remembers</h2>
+        <p class="hint">Fills in by itself as you chat. If something is wrong, change it here.</p>
+        <p class="hint" id="mem-status"></p>
 
-        <div class="ad-controls">
-          <label class="check"><input type="checkbox" id="ad-enabled" ${sm.anti_drift_enabled ? "checked" : ""}>
-            <span>Anti-Drift Memory Engine<small>Tracks live scene state, character mind, and atomic memories instead of drifting prose summaries.</small></span></label>
-          ${sliderHTML({
-            id: "ad-window", label: "Recent message window", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
-            value: sm.sliding_window_size, hint: "Recommended: 20–30 messages for large-context models like DeepSeek, 10–16 for small ones. Earlier turning points stay alive in the Memory Bank.",
-          })}
-          <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
-            <span>Scene Director <span class="count">optional</span><small>Runs a brief tactical pre-pass before each reply to keep pacing fresh, then discards it without saving.</small></span></label>
-          <div class="field">
-            <label class="field-label" for="ad-drift">Drift check</label>
-            <select id="ad-drift">
-              <option value="spotted" ${sm.drift_check === "spotted" ? "selected" : ""}>When drift is spotted (recommended)</option>
-              <option value="every4" ${sm.drift_check === "every4" ? "selected" : ""}>When spotted, and every 4 replies</option>
-              <option value="off" ${sm.drift_check === "off" ? "selected" : ""}>Off</option>
-            </select>
-            <p class="hint">After each reply, ${esc(bot.name)}'s typing and habits are compared with the start of this chat, for free. When they slip, one small extra request writes a specific correction for the next reply.</p>
-          </div>
-          <label class="check"><input type="checkbox" id="ad-explicit" ${sm.explicit_enabled ? "checked" : ""}>
-            <span>Explicit Scene Craft <span class="count">per-chat</span><small>Injects the Explicit Scene Architecture module for this chat only. Turning it off leaves your base prompt prefix untouched.</small></span></label>
+        <div class="mem-smart" id="mem-smart" ${sm.anti_drift_enabled ? "" : "hidden"}>
+          <section class="ad-section">
+            <h3>Right now</h3>
+            ${area("ws-era", "Where and when", ws.era_and_place, "The throne room, late at night", 220)}
+            ${area("ws-phys", "How everyone is", ws.physical_state, "Injuries, clothes, what they are holding", 260)}
+            ${area("ws-fric", "What's at stake", ws.active_friction, "The argument, danger or tension in this scene", 260)}
+            ${area("ws-threads", "Unfinished business", ws.open_threads, "Promises, debts, plans", 220)}
+          </section>
+
+          <section class="ad-section">
+            <h3>How ${name} feels about ${you}</h3>
+            <div class="field">
+              <label class="sr-only" for="cm-stance">How ${name} feels about ${you}</label>
+              <textarea id="cm-stance" rows="1" maxlength="220" placeholder="Trust, doubt, fondness, a grudge">${esc(cm.stance_toward_user)}</textarea>
+            </div>
+            <div id="mem-changes" class="mem-fields"></div>
+            <details class="more">
+              <summary>${name}'s secrets <span class="count">spoilers</span></summary>
+              <div class="mem-fields">
+                ${area("cm-agenda", `What ${name} wants but won't say`, cm.private_agenda, "Their private goal", 220)}
+                ${area("cm-anchors", `Moments ${name} can't forget`, cm.emotional_anchors, "The night at the bridge", 260)}
+                ${area("ws-know", "Who knows what", ws.knowledge_and_secrets, "Secrets, and who is hiding them", 280)}
+              </div>
+            </details>
+          </section>
+
+          <section class="ad-section">
+            <h3>Memories <span class="count" id="ad-bank-count"></span></h3>
+            <div class="ad-bank-list" id="ad-bank-list"></div>
+            <div class="ad-bank-add">
+              <input type="text" id="ad-add-text" aria-label="New memory" placeholder="Something ${name} should remember" maxlength="220">
+              <button type="button" class="btn btn-sm" id="ad-add-btn">Add</button>
+            </div>
+            <button type="button" class="link-btn" id="ad-bank-archived" aria-pressed="false" hidden></button>
+          </section>
         </div>
 
-        <section class="ad-section" id="ad-ledger-section" ${sm.anti_drift_enabled ? "" : "hidden"}>
-          <div class="ad-section-head">
-            <h3>Active Scene &amp; World</h3>
-            <span class="ad-token-badge" id="ad-ledger-tokens"></span>
+        ${lessons.length ? `<section class="ad-section" id="mem-lessons">
+          <h3>What you've corrected</h3>
+          <p class="hint">Followed in every chat with ${name}.${lessons.length > LESSONS_IN_PROMPT ? ` The latest ${LESSONS_IN_PROMPT} are used.` : ""}</p>
+          <div class="ad-bank-list">${[...lessons].reverse().map((x) => `<div class="ad-mem-row">
+            <p class="ad-mem-text">${esc(applyMacros(x.text, namesFor()))}</p>
+            <div class="ad-mem-acts"><button type="button" class="btn btn-sm btn-quiet" data-unlearn="${esc(x.id)}" aria-pressed="false">Forget</button></div></div>`).join("")}</div>
+        </section>` : ""}
+
+        <section class="ad-section" id="mem-legacy" ${sm.anti_drift_enabled ? "hidden" : ""}>
+          <h3>Written chapters</h3>
+          <p class="hint">Messages older than the newest ${KEEP_RECENT} are kept as short chapters.</p>
+          <div class="field">
+            <label for="mem-facts">Key facts</label>
+            <textarea id="mem-facts" placeholder="Names, promises, secrets, injuries, what people own…">${esc(mem.facts ?? "")}</textarea>
           </div>
-          <p class="hint">Auto-updates after Turn 2, on time skips, and every ${syncEvery} replies (${Math.min(repliesSince, syncEvery)}/${syncEvery} since msg ${sm.last_synced_message_index}${sm.updatedAt ? ` · synced ${timeAgo(sm.updatedAt)}` : ""}).</p>
-          <div class="ad-ledger-grid">
-            <div class="field">
-              <label for="ws-era">Era &amp; place</label>
-              <input type="text" id="ws-era" value="${esc(ws.era_and_place)}" placeholder="Year/era, exact room, time of day, who is physically present">
-            </div>
-            <div class="field">
-              <label for="ws-phys">Physical state</label>
-              <input type="text" id="ws-phys" value="${esc(ws.physical_state)}" placeholder="Injuries, fatigue, clothing changes, items held">
-            </div>
-            <div class="field">
-              <label for="ws-know">Knowledge &amp; secrets</label>
-              <textarea id="ws-know" rows="2" placeholder="Established facts, secrets and who knows or hides them">${esc(ws.knowledge_and_secrets)}</textarea>
-            </div>
-            <div class="field">
-              <label for="ws-fric">Active friction</label>
-              <textarea id="ws-fric" rows="2" placeholder="Unresolved tension, immediate stakes, unspoken leverage">${esc(ws.active_friction)}</textarea>
-            </div>
-            <div class="field">
-              <label for="ws-threads">Open threads &amp; promises</label>
-              <input type="text" id="ws-threads" value="${esc(ws.open_threads)}" placeholder="Unfulfilled oaths, looming deadlines, unresolved debts">
-            </div>
-            <div class="field">
-              <label for="ws-tics">Banned tics &amp; crutches <span class="count">semicolon separated</span></label>
-              <input type="text" id="ws-tics" value="${esc(ws.banned_tics.join("; "))}" placeholder="narrows eyes; smirks; sighs softly">
-            </div>
-            <div class="field ad-field-full">
-              <label for="ws-arc">Arc history</label>
-              <textarea id="ws-arc" rows="2" placeholder="1–2 terse lines of completed turning points from earlier arcs">${esc(sm.arc_history)}</textarea>
-            </div>
+          <div class="field">
+            <label for="mem-text">Story so far</label>
+            <textarea id="mem-text" placeholder="Older chapters are folded in here once a few have piled up.">${esc(mem.text ?? "")}</textarea>
           </div>
-
-          <details class="more ad-mind-box">
-            <summary>${esc(bot.name)}'s Private Mind <span class="count">${cm.stance_toward_user || cm.private_agenda ? "active" : "auto"}</span></summary>
-            <div class="ad-ledger-grid" style="margin-top:var(--s3)">
-              <div class="field">
-                <label for="cm-stance">Private stance toward ${esc(userName())}</label>
-                <textarea id="cm-stance" rows="2" placeholder="How ${esc(bot.name)} privately reads, trusts, suspects, or feels about ${esc(userName())} right now">${esc(cm.stance_toward_user)}</textarea>
-              </div>
-              <div class="field">
-                <label for="cm-agenda">Private agenda</label>
-                <textarea id="cm-agenda" rows="2" placeholder="What ${esc(bot.name)} wants next and won't say aloud">${esc(cm.private_agenda)}</textarea>
-              </div>
-              <div class="field ad-field-full">
-                <label for="cm-anchors">Emotional anchors &amp; scars</label>
-                <textarea id="cm-anchors" rows="2" placeholder="1–2 pivotal moments as ${esc(bot.name)} personally remembers and feels them">${esc(cm.emotional_anchors)}</textarea>
-              </div>
-            </div>
-          </details>
-
-          <details class="more ad-bank-box">
-            <summary>Memory Bank <span class="count" id="ad-bank-count"></span></summary>
-            <div class="ad-bank-wrap">
-              <p class="hint">Facts, events and promises from this story. Old facts are archived, not deleted, and rewinding a chat rewinds them too.</p>
-              <div class="ad-bank-toolbar">
-                <div class="chips" id="ad-bank-filters" role="group" aria-label="Filter memories">
-                  <button type="button" class="chip" data-bf="all" aria-pressed="true">All</button>
-                  <button type="button" class="chip" data-bf="fact" aria-pressed="false">Facts</button>
-                  <button type="button" class="chip" data-bf="event" aria-pressed="false">Events</button>
-                  <button type="button" class="chip" data-bf="promise" aria-pressed="false">Promises</button>
-                  <button type="button" class="chip" data-bf="insight" aria-pressed="false">Insights</button>
-                </div>
-                <label class="check ad-bank-arch-toggle"><input type="checkbox" id="ad-bank-archived"><span>Show superseded</span></label>
-              </div>
-              <div class="ad-bank-list" id="ad-bank-list"></div>
-              <div class="ad-bank-add">
-                <select id="ad-add-kind" aria-label="Memory type">
-                  <option value="fact">Fact</option>
-                  <option value="event">Event</option>
-                  <option value="promise">Promise</option>
-                  <option value="insight">Insight</option>
-                </select>
-                <input type="text" id="ad-add-text" placeholder="Pin a lasting fact, promise, event, or insight…" maxlength="220">
-                <button type="button" class="btn btn-sm" id="ad-add-btn">Add</button>
-              </div>
-            </div>
-          </details>
-
-          <details class="more ad-voice-box">
-            <summary>Voice Anchor for ${esc(bot.name)} <span class="count">Depth 3 · ${anchorInfo.source === "pinned" ? "pinned" : anchorInfo.source === "none" ? "empty" : `auto from ${anchorInfo.source}`}</span></summary>
-            <div class="form-grid" style="margin-top:var(--s3)">
-              <p class="hint">3 high-signal lines re-injected at Depth 3 on every turn so Turn 50 matches Turn 1. Editing saves to ${esc(bot.name)} (<a href="#/bot/${esc(bot.id)}">Character Editor</a>).</p>
-              <div class="field"><label for="va-0">Line 1 · Peak deflection or signature cadence</label><input type="text" id="va-0" value="${esc(anchorSlots[0])}" placeholder="Exact line showing how they dismiss, deflect, or command"></div>
-              <div class="field"><label for="va-1">Line 2 · Grounded physical beat</label><input type="text" id="va-1" value="${esc(anchorSlots[1])}" placeholder="*A terse physical mannerism showing tension without speeches*"></div>
-              <div class="field"><label for="va-2">Line 3 · Blunt line under pressure</label><input type="text" id="va-2" value="${esc(anchorSlots[2])}" placeholder="Unpolished line showing how they speak when pushed"></div>
-            </div>
-          </details>
+          <div class="field">
+            <span class="field-label">Chapters <span class="count">${live.length ? `${live.length} so far` : "none yet"}</span></span>
+            <div class="chapters">${live.length ? live.map(chapterHTML).reverse().join("") : `<p class="hint">The first chapter is written after ${memoryEvery() + KEEP_RECENT} messages, or press Update chapters.</p>`}</div>
+          </div>
+          <label class="check"><input type="checkbox" id="mem-auto" ${mem.auto !== false ? "checked" : ""}>
+            <span>Update chapters automatically<small>A chapter every ${memoryEvery()} messages.</small></span></label>
+          <div class="actions">
+            <button class="btn btn-sm btn-quiet" type="button" id="mem-now">Update chapters now</button>
+          </div>
         </section>
 
-        <details class="more" id="mem-legacy" ${sm.anti_drift_enabled ? "" : "open"}>
-          <summary>Classic Chapters &amp; Facts <span class="count">${sm.anti_drift_enabled ? "inactive while Anti-Drift is on" : `${live.length} chapter${live.length === 1 ? "" : "s"}`}</span></summary>
-          <div class="form-grid" style="margin-top:var(--s3)">
-            <p class="hint">Used only when Anti-Drift is turned off: messages beyond the newest ${KEEP_RECENT} become prose chapters folded into a running story.</p>
-            <div class="field">
-              <label for="mem-facts">Key facts</label>
-              <textarea id="mem-facts" placeholder="Names, promises, secrets, injuries, what people own…">${esc(mem.facts ?? "")}</textarea>
-            </div>
-            <div class="field">
-              <label for="mem-text">Story so far</label>
-              <textarea id="mem-text" placeholder="Older chapters are folded in here once a few have piled up.">${esc(mem.text ?? "")}</textarea>
-            </div>
-            <div class="field">
-              <span class="field-label">Chapters <span class="count">${live.length ? `${live.length} so far` : "none yet"}</span></span>
-              <div class="chapters">${live.length ? live.map(chapterHTML).reverse().join("") : `<p class="hint">The first chapter is written after ${memoryEvery() + KEEP_RECENT} messages, or press Update chapters.</p>`}</div>
-            </div>
-            <label class="check"><input type="checkbox" id="mem-auto" ${mem.auto !== false ? "checked" : ""}>
-              <span>Update chapters automatically<small>A chapter every ${memoryEvery()} messages when Anti-Drift is off.</small></span></label>
-            <div class="actions">
-              <button class="btn btn-sm btn-quiet" type="button" id="mem-now">Update chapters now</button>
+        <details class="more" id="mem-more">
+          <summary>More settings</summary>
+          <div class="mem-fields">
+            <label class="check"><input type="checkbox" id="ad-enabled" ${sm.anti_drift_enabled ? "checked" : ""}>
+              <span>Smart memory<small>Keeps the scene, feelings and memories above. Off: older messages become written chapters instead.</small></span></label>
+            ${sliderHTML({
+              id: "ad-window", label: "Recent messages sent in full", min: MIN_SLIDING_WINDOW, max: MAX_SLIDING_WINDOW, step: 1,
+              value: sm.sliding_window_size, hint: "20 to 30 suits most models, 10 to 16 small ones. Higher costs more per reply.",
+            })}
+            <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
+              <span>Scene Director<small>Plans the pacing before each reply. Uses one extra request per reply.</small></span></label>
+            <label class="check"><input type="checkbox" id="ad-explicit" ${sm.explicit_enabled ? "checked" : ""}>
+              <span>Explicit Scene Craft<small>Adds the explicit scene instructions to this chat only.</small></span></label>
+            <div id="mem-smart-more" class="mem-fields" ${sm.anti_drift_enabled ? "" : "hidden"}>
+              ${area("ws-arc", "Earlier in the story", sm.arc_history, "One or two lines on what is already over", 360)}
+              ${area("ws-tics", "Habits to avoid <span class=\"count\">separate with ;</span>", ws.banned_tics.join("; "), "narrows eyes; smirks; sighs softly", 600)}
+              <p class="hint">Lines that show how ${name} talks. They are sent with every reply and saved to ${name} for all chats.</p>
+              <div class="field"><label for="va-0">A typical line</label><input type="text" id="va-0" value="${esc(anchorSlots[0])}"></div>
+              <div class="field"><label for="va-1">A typical gesture</label><input type="text" id="va-1" value="${esc(anchorSlots[1])}"></div>
+              <div class="field"><label for="va-2">A line under pressure</label><input type="text" id="va-2" value="${esc(anchorSlots[2])}"></div>
             </div>
           </div>
         </details>
 
         <div class="dialog-actions">
-          <button class="btn btn-quiet push" type="button" id="ad-sync-now" ${sm.anti_drift_enabled ? "" : "hidden"}>Sync memory now</button>
+          <button class="btn btn-quiet push" type="button" id="ad-sync-now" ${sm.anti_drift_enabled ? "" : "hidden"}>Update now</button>
           <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
           <button class="btn btn-primary" value="ok">Save</button>
         </div>
@@ -1734,8 +1772,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       wide: true,
       onClose: async (v) => {
         if (v !== "ok") return;
-        const nextSm = readAntiDriftFields();
-        chat.session_memory = nextSm;
+        chat.session_memory = readMemoryFields();
+        memoryEdits++;
         for (const ta of $$("[data-chapter]", dlg)) {
           const c = (chat.chapters ?? []).find((x) => x.id === ta.dataset.chapter);
           if (c && ta.value.trim()) c.text = ta.value.trim();
@@ -1750,160 +1788,179 @@ export async function render(main, [botId, chatId, jumpTo]) {
           bot.character_voice_anchor = normalizeVoiceAnchor(editedAnchor);
           await bots.save(bot);
         }
+        const unlearn = new Set($$('[data-unlearn][aria-pressed="true"]', dlg).map((b) => b.dataset.unlearn));
+        if (unlearn.size) await bots.setLessons(bot, (bot.lessons ?? []).filter((x) => !unlearn.has(x.id)));
         await persist(); paintHeader();
         toast("Memory saved.", "ok");
       },
     });
 
-    function readAntiDriftFields() {
+    // Memories as they stand: the chat's own, plus what was changed here.
+    const bankNow = () => [
+      ...added,
+      ...(chat.session_memory?.memory_bank ?? []).filter((x) => !added.some((a) => a.id === x.id)),
+    ].filter((x) => !removed.has(x.id)).map((x) => ({ ...x, ...touched.get(x.id) }));
+
+    const FIELDS = ["ws-era", "ws-phys", "ws-know", "ws-fric", "ws-threads", "ws-tics", "ws-arc", "cm-stance", "cm-agenda", "cm-anchors"];
+    const opened = Object.fromEntries(FIELDS.map((id) => [id, $(`#${id}`, dlg).value]));
+
+    function readMemoryFields() {
+      const cur = normalizeSessionMemory(chat.session_memory, settings);
+      const val = (id, current) => {
+        const v = $(`#${id}`, dlg).value;
+        return v === opened[id] ? current : v.trim();
+      };
+      const w = cur.world_state, c = cur.character_mind;
       return normalizeSessionMemory({
-        ...chat.session_memory,
+        ...cur,
         anti_drift_enabled: $("#ad-enabled", dlg).checked,
         director_enabled: $("#ad-director", dlg).checked,
         explicit_enabled: $("#ad-explicit", dlg).checked,
-        drift_check: $("#ad-drift", dlg).value,
         sliding_window_size: clampWindowSize($("#ad-window", dlg).value),
-        arc_history: $("#ws-arc", dlg).value.trim(),
+        arc_history: val("ws-arc", cur.arc_history),
         world_state: {
-          era_and_place: $("#ws-era", dlg).value.trim(),
-          physical_state: $("#ws-phys", dlg).value.trim(),
-          knowledge_and_secrets: $("#ws-know", dlg).value.trim(),
-          active_friction: $("#ws-fric", dlg).value.trim(),
-          open_threads: $("#ws-threads", dlg).value.trim(),
-          banned_tics: parseBannedTics($("#ws-tics", dlg).value),
+          era_and_place: val("ws-era", w.era_and_place),
+          physical_state: val("ws-phys", w.physical_state),
+          knowledge_and_secrets: val("ws-know", w.knowledge_and_secrets),
+          active_friction: val("ws-fric", w.active_friction),
+          open_threads: val("ws-threads", w.open_threads),
+          banned_tics: parseBannedTics(val("ws-tics", w.banned_tics.join("; "))),
         },
         character_mind: {
-          stance_toward_user: $("#cm-stance", dlg).value.trim(),
-          private_agenda: $("#cm-agenda", dlg).value.trim(),
-          emotional_anchors: $("#cm-anchors", dlg).value.trim(),
+          stance_toward_user: val("cm-stance", c.stance_toward_user),
+          private_agenda: val("cm-agenda", c.private_agenda),
+          emotional_anchors: val("cm-anchors", c.emotional_anchors),
         },
-        memory_bank: draftBank,
+        memory_bank: bankNow(),
       }, settings);
     }
 
     function paintBank() {
-      const activeCount = draftBank.filter((m) => m.superseded_at_msg == null).length;
-      const archCount = draftBank.length - activeCount;
-      $("#ad-bank-count", dlg).textContent = `${activeCount} active${archCount ? ` · ${archCount} superseded` : ""}`;
-      const visible = draftBank.filter((m) => {
-        if (!showArchived && m.superseded_at_msg != null) return false;
-        if (bankFilter !== "all" && m.kind !== bankFilter) return false;
-        return true;
-      }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.superseded_at_msg != null) - (b.superseded_at_msg != null) || b.created_at_msg - a.created_at_msg);
-
+      const bank = bankNow();
+      const forgotten = bank.filter((x) => x.superseded_at_msg != null).length;
+      $("#ad-bank-count", dlg).textContent = bank.length - forgotten || "";
+      const toggle = $("#ad-bank-archived", dlg);
+      toggle.hidden = !forgotten;
+      toggle.textContent = showForgotten ? "Hide forgotten" : `Show forgotten (${forgotten})`;
+      toggle.setAttribute("aria-pressed", String(showForgotten));
+      const visible = bank.filter((x) => showForgotten || x.superseded_at_msg == null)
+        .sort((a, b) => (a.superseded_at_msg != null) - (b.superseded_at_msg != null) || (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.created_at_msg - a.created_at_msg);
       const listEl = $("#ad-bank-list", dlg);
-      if (!visible.length) {
-        listEl.innerHTML = `<p class="hint">No ${bankFilter === "all" ? "" : `${bankFilter} `}memories yet. They populate automatically as the story progresses, or add one below.</p>`;
-        return;
-      }
-      listEl.innerHTML = visible.map((m) => {
-        const archived = m.superseded_at_msg != null;
-        return `<div class="ad-mem-row${archived ? " is-superseded" : ""}${m.pinned ? " is-pinned" : ""}" data-mem-id="${esc(m.id)}">
-          <div class="ad-mem-main">
-            <div class="ad-mem-meta">
-              <span class="chip ad-mem-kind">${esc(m.kind)}</span>
-              ${m.era ? `<span class="hint">${esc(m.era)}</span>` : ""}
-              <span class="hint">msg ${m.created_at_msg}${archived ? ` → superseded @ ${m.superseded_at_msg}` : ""}</span>
-            </div>
-            <p class="ad-mem-text">${esc(m.text)}</p>
-          </div>
-          <div class="ad-mem-acts">
-            <button type="button" class="btn btn-sm btn-quiet" data-mem-act="pin" title="${m.pinned ? "Unpin" : "Pin so it is always recalled"}">${m.pinned ? "Pinned" : "Pin"}</button>
-            <button type="button" class="btn btn-sm btn-quiet" data-mem-act="toggle" title="${archived ? "Restore to active memory" : "Mark outdated / superseded"}">${archived ? "Restore" : "Archive"}</button>
-            <button type="button" class="icon-btn" data-mem-act="del" aria-label="Delete memory" title="Delete">${icon("x")}</button>
-          </div>
+      listEl.innerHTML = visible.length ? visible.map((x) => {
+        const gone = x.superseded_at_msg != null;
+        const act = (a, label, title) => `<button type="button" class="btn btn-sm btn-quiet" data-mem-act="${a}" title="${title}"${a === "pin" ? ` aria-pressed="${!!x.pinned}"` : ""}>${label}</button>`;
+        return `<div class="ad-mem-row${gone ? " is-superseded" : ""}${x.pinned && !gone ? " is-pinned" : ""}" data-mem-id="${esc(x.id)}">
+          ${gone ? `<p class="ad-mem-text">${esc(x.text)}</p>`
+            : `<textarea class="ad-mem-text" rows="1" maxlength="220" aria-label="Memory">${esc(x.text)}</textarea>`}
+          <div class="ad-mem-acts">${gone
+            ? act("restore", "Restore", "Remember this again") + act("del", "Delete", "Delete for good")
+            : act("pin", x.pinned ? "Pinned" : "Pin", x.pinned ? "Unpin" : "Always keep this in mind") + act("forget", "Forget", "Stop using this memory")}</div>
         </div>`;
-      }).join("");
+      }).join("") : `<p class="hint">Nothing yet. Memories appear as your story moves along.</p>`;
+      $$("textarea", listEl).forEach((ta) => autosize(ta));
     }
 
     function paintStatus() {
-      const draft = readAntiDriftFields();
-      const on = draft.anti_drift_enabled;
-      $("#ad-ledger-section", dlg).hidden = !on;
-      $("#ad-sync-now", dlg).hidden = !on;
-      const tok = estimateWorldStateTokens(draft, namesFor(), { applyMacrosFn: applyMacros });
-      const badge = $("#ad-ledger-tokens", dlg);
-      badge.textContent = `~${tok} / ${MAX_WORLD_STATE_TOKENS} tok`;
-      badge.classList.toggle("is-warn", tok >= MAX_WORLD_STATE_TOKENS - 24);
-      const sentCount = Math.min(chat.messages.length, draft.sliding_window_size);
-      const activeCount = activeMemories(draft).length;
-      const flags = `${draft.director_enabled ? " · Director ON" : ""}${draft.explicit_enabled ? " · Explicit Craft ON" : ""}`;
-      $("#mem-status", dlg).textContent = on
-        ? `Anti-Drift v2 active · Window ${sentCount}/${chat.messages.length} msgs · ` +
-          `Voice Anchor Depth 3 (${anchorInfo.lines.length} lines) · World Ledger (~${tok} tok) + Mind + ${activeCount} active memor${activeCount === 1 ? "y" : "ies"}` +
-          flags
-        : (chat.messages.length
-          ? `${start ? `Messages 1–${start} remembered through chapters/story. ` : ""}Latest ${chat.messages.length - start} sent word for word.${flags}`
-          : `Classic chapter memory mode.${flags}`);
+      const on = $("#ad-enabled", dlg).checked;
+      for (const id of ["mem-smart", "mem-smart-more", "ad-sync-now"]) $(`#${id}`, dlg).hidden = !on;
+      $("#mem-legacy", dlg).hidden = on;
+      const at = chat.session_memory?.updatedAt;
+      $("#mem-status", dlg).textContent = !on ? "" : at ? `Last updated ${timeAgo(at)}.` : "Not filled in yet. The first update comes after two replies.";
     }
 
-    $("#ad-bank-filters", dlg).addEventListener("click", (e) => {
-      const b = e.target.closest("[data-bf]");
+    // Struck through until Save, so a slip can be taken back.
+    $("#mem-lessons", dlg)?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-unlearn]");
       if (!b) return;
-      bankFilter = b.dataset.bf;
-      $$("[data-bf]", dlg).forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.bf === bankFilter)));
-      paintBank();
+      const off = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(off));
+      b.textContent = off ? "Restore" : "Forget";
+      b.closest(".ad-mem-row").classList.toggle("is-superseded", off);
     });
-    $("#ad-bank-archived", dlg).addEventListener("change", (e) => { showArchived = e.target.checked; paintBank(); });
+
+    function paintChanges() {
+      const list = heldChanges().slice(-6).reverse();
+      $("#mem-changes", dlg).innerHTML = list.length ? `<span class="field-label">What changed ${name}</span>
+        <div class="ad-bank-list">${list.map((c) => `<div class="ad-mem-row${c.kept ? " is-pinned" : ""}"><p class="ad-mem-text">${esc(c.text)}</p>
+          <div class="ad-mem-acts"><button type="button" class="btn btn-sm btn-quiet" data-why="${esc(c.id)}">${c.kept ? "Kept" : "See why"}</button></div></div>`).join("")}</div>` : "";
+    }
+    $("#mem-changes", dlg).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-why]");
+      if (!b) return;
+      openChange(b.dataset.why, { panel: dlg, onDecide: () => {
+        if (!dlg.open) return;
+        paintChanges();
+        // The feeling may have gone back with it: show that, unless it was edited here.
+        const field = $("#cm-stance", dlg);
+        if (field.value !== opened["cm-stance"]) return;
+        field.value = chat.session_memory.character_mind.stance_toward_user;
+        opened["cm-stance"] = field.value;
+        refit();
+      } });
+    });
+    paintChanges();
+
+    const touch = (id, change) => touched.set(id, { ...touched.get(id), ...change });
+    $("#ad-bank-archived", dlg).addEventListener("click", () => { showForgotten = !showForgotten; paintBank(); });
     $("#ad-bank-list", dlg).addEventListener("click", (e) => {
       const btn = e.target.closest("[data-mem-act]");
-      if (!btn) return;
-      const id = btn.closest("[data-mem-id]")?.dataset.memId;
-      const item = draftBank.find((x) => x.id === id);
+      const item = btn && bankNow().find((x) => x.id === btn.closest("[data-mem-id]").dataset.memId);
       if (!item) return;
       const act = btn.dataset.memAct;
-      if (act === "pin") item.pinned = !item.pinned;
-      else if (act === "toggle") item.superseded_at_msg = item.superseded_at_msg == null ? chat.messages.length : null;
-      else if (act === "del") draftBank = draftBank.filter((x) => x.id !== id);
+      if (act === "pin") touch(item.id, { pinned: !item.pinned });
+      // Forgotten as of the message that made it, so a rewind does not bring it back.
+      else if (act === "forget") touch(item.id, { superseded_at_msg: item.created_at_msg });
+      else if (act === "restore") touch(item.id, { superseded_at_msg: null, superseded_by: null });
+      else if (act === "del") removed.add(item.id);
       paintBank();
-      paintStatus();
+      // The buttons were redrawn: keep the keyboard in the list.
+      const row = $$("[data-mem-id]", dlg).find((el) => el.dataset.memId === item.id);
+      ($("[data-mem-act]", row ?? dlg) ?? $("#ad-add-text", dlg)).focus({ preventScroll: true });
+    });
+    $("#ad-bank-list", dlg).addEventListener("input", (e) => {
+      const id = e.target.closest("[data-mem-id]")?.dataset.memId;
+      const text = e.target.value.trim();
+      // Too short to be a memory (it would be dropped): keep the last good text.
+      if (id && text.length >= 6) touch(id, { text, entities: [] });
     });
     const addManualMemory = () => {
       const inp = $("#ad-add-text", dlg);
       const text = inp.value.trim();
       if (!text) return;
       const item = normalizeMemoryItem({
-        kind: $("#ad-add-kind", dlg).value,
-        text,
-        era: $("#ws-era", dlg).value.trim(),
-        importance: 4,
-        created_at_msg: chat.messages.length,
-        pinned: true,
+        kind: "fact", text, era: $("#ws-era", dlg).value.trim(), importance: 4,
+        created_at_msg: chat.messages.length, pinned: true,
       }, chat.messages.length);
-      if (item) {
-        draftBank.unshift(item);
-        inp.value = "";
-        paintBank();
-        paintStatus();
-      }
+      if (!item) { toast("Write a few more words, so it makes sense later."); return; }
+      added.unshift(item);
+      inp.value = "";
+      paintBank();
     };
     $("#ad-add-btn", dlg).addEventListener("click", addManualMemory);
     $("#ad-add-text", dlg).addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); addManualMemory(); }
     });
 
-    $$("textarea", dlg).forEach((ta) => autosize(ta));
-    wireSlider(dlg, "ad-window", paintStatus);
-    $("#ad-enabled", dlg).addEventListener("change", () => {
-      if (!$("#ad-enabled", dlg).checked) $("#mem-legacy", dlg).open = true;
-      paintStatus();
-    });
-    for (const sel of ["#ad-director", "#ad-explicit", "#ws-era", "#ws-phys", "#ws-know", "#ws-fric", "#ws-threads", "#ws-tics", "#ws-arc", "#cm-stance", "#cm-agenda", "#cm-anchors"]) {
-      $(sel, dlg).addEventListener("input", paintStatus);
-      $(sel, dlg).addEventListener("change", paintStatus);
-    }
+    // Text in a hidden or folded part has no height until it is shown.
+    const fits = $$("textarea", dlg).map((ta) => autosize(ta));
+    const refit = () => fits.forEach((fit) => fit());
+    $$("details", dlg).forEach((d) => d.addEventListener("toggle", refit));
+    wireSlider(dlg, "ad-window");
+    $("#ad-enabled", dlg).addEventListener("change", () => { paintStatus(); refit(); });
     paintBank();
     paintStatus();
 
     $("#ad-sync-now", dlg).addEventListener("click", async (e) => {
       const b = e.currentTarget;
-      chat.session_memory = readAntiDriftFields();
+      if (ledgerBusy) { toast("Memory is already updating."); return; }
+      chat.session_memory = readMemoryFields();
+      memoryEdits++;
       b.classList.add("is-loading");
       b.setAttribute("aria-busy", "true");
       const done = await syncLedger({ force: true });
       b.classList.remove("is-loading");
       b.removeAttribute("aria-busy");
-      if (done) { dlg.close("cancel"); openMemory(); }
+      if (done && dlg.open) { dlg.close("cancel"); openMemory(); }
     });
 
     $("#mem-now", dlg).addEventListener("click", async (e) => {
@@ -1914,60 +1971,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const done = await updateMemory({ all: true });
       b.classList.remove("is-loading");
       b.removeAttribute("aria-busy");
-      if (done) { dlg.close("cancel"); openMemory(); }
+      if (done && dlg.open) { dlg.close("cancel"); openMemory(); }
     });
-  }
-
-  // ---------- Drift check ----------
-  // After each reply, drift.js compares the character's habits now with their
-  // first replies in this chat, for free. Only when it notices drift (or every
-  // 4th reply, if the chat asks) does the model write a specific correction,
-  // which goes out once with that character's next reply.
-  let driftChecking = false;
-  async function checkDrift(m, speaker, s = settings) {
-    const sm = chat.session_memory;
-    if (driftChecking || !sm?.anti_drift_enabled || sm.drift_check === "off" || !speaker) return;
-    const si = m.swipeIndex ?? 0;
-    const textOf = (x) => {
-      const t = stripBond(currentText(x));
-      return isNoNarration() || isTextingMode() ? stripNarration(t, { unwrapQuotes: isTextingMode() }) : t;
-    };
-    const mine = chat.messages.slice(0, chat.messages.indexOf(m) + 1).filter((x) => spokeBy(x, speaker));
-    if (mine.length < 2) return;
-    const enough = mine.length >= BASELINE_REPLIES + RECENT_REPLIES;
-    const names = namesFor(speaker);
-    const spotted = spotDrift({
-      baseline: enough ? mine.slice(0, BASELINE_REPLIES).map(textOf) : [],
-      recent: mine.slice(-RECENT_REPLIES).map(textOf),
-      userTexts: chat.messages.filter((x) => x.role === "user").slice(-4).map((x) => stripBond(currentText(x))),
-      name: speaker.name,
-    });
-    const due = sm.drift_check === "every4" && mine.length >= 4 && mine.length % 4 === 0;
-    if (!spotted.flagged && !due) return;
-    driftChecking = true;
-    try {
-      const result = await driftCorrection({
-        bot: speaker, model: utilityModel(s), names,
-        core: characterCoreText(speaker),
-        voiceLines: extractVoiceAnchor(speaker).lines,
-        opening: enough ? mine.slice(0, BASELINE_REPLIES).map(textOf).join("\n\n") : "",
-        recent: transcript(chat.messages.slice(Math.max(0, chat.messages.indexOf(m) - 5), chat.messages.indexOf(m) + 1), nameOf, names),
-        signals: spotted.reasons,
-        texting: isTextingMode(),
-      });
-      if (gone()) return;
-      if (result.drifting) {
-        chat.session_memory = { ...chat.session_memory, drift_note: { text: result.correction, botId: speaker.id, at: now() } };
-        m.meta[si] = { ...m.meta[si], drift: { reasons: spotted.reasons, issues: result.issues, correction: result.correction, at: now() } };
-        await persist();
-        paintLog({ scroll: false });
-      }
-    } catch (err) {
-      // A background check: a failed one only means no correction this time.
-      console.warn("Drift check skipped:", err.message);
-    } finally {
-      driftChecking = false;
-    }
   }
 
   // ---------- Character check ----------
@@ -2611,6 +2616,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     return [
       { label: "Regenerate", hint: directionOf(m.meta?.[m.swipeIndex ?? 0]) ? "Another version, with the same direction" : "Another version, same instructions", onSelect: () => generate("swipe") },
       ...(directionOf(m.meta?.[m.swipeIndex ?? 0]) ? [{ label: "Regenerate without the direction", hint: "A plain new version", onSelect: () => generate("swipe", { keepDirection: false }) }] : []),
+      { label: `Not ${speakerOf(m).name}`, hint: "Say what is off and get a new version", onSelect: () => openNotThem(m) },
       "-",
       ...NUDGES.map((n) => ({ label: n.label, onSelect: () => generate("swipe", { note: n.note }) })),
       ...(versions && count > 1 ? [
@@ -2629,11 +2635,84 @@ export async function render(main, [botId, chatId, jumpTo]) {
     openMenu(e.currentTarget, regenItems(last, { versions: true }), { align: "end" });
   });
 
+  // ---------- "Not <name>" ----------
+  // You say what was off in a reply. What you say is kept on the character that
+  // wrote it and sent with every later reply, in every chat (see lessonsFor in
+  // prompt.js); the last reply is also written again. The old version stays a
+  // swipe back. No extra request is spent on working out the lesson.
+  const NOT_THEM = [
+    { label: "Too nice", lesson: "Never make {{char}} softer, kinder or more agreeable than the story has earned." },
+    { label: "Too harsh", lesson: "Never make {{char}} colder or crueler than the story has earned." },
+    { label: "Too open", lesson: "{{char}} does not explain their feelings outright. Let actions and what goes unsaid show them." },
+    { label: "Wrong voice", lesson: "Keep to {{char}}'s own way of talking, never a generic one and never {{user}}'s." },
+    { label: "Spoke for me", lesson: "Never write what {{user}} says, does, thinks or feels." },
+  ];
+  function openNotThem(m) {
+    const who = speakerOf(m);
+    const text = stripBond(currentText(m)).trim();
+    if (!who || !text || !botById.has(who.id)) return;
+    const isLast = chat.messages.at(-1) === m;
+    const name = esc(who.name);
+    const where = who.id === bot.id ? "" : ` in a chat with ${name}`; // Memory shows this chat's own bot
+    const dlg = openDialog(`<form method="dialog" class="dialog-body">
+      <h2>Not ${name}?</h2>
+      <fieldset class="field">
+        <legend class="field-label">What was off?</legend>
+        <div class="chips">${NOT_THEM.map((x, i) => `<button type="button" class="chip" data-off="${i}" aria-pressed="false">${x.label}</button>`).join("")}</div>
+      </fieldset>
+      <div class="field"><label for="not-text">In your own words <span class="count">optional</span></label>
+        <textarea id="not-text" rows="2" maxlength="${LESSON_MAX}" placeholder="e.g. ${name} would never apologise first"></textarea></div>
+      ${isLast ? `<label class="check"><input type="checkbox" id="not-keep" checked>
+        <span>Remember this<small>${name} follows it in every chat. Remove it any time under Memory${where}.</small></span></label>`
+        : `<p class="hint">${name} follows this in every chat from the next reply. Remove it any time under Memory${where}.</p>`}
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="ok" id="not-go">${isLast ? "Rewrite" : "Remember"}</button>
+      </div></form>`, {
+      onClose: async (v) => {
+        if (v !== "ok") return;
+        const said = picked();
+        if (said.length && (!isLast || $("#not-keep", dlg).checked)) await learn(who, said);
+        // A rejected reply is no longer an example of the style to aim for.
+        if (isLiked(m)) await bots.setLiked(who, who.liked.filter((e) => e.key !== likeKey(m)));
+        paintLog({ scroll: false });
+        if (!isLast || chat.messages.at(-1) !== m) return;
+        await generate("swipe", { correction: { said, rejected: text } });
+      },
+    });
+    const picked = () => [
+      ...$$('[data-off][aria-pressed="true"]', dlg).map((b) => NOT_THEM[b.dataset.off].lesson),
+      $("#not-text", dlg).value.replace(/\s+/g, " ").trim(),
+    ].filter(Boolean);
+    // An older reply is not rewritten, so there must be something to remember.
+    const sync = () => { $("#not-go", dlg).disabled = !isLast && !picked().length; };
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-off]");
+      if (!b) return;
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      sync();
+    });
+    $("#not-text", dlg).addEventListener("input", sync);
+    sync();
+  }
+  async function learn(who, said) {
+    const before = who.lessons ?? [];
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    // Said again: it moves to the newest place instead of standing twice.
+    const kept = before.filter((x) => !said.some((t) => same(t, x.text)));
+    await bots.setLessons(who, [...kept, ...said.map((text) => ({ id: uid(), text, at: now() }))].slice(-LESSONS_KEPT));
+    toast(`${who.name} will remember that.`, "ok", {
+      action: "Undo", onAction: async () => { await bots.setLessons(who, before); toast("Forgotten."); },
+    });
+  }
+
   // ---------- Liked replies ----------
   // Liking a reply saves a copy on the bot that wrote it. Its latest liked
   // replies, from any chat, go into the prompt as examples of the style you want.
   const LIKED_IN_PROMPT = 3;
   const LIKED_KEPT = 30;
+  const LESSONS_KEPT = 30;
+  const LESSON_MAX = 240;
   const likeKey = (m) => `${m.id}:${m.swipeIndex ?? 0}`;
   function isLiked(m) {
     const who = speakerOf(m);
@@ -3565,12 +3644,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
         { label: "Copy", onSelect: () => copyMessage(m) },
         { label: "Save to clipboard", hint: "Paste it into any chat later", onSelect: () => clipMessage(m) },
         { label: hasTr ? "Hide translation" : `Translate into ${myLanguage()}`, onSelect: () => (hasTr ? hideTranslation(m) : translateMessage(m)) },
+        ...(isBot ? [{ label: `Not ${speakerOf(m).name}`, hint: "Say what is off, so it does not happen again", disabled: busy, onSelect: () => openNotThem(m) }] : []),
         ...(isBot ? [{ label: "Check character", hint: "Does this stay true to the definition?", disabled: checking.has(m.id), onSelect: () => runCheck(m) }] : []),
         { label: "Branch from here", hint: "A new chat that continues from this message", disabled: busy, onSelect: () => branchFrom(i) },
         ...(i < chat.messages.length - 1 ? [{ label: "Rewind to here", hint: "Delete every message after this one", disabled: busy, onSelect: () => rewindTo(i) }] : []),
         "-",
         { label: "Delete message", danger: true, disabled: busy, onSelect: () => deleteMessage(m) },
       ], { align: "start" });
+    } else if (action === "not-them") {
+      if (!busy) openNotThem(m);
     } else if (action === "like") {
       await toggleLike(m);
     } else if (action === "pin") {
@@ -4206,7 +4288,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     ...(narrow.matches ? [
       { heading: "This story" },
       { label: "Model", hint: `${currentModel()}${chat.model ? " (this story)" : ""}`, onSelect: () => openModelMenu($("#more", main)) },
-      { label: "Memory", hint: hasWorldState(chat.session_memory) || chat.memory?.text || liveChapters(chat).length ? "Scene state, mind & memory bank" : "Empty so far", onSelect: openMemory },
+      { label: "Memory", hint: hasWorldState(chat.session_memory) || chat.memory?.text || liveChapters(chat).length ? `What ${bot.name} remembers` : "Empty so far", onSelect: openMemory },
       { label: "Scene tracker", hint: chat.scene?.text ? "Where everyone is right now" : "Off so far", onSelect: openScene },
     ] : []),
     { heading: "Keepsakes & Search" },

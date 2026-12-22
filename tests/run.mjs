@@ -253,6 +253,283 @@ await test("the Anti-Drift window moves in steps of ten, so its start stays put 
   assert(JSON.stringify(starts) === JSON.stringify([[0, 24], [0, 30], [0, 33], [10, 24], [10, 33], [20, 24]]), `starts: ${JSON.stringify(starts)}`);
 });
 
+await test("the memory panel edits, forgets and adds, and keeps what a background update brings", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Memory updates wait for `release`; chat replies come straight back.
+  let updates = 0, release = () => {}, held = Promise.resolve();
+  const hold = () => { held = new Promise((r) => { release = r; }); };
+  await page.route("**/api/chat", async (route) => {
+    const memory = route.request().postData().includes("Memory Engine for a long roleplay");
+    if (memory) { updates++; await held; }
+    const content = memory
+      ? "<world_state><era_and_place>The harbour, dawn</era_and_place></world_state><character_mind><stance_toward_user>Model view</stance_toward_user></character_mind><memory_ops></memory_ops>"
+      : "Speak.";
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 12 }, (_, i) => (i % 2
+      ? { id: `u${i}`, role: "user", content: "Hello.", at: Date.now() }
+      : { id: `a${i}`, role: "assistant", swipes: ["State your business."], swipeIndex: 0, meta: [{}], at: Date.now() }));
+    const item = (id, text) => ({ id, kind: "fact", text, importance: 3, created_at_msg: 4, superseded_at_msg: null });
+    await store.chats.save({ id: "mem-chat", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 12, world_state: { era_and_place: "The throne room", active_friction: "A cold war" },
+        character_mind: { stance_toward_user: "Suspicious" }, memory_bank: [item("m1", "They met at the bridge."), item("m2", "Morgan hates apples.")] } });
+  });
+  const saved = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("mem-chat")).session_memory);
+  await go(page, "#/chat/builtin-Morgan");
+
+  await page.click("#memory");
+  assert((await page.innerText("dialog[open] h2")).includes("Morgan remembers"), "title");
+  await page.fill("#cm-stance", "Starting to trust them");
+  await page.fill('[data-mem-id="m1"] textarea', "They met at the old bridge.");
+  await page.click('[data-mem-id="m2"] [data-mem-act="forget"]');
+  await page.fill("#ad-add-text", "Morgan owes them a favour.");
+  await page.press("#ad-add-text", "Enter");
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  let sm = await saved();
+  const active = sm.memory_bank.filter((x) => x.superseded_at_msg == null).map((x) => x.text).sort().join("|");
+  assert(active === "Morgan owes them a favour.|They met at the old bridge.", `active memories: ${active}`);
+  assert(sm.character_mind.stance_toward_user === "Starting to trust them", `stance: ${sm.character_mind.stance_toward_user}`);
+  assert(sm.world_state.active_friction === "A cold war", "an untouched field changed");
+
+  // The button ignores the pointer while an update runs; the phone menu and Ctrl+K do not.
+  const openWhileBusy = () => page.evaluate(() => document.querySelector("#memory").click());
+
+  // An update that lands while the panel is open is kept; the edited field wins.
+  const sendUntilUpdate = async () => {
+    const before = updates;
+    hold();
+    for (let i = 0; i < 8 && updates === before; i++) { await page.fill("#input", "Go on."); await page.click("#send"); await page.waitForTimeout(500); }
+    assert(updates > before, "no background update started");
+  };
+  await sendUntilUpdate();
+  await openWhileBusy();
+  await page.fill("#cm-stance", "Mine, while open");
+  release();
+  await page.waitForTimeout(600);
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  sm = await saved();
+  assert(sm.world_state.era_and_place === "The harbour, dawn", `update lost: ${sm.world_state.era_and_place}`);
+  assert(sm.character_mind.stance_toward_user === "Mine, while open", `edit lost: ${sm.character_mind.stance_toward_user}`);
+
+  // Saved while an update is still running: the update starts over from the edit.
+  await sendUntilUpdate();
+  await openWhileBusy();
+  await page.fill("#ws-threads", "Return the ring");
+  await page.click('dialog[open] button[value="ok"]');
+  const n = updates;
+  release();
+  await page.waitForTimeout(900);
+  sm = await saved();
+  assert(updates === n + 1, `updates after the edit: ${updates - n}`);
+  assert(sm.world_state.open_threads === "Return the ring", `edit overwritten: ${sm.world_state.open_threads}`);
+});
+
+await test("Not <name> rewrites the last reply, is followed in later replies, and can be taken back", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sent = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    if (!memory) sent.push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory ? "<world_state></world_state>" : `Version ${sent.length}.` }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const bot = await store.bots.get("builtin-Morgan");
+    await store.bots.setLiked(bot, [{ key: "a1:0", chatId: "not-chat", text: "Oh, thank you so much!", at: 1 }]);
+    await store.chats.save({ id: "not-chat", botId: bot.id, title: "Chat 1", model: "", createdAt: Date.now(), messages: [
+      { id: "a0", role: "assistant", swipes: ["Speak."], swipeIndex: 0, meta: [{ greeting: true }], at: Date.now() },
+      { id: "u0", role: "user", content: "A gift.", at: Date.now() },
+      { id: "a1", role: "assistant", swipes: ["Oh, thank you so much!"], swipeIndex: 0, meta: [{}], at: Date.now() }] });
+  });
+  const read = () => page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    return { bot: await store.bots.get("builtin-Morgan"), msg: (await store.chats.get("not-chat")).messages.find((x) => x.id === "a1") };
+  });
+  await go(page, "#/chat/builtin-Morgan");
+  const button = page.locator('[data-id="a1"] [data-action="not-them"]');
+  assert((await button.innerText()).trim() === "Not Morgan", "button label");
+  await button.click();
+  await page.click('dialog[open] [data-off="0"]');
+  await page.fill("#not-text", "Morgan never thanks anyone.");
+  await page.click("#not-go");
+  await page.waitForTimeout(800);
+  let { bot, msg } = await read();
+  assert(msg.swipes.join("|") === "Oh, thank you so much!|Version 1." && msg.swipeIndex === 1, `versions: ${JSON.stringify(msg.swipes)}`);
+  assert(bot.lessons.length === 2 && !bot.liked.length, `lessons ${bot.lessons.length}, liked ${bot.liked.length}`);
+  assert(sent.length === 1 && sent[0].includes("rejected your last version") && sent[0].includes("Oh, thank you so much!"), "the rewrite was not told what was rejected");
+
+  // The next reply follows the lessons, but no longer carries the rejected text.
+  await page.fill("#input", "And now?");
+  await page.click("#send");
+  await page.waitForTimeout(800);
+  assert(sent.length === 2 && sent[1].includes("Morgan never thanks anyone.") && sent[1].includes("Never make Morgan softer"), "lessons not sent");
+  assert(!sent[1].includes("Oh, thank you so much!") && !sent[1].includes("rejected your last version"), "the rejected version leaked into the next reply");
+
+  // Without "Remember this", only the rewrite is affected.
+  await page.locator('[data-action="not-them"]').click();
+  await page.fill("#not-text", "Just this once.");
+  await page.uncheck("#not-keep");
+  await page.click("#not-go");
+  await page.waitForTimeout(800);
+  assert(sent[2].includes("Just this once.") && (await read()).bot.lessons.length === 2, "a one-off was remembered");
+
+  // An older reply is only remembered, never rewritten.
+  await page.locator('[data-id="a1"]').hover();
+  await page.click('[data-id="a1"] [data-action="msg-menu"]');
+  await page.getByRole("menuitem", { name: /^Not Morgan/ }).click();
+  assert(await page.isDisabled("#not-go"), "nothing to remember, yet the button works");
+  await page.click('dialog[open] [data-off="4"]');
+  await page.click("#not-go");
+  await page.waitForTimeout(500);
+  assert(sent.length === 3 && (await read()).bot.lessons.length === 3, "older reply");
+
+  await page.click("#memory");
+  await page.locator("#mem-lessons [data-unlearn]").first().click();
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(500);
+  ({ bot } = await read());
+  assert(bot.lessons.length === 2 && bot.lessons.some((x) => x.text === "Morgan never thanks anyone."), "take back");
+});
+
+await test("a change in the character names the message that caused it, and can be kept, undone or rewound", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  let report = '<change message="12">Morgan starts to trust them, because they gave the ring back.</change>', memoryAsks = [], replies = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    (memory ? memoryAsks : replies).push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory
+      ? `<character_mind><stance_toward_user>Trusts them a little</stance_toward_user></character_mind>${report}` : "Hm." }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 13 }, (_, i) => (i % 2
+      ? { id: `u${i}`, role: "user", content: i === 11 ? "Here is your ring." : "Hello.", at: Date.now() }
+      : { id: `a${i}`, role: "assistant", swipes: ["Hm."], swipeIndex: 0, meta: [{}], at: Date.now() }));
+    await store.chats.save({ id: "chg", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 9, world_state: { era_and_place: "Hall" }, character_mind: { stance_toward_user: "Suspicious" } } });
+  });
+  const mem = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("chg")).session_memory);
+  const update = async () => { await page.click("#memory"); await page.click("#ad-sync-now"); await page.waitForTimeout(700); await page.click('dialog[open] button[value="cancel"]'); await page.waitForTimeout(400); };
+  await go(page, "#/chat/builtin-Morgan");
+
+  // A change that names no real message is not recorded.
+  report = '<change message="99">Morgan is suddenly in love.</change>';
+  await update();
+  assert(!(await mem()).changes.length, "a change without a cause was recorded");
+  await page.evaluate(async () => { const s = await import("/js/store.js"); const c = await s.chats.get("chg"); c.session_memory.character_mind.stance_toward_user = "Suspicious"; await s.chats.save(c); });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(600);
+
+  report = '<change message="12">Morgan starts to trust them, because they gave the ring back.</change>';
+  await update();
+  assert(memoryAsks.at(-1).includes("#12 ") && memoryAsks.at(-1).includes("Here is your ring."), "messages are not numbered");
+  await update(); // the same cause is not recorded twice
+  let sm = await mem();
+  assert(sm.changes.length === 1 && sm.changes[0].messageId === "u11" && sm.changes[0].from === "Suspicious", `changes: ${JSON.stringify(sm.changes)}`);
+  assert(await page.locator('[data-id="u11"] + .change-mark').count() === 1, "no mark under the message");
+  assert(!(await page.locator("#toasts").innerText()).includes("changed Morgan"), "a pop-up covers the composer");
+
+  await page.click("[data-change]");
+  assert((await page.innerText("dialog[open]")).includes("Here is your ring."), "the cause is not quoted");
+  await page.click("#chg-keep");
+  await page.waitForTimeout(300);
+  await page.fill("#input", "Well?");
+  await page.click("#send");
+  await page.waitForTimeout(700);
+  assert((await mem()).changes[0].kept && replies.at(-1).includes("The story has changed Morgan"), "a kept change is not sent");
+
+  await page.click("[data-change]");
+  await page.click("#chg-no");
+  await page.waitForTimeout(300);
+  sm = await mem();
+  assert(sm.changes[0].rejected && sm.character_mind.stance_toward_user === "Suspicious", `undo: ${sm.character_mind.stance_toward_user}`);
+  assert(await page.locator("[data-change]").count() === 0, "an undone change still shows");
+  await page.fill("#input", "And?");
+  await page.click("#send");
+  await page.waitForTimeout(700);
+  assert(replies.at(-1).includes("These are not true of Morgan"), "the undone change is not ruled out");
+
+  const cut = await page.evaluate(async () => {
+    const { trimMemory } = await import("/js/memory.js");
+    const messages = Array.from({ length: 14 }, (_, i) => ({ id: `m${i + 1}` }));
+    const chat = { messages, session_memory: { last_synced_message_index: 14, character_mind: { stance_toward_user: "B" }, memory_bank: [], changes: [{ id: "c", text: "x", from: "A", to: "B", messageId: "m12", version: 0, at_msg: 12 }] } };
+    return [11, 12].map((n) => { const s = trimMemory(chat, n).session_memory; return `${s.changes.length}${s.character_mind.stance_toward_user}`; }).join();
+  });
+  assert(cut === "0A,1B", `rewind: ${cut}`);
+});
+
+await test("the Dossier tells how a character changed in story order, once per change, and links to the message", async (page) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    const messages = Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, role: "user", content: `Line ${i}`, at: 1e12 + i }));
+    const change = (n, more = {}) => ({ id: `c${n}`, text: `Change ${n}`, from: `Felt ${n}`, to: `Felt ${n + 1}`, messageId: `m${n}`, version: 0, at_msg: n + 1, ...more });
+    const save = (id, title, createdAt, changes) => store.chats.save({ id, title, createdAt, botId: "builtin-Morgan", messages, session_memory: { character_mind: { stance_toward_user: "Felt last" }, changes } });
+    await save("one", "First story", 1, [9, 1, 2, 3, 4, 5, 6, 7].map((n) => change(n)).concat(change(8, { rejected: true }), change(10, { messageId: "gone" })));
+    await save("two", "Its branch", 2, [change(1), change(2), change(12)]);
+  });
+  await go(page, "#/scrapbook/builtin-Morgan");
+  const seen = () => page.locator("#scrap-changes .arc-text:visible").allInnerTexts();
+  let texts = (await seen()).sort().join();
+  assert(texts === [12, 3, 4, 5, 6, 7, 9].map((n) => `Change ${n}`).sort().join(), `shown: ${texts}`);
+  await page.click('[data-expand="arc"]');
+  const first = page.locator(".arc", { hasText: "First story" });
+  texts = (await first.locator(".arc-text").allInnerTexts()).join();
+  assert(texts === [1, 2, 3, 4, 5, 6, 7, 9].map((n) => `Change ${n}`).join(), `order: ${texts}`);
+  assert((await first.innerText()).includes("Felt 1") && (await first.innerText()).includes("Felt last"), "first and last feeling");
+  await first.locator("a", { hasText: "Open in story" }).last().click();
+  await page.waitForTimeout(900);
+  assert(await page.locator('[data-id="m9"] + .change-mark').isVisible(), "the link does not reach the message");
+});
+
+await test("a long memory update sends the newest messages, and other speakers never get this character's mind", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const asks = [], replies = [];
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const memory = body.includes("Memory Engine for a long roleplay");
+    (memory ? asks : replies).push(body);
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: memory ? "<memory_ops></memory_ops>" : "Hm." }, finish_reason: "stop" }] }) });
+  });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    const messages = Array.from({ length: 40 }, (_, i) => ({ id: `m${i}`, role: i % 2 ? "user" : "assistant", at: Date.now(),
+      ...(i % 2 ? { content: `MARK${i}. ${"word ".repeat(150)}` } : { swipes: [`MARK${i}. ${"word ".repeat(150)}`], swipeIndex: 0, meta: [{}] }) }));
+    await store.chats.save({ id: "long", botId: "builtin-Morgan", castIds: ["builtin-Rimuru"], title: "Long", model: "", createdAt: Date.now(), messages,
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 40, character_mind: { private_agenda: "SECRETPLAN" },
+        changes: [{ id: "c", text: "BIGCHANGE", from: "a", to: "b", messageId: "m39", version: 0, at_msg: 40 }] } });
+  });
+  await go(page, "#/chat/builtin-Morgan");
+  await page.click("#memory");
+  await page.click("#ad-sync-now");
+  await page.waitForTimeout(700);
+  assert(asks[0].includes("MARK39.") && !asks[0].includes("MARK0."), "the newest messages were cut");
+  await page.click('dialog[open] button[value="cancel"]');
+  for (const name of ["Rimuru", "Morgan"]) { await page.fill("#input", `${name}, answer me.`); await page.click("#send"); await page.waitForTimeout(800); }
+  assert(replies.length === 2, `replies: ${replies.length}`);
+  assert(!/SECRETPLAN|BIGCHANGE/.test(replies[0]), "another speaker was sent her mind");
+  assert(/SECRETPLAN/.test(replies[1]) && /BIGCHANGE/.test(replies[1]), "she was not sent her own mind");
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");
@@ -293,24 +570,7 @@ await test("Chat mode tells the model to type in the character's own style, and 
   assert(r.chat && !r.story, `chat: ${r.chat}, story: ${r.story}`);
 });
 
-await test("the drift check spots a character slipping out of their own typing, and leaves a steady one alone", async (page) => {
-  await open(page);
-  const r = await page.evaluate(async () => {
-    const { spotDrift } = await import("/js/drift.js");
-    const baseline = ["lmaooo okay okay. you really thought you could sneak past me?? cute", "babe. BABE. the camp is literally on fire", "sooo... we doing this or what"];
-    const user = ["I understand. Thank you for waiting for me.", "I will meet you at the gate. Please be careful."];
-    return {
-      drifted: spotDrift({ baseline, recent: ["I understand. That makes sense, and I appreciate it.", "Of course. I will be there at eight."], userTexts: user, name: "Xavier" }),
-      steady: spotDrift({ baseline, recent: ["nah nah you dont get it. its FINE. probably", "ok but like... why is the lake glowing"], userTexts: user, name: "Xavier" }),
-      flattery: spotDrift({ baseline, recent: ["ok fine", "youre absolutely right, my bad"], name: "Xavier" }),
-    };
-  });
-  assert(r.drifted.flagged && r.drifted.reasons.some((x) => x.includes("copying")), `drifted: ${JSON.stringify(r.drifted)}`);
-  assert(!r.steady.flagged, `steady: ${JSON.stringify(r.steady)}`);
-  assert(r.flattery.flagged, `flattery: ${JSON.stringify(r.flattery)}`);
-});
-
-await test("the character core and a drift correction go near the end of the prompt, only with Anti-Drift on", async (page) => {
+await test("the character core goes near the end of the prompt, only with Anti-Drift on", async (page) => {
   await open(page);
   const r = await page.evaluate(async () => {
     const { buildPrompt } = await import("/js/prompt.js");
@@ -323,24 +583,19 @@ await test("the character core and a drift correction go near the end of the pro
       { role: "assistant", content: "Morning." }, { role: "user", content: "Hi." },
       { role: "assistant", content: "What now." }, { role: "user", content: "Help me?" },
     ];
-    const driftNote = { text: "Morgan got eager to please; keep her dry and make them earn it.", botId: bot.id };
     const run = (on) => buildPrompt({
-      bot, persona: { name: "You" }, preset, settings, history, loreEntries: [], driftNote,
+      bot, persona: { name: "You" }, preset, settings, history, loreEntries: [],
       sessionMemory: normalizeSessionMemory({ anti_drift_enabled: on }, settings),
     }).messages;
     const on = run(true), off = run(false);
     const coreAt = on.findIndex((x) => x.content.includes("<character_core"));
     return {
       coreAt, total: on.length,
-      fixLast: on.at(-1).content.includes("<drift_correction") && on.at(-1).content.includes("eager to please"),
-      offClean: !JSON.stringify(off).includes("<character_core") && !JSON.stringify(off).includes("<drift_correction"),
-      defaultMode: normalizeSessionMemory({}, settings).drift_check,
+      offClean: !JSON.stringify(off).includes("<character_core"),
     };
   });
   assert(r.coreAt > 0 && r.coreAt >= r.total - 5, `core at ${r.coreAt} of ${r.total}`);
-  assert(r.fixLast, "the drift correction is not in the last message");
-  assert(r.offClean, "core or correction sent with Anti-Drift off");
-  assert(r.defaultMode === "spotted", `default drift check: ${r.defaultMode}`);
+  assert(r.offClean, "core sent with Anti-Drift off");
 });
 
 await test("lore secondary keywords follow SillyTavern's four rules, and /regex/ keywords work", async (page) => {

@@ -123,7 +123,7 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
 // psychological interpretation (<character_mind>) and non-destructive atomic
 // memory operations (<memory_ops>: ADD / SUPERSEDE) so long chats never lose
 // pivotal earlier events or collapse character psychology.
-export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, signal }) {
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, signal }) {
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const activeBank = activeMemories(sessionMemory).slice(-24);
@@ -131,9 +131,13 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     ? activeBank.map((m) => `[${m.id}] (${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
     : "(none yet)";
 
+  const changes = sessionMemory?.changes ?? [];
+  const known = changes.filter((c) => !c.rejected).slice(-6);
+  const undone = changes.filter((c) => c.rejected).slice(-6);
+
   const system =
     `You maintain the Dual-Stream Bi-Temporal Memory Engine for a long roleplay between ${names.user} and ${names.char}. ` +
-    "Output ONLY the three compact XML blocks below using concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
+    "Output ONLY the compact XML blocks below using concrete, telegraphic facts: NO prose storytelling, NO commentary, NO markdown fences. " +
     "Reply with ONLY this XML structure:\n" +
     "<world_state>\n" +
     "<era_and_place>Current year/era, exact room/location, time, who is physically present.</era_and_place>\n" +
@@ -155,6 +159,9 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     '<add kind="fact|event|promise|insight" importance="1-5" entities="comma,separated,names" era="short era">One crisp atomic sentence.</add>\n' +
     '<supersede id="existing_id" />\n' +
     "</memory_ops>\n" +
+    `<change message="12">One sentence: how ${names.char} is different now, and why.</change>\n` +
+    `<change> is optional and usually left out. Emit at most one, only when a message caused a LASTING shift in how ${names.char} feels, trusts or behaves, ` +
+    "not a passing mood. message is the # number of the one message that caused it. If you cannot name that message, leave <change> out. Never write # numbers anywhere else.\n" +
     "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
     "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.";
 
@@ -163,14 +170,17 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     prevMindXml ? `Previous character mind:\n${prevMindXml}` : "Previous character mind: (empty)",
     `Currently active atomic memories (use IDs for <supersede id="..." /> if outdated):\n${bankListing}`,
     detectedTics.length ? `Locally detected repetitive habits & rhetorical crutches to fold into <banned_tics>:\n- ${detectedTics.join("\n- ")}` : "",
-    `Recent messages to sync:\n\n${clip(lines, 12000)}`,
+    known.length ? `Changes already recorded (do not report again):\n${known.map((c) => `- ${c.text}`).join("\n")}` : "",
+    undone.length ? `${names.user} says these are NOT true of ${names.char}. Never report them again, and do not let the character mind reflect them:\n${undone.map((c) => `- ${c.text}`).join("\n")}` : "",
+    // Too long to send whole: the newest messages matter most.
+    `Recent messages to sync:\n\n${lines.length > 12000 ? `…${lines.slice(-12000)}` : lines}`,
   ].filter(Boolean).join("\n\n");
 
   const raw = await ask(
     [{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 680, temperature: 0.2, signal },
+    { bot, model, maxTokens: 760, temperature: 0.2, signal },
   );
-  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex });
+  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex, causeOf });
 }
 
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues
@@ -482,39 +492,7 @@ export async function checkCharacter({ bot, model = "", names, reply, context, w
   return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
 }
 
-// ---------- Drift monitor ----------
-// Called when drift.js notices a character's habits moving (or every 4th reply,
-// if the chat asks for that). Research on persona drift found that a short,
-// specific correction ("what slipped, what to do instead") holds a character
-// far better than repeating the whole persona, so this names the slip.
-export async function driftCorrection({
-  bot, model = "", names, core = "", voiceLines = [], opening = "", recent = "", signals = [], texting = false, signal,
-}) {
-  const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
-  const system =
-    `You watch a long roleplay for character drift: ${names.char} slowly turning into someone else. ` +
-    `Compare ${names.char}'s latest replies with who they are (the core, the definition, the voice lines) and with how they sounded at the start of this chat. ` +
-    `Drift means: their personality softening or hardening with no story reason, becoming agreeable or eager to please, losing their quirks, slang or typing habits, ` +
-    `copying ${names.user}'s writing style, sounding like a generic assistant or narrator, or forgetting their goals, values or limits. ` +
-    "A change the story clearly caused (a fight, a confession, being drunk or scared) is growth, not drift. The automatic signals can be wrong; judge for yourself. " +
-    (texting ? `This chat is in Chat (texting) mode: the way ${names.char} types is part of their voice. ` : "") +
-    'Answer with JSON only: {"drifting": true or false, "issues": [at most 3 short strings], ' +
-    `"correction": "2 to 4 sentences to the writer of ${names.char}'s next reply: name exactly what slipped and exactly what to do instead, with one short example of how ${names.char} would say or do it. Empty when not drifting."}`;
-  const user = [
-    core && `Character core:\n${applyMacros(core, names)}`,
-    `Character definition:\n${clip(definition, 5000)}`,
-    voiceLines.length && `Voice lines:\n${voiceLines.map((l) => `- ${applyMacros(l, names)}`).join("\n")}`,
-    opening && `How ${names.char} sounded at the start of this chat:\n${clip(opening, 2500)}`,
-    signals.length && `Automatic signals:\n${signals.map((s) => `- ${s}`).join("\n")}`,
-    `Latest turns:\n${clip(recent, 3500)}`,
-  ].filter(Boolean).join("\n\n");
-  const out = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 400, temperature: 0.2, signal }));
-  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter(Boolean).slice(0, 3);
-  const correction = typeof out?.correction === "string" ? sanitizeDashes(out.correction).trim() : "";
-  const drifting = out?.drifting === true && !!correction;
-  return { drifting, issues: drifting ? issues : [], correction: drifting ? correction : "" };
-}
-
+// ---------- Character Core ----------
 // Drafts the Character Core (who they are, in a few labelled lines) from the card.
 export async function draftCharacterCore({ bot, model = "", names, signal }) {
   const definition = applyMacros([

@@ -131,6 +131,15 @@ server-side storage of your key.
 - **Liked replies**: the heart under a reply saves it on the bot that wrote it. The bot's latest 3
   liked replies, from any chat, are sent as examples of the style, voice and length you want
   (never content to reuse). ⋯ → Liked replies lists and removes them.
+- **What changed them**: when a memory update finds a lasting change in the character, it must name the message
+  that caused it, and "This changed Morgan" shows under that message (no extra request). Open it to see the
+  message and the feeling before and after. Keep holds it for the whole chat; Not Morgan undoes it. Rewinding
+  past the message undoes it too. A change with no message behind it is never recorded.
+  The Dossier tells them as a timeline per story, from how the character felt at first to now.
+- **Not Morgan** (named after the character): under the last reply, say what was off (too nice, too harsh,
+  too open, wrong voice, spoke for me, or your own words) and it is written again; the old version stays a
+  swipe back. What you said is kept on the character and followed in every chat (the latest 12). Older
+  replies have it in the ⋯ menu. See and remove corrections under Memory. They are not part of exported cards.
 - **Phrases to avoid**: Settings → Phrases to avoid holds phrases models overuse (a starter list
   is included). Every request says never to use them; any that still appear are marked in the
   reply, and the "overused phrases" chip rewrites only those sentences as a new version (the old
@@ -222,7 +231,7 @@ server-side storage of your key.
   is a small caption, and "Read" shows under your message once it is answered.
 - **Dialogue only** (Chat narration: Hide): hides `p.act` paragraphs and actions outside quotes.
 - **Scrapbook per bot** (`#/scrapbook/<bot>`, views/scrapbook.js): gathers what chats already
-  store, with nothing new saved: days together, the bond chart (`bondPoints`, store.js, now shared
+  store, with nothing new saved: days together, how they changed, the bond chart (`bondPoints`, store.js, now shared
   with the chat), pinned moments, liked replies, hidden thoughts, journal entries and chapters, each
   linking back to its message.
 - **A look per bot**: `bot.look = { palette, season }`, chosen in the bot editor. `setBotLook`
@@ -246,8 +255,11 @@ server-side storage of your key.
   {type: "disabled"}` on its own API, `reasoning: {effort: "none"}` through OpenRouter. With thinking
   on, `max_tokens` gets headroom for the reasoning. A provider that answers 400 to the fields is
   sent plain requests for the session. Usage counts reasoning tokens and takes a cached-input price.
-- **Anti-Drift window**: the last 24 messages are sent word for word by default (6 to 60, in Settings → Memory
-  and per chat from the book button). The window moves forward ten messages at a time, so the start of the chat
+- **What they remember** (the book button in a chat): the scene right now, how the character feels about
+  you, and a list of memories to edit, pin or forget. Secrets are folded away as spoilers, and the technical
+  controls sit under More settings.
+- **Recent messages sent in full**: the last 24 messages are sent word for word by default (6 to 60, in
+  Settings → Memory and per chat under More settings). The window moves forward ten messages at a time, so the start of the chat
   part of the prompt stays the same for several turns and providers that cache repeated prompts can reuse it.
 - **Where instructions go** (`api.js`, Connection page): the prompt sends post-history instructions, scene, lore,
   bond and the Anti-Drift blocks as extra system messages inside the chat. DeepSeek's chat template moves every

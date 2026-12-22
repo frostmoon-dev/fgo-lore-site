@@ -226,6 +226,17 @@ export function trimMemory(chat, upTo) {
       });
     if (sm.memory_bank.length !== beforeLen || restored) sessionMemoryStale = true;
   }
+  // Changes whose message is cut away never happened: the feeling goes back too.
+  if (sm?.changes?.length) {
+    const left = new Set(chat.messages.slice(0, upTo).map((m) => m.id));
+    const undone = sm.changes.filter((c) => c.at_msg > upTo && !left.has(c.messageId));
+    if (undone.length) {
+      sm.changes = sm.changes.filter((c) => !undone.includes(c));
+      const first = undone.find((c) => !c.rejected);
+      if (first && sm.character_mind) sm.character_mind.stance_toward_user = first.from;
+      sessionMemoryStale = true;
+    }
+  }
   const changed = legacyChanged || sessionMemoryStale;
   if (!mem || !legacyChanged) return { chapters: live, memory: mem, session_memory: sm, changed, sessionMemoryStale };
   const folded = Math.min(mem.folded ?? 0, all.length);
@@ -287,31 +298,18 @@ export function defaultCharacterMind() {
   };
 }
 
-// Drift check (see drift.js): "spotted" asks the model for a correction only when
-// the free style check notices drift; "every4" also asks every 4th reply.
-export const DRIFT_CHECK_MODES = ["off", "spotted", "every4"];
-
-// A correction from the drift monitor, sent once with the next reply of that character.
-export function normalizeDriftNote(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const text = String(raw.text ?? "").replace(/\s+/g, " ").trim().slice(0, 700);
-  if (!text) return null;
-  return { text, botId: String(raw.botId ?? ""), at: Number(raw.at) || 0 };
-}
-
 export function defaultSessionMemory(settings = null) {
   return {
     anti_drift_enabled: settings?.memory?.antiDrift !== false,
     director_enabled: !!settings?.memory?.director,
     explicit_enabled: false,
-    drift_check: DRIFT_CHECK_MODES.includes(settings?.memory?.driftCheck) ? settings.memory.driftCheck : "spotted",
-    drift_note: null,
     sliding_window_size: clampWindowSize(settings?.memory?.windowSize ?? DEFAULT_SLIDING_WINDOW),
     last_synced_message_index: 0,
     arc_history: "",
     world_state: defaultWorldState(),
     character_mind: defaultCharacterMind(),
     memory_bank: [],
+    changes: [],
   };
 }
 
@@ -406,8 +404,6 @@ export function normalizeSessionMemory(raw, settings = null) {
     anti_drift_enabled: typeof raw.anti_drift_enabled === "boolean" ? raw.anti_drift_enabled : base.anti_drift_enabled,
     director_enabled: typeof raw.director_enabled === "boolean" ? raw.director_enabled : base.director_enabled,
     explicit_enabled: typeof raw.explicit_enabled === "boolean" ? raw.explicit_enabled : base.explicit_enabled,
-    drift_check: DRIFT_CHECK_MODES.includes(raw.drift_check) ? raw.drift_check : base.drift_check,
-    drift_note: normalizeDriftNote(raw.drift_note),
     sliding_window_size: clampWindowSize(raw.sliding_window_size ?? base.sliding_window_size),
     last_synced_message_index: Math.max(0, Math.floor(Number(raw.last_synced_message_index) || 0)),
     arc_history: str(raw.arc_history, 360),
@@ -425,8 +421,74 @@ export function normalizeSessionMemory(raw, settings = null) {
       emotional_anchors: str(cm.emotional_anchors, 260),
     },
     memory_bank: bank,
+    changes: (Array.isArray(raw.changes) ? raw.changes : []).map(normalizeChange).filter(Boolean).slice(-MAX_CHANGES),
     ...(raw.updatedAt ? { updatedAt: raw.updatedAt } : {}),
   };
+}
+
+// ---------- Character changes ----------
+// One lasting change in the character, tied to the message that caused it:
+// { id, text, from, to, messageId, version, at_msg, at, kept, rejected }.
+// from and to are how they felt about the user before and after. version is the
+// reply version that caused it: another version did not. No cause, no change.
+const MAX_CHANGES = 40;
+const oneLine = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+export function normalizeChange(raw) {
+  const text = oneLine(sanitizeDashes(String(raw?.text ?? "")), 240);
+  if (!text || !raw.messageId) return null;
+  return {
+    id: String(raw.id || `c${raw.messageId}_${Number(raw.version) || 0}`), text,
+    from: oneLine(raw.from, 220), to: oneLine(raw.to, 220),
+    messageId: String(raw.messageId), version: Number(raw.version) || 0,
+    at_msg: Math.max(0, Math.floor(Number(raw.at_msg) || 0)), at: Number(raw.at) || 0,
+    kept: !!raw.kept && !raw.rejected, rejected: !!raw.rejected,
+  };
+}
+
+/** Changes that still hold: not undone, and their message is there in the version that caused them. */
+export function standingChanges(sm, messages = []) {
+  const list = (sm?.changes ?? []).filter((c) => !c.rejected);
+  if (!list.length) return [];
+  const versions = new Map(messages.map((m) => [m.id, m.swipeIndex ?? 0]));
+  return list.filter((c) => versions.get(c.messageId) === c.version);
+}
+
+/** Reads the one <change message="12"> a memory update may report. causeOf(12) gives that message, or null. */
+export function parseChange(src, prev, next, causeOf) {
+  const m = /<change\b([^>]*)>([\s\S]*?)<\/change>/i.exec(src);
+  const from = prev.character_mind.stance_toward_user;
+  if (!m || !causeOf || !from) return null; // with no "before" there is nothing to change from
+  const cause = causeOf(Number(/\d+/.exec(m[1])?.[0]));
+  if (!cause || prev.changes.some((c) => c.messageId === cause.messageId && c.version === cause.version)) return null;
+  return normalizeChange({ ...cause, text: m[2], from, to: next.character_mind.stance_toward_user, at: Date.now() });
+}
+
+/** Keep, undo or restore a change. Undoing puts the feeling back too, unless it has moved on since. */
+export function applyChangeDecision(sm, id, { kept = false, rejected = false }) {
+  const c = sm.changes.find((x) => x.id === id);
+  if (!c) return sm;
+  const mind = { ...sm.character_mind };
+  if (rejected && !c.rejected && mind.stance_toward_user === c.to) mind.stance_toward_user = c.from;
+  if (!rejected && c.rejected && mind.stance_toward_user === c.from) mind.stance_toward_user = c.to;
+  return { ...sm, character_mind: mind, changes: sm.changes.map((x) => (x === c ? { ...c, kept: kept && !rejected, rejected } : x)) };
+}
+
+/** What a reply is told: kept changes and the newest others hold; undone ones never happened. */
+export function formatChangesXML(sm, messages = [], names = {}, { applyMacrosFn } = {}) {
+  const apply = (s) => xmlSafe(applyMacrosFn ? applyMacrosFn(s, names) : s);
+  const standing = standingChanges(sm, messages);
+  const recent = new Set([...standing.filter((c) => c.kept).slice(-5), ...standing.filter((c) => !c.kept).slice(-3)]);
+  const held = standing.filter((c) => recent.has(c));
+  const undone = (sm?.changes ?? []).filter((c) => c.rejected).slice(-3);
+  if (!held.length && !undone.length) return "";
+  const char = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
+  return [
+    `<character_changes character="${char}">`,
+    ...(held.length ? [`<rule>The story has changed ${char} in these ways. They hold; do not reset them.</rule>`, ...held.map((c) => `<line>${apply(c.text)}</line>`)] : []),
+    ...(undone.length ? [`<rule>These are not true of ${char}. Do not write ${char} this way:</rule>`, ...undone.map((c) => `<line>${apply(c.text)}</line>`)] : []),
+    `</character_changes>`,
+  ].join("\n");
 }
 
 export function activeMemories(sm) {
@@ -690,7 +752,7 @@ export function detectTimeSkip(text, currentEra = "") {
 }
 
 const xmlSafe = (s) => sanitizeDashes(String(s ?? ""))
-  .replace(/<\/?(?:voice_anchor|world_state|character_mind|recalled_memories|memory_ops|director_note|character_core|drift_correction|fix|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|open_threads|banned_tics|arc_history|stance_toward_user|private_agenda|emotional_anchors|goal|hidden|blocking|fresh_detail|line|rule|mem|add|supersede)\b[^>]*>/gi, "")
+  .replace(/<\/?(?:voice_anchor|world_state|character_mind|recalled_memories|memory_ops|director_note|character_core|character_changes|change|override_rule|era_and_place|physical_state|knowledge_and_secrets|active_friction|open_threads|banned_tics|arc_history|stance_toward_user|private_agenda|emotional_anchors|goal|hidden|blocking|fresh_detail|line|rule|mem|add|supersede)\b[^>]*>/gi, "")
   .trim();
 
 // ---------- Character Core (Depth 3, with the Voice Anchor) ----------
@@ -717,18 +779,6 @@ export function formatCharacterCoreXML(text, names = {}, { applyMacrosFn } = {})
     `<rule>This is who ${charAttr} is, from the first message to the last. Change only when the story gives a reason. When a scene pushes against a line here, ${charAttr} holds it.</rule>`,
     ...lines.map((l) => `<line>${l}</line>`),
     `</character_core>`,
-  ].join("\n");
-}
-
-export function formatDriftNoteXML(note, names = {}, { applyMacrosFn } = {}) {
-  const text = note?.text ? xmlSafe(applyMacrosFn ? applyMacrosFn(note.text, names) : note.text) : "";
-  if (!text) return "";
-  const charAttr = sanitizeDashes(String(names.char || "character")).replace(/["<>]/g, "");
-  return [
-    `<drift_correction character="${charAttr}">`,
-    `<rule>${charAttr}'s last replies drifted away from who they are. Correct course in this reply, smoothly, without mentioning it.</rule>`,
-    `<fix>${text}</fix>`,
-    `</drift_correction>`,
   ].join("\n");
 }
 
@@ -996,7 +1046,7 @@ export function detectStructuralSlop(assistantTexts = []) {
 
 // Parses a utility-model Dual-Stream State Ledger response (XML preferred, JSON fallback).
 // Applies non-destructive ADD / SUPERSEDE operations onto `memory_bank` cleanly.
-export function parseStateLedgerResponse(text, previous = defaultSessionMemory(), { atMessageIndex = null } = {}) {
+export function parseStateLedgerResponse(text, previous = defaultSessionMemory(), { atMessageIndex = null, causeOf = null } = {}) {
   const src = sanitizeDashes(String(text ?? "").replace(/```(?:xml|json)?/gi, "").trim());
   const prev = normalizeSessionMemory(previous);
   const msgIdx = Math.max(0, Math.floor(Number(atMessageIndex ?? prev.last_synced_message_index) || 0));
@@ -1076,7 +1126,7 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
   if (anyXml) {
     const nextEra = era !== null ? era : prev.world_state.era_and_place;
     const nextBank = applyMemoryOps(prev.memory_bank, opsXml, nextEra);
-    return normalizeSessionMemory({
+    const next = normalizeSessionMemory({
       ...prev,
       arc_history: arc !== null ? arc : prev.arc_history,
       world_state: {
@@ -1094,6 +1144,8 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
       },
       memory_bank: nextBank,
     });
+    const change = parseChange(src, prev, next, causeOf);
+    return change ? { ...next, changes: [...next.changes, change].slice(-MAX_CHANGES) } : next;
   }
 
   // Fallback: try JSON shape.
