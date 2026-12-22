@@ -5,7 +5,7 @@ import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
   formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
   formatRecalledMemoriesXML, formatDirectorNoteXML, detectStructuralSlop,
-  characterCoreText, formatCharacterCoreXML, formatDriftNoteXML,
+  characterCoreText, formatCharacterCoreXML,
   DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip, WINDOW_STEP,
 } from "./memory.js";
 export { DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip };
@@ -632,7 +632,7 @@ export function buildPrompt({
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
   texting = false, noNarration = false, choices = false, continuation = false,
-  sessionMemory = null, voiceAnchor = null, directorNote = null, driftNote = null,
+  sessionMemory = null, voiceAnchor = null, directorNote = null,
 }) {
   const asUser = mode === "impersonate";
   if (asUser) bond = null;
@@ -718,10 +718,6 @@ export function buildPrompt({
 
   const directorNoteXml = !asUser && directorNote
     ? formatDirectorNoteXML(directorNote, names, { applyMacrosFn: applyMacros })
-    : "";
-  // A one-off correction from the drift monitor (see drift.js), for this reply only.
-  const driftNoteXml = antiDrift && !asUser && driftNote
-    ? formatDriftNoteXML(driftNote, names, { applyMacrosFn: applyMacros })
     : "";
 
   // When Anti-Drift is enabled, never inject legacy prose summaries, chapters, or facts
@@ -839,7 +835,7 @@ export function buildPrompt({
   // of TRIM_STEP rather than one per turn, so the front of the request stays
   // the same for several turns. Always keep the latest message.
   const depth3Block = [characterCoreXml, voiceAnchorXml].filter(Boolean).join("\n\n");
-  const injectedLen = depth3Block.length + depth2Block.length + directorNoteXml.length + driftNoteXml.length;
+  const injectedLen = depth3Block.length + depth2Block.length + directorNoteXml.length;
   const budget = (preset?.gen?.contextTokens ?? settings.gen.contextTokens) * 4 - system.length - post.length - injectedLen;
   const total = clean.reduce((n, x) => n + x.content.length, 0);
   let start = 0;
@@ -858,7 +854,7 @@ export function buildPrompt({
   // Depth-based injection into the conversation window where LLM attention is strongest:
   //   Depth 3 -> <character_core> + <voice_anchor> (3 messages from end)
   //   Depth 2 -> <world_state> + <character_mind> + <recalled_memories> (2 messages from end)
-  //   Depth 0 -> instructions + <director_note> + <drift_correction> (bottom of prompt, right before generation)
+  //   Depth 0 -> instructions + <director_note> (bottom of prompt, right before generation)
   const conv = [...kept];
   if (antiDrift) {
     const baseLen = conv.length;
@@ -870,7 +866,7 @@ export function buildPrompt({
   }
 
   const messages = [{ role: "system", content: system }, ...conv];
-  const depth0 = [post, directorNoteXml, driftNoteXml].filter(Boolean).join("\n\n");
+  const depth0 = [post, directorNoteXml].filter(Boolean).join("\n\n");
   if (depth0) messages.push({ role: "system", content: depth0 });
 
   // Where the tokens go, one row per section, largest first.
@@ -885,7 +881,6 @@ export function buildPrompt({
     ...late.map((t) => section(t, "Other")),
     ...(afterChat ? [{ label: "Instructions after the chat", tokens: estimateTokens(afterChat) }] : []),
     ...(directorNoteXml ? [{ label: "Scene Director (Depth 0)", tokens: estimateTokens(directorNoteXml) }] : []),
-    ...(driftNoteXml ? [{ label: "Drift correction (Depth 0)", tokens: estimateTokens(driftNoteXml) }] : []),
     { label: antiDrift ? `Sliding window (${kept.length} msgs)` : `Chat messages (${kept.length})`, tokens: estimateTokens(kept.map((x) => x.content).join("")) },
   ].sort((a, b) => b.tokens - a.tokens);
 
@@ -905,7 +900,6 @@ export function buildPrompt({
       recalledMemoriesTokens: estimateTokens(recalledMemoriesXml),
       directorTokens: estimateTokens(directorNoteXml),
       characterCoreTokens: estimateTokens(characterCoreXml),
-      driftNoteTokens: estimateTokens(driftNoteXml),
       switchingBackToStory,
     },
   };

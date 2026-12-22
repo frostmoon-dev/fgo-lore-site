@@ -293,24 +293,7 @@ await test("Chat mode tells the model to type in the character's own style, and 
   assert(r.chat && !r.story, `chat: ${r.chat}, story: ${r.story}`);
 });
 
-await test("the drift check spots a character slipping out of their own typing, and leaves a steady one alone", async (page) => {
-  await open(page);
-  const r = await page.evaluate(async () => {
-    const { spotDrift } = await import("/js/drift.js");
-    const baseline = ["lmaooo okay okay. you really thought you could sneak past me?? cute", "babe. BABE. the camp is literally on fire", "sooo... we doing this or what"];
-    const user = ["I understand. Thank you for waiting for me.", "I will meet you at the gate. Please be careful."];
-    return {
-      drifted: spotDrift({ baseline, recent: ["I understand. That makes sense, and I appreciate it.", "Of course. I will be there at eight."], userTexts: user, name: "Xavier" }),
-      steady: spotDrift({ baseline, recent: ["nah nah you dont get it. its FINE. probably", "ok but like... why is the lake glowing"], userTexts: user, name: "Xavier" }),
-      flattery: spotDrift({ baseline, recent: ["ok fine", "youre absolutely right, my bad"], name: "Xavier" }),
-    };
-  });
-  assert(r.drifted.flagged && r.drifted.reasons.some((x) => x.includes("copying")), `drifted: ${JSON.stringify(r.drifted)}`);
-  assert(!r.steady.flagged, `steady: ${JSON.stringify(r.steady)}`);
-  assert(r.flattery.flagged, `flattery: ${JSON.stringify(r.flattery)}`);
-});
-
-await test("the character core and a drift correction go near the end of the prompt, only with Anti-Drift on", async (page) => {
+await test("the character core goes near the end of the prompt, only with Anti-Drift on", async (page) => {
   await open(page);
   const r = await page.evaluate(async () => {
     const { buildPrompt } = await import("/js/prompt.js");
@@ -323,24 +306,19 @@ await test("the character core and a drift correction go near the end of the pro
       { role: "assistant", content: "Morning." }, { role: "user", content: "Hi." },
       { role: "assistant", content: "What now." }, { role: "user", content: "Help me?" },
     ];
-    const driftNote = { text: "Morgan got eager to please; keep her dry and make them earn it.", botId: bot.id };
     const run = (on) => buildPrompt({
-      bot, persona: { name: "You" }, preset, settings, history, loreEntries: [], driftNote,
+      bot, persona: { name: "You" }, preset, settings, history, loreEntries: [],
       sessionMemory: normalizeSessionMemory({ anti_drift_enabled: on }, settings),
     }).messages;
     const on = run(true), off = run(false);
     const coreAt = on.findIndex((x) => x.content.includes("<character_core"));
     return {
       coreAt, total: on.length,
-      fixLast: on.at(-1).content.includes("<drift_correction") && on.at(-1).content.includes("eager to please"),
-      offClean: !JSON.stringify(off).includes("<character_core") && !JSON.stringify(off).includes("<drift_correction"),
-      defaultMode: normalizeSessionMemory({}, settings).drift_check,
+      offClean: !JSON.stringify(off).includes("<character_core"),
     };
   });
   assert(r.coreAt > 0 && r.coreAt >= r.total - 5, `core at ${r.coreAt} of ${r.total}`);
-  assert(r.fixLast, "the drift correction is not in the last message");
-  assert(r.offClean, "core or correction sent with Anti-Drift off");
-  assert(r.defaultMode === "spotted", `default drift check: ${r.defaultMode}`);
+  assert(r.offClean, "core sent with Anti-Drift off");
 });
 
 await test("lore secondary keywords follow SillyTavern's four rules, and /regex/ keywords work", async (page) => {

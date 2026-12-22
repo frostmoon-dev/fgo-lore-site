@@ -12,9 +12,8 @@ import {
 } from "../prompt.js";
 import {
   summarize, suggestLore, checkCharacter, transcript, suggestReplies, translate, updateScene, recap, storyFrom, nameChat,
-  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, driftCorrection,
+  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector,
 } from "../ai.js";
-import { spotDrift, BASELINE_REPLIES, RECENT_REPLIES } from "../drift.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
@@ -22,7 +21,6 @@ import {
   extractVoiceAnchor, normalizeVoiceAnchor, estimateWorldStateTokens, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, activeMemories, MEMORY_KINDS,
   DEFAULT_LEDGER_SYNC_EVERY, MIN_SLIDING_WINDOW, MAX_SLIDING_WINDOW, MAX_WORLD_STATE_TOKENS,
-  characterCoreText,
 } from "../memory.js";
 import { CHAT_FONTS, allThemes, getLook, setLook, setBotLook, validLook, fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews, paletteSwatchesHTML } from "../looks.js";
 import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSoundscape } from "../ambience.js";
@@ -895,8 +893,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       else info.push(`<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
     }
     if (meta.note) tech.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
-    if (meta.drift?.correction) tech.push(`<span class="chip" title="${esc(`${name} was drifting out of character. Correction sent with the next reply: ${meta.drift.correction}`)}">drift caught</span>`);
-    if (meta.driftFixed) tech.push(`<span class="chip" title="${esc(`Written with a drift correction: ${meta.driftFixed}`)}">course corrected</span>`);
     if (meta.varied?.length) tech.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
     const avoided = isBot && !streaming ? avoidedIn(stripBond(text), settings) : [];
     if (avoided.length) {
@@ -1189,9 +1185,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const hist = withSpeakers(chat.messages.slice(0, chat.messages.indexOf(target) + (kind === "continue" ? 1 : 0)));
     const sm = normalizeSessionMemory(chat.session_memory, freshSettings);
     chat.session_memory = sm;
-    // A drift correction waiting for this character is sent once, with this reply.
-    const driftNote = kind !== "continue" && sm.anti_drift_enabled && sm.drift_note
-      && (!sm.drift_note.botId || sm.drift_note.botId === speaker.id) ? sm.drift_note : null;
 
     // A continuation joins the cut-off text; add a space only where a new word starts.
     const join = (more) => base + (/\S$/.test(base) && /^[A-Z"“*]/.test(more) ? " " : "") + more;
@@ -1236,7 +1229,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const prompt = buildPrompt({
       bot: speaker, persona: persona(), preset, settings: freshSettings, loreEntries, history: hist,
       bond: withBond ? beforeBond : null,
-      ...memoryArgs(hist, freshSettings), directorNote, driftNote,
+      ...memoryArgs(hist, freshSettings), directorNote,
       continuation: continuation || kind === "continue",
       scene: chat.scene?.text ?? "", authorNote: chat.authorNote ?? "", note: fullNote, cast: group() ? others(speaker) : [],
       texting: textingOn, noNarration: noNarrationOn, choices: !!chat.choices,
@@ -1385,15 +1378,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       paintLog({ scroll: shouldStick });
     }
     if (ok) {
-      // Compare by content: the memory object is rebuilt while the prompt is made.
-      const waiting = chat.session_memory?.drift_note;
-      if (driftNote && waiting && waiting.at === driftNote.at && waiting.text === driftNote.text) {
-        chat.session_memory.drift_note = null;
-        target.meta[si] = { ...target.meta[si], driftFixed: driftNote.text };
-        await persist();
-        paintLog({ scroll: false });
-      }
-      if (kind !== "continue") checkDrift(target, speaker, freshSettings);
       if (freshSettings.check?.auto) runCheck(target, { quiet: true });
       if (chat.scene?.auto) refreshScene({ quiet: true });
       maybeRemember(freshSettings, { kind });
@@ -1594,15 +1578,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
           })}
           <label class="check"><input type="checkbox" id="ad-director" ${sm.director_enabled ? "checked" : ""}>
             <span>Scene Director <span class="count">optional</span><small>Runs a brief tactical pre-pass before each reply to keep pacing fresh, then discards it without saving.</small></span></label>
-          <div class="field">
-            <label class="field-label" for="ad-drift">Drift check</label>
-            <select id="ad-drift">
-              <option value="spotted" ${sm.drift_check === "spotted" ? "selected" : ""}>When drift is spotted (recommended)</option>
-              <option value="every4" ${sm.drift_check === "every4" ? "selected" : ""}>When spotted, and every 4 replies</option>
-              <option value="off" ${sm.drift_check === "off" ? "selected" : ""}>Off</option>
-            </select>
-            <p class="hint">After each reply, ${esc(bot.name)}'s typing and habits are compared with the start of this chat, for free. When they slip, one small extra request writes a specific correction for the next reply.</p>
-          </div>
           <label class="check"><input type="checkbox" id="ad-explicit" ${sm.explicit_enabled ? "checked" : ""}>
             <span>Explicit Scene Craft <span class="count">per-chat</span><small>Injects the Explicit Scene Architecture module for this chat only. Turning it off leaves your base prompt prefix untouched.</small></span></label>
         </div>
@@ -1761,7 +1736,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
         anti_drift_enabled: $("#ad-enabled", dlg).checked,
         director_enabled: $("#ad-director", dlg).checked,
         explicit_enabled: $("#ad-explicit", dlg).checked,
-        drift_check: $("#ad-drift", dlg).value,
         sliding_window_size: clampWindowSize($("#ad-window", dlg).value),
         arc_history: $("#ws-arc", dlg).value.trim(),
         world_state: {
@@ -1916,58 +1890,6 @@ export async function render(main, [botId, chatId, jumpTo]) {
       b.removeAttribute("aria-busy");
       if (done) { dlg.close("cancel"); openMemory(); }
     });
-  }
-
-  // ---------- Drift check ----------
-  // After each reply, drift.js compares the character's habits now with their
-  // first replies in this chat, for free. Only when it notices drift (or every
-  // 4th reply, if the chat asks) does the model write a specific correction,
-  // which goes out once with that character's next reply.
-  let driftChecking = false;
-  async function checkDrift(m, speaker, s = settings) {
-    const sm = chat.session_memory;
-    if (driftChecking || !sm?.anti_drift_enabled || sm.drift_check === "off" || !speaker) return;
-    const si = m.swipeIndex ?? 0;
-    const textOf = (x) => {
-      const t = stripBond(currentText(x));
-      return isNoNarration() || isTextingMode() ? stripNarration(t, { unwrapQuotes: isTextingMode() }) : t;
-    };
-    const mine = chat.messages.slice(0, chat.messages.indexOf(m) + 1).filter((x) => spokeBy(x, speaker));
-    if (mine.length < 2) return;
-    const enough = mine.length >= BASELINE_REPLIES + RECENT_REPLIES;
-    const names = namesFor(speaker);
-    const spotted = spotDrift({
-      baseline: enough ? mine.slice(0, BASELINE_REPLIES).map(textOf) : [],
-      recent: mine.slice(-RECENT_REPLIES).map(textOf),
-      userTexts: chat.messages.filter((x) => x.role === "user").slice(-4).map((x) => stripBond(currentText(x))),
-      name: speaker.name,
-    });
-    const due = sm.drift_check === "every4" && mine.length >= 4 && mine.length % 4 === 0;
-    if (!spotted.flagged && !due) return;
-    driftChecking = true;
-    try {
-      const result = await driftCorrection({
-        bot: speaker, model: utilityModel(s), names,
-        core: characterCoreText(speaker),
-        voiceLines: extractVoiceAnchor(speaker).lines,
-        opening: enough ? mine.slice(0, BASELINE_REPLIES).map(textOf).join("\n\n") : "",
-        recent: transcript(chat.messages.slice(Math.max(0, chat.messages.indexOf(m) - 5), chat.messages.indexOf(m) + 1), nameOf, names),
-        signals: spotted.reasons,
-        texting: isTextingMode(),
-      });
-      if (gone()) return;
-      if (result.drifting) {
-        chat.session_memory = { ...chat.session_memory, drift_note: { text: result.correction, botId: speaker.id, at: now() } };
-        m.meta[si] = { ...m.meta[si], drift: { reasons: spotted.reasons, issues: result.issues, correction: result.correction, at: now() } };
-        await persist();
-        paintLog({ scroll: false });
-      }
-    } catch (err) {
-      // A background check: a failed one only means no correction this time.
-      console.warn("Drift check skipped:", err.message);
-    } finally {
-      driftChecking = false;
-    }
   }
 
   // ---------- Character check ----------
