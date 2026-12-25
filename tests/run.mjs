@@ -530,6 +530,39 @@ await test("a long memory update sends the newest messages, and other speakers n
   assert(/SECRETPLAN/.test(replies[1]) && /BIGCHANGE/.test(replies[1]), "she was not sent her own mind");
 });
 
+await test("on a phone, a failed reply shows Try again and Connection settings, and Try again works", async (page) => {
+  const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const phone = await context.newPage();
+  try {
+    let fail = true;
+    await phone.route("**/api/chat", (route) => (fail
+      ? route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { message: "Bad key." } }) })
+      : route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: "I am back." }, finish_reason: "stop" }] }) })));
+    await open(phone);
+    await phone.evaluate(async () => {
+      const store = await import("/js/store.js");
+      await store.setMeta({ tourSeen: true });
+      await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+      await store.chats.save({ id: "err", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(),
+        messages: [{ id: "a0", role: "assistant", swipes: ["Hm."], swipeIndex: 0, meta: [{}], at: Date.now() }, { id: "u1", role: "user", content: "Hello.", at: Date.now() }] });
+    });
+    await go(phone, "#/chat/builtin-Morgan");
+    await phone.fill("#input", "Are you there?");
+    await phone.tap("#send");
+    await phone.waitForSelector(".msg-body.error");
+    const retry = phone.locator('[data-action="retry"]');
+    assert(await retry.isVisible(), "Try again is hidden");
+    assert(await phone.locator('.msg-foot a[href="#/connection"]').isVisible(), "Connection settings is hidden");
+    assert(!(await phone.locator('[data-id="u1"] .msg-tools').isVisible()), "an older message's tools should stay hidden");
+    fail = false;
+    await retry.tap();
+    await phone.waitForFunction(() => document.querySelector("#log-inner").innerText.includes("I am back."));
+    assert(await phone.locator(".msg-body.error").count() === 0, "the error stays after it worked");
+  } finally {
+    await context.close();
+  }
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");
