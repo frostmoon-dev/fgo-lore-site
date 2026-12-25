@@ -1561,6 +1561,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 /* Pulled left by half the space around an icon (36px button, 17px icon), so
    the first icon lines up with the message text above it. */
 .msg-foot { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; min-height: 36px; margin-top: var(--s3); margin-left: -8px; }
+/* The error notice has bordered buttons, so they line up with its text themselves. */
+.msg-body.error + .msg-foot { margin-left: 0; gap: var(--s2); }
 /* Kept in the tab order at opacity 0, so keyboard focus reveals them. */
 .msg-tools { display: flex; opacity: 0; transition: opacity var(--dur) var(--ease); }
 /* Resting tools stay at 3:1 or better (WCAG 1.4.11), just quieter than on hover. */
@@ -1568,12 +1570,13 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .msg:focus-within .msg-tools { opacity: 1; }
 @media (hover: hover) { .msg:hover .msg-tools { opacity: 1; } }
 /* Touch screens have no hover. Tools show on the latest reply and on the
-   message last tapped; the rest stay out of the way while reading. */
+   message last tapped; the rest stay out of the way while reading.
+   [data-id] leaves out the error notice: its buttons must always show. */
 @media (hover: none) {
   .msg-tools, .msg.is-last .msg-tools { opacity: 1; }
   .msg:not(.is-last):not(.tools-open):not(:focus-within) .msg-tools { display: none; }
   .msg:not(.is-last):not(.tools-open):not(:focus-within) .msg-foot { min-height: 0; }
-  .msg:not(.is-last):not(.tools-open):not(:focus-within) .msg-foot:not(:has(.swipes, .msg-meta, .branch-pill)) { display: none; }
+  .msg[data-id]:not(.is-last):not(.tools-open):not(:focus-within) .msg-foot:not(:has(.swipes, .msg-meta, .branch-pill)) { display: none; }
 }
 .msg-meta { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); min-width: 0; }
 .msg-meta .chip { white-space: nowrap; }
