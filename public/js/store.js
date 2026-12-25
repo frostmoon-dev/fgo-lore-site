@@ -772,21 +772,25 @@ export async function exportAll({ includeKeys = false } = {}) {
   };
 }
 
+export const isBackup = (data) => BACKUP_FORMATS.includes(data?.format);
+
 export async function importAll(data) {
-  if (!BACKUP_FORMATS.includes(data?.format)) throw new Error("This is not a backup file from this site.");
-  for (const [store, rows] of [["bots", data.bots], ["personas", data.personas], ["chats", data.chats], ["lore", data.lore]]) {
-    for (const row of rows ?? []) await db.put(store, row);
-  }
-  if (data.lorebooks?.length) await db.setKV("lorebooks", data.lorebooks);
-  if (data.settings) await db.setKV("settings", data.settings);
-  if (data.presets?.length) await db.setKV("presets", data.presets);
+  if (!isBackup(data)) throw new Error("This is not a backup file from this site.");
+  // One write for the whole file, so a restore that fails leaves the library as it was.
+  const rows = [];
+  const kv = (key, value) => rows.push(["kv", { key, value }]);
+  for (const store of ["bots", "personas", "chats", "lore"]) for (const row of data[store] ?? []) rows.push([store, row]);
+  if (data.lorebooks?.length) kv("lorebooks", data.lorebooks);
+  if (data.settings) kv("settings", data.settings);
+  if (data.presets?.length) kv("presets", data.presets);
   if (data.connections?.length) {
     const existing = await getConnections();
     const byId = new Map(existing.map((c) => [c.id, c]));
     // Keep a key already saved here if the backup was made without keys.
     for (const c of data.connections) byId.set(c.id, { ...c, apiKey: c.apiKey || byId.get(c.id)?.apiKey || "" });
-    await db.setKV("connections", [...byId.values()]);
+    kv("connections", [...byId.values()]);
   }
+  await db.putAll(rows);
   emit("all");
 }
 

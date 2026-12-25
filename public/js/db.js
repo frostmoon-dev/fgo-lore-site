@@ -18,9 +18,35 @@ function open() {
       }
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => { dbPromise = null; reject(req.error); }; // so the next try opens it again
   });
   return dbPromise;
+}
+
+/** A write the browser refused. `full` is true when it has run out of space. */
+export class StorageError extends Error {
+  constructor(cause) {
+    const full = cause?.name === "QuotaExceededError";
+    super(full ? "This browser's storage is full, so that wasn't saved." : "The browser couldn't save that.");
+    this.name = "StorageError";
+    this.full = full;
+    this.cause = cause;
+  }
+}
+
+// Resolves once the transaction has committed, not when the request succeeds:
+// a browser that is out of space can accept the request and refuse the commit.
+async function write(names, run) {
+  try {
+    const t = (await open()).transaction(names, "readwrite");
+    return await new Promise((resolve, reject) => {
+      t.onabort = () => reject(t.error);
+      let req;
+      // Rows already queued would still be saved, so a refusal part way undoes them all.
+      try { req = run(t); } catch (err) { reject(err); t.abort(); return; }
+      t.oncomplete = () => resolve(req?.result);
+    });
+  } catch (err) { throw new StorageError(err); }
 }
 
 function done(req) {
@@ -30,8 +56,8 @@ function done(req) {
   });
 }
 
-async function tx(store, mode = "readonly") {
-  return (await open()).transaction(store, mode).objectStore(store);
+async function tx(store) {
+  return (await open()).transaction(store, "readonly").objectStore(store);
 }
 
 const writeListeners = new Set();
@@ -42,7 +68,7 @@ export const db = {
   async all(store) { return done((await tx(store)).getAll()); },
   async get(store, id) { return done((await tx(store)).get(id)); },
   async put(store, value, { silent = false } = {}) {
-    await done((await tx(store, "readwrite")).put(value));
+    await write(store, (t) => t.objectStore(store).put(value));
     if (!silent) {
       const id = store === "kv" ? value?.key : value?.id;
       if (id != null) notifyWrite({ op: "put", store, id: String(id), value });
@@ -50,11 +76,20 @@ export const db = {
     return value;
   },
   async delete(store, id, { silent = false } = {}) {
-    const res = await done((await tx(store, "readwrite")).delete(id));
+    const res = await write(store, (t) => t.objectStore(store).delete(id));
     if (!silent && id != null) notifyWrite({ op: "delete", store, id: String(id) });
     return res;
   },
-  async clear(store) { return done((await tx(store, "readwrite")).clear()); },
+  /** Several [store, value] rows in one transaction: all of them are saved, or none. */
+  async putAll(rows) {
+    if (!rows.length) return;
+    await write([...new Set(rows.map(([store]) => store))], (t) => { for (const [store, value] of rows) t.objectStore(store).put(value); });
+    for (const [store, value] of rows) {
+      const id = store === "kv" ? value?.key : value?.id;
+      if (id != null) notifyWrite({ op: "put", store, id: String(id), value });
+    }
+  },
+  async clear(store) { return write(store, (t) => t.objectStore(store).clear()); },
   async byIndex(store, index, value) { return done((await tx(store)).index(index).getAll(value)); },
   async getKV(key, fallback) { return (await db.get("kv", key))?.value ?? fallback; },
   async setKV(key, value, opts) { return db.put("kv", { key, value }, opts); },

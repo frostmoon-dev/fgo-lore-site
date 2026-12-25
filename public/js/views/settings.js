@@ -1,10 +1,10 @@
-import { getSettings, saveSettings, exportAll, importAll, wipeAll, getUsage, clearUsage, dayKey, getMeta, markBackedUp, uid } from "../store.js";
+import { getSettings, saveSettings, exportAll, importAll, isBackup, wipeAll, getUsage, clearUsage, dayKey, getMeta, markBackedUp, uid } from "../store.js";
 import { usageChartHTML, wireUsageChart, shortNumber } from "../chart.js";
 import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
 import { rollNumber } from "../motion.js";
 import {
-  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, CORNERS, SURFACE_STYLES, PALETTES,
+  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, cornerChoices, SURFACE_STYLES, PALETTES,
   MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
   allThemes, getCustomThemes, saveCustomTheme, deleteCustomTheme, parseThemeJSON, exportCurrentThemeJSON, resetLooks,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
@@ -57,7 +57,6 @@ export async function render(main, [tabParam] = []) {
       <div class="page-head">
         <div>
           <h1>Settings</h1>
-          <p class="lead">How MoonPaper looks, behaves, and keeps your data.</p>
         </div>
         <div class="actions">
           <a class="btn" href="#/connection">API Connection</a>
@@ -66,15 +65,14 @@ export async function render(main, [tabParam] = []) {
       </div>
       <nav class="settings-jump ux-tabbar" role="tablist" aria-label="Settings categories">
         <button type="button" class="chip" role="tab" data-tab="appearance" aria-selected="true" aria-pressed="true">Appearance</button>
-        <button type="button" class="chip" role="tab" data-tab="chat" aria-selected="false" aria-pressed="false">Chat &amp; Memory</button>
-        <button type="button" class="chip" role="tab" data-tab="story" aria-selected="false" aria-pressed="false">Content &amp; Lang</button>
+        <button type="button" class="chip" role="tab" data-tab="chat" aria-selected="false" aria-pressed="false">Chat</button>
+        <button type="button" class="chip" role="tab" data-tab="story" aria-selected="false" aria-pressed="false">Story</button>
         <button type="button" class="chip" role="tab" data-tab="usage" aria-selected="false" aria-pressed="false">Usage</button>
-        <button type="button" class="chip" role="tab" data-tab="data" aria-selected="false" aria-pressed="false">Data &amp; App</button>
+        <button type="button" class="chip" role="tab" data-tab="data" aria-selected="false" aria-pressed="false">Data</button>
       </nav>
 
       <div class="card" id="set-appearance" data-panel="appearance">
-        <h2 class="card-title">Appearance</h2>
-        <p class="lead">Colours, fonts and layout. Changing one never changes the others.</p>
+        <h2 class="card-title">Theme and type</h2>
         <div class="form-grid">
           <fieldset class="field">
             <legend class="field-label">Mode</legend>
@@ -94,12 +92,12 @@ export async function render(main, [tabParam] = []) {
           </fieldset>
 
           <div class="field">
-            <label for="accent">Accent override <span class="count">optional</span></label>
+            <label for="accent">Link color</label>
             <div class="accent-row">
               <input type="color" id="accent" value="${isHex(getLook("accent")) ? getLook("accent") : "#c8a668"}" aria-describedby="accent-hint">
               <button class="btn btn-sm" type="button" id="accent-reset">Use theme's own</button>
             </div>
-            <p class="hint" id="accent-hint" aria-live="polite">Links, active states, and focus rings.</p>
+            <p class="hint" id="accent-hint" aria-live="polite"></p>
           </div>
 
           <div class="text-preview is-sticky-preview" aria-hidden="true">
@@ -117,7 +115,6 @@ export async function render(main, [tabParam] = []) {
                   <span class="field-live" id="head-font-val"></span>
                 </div>
                 ${fontPickerHTML("head-font", HEAD_FONTS, getLook("headFont"), { label: "Display font" })}
-                <p class="hint">Page titles and character names.</p>
               </div>
               <div class="field">
                 <div class="field-head">
@@ -125,7 +122,7 @@ export async function render(main, [tabParam] = []) {
                   <span class="field-live" id="chat-font-val"></span>
                 </div>
                 ${fontPickerHTML("chat-font", CHAT_FONTS, getLook("chatFont"), { label: "Chat and reading font" })}
-                <p class="hint">Messages and composer. Atkinson Clear is designed for low vision and tired eyes.</p>
+                <p class="hint">Atkinson Clear is designed for low vision and tired eyes.</p>
               </div>
               <div class="field">
                 <div class="field-head">
@@ -133,7 +130,6 @@ export async function render(main, [tabParam] = []) {
                   <span class="field-live" id="site-font-val"></span>
                 </div>
                 ${fontPickerHTML("site-font", SITE_FONTS, getLook("siteFont"), { label: "Site UI font" })}
-                <p class="hint">Menus, forms, labels, and buttons.</p>
               </div>
               <div class="form-row">
                 <fieldset class="field">
@@ -169,13 +165,12 @@ export async function render(main, [tabParam] = []) {
                 <fieldset class="field">
                   <legend class="field-label">Surface textures</legend>
                   ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
-                  <p class="hint">Ruled adds fine paper lines to the page; Faint softens them; Clean turns them off.</p>
                 </fieldset>
               </div>
               <div class="form-row">
                 <fieldset class="field" id="corners-field">
                   <legend class="field-label">Corners</legend>
-                  ${segmentedHTML("corners", CORNERS, getLook("corners"))}
+                  <div id="corners-host">${segmentedHTML("corners", cornerChoices(), getLook("corners"))}</div>
                 </fieldset>
                 <fieldset class="field">
                   <legend class="field-label">Avatar frame</legend>
@@ -186,7 +181,7 @@ export async function render(main, [tabParam] = []) {
                 <fieldset class="field">
                   <legend class="field-label">Reading width</legend>
                   ${segmentedHTML("measure", MEASURES, getPref("measure"))}
-                  <p class="hint">Width of the centered story column on larger screens.</p>
+                  <p class="hint">On larger screens. Compact keeps lines near 65 letters.</p>
                 </fieldset>
                 <fieldset class="field">
                   <legend class="field-label">Message spacing</legend>
@@ -212,12 +207,11 @@ export async function render(main, [tabParam] = []) {
 
           <label class="check">
             <input type="checkbox" id="sync-looks-set" ${settings.appearance?.syncLooks !== false ? "checked" : ""}>
-            <span>Sync appearance preferences across devices<small>Mirrors your color theme, imported custom themes, fonts, and layout choices into your synced library.</small></span>
+            <span>Use this look on all my devices<small>When you are signed in.</small></span>
           </label>
 
           <div class="field">
             <div class="actions"><button type="button" class="btn btn-sm" id="reset-looks">Reset to default look</button></div>
-            <p class="hint">Puts the color theme, accent, fonts, and layout back to Nightshade's defaults. Light or dark mode and your imported themes stay.</p>
           </div>
         </div>
       </div>
@@ -408,7 +402,7 @@ export async function render(main, [tabParam] = []) {
               <button class="btn" type="button" id="restore">Restore from backup</button>
               <button class="btn" type="button" id="persist" hidden>Protect from automatic cleanup</button>
             </div>
-            <p class="hint">Restoring merges into your library and replaces items with the same ID.</p>
+            <p class="hint">Restoring adds to your library and replaces items it already has. To free space, download a backup, then delete old stories or large pictures.</p>
           </div>
           <details class="more" id="set-danger">
             <summary>Danger zone <span class="count">Reset browser data</span></summary>
@@ -530,7 +524,7 @@ export async function render(main, [tabParam] = []) {
 
     const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Flat";
     const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Clean";
-    const corner = CORNERS.find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
+    const corner = cornerChoices().find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
     const sumSurf = $("#sum-surface", main);
     if (sumSurf) sumSurf.textContent = `${surfaceLabel} · ${tex} · ${corner}`;
 
@@ -550,10 +544,15 @@ export async function render(main, [tabParam] = []) {
     const own = isHex(getLook("accent"));
     $("#accent-reset", main).hidden = !own;
     const surface = getComputedStyle(document.documentElement).getPropertyValue("--surface").trim();
-    const weak = own && isHex(surface) && contrast(getLook("accent"), surface) < 3;
+    // Measured on the color in use: looks.js already moves a pick until it reads in each mode.
+    const probe = $("#accent-hint", main);
+    probe.style.color = "var(--accent)";
+    const used = `#${(getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+    probe.style.color = "";
+    const weak = own && isHex(surface) && isHex(used) && contrast(used, surface) < 3;
     $("#accent-hint", main).textContent = weak
-      ? "This colour is hard to see on the current background. Links and active states may be hard to spot."
-      : own ? "Custom accent override applied on top of any color theme." : "Links, active states, and focus rings. Leave unset to use the active theme's own accent.";
+      ? "This color is hard to see on the current background."
+      : own ? "Used in place of the theme's own." : "Using the theme's own.";
     $("#accent-hint", main).classList.toggle("error-text", weak);
   }
   const repaintSwatches = () => {
@@ -566,6 +565,10 @@ export async function render(main, [tabParam] = []) {
     const r = e.target.closest('input[name="palette"]');
     if (!r) return;
     setLook("palette", r.value);
+    // A season can bring its own corners and headings, so show what is on now.
+    $("#corners-host", main).innerHTML = segmentedHTML("corners", cornerChoices(), getLook("corners"));
+    setFontPickerValue(main, "head-font", getLook("headFont"));
+    paintSummaries();
     paintAbout();
     paintAccent();
     persistAppearanceSnapshot();
@@ -596,7 +599,7 @@ export async function render(main, [tabParam] = []) {
   $("#reset-looks", main).addEventListener("click", async () => {
     const ok = await confirmDialog({
       title: "Reset to the default look?",
-      body: "Color theme, accent, fonts, and layout go back to the defaults. Your characters and stories are not touched.",
+      body: "Color theme, link color, fonts and layout go back to Nightshade's. Light or dark mode, imported themes, characters and stories stay.",
       confirm: "Reset look",
     });
     if (!ok) return;
@@ -692,7 +695,7 @@ export async function render(main, [tabParam] = []) {
 
   $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintAccent(); persistAppearanceSnapshot(); });
   $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintAccent(); persistAppearanceSnapshot(); });
-  $$('input[name="corners"]', main).forEach((r) => r.addEventListener("change", () => { setLook("corners", r.value); paintSummaries(); persistAppearanceSnapshot(); }));
+  $("#corners-host", main).addEventListener("change", (e) => { setLook("corners", e.target.value); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "site-font", (v) => { setLook("siteFont", v); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "head-font", (v) => { setLook("headFont", v); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "chat-font", (v) => { setLook("chatFont", v); paintSummaries(); persistAppearanceSnapshot(); });
@@ -931,9 +934,13 @@ export async function render(main, [tabParam] = []) {
 
   $("#backup", main).addEventListener("click", async () => {
     const withKeys = $("#with-keys", main).checked;
-    const data = await exportAll({ includeKeys: withKeys });
-    download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, data);
-    await markBackedUp();
+    try {
+      download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportAll({ includeKeys: withKeys }));
+    } catch {
+      toast("The backup couldn't be made. Your stories are still here. Reload the page and try again.", "error");
+      return;
+    }
+    await markBackedUp().catch(() => {}); // the file is what matters; the date can wait
     paintLastBackup();
     toast(withKeys ? "Backup downloaded with API keys included. Keep the file private." : "Backup downloaded.", "ok");
   });
@@ -942,6 +949,7 @@ export async function render(main, [tabParam] = []) {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
+      if (!isBackup(data)) throw new Error("That file is not a MoonPaper backup. Pick the .json file you downloaded from here.");
       const ok = await confirmDialog({
         title: "Restore this backup?",
         body: `${data.bots?.length ?? 0} bots, ${data.chats?.length ?? 0} chats, ${data.personas?.length ?? 0} personas and ${data.lore?.length ?? 0} lore entries. Items with the same ID are replaced.`,
@@ -952,7 +960,9 @@ export async function render(main, [tabParam] = []) {
       toast("Backup restored.", "ok");
       paintUsage();
     } catch (err) {
-      toast(err instanceof SyntaxError ? "That file is not valid JSON." : err.message, "error");
+      toast(err instanceof SyntaxError ? "That file couldn't be read. It may be damaged, or not a backup."
+        : err.name === "StorageError" ? `Nothing was restored, and your library is unchanged. ${err.full ? "The backup is too big for the space this browser has left." : "Reload the page and try again."}`
+          : err.message, "error");
     }
   });
   $("#persist", main).addEventListener("click", async () => {

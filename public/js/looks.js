@@ -1,7 +1,7 @@
 // Decoupled appearance system: Color Themes (6 built-in + JSON custom themes),
 // Typography (display, reading, UI fonts), and Layout/Surface preferences.
-// Changing a Color Theme never alters fonts, corners, or reading layout;
-// changing a Font never alters colors.
+// Changing a Color Theme never alters a font, corner or layout the reader picked;
+// changing a Font never alters colors. Only the AHS seasons bring their own (defaultLook).
 
 import { readable, mixHex, spinHue, tone, lightness, TARGETS } from "./contrast.js";
 
@@ -213,147 +213,147 @@ export const PALETTES = [
   {
     key: "ahs-murder",
     label: "AHS · Murder House",
-    about: "American Horror Story: Murder House. Faded rose damask, oxblood and tarnished brass by day; black rubber and old blood by night. Damask wallpaper, double-ruled frames and a candlelit vignette.",
-    swatch: ["#ece3dc", "#3a1418", "#8a1f2c"],
-    dark: ["#130d0e", "#f2e4e2", "#f0a3ab"],
+    about: "Victorian mourning stationery. Rose-grey paper with an oxblood double rule; by night, aged mahogany, bone text and tarnished brass.",
+    swatch: ["#e6d6d1", "#3b1216", "#7a1a24"],
+    dark: ["#160d0b", "#e0cda6", "#7b2a2f"],
     modes: {
       light: {
-        bg: "#ece3dc", surface: "#f6efe9", raised: "#fcf8f4",
-        ink: "#1c1214", narration: "#3d2a2c", muted: "#5e484a",
-        primary: "#3a1418", accent: "#8a1f2c", spark: "#6b4a12",
-        danger: "#a3242f", ok: "#2f6646",
+        bg: "#e6d6d1", surface: "#f1e6e1", raised: "#f9f2ee",
+        ink: "#1f1112", narration: "#3a2526", muted: "#5c4341",
+        primary: "#3b1216", accent: "#7a1a24", spark: "#513308",
+        danger: "#96202b", ok: "#285a3d",
       },
       dark: {
-        bg: "#130d0e", surface: "#1c1416", raised: "#241a1c",
-        ink: "#f2e4e2", narration: "#e0cccb", muted: "#c9b2b1",
-        primary: "#f0dcdc", accent: "#f0a3ab", spark: "#e2c286",
-        danger: "#ffa3ad", ok: "#93c9a8",
+        bg: "#160d0b", surface: "#201411", raised: "#2a1b17",
+        ink: "#f0e6d8", narration: "#dccfbe", muted: "#b9a794",
+        primary: "#f0e6d8", accent: "#e0cda6", spark: "#d3a761",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-coven",
     label: "AHS · Coven",
-    about: "American Horror Story: Coven. Bone white and black lace with Supreme's gold and a drop of voodoo crimson. Lace netting, a scalloped header hem and gilt inner frames.",
-    swatch: ["#efedea", "#121012", "#6e5210"],
-    dark: ["#0a090b", "#f5f2ec", "#e6c47c"],
+    about: "New Orleans in black and white. Ivory or obsidian with a razor-thin gilt line inside the frame, and lace only at the edge of the page.",
+    swatch: ["#f5f4ee", "#0d0c0e", "#5f4a14"],
+    dark: ["#08080a", "#d8c9a0", "#8a7440"],
     modes: {
       light: {
-        bg: "#efedea", surface: "#f8f7f4", raised: "#ffffff",
-        ink: "#121012", narration: "#343034", muted: "#57525a",
-        primary: "#121012", accent: "#6e5210", spark: "#7d1d36",
-        danger: "#9b2335", ok: "#2f6646",
+        bg: "#f5f4ee", surface: "#fcfbf7", raised: "#ffffff",
+        ink: "#0d0c0e", narration: "#2c292d", muted: "#55515a",
+        primary: "#0d0c0e", accent: "#5f4a14", spark: "#6b2033",
+        danger: "#96202f", ok: "#285a3d",
       },
       dark: {
-        bg: "#0a090b", surface: "#131115", raised: "#1b181d",
-        ink: "#f5f2ec", narration: "#ddd7cf", muted: "#c4bdb5",
-        primary: "#f5f2ec", accent: "#e6c47c", spark: "#f2a7b8",
-        danger: "#ffa3ae", ok: "#93c9a8",
+        bg: "#08080a", surface: "#111114", raised: "#19191d",
+        ink: "#f4f1e8", narration: "#dcd8ce", muted: "#b5b0a6",
+        primary: "#f4f1e8", accent: "#d8c9a0", spark: "#bfc4cc",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-freak",
     label: "AHS · Freak Show",
-    about: "American Horror Story: Freak Show. Big-top canvas, tent red and circus navy by day; a midway at night under marquee gold. Striped awnings, marquee bulbs and ticket-stub cards.",
-    swatch: ["#efe3c8", "#8c1a22", "#1f3a6b"],
-    dark: ["#140d0b", "#f7ead3", "#f2c45a"],
+    about: "A 1952 sideshow broadside. Yellowed newsprint, vermilion rules and Prussian blue ink, set in letterpress.",
+    swatch: ["#e8daae", "#1d3a52", "#8f2811"],
+    dark: ["#12100c", "#e6cf95", "#8f3a22"],
     modes: {
       light: {
-        bg: "#efe3c8", surface: "#f8efdb", raised: "#fdf8ec",
-        ink: "#1d1410", narration: "#3f2e24", muted: "#5f4b3c",
-        primary: "#8c1a22", accent: "#1f3a6b", spark: "#6e4c00",
-        danger: "#9b1f2a", ok: "#2f6646",
+        bg: "#e8daae", surface: "#f2e7c4", raised: "#faf2da",
+        ink: "#1b1512", narration: "#3a2c20", muted: "#58462f",
+        primary: "#1d3a52", accent: "#8f2811", spark: "#1b364d",
+        danger: "#8f1f22", ok: "#28553a",
       },
       dark: {
-        bg: "#140d0b", surface: "#1e1512", raised: "#271c18",
-        ink: "#f7ead3", narration: "#e6d5bc", muted: "#cdbb9f",
-        primary: "#ff9d8f", accent: "#f2c45a", spark: "#9ec5ff",
-        danger: "#ffa3a3", ok: "#93c9a8",
+        bg: "#12100c", surface: "#1c1812", raised: "#262119",
+        ink: "#f0e3c4", narration: "#dccdaa", muted: "#b8a684",
+        primary: "#f0e3c4", accent: "#e6cf95", spark: "#98b8cb",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-hotel",
     label: "AHS · Hotel",
-    about: "American Horror Story: Hotel. Jet black lobby, champagne and deco gold with a garnet stain. Art deco fan tiling, stepped double frames and a gilt hairline under the header.",
-    swatch: ["#efe8da", "#17130d", "#765510"],
-    dark: ["#0b0907", "#f4ead6", "#e4c070"],
+    about: "The Hotel Cortez, 1920s. Celadon and black by day, black marble by night, with brass rules, capital headings and stepped corners on dialogs.",
+    swatch: ["#dce3d8", "#10130f", "#63490c"],
+    dark: ["#0a0a09", "#d9b768", "#8c6d2c"],
     modes: {
       light: {
-        bg: "#efe8da", surface: "#f8f3e9", raised: "#fdfaf3",
-        ink: "#17130d", narration: "#3a3127", muted: "#5c5143",
-        primary: "#17130d", accent: "#765510", spark: "#85203a",
-        danger: "#9a2138", ok: "#2b6340",
+        bg: "#dce3d8", surface: "#ebf0e8", raised: "#f7f9f5",
+        ink: "#10130f", narration: "#2c322b", muted: "#4a5248",
+        primary: "#10130f", accent: "#63490c", spark: "#741e33",
+        danger: "#8f1f30", ok: "#22573a",
       },
       dark: {
-        bg: "#0b0907", surface: "#15110c", raised: "#1d1811",
-        ink: "#f4ead6", narration: "#e2d4bb", muted: "#c9b99c",
-        primary: "#f4ead6", accent: "#e4c070", spark: "#f3a3b6",
-        danger: "#ffa3b1", ok: "#93c9a8",
+        bg: "#0a0a09", surface: "#141412", raised: "#1d1c19",
+        ink: "#f3ead4", narration: "#ddd2b8", muted: "#b9ad92",
+        primary: "#f3ead4", accent: "#d9b768", spark: "#b4c2a5",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-1984",
     label: "AHS · 1984",
-    about: "American Horror Story: 1984. Aerobics pastels by day; a synthwave night at camp in hot pink and electric cyan. VHS scanlines, neon-lit frames and chromatic titles.",
-    swatch: ["#f3edf4", "#2b0f3f", "#a0106a"],
-    dark: ["#0d0716", "#f8edff", "#ff7ad6"],
+    about: "A Camp Redwood slasher tape. Sun-faded sleeve by day, black plastic by night, with a tape-label stripe and phosphor green speech.",
+    swatch: ["#f3dcc6", "#1b1f2a", "#8c1f24"],
+    dark: ["#0c0d10", "#e3d3a2", "#9a2a2a"],
     modes: {
       light: {
-        bg: "#f3edf4", surface: "#fbf7fc", raised: "#ffffff",
-        ink: "#170f1f", narration: "#382b44", muted: "#5a4b66",
-        primary: "#2b0f3f", accent: "#a0106a", spark: "#00607a",
-        danger: "#a3202f", ok: "#2f6646",
+        bg: "#f3dcc6", surface: "#faebdc", raised: "#fff7ee",
+        ink: "#14151a", narration: "#302c2c", muted: "#57483d",
+        primary: "#1b1f2a", accent: "#8c1f24", spark: "#0f444c",
+        danger: "#8c1f24", ok: "#28553a",
       },
       dark: {
-        bg: "#0d0716", surface: "#160d22", raised: "#1f1430",
-        ink: "#f8edff", narration: "#e4d2f2", muted: "#cdb8dd",
-        primary: "#ffd6f2", accent: "#ff7ad6", spark: "#6fe6ff",
-        danger: "#ffa3a8", ok: "#8fe3b0",
+        bg: "#0c0d10", surface: "#15171b", raised: "#1e2126",
+        ink: "#ece9df", narration: "#d5d2c7", muted: "#aeaca3",
+        primary: "#ece9df", accent: "#e3d3a2", spark: "#8fcfae",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-double",
     label: "AHS · Double Feature",
-    about: "American Horror Story: Double Feature, two films in one theme. Light is Red Tide: sea fog and blood. Dark is Death Valley: desert night and saucer green. Film grain, sprocket holes and framed reels.",
-    swatch: ["#e3e8ea", "#13252e", "#9a1b25"],
-    dark: ["#0b0d0a", "#eaf2e5", "#a6ec7e"],
+    about: "Two films, one reel. Sea fog and cold blue ink by day; a darkroom by night. Film perforations on the header and chapter breaks.",
+    swatch: ["#d3e1e8", "#13252e", "#8a1820"],
+    dark: ["#0b0e0d", "#d9d6b8", "#4d6a5c"],
     modes: {
       light: {
-        bg: "#e3e8ea", surface: "#eef2f3", raised: "#f9fbfb",
-        ink: "#0f1a20", narration: "#2c3c45", muted: "#4b5b64",
-        primary: "#13252e", accent: "#9a1b25", spark: "#2e5a68",
-        danger: "#a12432", ok: "#2a6347",
+        bg: "#d3e1e8", surface: "#e5eef2", raised: "#f5f9fb",
+        ink: "#0d181e", narration: "#283840", muted: "#42525b",
+        primary: "#13252e", accent: "#8a1820", spark: "#1c4250",
+        danger: "#8a1820", ok: "#205239",
       },
       dark: {
-        bg: "#0b0d0a", surface: "#131611", raised: "#1b1f18",
-        ink: "#eaf2e5", narration: "#cfdcc8", muted: "#b5c4ad",
-        primary: "#eaf2e5", accent: "#a6ec7e", spark: "#ff9e9e",
-        danger: "#ffa3a3", ok: "#8fd3c0",
+        bg: "#0b0e0d", surface: "#141817", raised: "#1d2221",
+        ink: "#e6ebe4", narration: "#cfd6cd", muted: "#a9b3a8",
+        primary: "#e6ebe4", accent: "#d9d6b8", spark: "#a9c98a",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
   {
     key: "ahs-apocalypse",
     label: "AHS · Apocalypse",
-    about: "American Horror Story: Apocalypse. Fallout ash and the Cooperative's violet; the outpost at night in soot and candle gold. Drifting ash, iron-heavy frames and a shelter vignette.",
-    swatch: ["#e6e3e4", "#2a1f2e", "#5f2a73"],
-    dark: ["#0e0c0f", "#ece8ee", "#cfaaf0"],
+    about: "Outpost 3. Ash grey with royal plum and candle brass, heavy bars, sharp edges and a little falling ash.",
+    swatch: ["#d0ccd6", "#2c1c38", "#4f2263"],
+    dark: ["#0f1013", "#e2c79a", "#5b3a6b"],
     modes: {
       light: {
-        bg: "#e6e3e4", surface: "#f1eff0", raised: "#fbfafa",
-        ink: "#151215", narration: "#352f36", muted: "#575058",
-        primary: "#2a1f2e", accent: "#5f2a73", spark: "#7a3d06",
-        danger: "#9b2335", ok: "#2f6646",
+        bg: "#d0ccd6", surface: "#e2dfe6", raised: "#f1f0f4",
+        ink: "#121015", narration: "#2c2830", muted: "#47424c",
+        primary: "#2c1c38", accent: "#4f2263", spark: "#472d08",
+        danger: "#861b2c", ok: "#1d4d34",
       },
       dark: {
-        bg: "#0e0c0f", surface: "#17141a", raised: "#1f1b23",
-        ink: "#ece8ee", narration: "#d4cdd7", muted: "#bcb3bf",
-        primary: "#ece8ee", accent: "#cfaaf0", spark: "#e9c27f",
-        danger: "#ffa3ae", ok: "#93c9a8",
+        bg: "#0f1013", surface: "#191a1f", raised: "#23242a",
+        ink: "#ebe5d8", narration: "#d5cfc2", muted: "#aeaaa3",
+        primary: "#ebe5d8", accent: "#e2c79a", spark: "#d6ab6d",
+        danger: "#dc7f67", ok: "#9dbd97",
       },
     },
   },
@@ -370,6 +370,8 @@ export function epigraph() {
 }
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
+/** The corner choices for the active theme: a season also offers its own. */
+export const cornerChoices = () => (isSeason(getLook("palette")) ? [["theme", "Theme's own"], ...CORNERS] : CORNERS);
 export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"]];
 // Neomorphic ("sculpted") was removed; saves that still hold it get Subtle.
 const RETIRED_PREFS = { surfaceStyle: { sculpted: "soft" } };
@@ -382,6 +384,18 @@ export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["com
 // What a browser gets when it has saved nothing (keep in step with theme-init.js and the
 // font tokens at the top of style.css). A white accent, picked per mode by accentVars.
 const DEFAULTS = { palette: "nightshade", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", corners: "round", accent: "#ffffff" };
+// The AHS seasons are whole print pieces: until a reader picks their own, each brings
+// its own link color, corners (the --r-* tokens in ahs.css) and, for two, headings.
+const isSeason = (key) => String(key ?? "").startsWith("ahs-");
+const SEASON_HEAD_FONT = { "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const defaultLook = (key, palette) => {
+  if (isSeason(palette)) {
+    if (key === "accent") return "";
+    if (key === "corners") return "theme";
+    if (key === "headFont") return SEASON_HEAD_FONT[palette] ?? DEFAULTS.headFont;
+  }
+  return DEFAULTS[key];
+};
 // Stored for "Use theme's own" accent, since leaving the key unset now means the default accent.
 const NO_ACCENT = "none";
 const PREF_DEFAULTS = {
@@ -802,10 +816,11 @@ export function captureLookSnapshot() {
   return {
     theme,
     palette: getLook("palette"),
-    accent: getLook("accent"),
-    corners: getLook("corners"),
+    // Read as if on the default theme, so a season's own touches are not saved as the reader's choice.
+    accent: getLook("accent", DEFAULTS.palette),
+    corners: getLook("corners", DEFAULTS.palette),
     siteFont: getLook("siteFont"),
-    headFont: getLook("headFont"),
+    headFont: getLook("headFont", DEFAULTS.palette),
     chatFont: getLook("chatFont"),
     textSize: getPref("textSize"),
     chatTextSize: getPref("chatTextSize"),
@@ -824,7 +839,7 @@ export function captureLookSnapshot() {
 
 export function applyLookSnapshot(snap) {
   if (!snap || typeof snap !== "object") return;
-  const saveLookKey = (k, v) => storeLook(k, k === "palette" ? resolvePaletteKey(v) : v);
+  const saveLookKey = (k, v) => storeLook(k, k === "palette" ? resolvePaletteKey(v) : v, DEFAULTS[k]);
   for (const k of Object.keys(DEFAULTS)) {
     if (k in snap) saveLookKey(k, snap[k]);
   }
@@ -839,25 +854,26 @@ export function applyLookSnapshot(snap) {
   applyLooks();
 }
 
-export function getLook(key) {
+/** A saved look, or what `palette` (the active theme unless given) shows when nothing is saved. */
+export function getLook(key, palette = key === "palette" ? "" : getLook("palette")) {
   try {
     const raw = localStorage.getItem(key);
-    if (!raw) return DEFAULTS[key];
+    if (!raw) return defaultLook(key, palette);
     if (key === "accent" && raw === NO_ACCENT) return "";
     if (key === "palette") return resolvePaletteKey(raw);
     if ((key === "chatFont" || key === "siteFont" || key === "headFont") && LEGACY_FONT_KEY[raw]) {
       return LEGACY_FONT_KEY[raw];
     }
     return raw;
-  } catch { return DEFAULTS[key]; }
+  } catch { return defaultLook(key, palette); }
 }
 
 // Saves one look key; the default is stored as "unset". An empty accent means the
-// theme's own accent, which is not the default, so it is stored as NO_ACCENT.
-function storeLook(key, clean) {
+// theme's own accent, so it is stored as NO_ACCENT where the default is another color.
+function storeLook(key, clean, fallback = defaultLook(key, getLook("palette"))) {
   try {
-    if (key === "accent" && !clean) localStorage.setItem(key, NO_ACCENT);
-    else if (!clean || clean === DEFAULTS[key]) localStorage.removeItem(key);
+    if (key === "accent" && !clean && fallback) localStorage.setItem(key, NO_ACCENT);
+    else if (!clean || clean === fallback) localStorage.removeItem(key);
     else localStorage.setItem(key, clean);
   } catch { /* private mode */ }
 }
@@ -901,8 +917,8 @@ export function setBotLook(look) {
 // ---------- Apply (strict separation: themes never touch fonts; fonts never touch colors) ----------
 export function applyLooks() {
   const root = document.documentElement;
-  const pick = (list, key) => list.find((f) => f.key === getLook(key)) ?? list[0];
   const palette = resolvePaletteKey(botLook?.palette ?? getLook("palette"));
+  const pick = (list, key) => list.find((f) => f.key === getLook(key, palette)) ?? list[0];
   const customTheme = getCustomThemes().find((t) => t.id === palette) ?? null;
 
   const chat = pick(CHAT_FONTS, "chatFont");
@@ -924,7 +940,7 @@ export function applyLooks() {
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
   delete root.dataset.season;
   if (chat.key === DEFAULTS.chatFont) delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
-  const corners = getLook("corners");
+  const corners = getLook("corners", palette);
   if (corners === "sharp") delete root.dataset.corners; else root.dataset.corners = corners;
 
   const customCSS = customTheme ? buildCustomThemeCSS(customTheme) : "";
@@ -1067,17 +1083,23 @@ export function wireFontPicker(root, id, onChange) {
 // allowDelete: show a delete button on user-imported custom theme swatches.
 export function paletteSwatchesHTML(name, value, { none = "", allowDelete = false } = {}) {
   const items = allThemes();
-  return `<div class="swatches">${none ? `
-    <label class="swatch">
-      <input type="radio" name="${name}" value="" ${value ? "" : "checked"}>
-      <span class="swatch-chip swatch-none" aria-hidden="true"></span>
-      <span class="swatch-name">${esc(none)}</span>
-    </label>` : ""}${items.map((p) => `
+  const swatch = (p) => `
     <div class="swatch-wrap${p.custom ? " is-custom" : ""}">
       <label class="swatch" title="${esc(p.about)}">
         <input type="radio" name="${name}" value="${esc(p.key)}" ${p.key === value ? "checked" : ""}>
         <span class="swatch-chip" aria-hidden="true" style="--sw-bg:${p.swatch[0]};--sw-ink:${p.swatch[1]};--sw-accent:${p.swatch[2]};--sw-bg-dark:${p.dark[0]};--sw-ink-dark:${p.dark[1]};--sw-accent-dark:${p.dark[2]}"><i></i><i></i></span>
         <span class="swatch-name">${esc(p.label)}</span>
       </label>${p.custom && allowDelete ? `<button type="button" class="swatch-del" data-del-theme="${esc(p.key)}" aria-label="Remove custom theme ${esc(p.label)}" title="Remove ${esc(p.label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>` : ""}
-    </div>`).join("")}</div>`;
+    </div>`;
+  // The seasons fold away, so the picker is not one long wall; open when one of them is on.
+  return `<div class="swatches">${none ? `
+    <label class="swatch">
+      <input type="radio" name="${name}" value="" ${value ? "" : "checked"}>
+      <span class="swatch-chip swatch-none" aria-hidden="true"></span>
+      <span class="swatch-name">${esc(none)}</span>
+    </label>` : ""}${items.filter((p) => !isSeason(p.key)).map(swatch).join("")}</div>
+  <details class="more season-swatches" ${isSeason(value) ? "open" : ""}>
+    <summary>American Horror Story <span class="count">7 seasons</span></summary>
+    <div class="swatches">${items.filter((p) => isSeason(p.key)).map(swatch).join("")}</div>
+  </details>`;
 }

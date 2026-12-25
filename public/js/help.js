@@ -7,6 +7,15 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.25",
+    items: [
+      ["Your words are safe when storage is full", "If the browser has no room left, your message goes back in the box and a notice takes you to Storage. A restore that fails changes nothing."],
+      ["Seven new Horror Story looks", "Each season is now its own piece of print, from mourning stationery to a slasher tape sleeve. Find them in Settings, Appearance, under American Horror Story."],
+      ["Calmer pages", "Characters and personas look like bookplates, your last story comes first, and story lines are shorter and easier to read."],
+      ["Try again on Explore", "When shared characters don't load, the page says why and has a button to try again."],
+    ],
+  },
+  {
     version: "2026.12.22",
     items: [
       ["See what changed a character", "When something in a story changes a character for good, This changed them shows under the message that did it, with their name. Open it to keep or undo the change. Their Dossier tells the whole path, from how they felt at first to now."],
@@ -417,20 +426,15 @@ export async function maybeShowTour() {
   return true;
 }
 
-// For the home page: a small card while this version's news is unseen.
+// For the home page: one quiet line while this version's news is unseen.
 export async function whatsNewCardHTML() {
   const meta = await getMeta();
   if (!meta.tourSeen || meta.whatsNewSeen === APP_VERSION) return "";
   const latest = NEWS[0];
-  return `<section class="notice-card" id="news-card" aria-labelledby="news-title">
-    <span class="notice-icon" aria-hidden="true">${icon("megaphone")}</span>
-    <div class="grow">
-      <h2 class="card-title" id="news-title">What's new</h2>
-      <p class="hint">${latest.items.map(([t]) => esc(t)).join(" · ")}</p>
-    </div>
-    <div class="actions">
-      <button class="btn btn-sm" type="button" id="news-open">See what changed</button>
-      <button class="icon-btn" type="button" id="news-close" aria-label="Dismiss what's new" title="Dismiss">${icon("x")}</button>
-    </div>
+  const more = latest.items.length - 1;
+  return `<section class="news-line" id="news-card" aria-label="What's new">
+    <p class="grow"><span class="plate-line">New</span> ${esc(latest.items[0][0])}${more ? `, and ${more} more` : ""}</p>
+    <button class="link-btn" type="button" id="news-open">All changes</button>
+    <button class="icon-btn" type="button" id="news-close" aria-label="Dismiss what's new" title="Dismiss">${icon("x")}</button>
   </section>`;
 }

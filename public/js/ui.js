@@ -456,6 +456,16 @@ export function toast(message, kind = "info", { action, onAction, timeout = 4200
   }
 }
 
+/** Says that something was not saved, and stays until it is dismissed. One at a time: every save can fail while storage is full. */
+export function storageToast(err) {
+  if (document.querySelector("#toasts .toast.is-storage")) return;
+  toast(err?.full
+    ? "This browser's storage is full, so your last change wasn't saved. Free some space, then try again."
+    : "The browser couldn't save your last change. Copy anything you want to keep, then reload the page.",
+  "error", { timeout: 0, ...(err?.full ? { action: "Open storage", onAction: () => { location.hash = "#/settings/data"; } } : {}) });
+  document.getElementById("toasts").lastElementChild.classList.add("is-storage");
+}
+
 // ---------- Dialogs ----------
 let dialogSeq = 0;
 
