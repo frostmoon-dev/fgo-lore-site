@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.25.1",
+    items: [
+      ["The Night Post", "A new look, run by the black cat. Your last story is a sealed letter, your characters are stamps, and each chapter gets a postmark with its date. Find it first in Settings, Appearance. If you were here before, your own look has not changed."],
+    ],
+  },
+  {
     version: "2026.12.25",
     items: [
       ["Your words are safe when storage is full", "If the browser has no room left, your message goes back in the box and a notice takes you to Storage. A restore that fails changes nothing."],

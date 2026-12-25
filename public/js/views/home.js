@@ -5,7 +5,7 @@ import {
 import { whatsNewCardHTML, showWhatsNew, APP_VERSION } from "../help.js";
 import { importCardFile, importChubLink } from "../card.js";
 import { saveImportedBook, findBookNamed, importLorebookJson, lorebookSummary, readJsonIfLorebook } from "../lorebook-io.js";
-import { $, $$, esc, icon, avatarHTML, botCardHTML, toast, timeAgo, download, openDialog } from "../ui.js";
+import { $, $$, esc, icon, avatarHTML, botCardHTML, lookMarkHTML, lookArt, toast, timeAgo, download, openDialog } from "../ui.js";
 import { currentText, stripBond, applyMacros } from "../prompt.js";
 import { previewHTML, renderMarkdown } from "../markdown.js";
 import { epigraph } from "../looks.js";
@@ -85,9 +85,10 @@ export async function render(main) {
       timeAgo(heroChat.updatedAt),
     ].filter(Boolean);
     return `
-      <section class="card sanctuary-hero" data-bot="${heroBot.id}" aria-labelledby="continue-title">
+      <section class="card sanctuary-hero" data-bot="${heroBot.id}" data-art="${lookArt(heroBot.name)}" aria-labelledby="continue-title">
+        <span class="look-topper" aria-hidden="true"></span><span class="look-seal" aria-hidden="true"></span>
         <a class="sanctuary-hero-pic" href="#/chat/${heroBot.id}/${heroChat.id}" aria-label="Continue story with ${esc(heroBot.name)}">
-          ${avatarHTML(heroBot.avatar, heroBot.name, 80)}
+          ${avatarHTML(heroBot.avatar, heroBot.name, 80)}${lookMarkHTML(heroChat.updatedAt)}
         </a>
         <div class="sanctuary-hero-body">
           <span class="sanctuary-kicker">Continue where you left off</span>
@@ -145,7 +146,8 @@ export async function render(main) {
           <span class="grow">${esc(next.text)}</span>
           <a class="btn btn-sm" href="${next.href}">Set up</a>
         </div>` : `
-        <section class="card" aria-labelledby="setup-title">
+        <section class="card setup-card" aria-labelledby="setup-title">
+          <span class="look-topper" aria-hidden="true"></span>
           <h2 class="card-title" id="setup-title">Get started</h2>
           <ol class="setup-steps">
             ${steps.map((s, i) => `<li class="${s.done ? "is-done" : ""}">
@@ -299,8 +301,10 @@ export async function render(main) {
       const heads = groups.length > 1;
       const cardH = heads ? "h4" : "h3";
       grid.innerHTML = groups.map((g) => (heads
-        ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => `
-        ${botCardHTML(b, { heading: cardH, when: (b.lastChatAt || lastSeen.get(b.id)) ? timeAgo(Math.max(b.lastChatAt || 0, lastSeen.get(b.id) ?? 0)) : "Unopened" })}`).join("")).join("") +
+        ? `<h3 class="series-head span-all">${esc(g.name || "Standalone")} <span class="n">${g.bots.length}</span></h3>` : "") + g.bots.map((b) => {
+          const seenAt = Math.max(b.lastChatAt || 0, lastSeen.get(b.id) ?? 0);
+          return botCardHTML(b, { heading: cardH, seenAt, when: seenAt ? timeAgo(seenAt) : "Unopened" });
+        }).join("")).join("") +
         // Under series headings it would look like part of the last series; New character is at the top anyway.
         (term || activeTags.size || activeSeries || heads ? "" : `<a class="new-card" href="#/bot/new">New character</a>`);
       // Cards rise in one after another when the set shown changes (first

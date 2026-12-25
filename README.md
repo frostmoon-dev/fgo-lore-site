@@ -96,7 +96,7 @@ server-side storage of your key.
 - **Favourites**: star a bot on the home page to keep it at the front of the list.
 - **Rename in place**: click a chat's name in the chat header to rename it. The ⋯ menu's
   Rename still offers a suggested title.
-- **Colours**: Moon Cell (violet and rose, after BB; the default), Paper (cream and clay), Avalon
+- **Colours**: **The Night Post** (a moonlit post office run by a black cat, with its own envelopes, stamps and postmarks; the default), Nightshade (violet and rose, after BB), Paper (cream and clay), Avalon
   (moss and gold), Chaldea (slate and blue), Sakura (blush and plum), Ember (charcoal and crimson),
   Mono, **Frostmoon** (midnight indigo, winter silver and moonlight, with Cormorant Garamond headings and Literata prose),
   **Baobhan Sith** (after Fairy Knight Tristan: porcelain and obsidian velvet, crimson-rose heels, lace-trimmed inner borders and Crimson Pro prose), each in light and dark, or Horror Story (after American Horror Story: Aubrey titles in the spirit of

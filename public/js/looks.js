@@ -41,6 +41,7 @@ export const HEAD_FONTS = [
   { key: "alegreya", label: "Alegreya (calligraphic literary)", stack: `"Alegreya", ${SERIF}`, href: gf("Alegreya:ital,wght@0,400..600;1,400..500") },
   { key: "bodoni", label: "Bodoni Moda (high-contrast Didone)", stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
+  { key: "imfell", label: "IM Fell Double Pica (old hand-set type)", stack: `"IM Fell Double Pica", ${SERIF}`, href: gf("IM+Fell+Double+Pica:ital@0;1") },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
@@ -58,13 +59,35 @@ const LEGACY_FONT_KEY = {
   quicksand: "alegreyasans",
 };
 
-// 6 distinct, zero-overlap built-in Color Themes (pure color — never override fonts or corners).
+// Built-in themes: first the full look (its art is in public/looks), then pure color
+// themes that never override fonts or corners, then the seasons.
 // Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
   {
+    key: "nightpost",
+    label: "The Night Post",
+    about: "A moonlit post office run by a black cat. Stories are sealed letters, characters are stamps. The default look.",
+    swatch: ["#d5ddea", "#1b2036", "#8a2226"],
+    dark: ["#10162b", "#f3ead7", "#e6c88a"],
+    modes: {
+      light: {
+        bg: "#d5ddea", surface: "#f8f0dc", raised: "#fdf8ea",
+        ink: "#1b2036", narration: "#2f3450", muted: "#4b4c60",
+        primary: "#8f2426", accent: "#8a2226", spark: "#5c1a24",
+        danger: "#8f1d1d", ok: "#22573d",
+      },
+      dark: {
+        bg: "#10162b", surface: "#19213d", raised: "#212a4a",
+        ink: "#f3ead7", narration: "#ded6c6", muted: "#b4b6c8",
+        primary: "#b8393b", accent: "#e6c88a", spark: "#f0cf90",
+        danger: "#f0a08c", ok: "#a5cfae",
+      },
+    },
+  },
+  {
     key: "nightshade",
     label: "Nightshade",
-    about: "Dusk violet and rose-pale ink, with antique gold for dialogue. The default look.",
+    about: "Dusk violet and rose-pale ink, with antique gold for dialogue.",
     swatch: ["#efebf2", "#2a2238", "#8c3d6a"],
     dark: ["#16131f", "#f0d9e4", "#f4c3da"],
     modes: {
@@ -370,8 +393,8 @@ export function epigraph() {
 }
 
 export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
-/** The corner choices for the active theme: a season also offers its own. */
-export const cornerChoices = () => (isSeason(getLook("palette")) ? [["theme", "Theme's own"], ...CORNERS] : CORNERS);
+/** The corner choices for the active theme: a season or full look also offers its own. */
+export const cornerChoices = () => (bringsOwn(getLook("palette")) ? [["theme", "Theme's own"], ...CORNERS] : CORNERS);
 export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"]];
 // Neomorphic ("sculpted") was removed; saves that still hold it get Subtle.
 const RETIRED_PREFS = { surfaceStyle: { sculpted: "soft" } };
@@ -383,16 +406,21 @@ export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["com
 
 // What a browser gets when it has saved nothing (keep in step with theme-init.js and the
 // font tokens at the top of style.css). A white accent, picked per mode by accentVars.
-const DEFAULTS = { palette: "nightshade", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", corners: "round", accent: "#ffffff" };
-// The AHS seasons are whole print pieces: until a reader picks their own, each brings
-// its own link color, corners (the --r-* tokens in ahs.css) and, for two, headings.
+const DEFAULTS = { palette: "nightpost", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", corners: "round", accent: "#ffffff" };
+// A color-only theme: the other defaults show on it as they are.
+const PLAIN_PALETTE = "nightshade";
+// Full looks and their stylesheets, listed once in theme-init.js.
+const FULL_LOOKS = globalThis.FULL_LOOKS ?? {};
+// The AHS seasons and full looks are whole pieces: until a reader picks their own, each
+// brings its own link color, corners (its --r-* tokens) and, for some, headings.
 const isSeason = (key) => String(key ?? "").startsWith("ahs-");
-const SEASON_HEAD_FONT = { "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const bringsOwn = (key) => isSeason(key) || key in FULL_LOOKS;
+const OWN_HEAD_FONT = { nightpost: "imfell", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
 const defaultLook = (key, palette) => {
-  if (isSeason(palette)) {
+  if (bringsOwn(palette)) {
     if (key === "accent") return "";
     if (key === "corners") return "theme";
-    if (key === "headFont") return SEASON_HEAD_FONT[palette] ?? DEFAULTS.headFont;
+    if (key === "headFont") return OWN_HEAD_FONT[palette] ?? DEFAULTS.headFont;
   }
   return DEFAULTS[key];
 };
@@ -816,11 +844,11 @@ export function captureLookSnapshot() {
   return {
     theme,
     palette: getLook("palette"),
-    // Read as if on the default theme, so a season's own touches are not saved as the reader's choice.
-    accent: getLook("accent", DEFAULTS.palette),
-    corners: getLook("corners", DEFAULTS.palette),
+    // Read as if on a plain theme, so a look's own touches are not saved as the reader's choice.
+    accent: getLook("accent", PLAIN_PALETTE),
+    corners: getLook("corners", PLAIN_PALETTE),
     siteFont: getLook("siteFont"),
-    headFont: getLook("headFont", DEFAULTS.palette),
+    headFont: getLook("headFont", PLAIN_PALETTE),
     chatFont: getLook("chatFont"),
     textSize: getPref("textSize"),
     chatTextSize: getPref("chatTextSize"),
@@ -937,6 +965,12 @@ export function applyLooks() {
   for (const k of VARS) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
 
+  // The sheet stays once loaded: everything in it is scoped to its own look.
+  if (palette in FULL_LOOKS && !document.querySelector(`link[data-look="${palette}"]`)) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = FULL_LOOKS[palette]; l.dataset.look = palette;
+    document.head.append(l);
+  }
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
   delete root.dataset.season;
   if (chat.key === DEFAULTS.chatFont) delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
@@ -1009,6 +1043,7 @@ const FONT_META = {
   baskervville: ["Baskervville", "Engraved print"],
   bodoni: ["Bodoni Moda", "High-contrast"],
   petrona: ["Petrona", "Modern book"],
+  imfell: ["IM Fell", "Old hand-set"],
   site: ["Match Site", "Same as site font"],
 };
 
