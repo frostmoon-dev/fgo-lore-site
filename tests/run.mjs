@@ -111,7 +111,114 @@ await test("button outlines reach 3:1 against the page in all 28 palette modes",
   assert(!low.length, `under 3:1: ${low.join(", ")}`);
 });
 
-await test("the explicit content prompt is sent only at the Explicit level", async (page) => {
+await test("each Horror Story season reads at 7:1 for story text and 4.5:1 for the rest, and matches PALETTES", async (page) => {
+  await open(page);
+  const bad = await page.evaluate(async () => {
+    const { PALETTES, contrast } = await import("/js/looks.js");
+    const out = [];
+    const root = document.documentElement;
+    root.removeAttribute("style"); // the default accent is set inline
+    for (const p of PALETTES.filter((x) => x.key.startsWith("ahs-"))) {
+      for (const mode of ["light", "dark"]) {
+        root.dataset.palette = p.key; root.dataset.theme = mode;
+        const css = getComputedStyle(root);
+        const v = (n) => css.getPropertyValue(`--${n}`).trim();
+        for (const [k, hex] of Object.entries(p.modes[mode])) if (v(k) !== hex) out.push(`${p.key} ${mode} --${k} is ${v(k)}, PALETTES has ${hex}`);
+        // Your own turns sit on a panel 7% darker (or lighter) than the page.
+        const [ink, paper] = [v("ink"), v("bg")].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+        const panel = `#${ink.map((c, i) => Math.round(c * .07 + paper[i] * .93).toString(16).padStart(2, "0")).join("")}`;
+        for (const ground of ["bg", "surface", "raised", "fill"]) for (const k of ["ink", "narration", "spark"]) {
+          if (contrast(v(k), panel) < 7) out.push(`${p.key} ${mode} ${k} on your own message ${contrast(v(k), panel).toFixed(2)}`);
+          if (contrast(v(k), v(ground)) < 7) out.push(`${p.key} ${mode} ${k} on ${ground} ${contrast(v(k), v(ground)).toFixed(2)}`);
+        }
+        for (const ground of ["bg", "surface", "raised", "fill"]) {
+          for (const k of ["muted", "accent", "danger", "ok"]) if (contrast(v(k), v(ground)) < 4.5) out.push(`${p.key} ${mode} ${k} on ${ground} ${contrast(v(k), v(ground)).toFixed(2)}`);
+        }
+        if (contrast(v("on-primary"), v("primary")) < 4.5) out.push(`${p.key} ${mode} on-primary`);
+        if (contrast(v("on-accent"), v("accent")) < 4.5) out.push(`${p.key} ${mode} on-accent`);
+      }
+    }
+    return out;
+  });
+  assert(!bad.length, bad.slice(0, 6).join("; "));
+});
+
+await test("a season brings its own link color and corners until you pick yours, and leaves other themes alone", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const L = await import("/js/looks.js");
+    const root = document.documentElement;
+    const now = () => ({ accent: getComputedStyle(root).getPropertyValue("--accent").trim(), corners: root.dataset.corners, head: L.getLook("headFont") });
+    const before = now();
+    L.setLook("palette", "ahs-hotel"); const season = now(), snap = L.captureLookSnapshot();
+    L.setLook("corners", "round"); L.setLook("accent", "#336699"); const picked = now();
+    L.setLook("corners", "theme"); L.setLook("accent", ""); const back = now();
+    L.setLook("palette", "nightshade"); const after = now();
+    L.setLook("palette", "ahs-hotel"); L.applyLookSnapshot(snap); const synced = now();
+    return { before, season, picked, back, after, synced, snapCorners: snap.corners };
+  });
+  assert(r.season.corners === "theme" && r.season.head === "marcellus" && /^#/.test(r.season.accent), `season look: ${JSON.stringify(r.season)}`);
+  assert(r.picked.corners === "round" && r.picked.accent !== r.season.accent, "a reader's own pick was ignored");
+  assert(JSON.stringify(r.back) === JSON.stringify(r.season), "going back to the theme's own did not");
+  assert(JSON.stringify(r.after) === JSON.stringify(r.before), `the season leaked into Nightshade: ${JSON.stringify(r.after)}`);
+  assert(JSON.stringify(r.synced) === JSON.stringify(r.season) && r.snapCorners === "round", "a synced look lost the season");
+});
+
+const fillStorage = (page) => page.evaluate(() => {
+  IDBObjectStore.prototype.put = () => { throw new DOMException("The quota has been exceeded.", "QuotaExceededError"); };
+});
+
+await test("when storage is full, a message goes back in the box and the notice leads to Storage", async (page) => {
+  let calls = 0;
+  await page.route("**/api/chat", (route) => { calls++; return route.fulfill({ contentType: "application/json", body: "{}" }); });
+  await open(page);
+  await page.evaluate(async () => {
+    const store = await import("/js/store.js");
+    await store.setMeta({ tourSeen: true });
+    await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+  });
+  await go(page, "#/chat/builtin-Morgan");
+  await fillStorage(page);
+  await page.fill("#input", "Will this be kept?");
+  await page.click("#send");
+  await page.waitForSelector("#toasts .is-storage");
+  assert(await page.inputValue("#input") === "Will this be kept?", "the typed message was lost");
+  assert(calls === 0, "a reply was asked for although the message was not saved");
+  await page.click("#toasts .is-storage .link-btn, #toasts .is-storage button:not(.icon-btn)");
+  await page.waitForTimeout(600);
+  assert(await page.evaluate(() => location.hash) === "#/settings/data", "the notice does not open Storage");
+});
+
+await test("a restore that fails part way changes nothing", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    const backup = await S.exportAll({ includeKeys: false });
+    const names = async () => JSON.stringify((await S.bots.all()).map((b) => b.name).sort());
+    const before = await names();
+    backup.bots = backup.bots.map((b) => ({ ...b, name: `${b.name} changed` }));
+    const put = IDBObjectStore.prototype.put; let n = 0;
+    IDBObjectStore.prototype.put = function (...a) { if (++n > 2) throw new DOMException("Full", "QuotaExceededError"); return put.apply(this, a); };
+    let err; try { await S.importAll(backup); } catch (e) { err = e; }
+    IDBObjectStore.prototype.put = put;
+    return { name: err?.name, same: before === await names(), tried: n };
+  });
+  assert(r.name === "StorageError" && r.tried > 2, `expected a StorageError part way, got ${JSON.stringify(r)}`);
+  assert(r.same, "a failed restore changed some characters");
+});
+
+await test("Explore says why it did not load, and Try again works", async (page) => {
+  let fail = true;
+  await page.route("**/api/community**", (route) => (fail ? route.abort() : route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [], bots: [], creators: [] }) })));
+  await open(page, "#/explore");
+  await page.waitForSelector("#comm-retry");
+  assert(/connection/i.test(await page.innerText("#comm-grid-slot")), "the error does not say what to check");
+  fail = false;
+  await page.click("#comm-retry");
+  await page.waitForFunction(() => !document.querySelector("#comm-retry"));
+});
+
+await test("the explicit content prompt is sent only at the Explicit level",async (page) => {
   await open(page);
   const sent = await page.evaluate(async () => {
     const { buildPrompt } = await import("/js/prompt.js");

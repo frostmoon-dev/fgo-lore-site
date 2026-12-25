@@ -723,10 +723,10 @@ h2.sub {
 }
 .section > h2.sub:first-child { margin-top: 0; }
 @media (max-width: 600px) {
-  .page { padding-block: var(--s6) var(--s7); }
+  .page { padding-block: var(--s5) var(--s7); }
   .page > h1 + .lead { margin-bottom: var(--s5); }
-  .page-head { margin-bottom: var(--s6); padding-bottom: var(--s4); gap: var(--s3); }
-  .page-head > .actions { margin-top: var(--s2); gap: var(--s3); width: 100%; }
+  .page-head { margin-bottom: var(--s5); gap: var(--s3); }
+  .page-head > .actions { margin-top: 0; gap: var(--s3); width: 100%; }
   .section { margin-top: var(--s6); }
   h2.sub { margin: var(--s6) 0 var(--s4); }
 }
@@ -821,6 +821,7 @@ h2.sub {
   .swatches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   dialog .swatches { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
 }
+.swatches + .season-swatches { margin-top: var(--s3); }
 .swatch {
   position: relative; --sw-pad: 6px; --sw-text-x: 2px;
   display: grid; gap: var(--s2); padding: var(--sw-pad); min-width: 0;
@@ -856,7 +857,7 @@ h2.sub {
 @media (hover: none) { .swatch-del { opacity: 1; } .swatch-del::before { content: ""; position: absolute; inset: -10px; } }
 :root[data-corners="soft"] .swatch-wrap { --sw-pad: 8px; }
 :root[data-corners="round"] .swatch-wrap { --sw-pad: 10px; }
-.swatch-name { padding-inline: var(--sw-text-x); font-size: var(--t-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swatch-name { padding-inline: var(--sw-text-x); font-size: var(--t-sm); font-weight: 500; line-height: 1.3; }
 :root[data-corners="soft"] .swatch { --sw-pad: 8px; --sw-text-x: 6px; padding-bottom: var(--s3); }
 :root[data-corners="soft"] .swatch-chip { padding: 8px 10px; }
 :root[data-corners="round"] .swatch { --sw-pad: 10px; --sw-text-x: 10px; padding-bottom: 14px; }
@@ -937,33 +938,37 @@ h2.sub {
 .guide-panel > * + * { margin-top: var(--s3); }
 @media (max-width: 600px) { .card { padding: var(--s4); } }
 
-.toolbar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s5); }
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-end; margin-bottom: var(--s5); }
 .toolbar .search { flex: 1 1 260px; }
 @media (max-width: 600px) {
-  .toolbar { gap: var(--s3); margin-bottom: var(--s4); }
-  .toolbar .w-auto { width: 100%; }
+  .toolbar { margin-bottom: var(--s4); }
+  .toolbar .search { flex-basis: 100%; }
+  .toolbar .field:not(.search) { flex: 1 1 0; }
 }
 
 .bot-grid { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); }
+/* A bookplate: a flat paper card with the picture mounted inside a hairline frame,
+   the name set below it, and typed details under a rule. No shadow; the page is
+   calm because nothing on it floats. Themes color the frame with --plate-rule. */
 .bot-card {
+  --mat: 10px;
   position: relative; display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--mat);
   background-color: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); border-radius: var(--r-lg);
-  box-shadow: var(--card-shine, none), var(--shadow-1);
-  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  transition: border-color var(--dur) var(--ease);
 }
-@media (hover: hover) {
-  .bot-card:hover {
-    border-color: var(--line-strong);
-    box-shadow: var(--card-shine, none), var(--shadow-2);
-  }
-}
+@media (hover: hover) { .bot-card:hover { border-color: var(--line-hover); } }
 .bot-card:focus-within { border-color: var(--ink); }
-.bot-card > .portrait { position: relative; aspect-ratio: 1; height: auto; border-bottom: 1px solid var(--line-quiet, var(--line)); }
-/* Whisper-quiet bottom floor fade on photo portraits so artwork settles naturally into the card body. */
-.bot-card > .portrait:has(img)::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to top, rgba(14, 12, 11, .38) 0%, transparent 28%);
+.bot-card > .portrait {
+  position: relative; aspect-ratio: 1; height: auto; overflow: hidden;
+  border: 1px solid var(--plate-rule, var(--line-strong)); border-radius: max(0px, calc(var(--r-lg) - var(--mat)));
+}
+@media (max-width: 600px) { .bot-card > .portrait { aspect-ratio: 4 / 3; } }
+/* A small mono line above or below a name: series, "Default", "New". */
+.plate-line {
+  font-family: var(--mono); font-size: var(--t-xs); line-height: 1.4; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .bot-card > .portrait:has(.monogram) {
   background: color-mix(in srgb, var(--accent) 8%, var(--fill));
@@ -972,10 +977,8 @@ h2.sub {
   background: transparent; font-size: 58px; font-weight: 400; font-synthesis: none;
   color: color-mix(in srgb, var(--accent) 52%, var(--muted));
 }
-.bot-card-body { padding: var(--s4); flex: 1; display: flex; flex-direction: column; gap: 8px; }
-:root[data-corners="soft"] .bot-card-body { padding: var(--s4) 18px 18px; }
-:root[data-corners="round"] .bot-card-body { padding: var(--s4) 20px 20px; }
-.bot-card-name { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; line-height: 1.25; }
+.bot-card-body { padding: var(--s4) var(--s2) var(--s1); flex: 1; display: flex; flex-direction: column; gap: var(--s1); text-align: center; }
+.bot-card-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; font-synthesis: none; line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
 .bot-card-name a { color: inherit; text-decoration: none; }
 /* The whole card is the link's target, so the card carries the focus ring. */
 .bot-card-name a:focus-visible { outline: none; }
@@ -985,8 +988,9 @@ h2.sub {
   color: var(--muted); font-size: var(--t-ui); display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden;
 }
-.bot-card-meta { margin-top: auto; padding-top: var(--s3); border-top: 1px solid var(--line-quiet, var(--line)); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.bot-card-meta .when { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
+.bot-card-tagline { margin-bottom: var(--s3); }
+.bot-card-meta { margin-top: auto; padding-top: var(--s2); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.bot-card-meta .when { font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); }
 .bot-card-actions { position: relative; z-index: 2; display: flex; gap: var(--s2); }
 .bot-card-actions .icon-btn { color: var(--muted); }
 @media (hover: hover) { .bot-card-actions .icon-btn:hover { color: var(--accent); opacity: 1; } }
@@ -1471,7 +1475,7 @@ body.in-chat .site-footer { display: none; }
 .msg-head { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .msg-name { font-family: var(--font-display); font-size: var(--t-md); font-weight: 400; color: var(--ink); font-synthesis: none; letter-spacing: .03em; }
 .msg-time { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); line-height: 1.4; letter-spacing: .04em; }
-.msg-body { font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-md) * var(--chat-scale)); line-height: var(--lh-read); font-optical-sizing: auto; font-feature-settings: "kern" 1, "liga" 1, "calt" 1; overflow-wrap: anywhere; max-width: 36em; }
+.msg-body { font-family: var(--chat-font, var(--font)); font-size: calc(var(--t-md) * var(--chat-scale)); line-height: var(--lh-read); font-optical-sizing: auto; font-feature-settings: "kern" 1, "liga" 1, "calt" 1; overflow-wrap: anywhere; max-width: var(--read, 34em); }
 /* Chat font (Chat look, or Settings → Appearance): system faces, nothing extra to load. */
 :root[data-chat-font="serif"] { --chat-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 :root[data-chat-font="plain"] { --chat-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -1481,9 +1485,8 @@ body.in-chat .site-footer { display: none; }
 :root[data-theme="dark"] .msg-body { font-weight: 450; }
 /* Long passages read faster upright; actions keep their softer colour either way. */
 :root[data-chat-actions="upright"] .msg-body em { font-style: normal; }
-/* Comfortable editorial reading measure (55–68 characters per line). */
-
-:root[data-chat-font="serif"] .msg-body { max-width: 32em; }
+/* Lines of 60 to 68 characters (--read, set with the reading width below). */
+:root[data-chat-font="serif"] .msg-body { max-width: min(32em, var(--read, 34em)); }
 .msg-body > * + * { margin-top: .85em; }
 .msg.user .msg-body { color: var(--narration); }
 .msg.assistant .msg-name { color: var(--accent); }
@@ -1568,7 +1571,11 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 /* Resting tools stay at 3:1 or better (WCAG 1.4.11), just quieter than on hover. */
 .msg.is-last .msg-tools { opacity: .8; }
 .msg:focus-within .msg-tools { opacity: 1; }
-@media (hover: hover) { .msg:hover .msg-tools { opacity: 1; } }
+@media (hover: hover) {
+  .msg:hover .msg-tools { opacity: 1; }
+  /* While you are writing, the last reply's buttons step back too. Point at it to get them. */
+  .chat-main:has(#input:focus:not(:placeholder-shown)) .msg.is-last:not(:hover, :focus-within) .msg-tools { opacity: 0; }
+}
 /* Touch screens have no hover. Tools show on the latest reply and on the
    message last tapped; the rest stay out of the way while reading.
    [data-id] leaves out the error notice: its buttons must always show. */
@@ -1792,7 +1799,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .setup-steps .is-done .step-mark svg { width: 14px; height: 14px; }
 .tag-filter { margin: calc(-1 * var(--s2)) 0 var(--s5); }
 /* Series come before tags: a step up in size, and chosen in antique brass tint. */
-.series-filter { margin: calc(-1 * var(--s2)) 0 var(--s3); }
+.series-filter { margin: calc(-1 * var(--s2)) 0 var(--s5); }
 .series-filter + .tag-filter { margin-top: 0; }
 .series-filter button.chip { height: 32px; font-size: var(--t-ui); gap: var(--s2); }
 .series-filter button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
@@ -2008,8 +2015,8 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 }
 
 /* Each page fades in when it is ready. Opacity only, so fixed panels inside keep their place.
-   Where the browser has view transitions, app.js slides the page instead: only <main> moves
-   (forward from the right, Back from the left) and the header and footer stay still. The
+   Where the browser has view transitions, app.js moves the page instead: only <main> moves
+   and the header and footer stay still. The
    reduced-motion rule above turns these off too; app.js also skips the slide there. */
 .route-in { animation: route-in 180ms var(--ease); }
 @keyframes route-in { from { opacity: 0; } }
@@ -2023,8 +2030,9 @@ mark.avoided { background: color-mix(in srgb, var(--accent) 18%, transparent); c
 ::view-transition-group(shared-picture) { animation-duration: 340ms; animation-timing-function: var(--ease); }
 ::view-transition-old(shared-picture), ::view-transition-new(shared-picture) { height: 100%; object-fit: cover; overflow: hidden; }
 @keyframes page-out { to { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateX(18px); } }
-@keyframes page-in-back { from { opacity: 0; transform: translateX(-18px); } }
+/* A sheet settling on the desk: a small lift, up going forward and down going back. */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes page-in-back { from { opacity: 0; transform: translateY(-6px); } }
 .nav-pair .icon-btn:disabled { color: var(--line-strong); background: none; }
 .nav-pair .icon-btn[aria-current="page"] { background: var(--raised); box-shadow: var(--shadow-1); }
 
@@ -2525,14 +2533,24 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   .send-btn::before { content: ""; position: absolute; inset: -5px; }
   button.chip::before, .change-mark button::before { content: ""; position: absolute; inset: -7px -4px; }
   .msg-tech > summary::before { content: ""; position: absolute; inset: -11px -4px; }
-  .series-filter button.chip::before { inset: -4px -2px; }
+  .series-filter button.chip { height: 44px; }
+  .series-filter button.chip::before { inset: 0 -2px; }
+  .accent-row input[type="color"] { width: 44px; height: 44px; }
+  .slider-row input[type="range"] { height: 44px; }
+  .check { min-height: 44px; }
+  .check input { width: 20px; height: 20px; }
   .suggest-chip::before { content: ""; position: absolute; inset: -6px -2px; }
   .reply-quote::before { content: ""; position: absolute; inset: -6px 0; }
   .brand { min-height: 44px; box-sizing: border-box; --hit: 9px; margin-inline: 0; border-inline-width: 0; }
   /* The chat name sits in a clipped box, so its extra area goes below, over the subtitle. */
   .title-edit { border-width: 0 0 14px; margin: 0 0 -14px calc(-1 * var(--s1)); padding-left: var(--s1); }
   .swipes > span { pointer-events: none; }
-  .site-footer a { display: inline-flex; align-items: center; padding-block: 10px; margin-block: -10px; }
+  .site-footer a { display: inline-flex; align-items: center; padding-block: 12px; margin-block: -10px; }
+  .book-bar #book-more { height: 44px; }
+  /* Shared cards: the name and the creator split the space between them, 44px each. */
+  .comm-card .bot-card-name { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .comm-card a.comm-creator-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .comm-card .comm-stat-btn { min-width: 44px; min-height: 44px; }
   .menu-item { min-height: 44px; justify-content: center; }
   .chat-sidebar-bot .link-btn { min-width: 44px; }
   #no-conn a { display: inline-block; padding-block: 13px; margin-block: -13px; }
@@ -2691,7 +2709,6 @@ details > .mem-fields { margin-top: var(--s3); }
 /* A theme epigraph (looks.js THEME_EPIGRAPHS) under the home page title. */
 .epigraph { margin: var(--s2) 0 var(--s3); font-family: var(--chat-font, var(--font)); font-style: italic; color: var(--narration); font-size: var(--t-md); }
 .epigraph span { display: block; margin-top: 2px; font-family: var(--font); font-style: normal; font-size: var(--t-xs); color: var(--muted); }
-.epigraph span::before { content: "— "; }
 /* ---------- Text-message bubbles ----------
    The Messages layout (Settings or Chat look), and any chat in Text messages
    mode. Each paragraph is its own bubble; yours on the right in the primary
@@ -2756,10 +2773,14 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 /* ---------- Story chapter breaks & narrator beats ---------- */
 .story-chapter {
   position: relative; margin: var(--s5) auto var(--s4); padding: var(--s3) var(--s4);
-  text-align: center; max-width: var(--measure);
+  text-align: center; width: min(100%, 440px);
 }
 .chapter-rule { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); color: var(--accent); }
 .chapter-rule span { flex: 1; height: 1px; background: var(--line); }
+/* A new chapter's rule is drawn outward from the middle, like a pen line. */
+.story-chapter.is-arriving .chapter-rule span { animation: ink-rule 700ms var(--ease) var(--anim-delay, 0ms) both; transform-origin: 100% 50%; }
+.story-chapter.is-arriving .chapter-rule span:last-child { transform-origin: 0 50%; }
+@keyframes ink-rule { from { transform: scaleX(0); } }
 .chapter-rule i { font-style: normal; font-size: var(--t-sm); line-height: 1; }
 .chapter-title {
   font-family: var(--font-display); font-size: var(--t-lg); font-weight: 400; font-synthesis: none; color: var(--ink);
@@ -3380,8 +3401,8 @@ body.in-chat .chat-topbar { border-bottom-color: var(--line); }
    ========================================================================== */
 
 /* Reading width, texture, avatar frame and chat spacing. */
-:root[data-measure="compact"] { --measure: 600px; }
-:root[data-measure="wide"] { --measure: 780px; }
+:root[data-measure="compact"] { --measure: 600px; --read: 30.5em; }
+:root[data-measure="wide"] { --measure: 780px; --read: 40em; }
 
 :root[data-chat-density="cozy"] .chat-log-inner { gap: var(--s7); }
 :root[data-chat-density="compact"] .chat-log-inner { gap: var(--s3); }
@@ -3861,33 +3882,56 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
 }
 
 /* Tab bars and Sanctuary disclosures. */
+/* Tabs are words on a rule; the open one is underlined. */
 .ux-tabbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s2);
+  gap: 0 var(--s4);
   margin: 0 0 var(--s5);
+  border-bottom: 1px solid var(--line);
 }
-.ux-tabbar .chip { gap: var(--s2); }
-.ux-tabbar .chip .n { margin-left: 2px; }
-.ux-tabbar .chip[aria-selected="true"],
-.ux-tabbar .chip[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
+:root .ux-tabbar.ux-tabbar button.chip:is(:hover, :active, [aria-selected], [aria-pressed]) {
+  height: 44px; padding: 0 var(--s1); gap: var(--s2);
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px;
+  background: none; box-shadow: none; transform: none;
+  font-size: var(--t-ui); letter-spacing: 0; color: var(--muted);
 }
-.ux-tabbar .chip[aria-selected="true"] .n,
-.ux-tabbar .chip[aria-pressed="true"] .n {
-  color: inherit;
-  opacity: 0.85;
+:root .ux-tabbar.ux-tabbar button.chip:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--ink); border-bottom-color: var(--accent);
 }
+@media (hover: hover) { :root .ux-tabbar.ux-tabbar button.chip:hover { color: var(--ink); } }
+.ux-tabbar .chip .n { margin-left: 2px; color: inherit; }
 @media (max-width: 640px) {
-  .ux-tabbar .chip {
-    flex: 1 1 auto;
-    justify-content: center;
-    text-align: center;
-    min-height: 40px;
-    padding-inline: var(--s3);
-  }
+  .ux-tabbar { gap: 0 var(--s2); }
+  :root .ux-tabbar button.chip { flex: 1 1 auto; justify-content: center; }
+}
+
+/* What's new: one line, not a card. */
+.news-line {
+  display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0;
+  padding: var(--s1) 0; border-block: 1px solid var(--line); font-size: var(--t-ui); color: var(--narration);
+}
+.news-line .grow { flex: 1; min-width: 0; }
+.news-line .plate-line { margin-right: var(--s2); color: var(--accent); }
+.news-line .link-btn { flex: none; min-height: 44px; padding-inline: 0; }
+@media (max-width: 600px) { .news-line { flex-wrap: wrap; gap: 0 var(--s3); } .news-line .grow { flex-basis: 100%; padding-top: var(--s2); } .news-line .icon-btn { margin-left: auto; } }
+
+/* Personas as calling cards: a second hairline inside the edge, two to a row. */
+.plate-list { display: grid; gap: var(--s4); }
+@media (min-width: 860px) { .plate-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plate-list > .empty { grid-column: 1 / -1; } }
+:root:root #list.plate-list .list-item.persona-item { /* the soft surface rule for rows carries an id */
+  padding: var(--s3); border: 1px solid var(--line); box-shadow: none; background-color: var(--surface);
+  outline: 1px solid var(--plate-rule, var(--line)); outline-offset: -6px;
+}
+.plate-list .title { font-size: var(--t-lg); line-height: var(--lh-tight); }
+.plate-list .plate-line { margin-bottom: 2px; }
+
+/* The world index reads like the contents page of a book. */
+.lore-nav h2 { font-family: var(--mono); font-weight: 400; }
+.lore-nav > .field-label { display: block; margin-bottom: var(--s2); }
+@media (max-width: 800px) {
+  .lore-layout.has-entry .lore-pane { order: -1; border-bottom: 1px solid var(--line); }
+  .lore-layout.is-choosing .lore-pane { display: none; }
 }
 
 .home-disclosure {
@@ -3903,10 +3947,6 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
 }
 
 /* Per-page alignment. */
-.toolbar #tags-toggle {
-  height: 40px;
-  padding-inline: var(--s3);
-}
 @media (max-width: 520px) {
   .sanctuary-hero .actions {
     width: 100%;
@@ -4680,12 +4720,12 @@ fieldset.field > legend.field-label,
 /* ==========================================================================
    Explore, Creator Studio, character pages and sign-in
    ========================================================================== */
-.comm-toolbar { margin-bottom: var(--s5); padding: var(--s4); }
+.comm-toolbar { margin-bottom: var(--s5); }
 .comm-toolbar-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 172px 172px;
   gap: var(--s3);
-  align-items: center;
+  align-items: end;
 }
 .comm-active-filters {
   display: flex;
@@ -4740,15 +4780,9 @@ fieldset.field > legend.field-label,
 }
 .comm-rating.is-mature { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--accent) 48%, transparent); }
 .comm-rating.is-explicit { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); color: var(--ink); border-color: color-mix(in srgb, var(--danger) 48%, transparent); }
-.comm-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-.comm-card-head .bot-card-name { color: var(--ink); text-decoration: none; }
-@media (hover: hover) { .comm-card-head .bot-card-name:hover { text-decoration: underline; } }
-.comm-series-chip { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comm-card .bot-card-name { text-decoration: none; }
+@media (hover: hover) { .comm-card .bot-card-name:hover { text-decoration: underline; } }
+.comm-card .comm-tags { justify-content: center; margin-bottom: var(--s3); }
 .comm-creator-link {
   display: inline-block;
   margin-top: 2px;
@@ -5121,10 +5155,6 @@ fieldset.field > legend.field-label,
     padding: 10px 12px;
     margin: -10px -12px;
   }
-  :root[data-surface="soft"] .settings-jump {
-    padding: 10px 12px;
-    margin: -10px -12px calc(var(--s4) - 10px);
-  }
 }
 
 /* Dark mode: a black drop shadow vanishes into a near-black page, leaving only
@@ -5299,18 +5329,6 @@ fieldset.field > legend.field-label,
 :root[data-surface="soft"] .bot-card {
   background-image: none;
   background-color: var(--nm-convex);
-  border-color: var(--nm-border);
-  box-shadow: var(--nm-raise-md);
-}
-@media (hover: hover) {
-  :root[data-surface="soft"] .bot-card:hover {
-    border-color: var(--nm-border-hover);
-    box-shadow: var(--nm-raise-lg);
-  }
-}
-:root[data-surface="soft"] .bot-card:focus-within {
-  border-color: var(--ink);
-  box-shadow: var(--nm-raise-lg);
 }
 :root[data-surface="soft"] .new-card {
   background: var(--nm-concave);
@@ -5646,6 +5664,11 @@ fieldset.field > legend.field-label,
   background-color: var(--nm-concave);
   border-color: var(--nm-border);
   box-shadow: var(--nm-recess);
+}
+/* An error keeps its color on every surface. */
+:root[data-surface="soft"] .note.bad {
+  background-color: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--line)); box-shadow: none;
 }
 :root[data-surface="soft"] .text-preview.is-sticky-preview {
   background-image: none;

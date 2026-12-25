@@ -27,18 +27,16 @@ export function communityCardHTML(b) {
         ${ratingBadge}
       </a>
       <div class="bot-card-body">
-        <div class="comm-card-head">
-          <a class="bot-card-name" href="#/c/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>
-          ${b.series ? `<span class="chip comm-series-chip">${esc(b.series)}</span>` : ""}
-        </div>
+        ${b.series ? `<span class="plate-line">${esc(b.series)}</span>` : ""}
+        <a class="bot-card-name" href="#/c/${encodeURIComponent(b.slug)}">${esc(b.name)}</a>
         ${creatorHref
-          ? `<a class="comm-creator-link" href="${creatorHref}">by ${esc(creator.display_name || `@${creator.handle}`)} <span class="hint">@${esc(creator.handle)}</span></a>`
+          ? `<a class="comm-creator-link" href="${creatorHref}">by ${esc(creator.display_name || `@${creator.handle}`)}</a>`
           : `<span class="comm-creator-link">by ${esc(creator.display_name || "Creator")}</span>`}
         ${b.tagline ? `<p class="bot-card-tagline">${esc(b.tagline)}</p>` : ""}
         ${tags.length ? `<div class="comm-tags">${tags.map((t) => `<button type="button" class="chip" data-filter-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
         <div class="comm-card-foot">
           <div class="comm-stats">
-            <button type="button" class="comm-stat-btn${b.liked ? " is-liked" : ""}" data-like="${esc(b.id)}" aria-pressed="${b.liked ? "true" : "false"}" title="${b.liked ? "Unlike" : "Like"}">
+            <button type="button" class="comm-stat-btn${b.liked ? " is-liked" : ""}" data-like="${esc(b.id)}" aria-pressed="${b.liked ? "true" : "false"}" aria-label="Like ${esc(b.name)}" title="${b.liked ? "Unlike" : "Like"}">
               ${icon("heart")}<span data-like-count>${Number(b.likes_count) || 0}</span>
             </button>
             <span class="comm-stat" title="Added to Sanctuary">${icon("download")}<span>${Number(b.imports_count) || 0}</span></span>
@@ -71,18 +69,18 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Explore</h1>
-          <p class="lead">Characters other people have shared. Add one to your Sanctuary to start a story.</p>
+          <p class="lead">Characters other people have shared.</p>
         </div>
       </div>
 
-      <section class="card comm-toolbar" aria-label="Filter community characters">
+      <section class="comm-toolbar" aria-label="Filter shared characters">
         <div class="comm-toolbar-row">
           <div class="field comm-search-field">
-            <label class="sr-only" for="comm-q">Search community characters</label>
-            <input type="search" id="comm-q" placeholder="Search characters, taglines, or fandoms…" autocomplete="off">
+            <label for="comm-q">Search</label>
+            <input type="search" id="comm-q" placeholder="Name, tagline or series" autocomplete="off">
           </div>
           <div class="field comm-select-field">
-            <label class="sr-only" for="comm-sort">Sort by</label>
+            <label for="comm-sort">Sort by</label>
             <select id="comm-sort">
               <option value="popular">Most liked</option>
               <option value="imports">Most imported</option>
@@ -90,7 +88,7 @@ export async function render(main) {
             </select>
           </div>
           <div class="field comm-select-field">
-            <label class="sr-only" for="comm-rating">Content rating</label>
+            <label for="comm-rating">Rating</label>
             <select id="comm-rating">
               <option value="sfw" ${rating === "sfw" ? "selected" : ""}>SFW only</option>
               ${adultOn ? `<option value="mature" ${rating === "mature" ? "selected" : ""}>SFW + Mature</option>` : ""}
@@ -161,7 +159,7 @@ export async function render(main) {
       // under a narrower rating isn't the same as nothing published.
       const narrowed = rating !== "all";
       const ratingHint = !adultOn
-        ? "Characters rated 18+ only appear here once Mature or Explicit is turned on in Settings, under Content."
+        ? "Characters rated 18+ only appear here once Mature or Explicit is turned on in Settings, under Story."
         : "Some characters may be under another rating. Try the rating menu above.";
       gridSlot.innerHTML = `
         <div class="empty">
@@ -235,8 +233,19 @@ export async function render(main) {
       offset = items.length;
       paintGrid();
     } catch (err) {
-      gridSlot.innerHTML = `<div class="note bad" role="alert">${esc(err.message)}</div>`;
+      // More pages failing keeps the characters already shown, and the button to try again.
+      if (!reset) { toast(err.message, "error"); return; }
+      gridSlot.innerHTML = `
+        <div class="empty" role="alert">
+          <h2>Shared characters didn't load</h2>
+          <p>${esc(err.message)}</p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="comm-retry">Try again</button>
+            <a class="btn" href="#/">Your characters</a>
+          </div>
+        </div>`;
       moreWrap.hidden = true;
+      $("#comm-retry", gridSlot).addEventListener("click", () => { load({ reset: true }); loadCreators(); });
     } finally {
       loading = false;
       loadMoreBtn.disabled = false;

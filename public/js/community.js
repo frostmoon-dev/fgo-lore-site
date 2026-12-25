@@ -7,10 +7,10 @@ async function req(url, opts = {}) {
     headers: opts.body ? { "Content-Type": "application/json", ...(opts.headers || {}) } : (opts.headers || {}),
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
+  }).catch(() => { throw new Error("MoonPaper couldn't be reached. Check your connection and try again."); });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data?.error || `Request failed (${res.status}).`);
+    const err = new Error(data?.error || `The server didn't answer properly (${res.status}). Try again in a moment.`);
     err.status = res.status;
     err.data = data;
     throw err;

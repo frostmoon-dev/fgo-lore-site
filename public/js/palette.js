@@ -68,7 +68,7 @@ async function baseCommands() {
     set("Appearance and text size", "appearance", "theme font size larger smaller"),
     { group: "Settings", title: dark ? "Switch to light theme" : "Switch to dark theme", keywords: "theme mode colours", run: () => document.getElementById("theme-toggle")?.click() },
     ...PALETTES.filter((p) => p.key !== getLook("palette")).map((p) => ({
-      group: "Settings", title: `Switch to ${p.label} colours`, hint: p.about, keywords: "palette colors colours theme", run: () => setPalette(p.key),
+      group: "Settings", title: `Switch to ${p.label} colors`, hint: p.about, keywords: "palette colors colours theme", run: () => setPalette(p.key),
     })),
     set("Install as an app", "install", "home screen pwa offline"),
     set("Mature content", "content", "nsfw explicit 18+ adult"),

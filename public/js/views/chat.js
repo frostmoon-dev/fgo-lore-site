@@ -27,7 +27,7 @@ import { VISUALS, SOUNDS, detectVisualFromScene, createVisualLayer, createSounds
 import { bondChartHTML, wireBondChart } from "../chart.js";
 import { renderMarkdown, previewHTML } from "../markdown.js";
 import {
-  $, $$, esc, icon, avatarHTML, toast, confirmDialog, promptDialog, openDialog, openMenu,
+  $, $$, esc, icon, avatarHTML, toast, storageToast, confirmDialog, promptDialog, openDialog, openMenu,
   download, slug, timeAgo, clock, autosize, sliderHTML, wireSlider, imagePicker, imagePickerHTML, debounce,
   safeImgSrc, safeCssUrl,
 } from "../ui.js";
@@ -1037,10 +1037,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     chatFind.refresh();
   }
 
+  // False if the browser could not save. The story stays on screen either way.
   async function persist() {
-    await chats.save(chat);
+    try { await chats.save(chat); } catch (err) { storageToast(err); return false; }
     list = await chats.forBot(bot.id);
     paintList();
+    return true;
   }
 
   function setBusy(on) {
@@ -1381,11 +1383,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
       controller = null;
       if (pace?.id === target.id) { if (ok) finishPace(); else endPace(); }
       // Left the chat while the reply was coming in: keep what arrived, draw nothing.
-      if (gone()) { await bots.touch(bot); await persist(); return; }
+      const touch = () => bots.touch(bot).catch(() => {}); // only the "last visited" time: never lose a reply over it
+      if (gone()) { await touch(); await persist(); return; }
       const shouldStick = scroller.isPinned() || nearBottom() || !!pendingError;
       setActivity("reply", null);
       setBusy(false);
-      await bots.touch(bot);
+      await touch();
       if (!pendingError && target.swipes[si]) $("#announce", main).textContent = `${speaker.name}: ${target.swipes[si]}`;
       await persist();
       paintLog({ scroll: shouldStick });
@@ -3422,8 +3425,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const [first, ...more] = rest.split(/\s*(?:\||—|--)\s*/);
       const title = isSkip ? (more.length ? first : "Time skip") : first;
       const subtitle = isSkip ? (more.length ? more.join(" · ") : first) : more.join(" · ");
-      chat.messages.push({ id: uid(), role: "chapter", title, subtitle, at: now() });
-      await persist(); paintLog();
+      if (!await addMessage({ id: uid(), role: "chapter", title, subtitle, at: now() }, text)) return;
       maybeSyncOnTimeSkip(`${title} ${subtitle}`, { force: true, awaitSync: false });
       toast(isSkip ? "Time skip added. Press Send (empty) to let the bot open the scene, or write yours." : "Chapter break added.");
       return;
@@ -3433,32 +3435,44 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const rest = (narrateMatch[1] ?? "").trim();
       input.value = ""; clearDraft(chat.id); fitInput();
       if (!rest) { openNarratorDialog(); return; }
-      chat.messages.push({ id: uid(), role: "narrator", content: rest, at: now() });
-      await persist(); paintLog();
+      if (!await addMessage({ id: uid(), role: "narrator", content: rest, at: now() }, text)) return;
       await maybeSyncOnTimeSkip(rest, { awaitSync: true });
       generate("new");
       return;
     }
     const roll = text.startsWith("/roll") ? parseRoll(text) : null;
     if (text.startsWith("/roll") && !roll) { toast("Write a roll like /roll d20, /roll 2d6+1 or /roll d100 to open the door.", "error"); return; }
-    if (roll) await addRoll(roll);
-    else chat.messages.push({ id: uid(), role: "user", content: text, at: now(), ...(replyTo ? { replyTo } : {}) });
-    clearReply();
+    const answering = replyTo;
     input.value = "";
     clearDraft(chat.id);
     fitInput();
-    await persist();
-    paintLog();
+    clearReply();
+    const saved = await addMessage(roll
+      ? { id: uid(), role: "user", content: rollText(roll), roll, at: now() }
+      : { id: uid(), role: "user", content: text, at: now(), ...(answering ? { replyTo: answering } : {}) }, text);
+    if (!saved) {
+      if (answering) { replyTo = answering; replyBar.hidden = false; }
+      return;
+    }
     if (!roll) await maybeSyncOnTimeSkip(text, { awaitSync: true });
     generate("new");
   }
 
-  // A roll is its own message; the reply that answers it must honour it.
-  async function addRoll(roll) {
-    chat.messages.push({ id: uid(), role: "user", content: rollText(roll), roll, at: now() });
-    await persist();
+  // Adds a message and saves the story. If the browser cannot save it, the message
+  // is taken back out and what was typed returns to the box, so no words are lost.
+  async function addMessage(message, typed = "") {
+    chat.messages.push(message);
+    const saved = await persist();
+    if (!saved) {
+      chat.messages = chat.messages.filter((m) => m !== message);
+      if (typed && !input.value) { input.value = typed; saveDraft(chat.id, typed); fitInput(); }
+    }
     paintLog();
+    return saved;
   }
+
+  // A roll is its own message; the reply that answers it must honour it.
+  const addRoll = (roll) => addMessage({ id: uid(), role: "user", content: rollText(roll), roll, at: now() });
   function openDice() {
     if (busy) return;
     const dlg = openDialog(`<form method="dialog" class="dialog-body" id="dice-form">
@@ -3495,8 +3509,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         $("#dice-custom", dlg).focus();
         return;
       }
-      await addRoll(roll);
-      generate("new");
+      if (await addRoll(roll)) generate("new");
     });
   }
 
@@ -3947,7 +3960,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <a href="#/bot/${bot.id}" id="look-bot">Change it in the character editor</a>.</p></div>`
       : `<fieldset class="field"><legend class="field-label">Color theme</legend>
           ${paletteSwatchesHTML("look-palette", getLook("palette"))}
-          <p class="hint">Changes the colors across the site, never your fonts. Import or export JSON themes in Settings.</p>
+          <p class="hint">Applies across the site.</p>
         </fieldset>`}
       </div>
 

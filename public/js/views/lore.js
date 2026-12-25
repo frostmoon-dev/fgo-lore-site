@@ -27,7 +27,7 @@ export async function render(main, [id]) {
       <div class="page-head">
         <div>
           <h1>Worlds</h1>
-          <p class="lead">Facts about your world. An entry is sent only when its keywords come up in the story.</p>
+          <p class="lead">Facts characters recall when a keyword comes up.</p>
         </div>
         <div class="actions">
           <button class="btn" type="button" id="web-build-btn">Build from the web</button>
@@ -46,15 +46,15 @@ export async function render(main, [id]) {
         </div>
         <div class="book-bar-meta">
           <label class="check"><input type="checkbox" id="book-global">
-            <span>Use this book with every character<small>Otherwise a character only sees it when you tick it in Scene settings.</small></span></label>
+            <span>Use with every character</span></label>
           <p class="hint" id="book-used"></p>
         </div>
       </div>
 
       <div class="lore-layout">
         <nav class="lore-nav" aria-label="World entries">
-          <label class="sr-only" for="lore-q">Filter entries</label>
-          <input type="search" id="lore-q" placeholder="Filter entries" autocomplete="off">
+          <label class="field-label" for="lore-q">Find an entry</label>
+          <input type="search" id="lore-q" placeholder="Title or keyword" autocomplete="off">
           <p class="sr-only" id="lore-status" aria-live="polite" aria-atomic="true"></p>
           <div id="lore-list"></div>
         </nav>
@@ -84,14 +84,14 @@ export async function render(main, [id]) {
 
   async function paintBooks() {
     $("#book-pick", main).innerHTML = books
-      .map((b) => `<option value="${esc(b.id)}" ${b.id === bookId ? "selected" : ""}>${esc(b.name)}${b.global ? " (all characters)" : ""}</option>`).join("");
+      .map((b) => `<option value="${esc(b.id)}" ${b.id === bookId ? "selected" : ""}>${esc(b.name)}</option>`).join("");
     $("#book-global", main).checked = !!book()?.global;
     const count = entries.filter(inBook).length;
     const users = book()?.global ? [] : (await bots.all()).filter((b) => (b.lorebookIds ?? []).includes(bookId));
     const many = `${count} ${count === 1 ? "entry" : "entries"}`;
     $("#book-used", main).textContent = book()?.global
-      ? `${many}, offered to every character.`
-      : `${many}. Used by ${users.length ? users.map((b) => b.name).join(", ") : "no characters yet"}.`;
+      ? many
+      : `${many}. ${users.length ? `Used by ${users.map((b) => b.name).join(", ")}.` : "No character uses this book yet. Tick it in a chat's Scene settings."}`;
   }
   $("#lore-q", main).addEventListener("input", paintNav);
 
@@ -99,6 +99,9 @@ export async function render(main, [id]) {
     const box = $("#lore-main", main);
     const newBtn = $("#new-entry-btn", main);
     if (newBtn) newBtn.classList.toggle("btn-primary", !entry);
+    // On a phone the open entry comes before the index, and "Choose an entry" is left out.
+    main.querySelector(".lore-layout").classList.toggle("has-entry", !!entry);
+    main.querySelector(".lore-layout").classList.toggle("is-choosing", !entry && entries.some(inBook));
     if (!entry) {
       box.innerHTML = entries.filter(inBook).length
         ? `<div class="empty empty-plain"><h2>Choose an entry</h2><p>Pick one from the index to read or edit it.</p></div>`

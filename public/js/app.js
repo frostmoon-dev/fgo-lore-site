@@ -1,5 +1,5 @@
 import { seed, onChange, getActiveConnection, getSettings, saveSettings } from "./store.js";
-import { $, $$, esc, confirmDialog, toast, safeImgSrc } from "./ui.js";
+import { $, $$, esc, confirmDialog, toast, storageToast, safeImgSrc } from "./ui.js";
 import { registerServiceWorker } from "./install.js";
 import { openPalette, goToSettings } from "./palette.js";
 import { maybeShowTour } from "./help.js";
@@ -181,7 +181,13 @@ async function route() {
       current = (await view.render(main, match.m.slice(1))) ?? null;
     } catch (err) {
       console.error(err);
-      main.innerHTML = `<div class="wrap page"><div class="note bad" role="alert">${esc(err.message)}</div></div>`;
+      main.innerHTML = `<div class="wrap page"><div class="empty" role="alert">
+        <h1>This page didn't open</h1>
+        <p>Your stories are still here. Reload to try again.</p>
+        <p class="hint">${esc(err.message)}</p>
+        <div class="actions"><button type="button" class="btn btn-primary" id="page-reload">Reload</button></div>
+      </div></div>`;
+      $("#page-reload", main).addEventListener("click", () => location.reload());
     }
     clearTimeout(slow);
     if (!path.startsWith("/chat")) window.scrollTo({ top: 0 });
@@ -480,10 +486,18 @@ onChange((what) => {
 onSyncChange(paintAccount);
 window.addEventListener("hashchange", route);
 
+// Any save that fails where nothing else reports it.
+window.addEventListener("unhandledrejection", (e) => {
+  if (e.reason?.name !== "StorageError") return;
+  e.preventDefault();
+  storageToast(e.reason);
+});
+
 try {
   await seed();
 } catch (err) {
-  toast(`Browser storage is unavailable, so nothing will be saved. (${err.message})`, "error", { timeout: 0 });
+  if (err.full) storageToast(err);
+  else toast(`Browser storage is unavailable, so nothing will be saved. (${err.message})`, "error", { timeout: 0 });
 }
 paintStatus();
 await refreshProfileAndLooks({ applyRemoteLooks: false });

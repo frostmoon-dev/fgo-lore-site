@@ -8,27 +8,25 @@ export async function render(main) {
       <div class="page-head">
         <div>
           <h1>Personas</h1>
-          <p class="lead">Who you are inside a story. Characters see your persona's name wherever <code>{{user}}</code> appears, and its description tells them about you.
-            Pick a default here, or switch per story from the message box.</p>
+          <p class="lead">Who you are inside a story.</p>
         </div>
         <div class="actions">
           <button class="btn btn-primary" type="button" id="add">New persona</button>
         </div>
       </div>
-      <ul class="list" id="list"></ul>
+      <ul class="list plate-list" id="list"></ul>
     </div>`;
 
   async function paint() {
     const [list, settings] = await Promise.all([personas.all(), getSettings()]);
     const activeId = list.find((p) => p.id === settings.personaId)?.id ?? list[0]?.id;
-    $("#list", main).innerHTML = list.length ? list.map((p) => {
-      const tok = estimateTokens(p.description || "");
-      return `
+    $("#list", main).innerHTML = list.length ? list.map((p) => `
       <li class="list-item persona-item ${p.id === activeId ? "is-active" : ""}" data-id="${p.id}">
         <button type="button" class="persona-row-btn" data-act="edit" aria-label="Edit ${esc(p.name || "Unnamed")}">
           ${avatarHTML(p.avatar, p.name, 56)}
           <div class="grow">
-            <div class="title">${esc(p.name || "Unnamed")} ${p.id === activeId ? '<span class="chip">Default</span>' : ""}${tok ? ` <span class="count">~${tok} tok</span>` : ""}</div>
+            <div class="title">${esc(p.name || "Unnamed")}</div>
+            ${p.id === activeId ? '<div class="plate-line">Default</div>' : ""}
             <div class="sub sub-clamp">${esc(p.description || "No description. Characters will only know your name.")}</div>
           </div>
         </button>
@@ -36,8 +34,7 @@ export async function render(main) {
           ${p.id === activeId ? "" : `<button class="btn btn-sm" type="button" data-act="default" aria-label="Make ${esc(p.name || "Unnamed")} default">Make default</button>`}
           <button class="icon-btn" type="button" data-act="more" aria-label="Actions for ${esc(p.name || "Unnamed")}" aria-haspopup="menu" aria-expanded="false" title="More">${icon("dots")}</button>
         </div>
-      </li>`;
-    }).join("") : `<li class="empty">
+      </li>`).join("") : `<li class="empty">
       <h2>Nobody yet</h2>
       <p>Make a persona so characters know who they are speaking with.</p>
       <div class="actions"><button class="btn btn-primary" type="button" data-act="new">New persona</button></div>

@@ -107,7 +107,7 @@ export async function render(main) {
   const studyTitle = (profile.sanctuaryTitle || "").trim() || "Sanctuary";
   const studyLead = profile.showBioOnHome && (profile.bio || "").trim()
     ? profile.bio.trim()
-    : "Your characters, open stories, and worlds.";
+    : "";
 
   const hasHero = !!heroHTML;
   const showNews = !needsBackup && !!newsCard;
@@ -118,7 +118,7 @@ export async function render(main) {
         <div>
           <h1>${esc(studyTitle)}</h1>
           ${(() => { const e = epigraph(); return e ? `<p class="epigraph">“${esc(e.text)}”<span>${esc(e.who)}</span></p>` : ""; })()}
-          <p class="lead">${esc(studyLead)}</p>
+          ${studyLead ? `<p class="lead">${esc(studyLead)}</p>` : ""}
         </div>
         <div class="actions">
           <button class="btn" type="button" id="import" aria-haspopup="dialog">Import</button>
@@ -126,6 +126,7 @@ export async function render(main) {
         </div>
       </div>
 
+      ${heroHTML}
       ${needsBackup ? `
         <section class="notice-card warn" id="backup-card" aria-labelledby="backup-title">
           <span class="notice-icon" aria-hidden="true">${icon("shield")}</span>
@@ -139,8 +140,6 @@ export async function render(main) {
             <button class="btn btn-sm btn-quiet" type="button" id="backup-later">Remind me in 3 days</button>
           </div>
         </section>` : ""}
-      ${showNews ? newsCard : ""}
-      ${heroHTML}
       ${next ? (heroHTML && steps.filter((s) => !s.done).length === 1 ? `
         <div class="setup-ribbon" role="region" aria-label="Next setup step">
           <span class="grow">${esc(next.text)}</span>
@@ -157,6 +156,7 @@ export async function render(main) {
             </li>`).join("")}
           </ol>
         </section>`) : ""}
+      ${showNews ? newsCard : ""}
 
       ${letters.length ? `
         <details class="more home-disclosure" id="letters-section">
@@ -199,15 +199,15 @@ export async function render(main) {
       <section class="section" aria-labelledby="bots-title">
         <h2 class="sub" id="bots-title">Your characters</h2>
         <div class="toolbar">
-          <label class="search"><span class="sr-only">Search characters</span>
-            <input type="search" id="q" placeholder="Search characters" autocomplete="off"></label>
-          ${tags.length ? `<button type="button" class="btn btn-sm" id="toggle-tags" aria-expanded="false" aria-controls="tag-filter-bar">Tags <span class="count" id="tag-count" hidden></span></button>` : ""}
-          <label class="sr-only" for="sort">Sort characters</label>
-          <select id="sort" class="w-auto">
-            <option value="updatedAt">Recently edited</option>
-            <option value="lastChatAt">Recently visited</option>
-            <option value="name">Name A to Z</option>
-          </select>
+          <div class="field search"><label for="q">Search</label>
+            <input type="search" id="q" placeholder="Name, series or tag" autocomplete="off"></div>
+          <div class="field"><label for="sort">Sort by</label>
+            <select id="sort">
+              <option value="updatedAt">Recently edited</option>
+              <option value="lastChatAt">Recently visited</option>
+              <option value="name">Name A to Z</option>
+            </select></div>
+          ${tags.length ? `<button type="button" class="btn" id="toggle-tags" aria-expanded="false" aria-controls="tag-filter-bar">Tags <span class="count" id="tag-count" hidden></span></button>` : ""}
         </div>
         ${hasSeries ? `<div class="chips series-filter" role="group" aria-label="Filter by world or series">
           <button type="button" class="chip" data-series="" aria-pressed="true">All <span class="n">${allBots.length}</span></button>
@@ -352,8 +352,13 @@ export async function render(main) {
 
   $("#backup-now", main)?.addEventListener("click", async (e) => {
     const card = e.currentTarget.closest("section");
-    download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportAll({ includeKeys: false }));
-    await markBackedUp();
+    try {
+      download(`moonpaper-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportAll({ includeKeys: false }));
+    } catch {
+      toast("The backup couldn't be made. Your stories are still here. Reload the page and try again.", "error");
+      return;
+    }
+    await markBackedUp().catch(() => {}); // the file is what matters; the date can wait
     card.remove();
     q.focus();
     toast("Backup downloaded. API keys were left out; keep the file somewhere safe.", "ok");

@@ -51,7 +51,7 @@ try {
   if (chatRead) root.dataset.chatRead = chatRead;
   const chatStage = localStorage.getItem("chatStage");
   if (chatStage) root.dataset.chatStage = chatStage;
-  const corners = localStorage.getItem("corners") ?? "round";
+  const corners = localStorage.getItem("corners") ?? (palette.startsWith("ahs-") ? "theme" : "round");
   if (corners !== "sharp") root.dataset.corners = corners;
   const surface = localStorage.getItem("surfaceStyle");
   if (surface === "sculpted") localStorage.removeItem("surfaceStyle"); // Neomorphic was retired: back to Subtle

@@ -306,8 +306,8 @@ export async function render(main, [id]) {
                       <input type="file" id="place-bg-file" accept="image/*" class="sr-only"></div>
                   </div>
                   <fieldset class="field">
-                    <legend class="field-label">Character colour theme</legend>
-                    <p class="hint">Optional color theme used while in this character's stories (never alters your fonts).</p>
+                    <legend class="field-label">Character color theme</legend>
+                    <p class="hint">Used while you are in this character's stories.</p>
                     ${paletteSwatchesHTML("bot-palette", validLook(bot.look)?.palette ?? "", { none: "Same as the site" })}
                   </fieldset>
                   <div class="field">
