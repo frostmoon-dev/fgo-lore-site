@@ -1391,7 +1391,7 @@ body.in-chat .site-footer { display: none; }
 .title-edit {
   flex: 0 1 auto; display: inline-flex; align-items: center; gap: var(--s1); min-width: 0; height: 30px;
   margin-left: calc(-1 * var(--s2)); padding: 0 var(--s2); border: 0; border-radius: var(--r-sm);
-  background: none; color: inherit; font: inherit; cursor: text;
+  background: none; color: inherit; font: inherit; cursor: pointer;
 }
 .title-edit > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-edit svg { flex: none; width: 14px; height: 14px; color: var(--muted); opacity: 0; transition: opacity var(--dur) var(--ease); }
@@ -1580,6 +1580,8 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 }
 .msg-meta { font-family: var(--font); font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); min-width: 0; }
 .msg-meta .chip { white-space: nowrap; }
+/* Phones: the 44px tools take a row of their own, under the versions and notes. */
+@media (max-width: 600px) and (pointer: coarse) { .msg-foot { row-gap: var(--s2); } .msg-foot .msg-tools { order: 1; flex: 1 0 100%; } }
 .swipes { display: inline-flex; align-items: center; font-family: var(--font); font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .msg-edit textarea {
   min-height: 112px;
@@ -1597,10 +1599,21 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
 .composer-inner { max-width: var(--measure); margin: 0 auto; }
 .composer-inner > .note { margin-bottom: var(--s2); }
 .composer-box {
-  display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3);
   background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--r-lg);
   box-shadow: var(--card-shine, none), var(--shadow-1);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.composer-label {
+  flex: 1 0 100%; padding-left: calc(var(--composer-inset) - 1px - var(--s3));
+  font-size: var(--t-xs); line-height: 1.3; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:root[data-corners="round"] .composer-label { padding-left: calc(var(--composer-inset) - 1px - var(--s4)); }
+/* A phone on its side has little height, so the label sits beside the text. */
+@media (max-height: 480px) and (min-width: 601px) {
+  .composer-box { flex-wrap: nowrap; }
+  .composer-label { flex: 0 1 auto; max-width: 18ch; align-self: center; }
 }
 .composer-box:focus-within { border-color: var(--ink); }
 .composer-box:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1616,7 +1629,7 @@ button.thought-chip { cursor: pointer; font: inherit; font-size: var(--t-sm); }
   padding-block: max(0px, calc((36px - 1lh) / 2));
   border-radius: 0;
   font-size: calc(var(--t-md) * var(--chat-scale));
-  flex: 1 1 auto;
+  flex: 1 1 0; /* from zero, so the buttons stay on its row; phones override this */
   min-width: 0;
 }
 .composer-box textarea:focus-visible { outline: none; box-shadow: none; border-color: transparent; }
@@ -2210,7 +2223,9 @@ button.check-chip.bad {
 .msg.flash .msg-body { animation: flash 1.6s var(--ease); border-radius: var(--r-sm); }
 @keyframes flash { 0%, 40% { background: var(--accent-soft); box-shadow: 0 0 0 8px var(--accent-soft); } 100% { background: transparent; box-shadow: 0 0 0 8px transparent; } }
 
-.not-chip { display: inline-block; line-height: 22px; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name is cut off inside the button, so the button itself can take taps around its edge. */
+.not-chip { max-width: 22ch; }
+.not-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pin-list { list-style: none; display: grid; gap: var(--s2); max-height: 56svh; overflow-y: auto; }
 .pin-row { display: flex; align-items: center; gap: var(--s2); padding: var(--s3); background: var(--surface); border-radius: var(--r-md); }
 .pin-row .grow { flex: 1; min-width: 0; font-size: var(--t-ui); }
@@ -2498,24 +2513,32 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   }
   .icon-toggle { --hit: 4px; }
   .nav-pair .icon-btn { --hit: 4px; }
-  .composer-tool, .avatar-link { --hit: 2px; }
-  .direct-bar .icon-btn, .suggest-bar .icon-btn, .expr-slot-head .icon-btn { --hit: 6px; }
-  /* The pencil sits beside the 36px persona pill; 32px drawn + 6px clear hit border = 44px tap target. */
-  .composer-foot .persona-edit { width: 36px; height: 36px; --hit: 6px; box-sizing: border-box; margin: 0; border: 1px solid var(--line); position: relative; }
-  .send-btn, button.chip, .suggest-chip, .reply-quote { position: relative; }
-  .send-btn::before { content: ""; position: absolute; inset: -4px; }
-  button.chip::before { content: ""; position: absolute; inset: -6px -4px; }
+  .avatar-link { --hit: 2px; }
+  .composer-tool { --hit: 4px; }
+  /* Side by side with no gap: each gets its own 44px instead of sharing the edge. */
+  :is(.msg-tools, .swipes, .chapter-tools) .icon-btn { --hit: 4px; margin-inline: 0; }
+  .direct-bar .icon-btn, .suggest-bar .icon-btn, .chat-find .icon-btn, .expr-slot-head .icon-btn { --hit: 6px; }
+  /* The row under the message box is one height, like any other field. */
+  .composer-foot .persona-edit { width: 44px; height: 44px; box-sizing: border-box; margin: 0; border: 1px solid var(--line); position: relative; }
+  .send-btn, button.chip, .suggest-chip, .reply-quote, .change-mark button, .msg-tech > summary { position: relative; }
+  /* Offsets are measured inside the 1px border, so each adds one more px. */
+  .send-btn::before { content: ""; position: absolute; inset: -5px; }
+  button.chip::before, .change-mark button::before { content: ""; position: absolute; inset: -7px -4px; }
+  .msg-tech > summary::before { content: ""; position: absolute; inset: -11px -4px; }
   .series-filter button.chip::before { inset: -4px -2px; }
   .suggest-chip::before { content: ""; position: absolute; inset: -6px -2px; }
   .reply-quote::before { content: ""; position: absolute; inset: -6px 0; }
-  .brand { --hit: 9px; margin-inline: 0; border-inline-width: 0; }
+  .brand { min-height: 44px; box-sizing: border-box; --hit: 9px; margin-inline: 0; border-inline-width: 0; }
   /* The chat name sits in a clipped box, so its extra area goes below, over the subtitle. */
-  .title-edit { border-width: 0 0 12px; margin: 0 0 -12px calc(-1 * var(--s2)); }
+  .title-edit { border-width: 0 0 14px; margin: 0 0 -14px calc(-1 * var(--s1)); padding-left: var(--s1); }
   .swipes > span { pointer-events: none; }
   .site-footer a { display: inline-flex; align-items: center; padding-block: 10px; margin-block: -10px; }
-  .link-btn { min-height: 40px; padding-block: 4px; padding: 0 var(--s2); }
+  .menu-item { min-height: 44px; justify-content: center; }
+  .chat-sidebar-bot .link-btn { min-width: 44px; }
+  #no-conn a { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  .link-btn { min-height: 44px; padding-block: 4px; padding: 0 var(--s2); }
   details.more > summary { min-height: 44px; }
-  .msg > .avatar-link { --hit: max(0px, calc((44px - var(--pic)) / 2)); }
+  .msg > .avatar-link { position: relative; z-index: 1; --hit: max(0px, calc((44px - var(--pic)) / 2)); }
   /* The subtitle under the chat name lets taps through to the name. */
   .chat-topbar .title small { pointer-events: none; }
   /* Page tabs: keep the exact pill shape uncut inside the horizontal scroll bar,
@@ -2524,7 +2547,7 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   .main-nav ul { padding-block: 5px; }
   .main-nav a::before { content: ""; position: absolute; inset: -5px 0; }
   .header-account { position: relative; }
-  .header-account::before { content: ""; position: absolute; inset: -4px; }
+  .header-account::before { content: ""; position: absolute; inset: -5px; }
   /* Small buttons keep their look; an invisible layer takes taps around them. */
   .btn-sm { position: relative; height: 32px; }
   .btn-sm::before { content: ""; position: absolute; inset: -7px -2px; }
@@ -2532,7 +2555,8 @@ dialog.palette-dialog { width: min(600px, calc(100vw - 32px)); margin-top: 12vh;
   .btn, input[type="text"], input[type="email"], input[type="url"], input[type="password"], input[type="search"], input[type="number"], select { height: 44px; }
   .choice-btn { height: auto; min-height: 44px; }
   /* Keep persona select crisp on touch devices without a double white halo. */
-  .composer-foot select { height: 36px; background-position: calc(100% - 10px) center; }
+  .composer-foot select { height: 44px; background-position: calc(100% - 10px) center; }
+  .composer-foot .mode-switch { height: 44px; }
   
   /* Segments: a little taller, and each one takes taps over the frame's padding. */
   .segmented span { height: 34px; }
@@ -2604,6 +2628,9 @@ details > .mem-fields { margin-top: var(--s3); }
   gap: var(--s2);
   flex-wrap: wrap;
 }
+@media (min-width: 641px) { .mem-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.ad-bank-add .field-label { flex: 1 0 100%; }
+.ad-mem-num { flex: none; min-width: 2ch; font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
 .ad-bank-add input {
   flex: 1;
   min-width: 180px;
@@ -2991,7 +3018,7 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 @media (pointer: coarse) {
   .branch-pill { position: relative; }
   .branch-pill::before { content: ""; position: absolute; inset: -9px -4px; }
-  .jump-bottom { height: 40px; }
+  .jump-bottom { height: 44px; }
 }
 
 /* ---------- Featured character, story list, character card, chat stage, turning points ---------- */
@@ -3684,7 +3711,7 @@ body.in-chat .header-status { display: none !important; }
   
 }
 @media (max-width: 420px) {
-  .header-inner { column-gap: var(--s1); }
+  .header-inner { column-gap: var(--s2); }
   /* Grows with the screen: about 21px on the narrowest phones, 25px on a 414px one. */
   .brand { font-size: clamp(20px, 4.4vw + 7px, 26px); gap: 6px; }
   .brand-mark { width: clamp(22px, 5vw + 6px, 28px); height: clamp(22px, 5vw + 6px, 28px); margin-left: 0; flex-shrink: 0; }
@@ -3711,7 +3738,7 @@ body.in-chat .header-status { display: none !important; }
 }
 /* The narrowest phones: the cat mark makes room for the label, so the name stays whole. */
 @media (max-width: 339px) {
-  .header-inner:has(.header-account.is-guest) .brand-mark { display: none; }
+  .header-inner:has(.header-account.is-guest, .nav-menu-btn:not([hidden])) .brand-mark { display: none; }
 }
 
 /* ---------- Menu button navigation (used when the links do not fit) ---------- */
@@ -3814,6 +3841,7 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   .nav-menu-btn {
     box-sizing: border-box;
     margin: 0;
+    border: 1px solid var(--nav-line, var(--line-strong));
     position: relative;
   }
   .nav-pair .icon-btn::before,
@@ -3822,11 +3850,13 @@ body.in-chat .site-header.is-nav-collapsed.is-nav-open .main-nav { display: bloc
   .nav-menu-btn::before {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -5px;
   }
   
   
-  .chat-topbar .icon-btn { box-sizing: border-box; width: 40px; height: 40px; margin: 0; border-width: 1px; }
+  .chat-topbar .model-chip, .chat-find input[type="search"], .direct-bar input[type="text"] { height: 44px; }
+  .chat-topbar .avatar-link { --hit: 4px; }
+  .chat-topbar .icon-btn { box-sizing: border-box; width: auto; min-width: 44px; height: 44px; margin: 0; border-width: 1px; }
   
 }
 
@@ -4199,18 +4229,15 @@ body.in-chat.kb-open {
   }
   .composer-foot #speaker-pick select { max-width: 180px; }
 }
-@media (max-width: 400px) {
-  .composer-foot select { max-width: 92px; }
+/* The name takes the room the rest of its row leaves, and a longer one ends in dots. */
+.composer-foot select { text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .composer-foot #persona { max-width: calc(100vw - 270px); }
 }
-@media (pointer: coarse) {
-  
-  
-  
-  .composer-foot .persona-edit::before {
-    content: "";
-    position: absolute;
-    inset: -4px -2px;
-  }
+@media (max-width: 440px) {
+  .pick-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .persona-pick > span { text-transform: capitalize; }
+  .composer-foot #persona { max-width: calc(100vw - 226px); }
 }
 
 /* ==========================================================================

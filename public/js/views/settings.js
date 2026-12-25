@@ -617,7 +617,7 @@ export async function render(main, [tabParam] = []) {
     const dlg = openDialog(`
       <form class="dialog-body" id="import-theme-form">
         <h2>Import color theme</h2>
-        <p class="hint">Upload a <code>moonpaper-theme</code> v1 JSON file or paste JSON below. Custom themes only change colors—your fonts and layout stay untouched.</p>
+        <p class="hint">Upload a <code>moonpaper-theme</code> v1 JSON file or paste JSON below. Custom themes only change colors. Your fonts and layout stay untouched.</p>
         <div class="actions">
           <button type="button" class="btn btn-sm" id="theme-file-btn">Choose JSON file</button>
           <button type="button" class="btn btn-sm btn-quiet" id="theme-sample-btn">Load template</button>
