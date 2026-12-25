@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "better-design": {
+      "commit": "c373ad7fa122b8c0d63b1be756443cc93a56e71d",
+      "computedHash": "b2a1aa4f9ebebeda43807bc03d71e908e264b805492b4148f9a68e30da306377",
+      "installMode": "copy",
+      "skillPath": "skills/better-design/SKILL.md",
+      "source": "Moddingflow/better-design",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
