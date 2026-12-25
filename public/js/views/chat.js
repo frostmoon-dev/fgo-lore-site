@@ -155,7 +155,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   main.innerHTML = `
     <div class="chat-layout">
-      <h1 class="sr-only" id="chat-heading">${esc(bot.name)} — conversation</h1>
+      <h1 class="sr-only" id="chat-heading">Conversation with ${esc(bot.name)}</h1>
       <aside class="chat-sidebar" id="sidebar" aria-label="Chats with ${esc(bot.name)}">
         <div class="chat-sidebar-head">
           <div class="chat-sidebar-bot">
@@ -196,7 +196,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <button class="scene-strip" type="button" id="scene-strip" hidden>${icon("map")}<span class="scene-strip-main" id="scene-strip-text"></span><span class="scene-chips" id="scene-chips"></span></button>
         <a class="branch-strip" id="branch-strip" hidden></a>
         <div class="chat-find" id="chat-find" role="search" aria-label="Find in this chat" hidden>
-          <input type="search" id="find-input" placeholder="Find in this chat…" autocomplete="off" aria-label="Search messages in this chat">
+          <label for="find-input">Find</label>
+          <input type="search" id="find-input" autocomplete="off">
           <span class="find-count" id="find-count" aria-live="polite"></span>
           <button class="icon-btn" type="button" id="find-prev" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>${icon("left")}</button>
           <button class="icon-btn" type="button" id="find-next" aria-label="Next match" title="Next match (Enter)" disabled>${icon("right")}</button>
@@ -254,8 +255,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <button class="note-pill" type="button" id="note-pill" hidden></button>
             <div class="slash-menu" id="slash-menu" role="listbox" aria-label="Story commands" hidden></div>
             <div class="composer-box">
-              <label for="input" class="sr-only">Message</label>
-              <textarea id="input" rows="1" placeholder="Message ${esc(bot.name)}…" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="slash-menu"></textarea>
+              <label for="input" class="composer-label" id="input-label">Message ${esc(bot.name)}</label>
+              <textarea id="input" rows="1" placeholder="What do you say or do?" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="slash-menu"></textarea>
               <button class="icon-btn composer-tool" type="button" id="composer-more" aria-label="More tools: direct the next reply, translate your message" aria-haspopup="menu" aria-expanded="false" title="More tools">${icon("plus")}</button>
               <button class="icon-btn composer-tool hide-narrow" type="button" id="suggest" aria-label="Ideas for what to say next" title="Ideas for what to say (Alt+S)">${icon("bulb")}</button>
               <button class="icon-btn composer-tool" type="button" id="impersonate"
@@ -266,7 +267,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
             </div>
             <div class="composer-foot">
               <span class="persona-group">
-              <label class="persona-pick"><span>Speaking as</span>
+              <label class="persona-pick"><span><span class="pick-long">Speaking </span>as</span>
                 <select id="persona">${allPersonas.map((p) => `<option value="${p.id}">${esc(p.name || "Unnamed")}</option>`).join("")}</select>
               </label>
               <button class="icon-btn persona-edit" type="button" id="persona-edit" aria-label="Edit this persona" title="Edit this persona" ${allPersonas.length ? "" : "hidden"}>${icon("edit")}</button>
@@ -824,8 +825,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const text = currentText(m);
       if (editingId === m.id) {
         return `<article class="msg narrator" data-id="${m.id}"><div class="msg-edit">
-          <div class="msg-head"><span class="msg-name">Editing narrator beat</span></div>
-          <label class="sr-only" for="edit-box">Narrator text</label>
+          <div class="msg-head"><label class="msg-name" for="edit-box">Editing narrator beat</label></div>
           <textarea id="edit-box">${esc(text)}</textarea>
           <div class="actions"><span class="hint">Ctrl+Enter to save · Esc to cancel</span>
             <button class="btn btn-ghost btn-sm" type="button" data-action="cancel-edit">Cancel</button>
@@ -871,8 +871,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
     if (editingId === m.id) {
       return `<article class="msg ${m.role}" data-id="${m.id}">${av}<div class="msg-edit">
-        <div class="msg-head"><span class="msg-name">Editing ${esc(name)}'s message</span></div>
-        <label class="sr-only" for="edit-box">Message text</label>
+        <div class="msg-head"><label class="msg-name" for="edit-box">Editing ${esc(name)}'s message</label></div>
         <textarea id="edit-box">${esc(text)}</textarea>
         <div class="actions"><span class="hint">Ctrl+Enter to save · Esc to cancel</span>
           <button class="btn btn-ghost btn-sm" type="button" data-action="cancel-edit">Cancel</button>
@@ -919,7 +918,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       info.push(`<span class="bond-chip ${meta.bond > 0 ? "up" : "down"}" title="Bond change">${meta.bond > 0 ? "+" : "−"}${Math.abs(meta.bond)} bond</span>`);
     }
     if (isLastBot && !busy && !meta.greeting && text.trim()) {
-      info.push(`<button type="button" class="chip not-chip" data-action="not-them" title="Say what is off and get a new version">Not ${esc(name)}</button>`);
+      info.push(`<button type="button" class="chip not-chip" data-action="not-them" title="Say what is off and get a new version"><span>Not ${esc(name)}</span></button>`);
     }
     const isChecking = checking.has(m.id);
     if (isChecking) info.unshift(`<span class="chip">checking character…</span>`);
@@ -1062,9 +1061,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
   const directInput = $("#direction", main);
   const direction = () => (directBar.hidden ? "" : directInput.value.trim());
   // With a direction waiting, an empty send lets the bot go ahead with it.
-  const placeholderText = () => (readOn() ? "Continue the story…" : !directBar.hidden
-    ? `Press send to let ${group() ? "the scene" : bot.name} react`
-    : group() ? "Message the scene…" : `Message ${bot.name}…`);
+  const placeholderText = () => {
+    $("#input-label", main).textContent = readOn() ? "Continue the story" : `Message ${group() ? "the scene" : bot.name}`;
+    return !readOn() && !directBar.hidden ? `Press send to let ${group() ? "the scene" : bot.name} react` : "What do you say or do?";
+  };
   function setDirecting(open, { surprise = false } = {}) {
     directBar.hidden = !open;
     $("#composer-more", main).classList.toggle("has-dot", open);
@@ -1657,7 +1657,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const chapterHTML = (c, i) => `
       <details class="more chapter"${i >= folded ? " open" : ""}>
         <summary>Messages ${c.from + 1}–${c.to} <span class="count">${i < folded ? "folded into the story" : "sent with every reply"}</span></summary>
-        <label class="sr-only" for="ch-${c.id}">Chapter for messages ${c.from + 1} to ${c.to}</label>
+        <label class="field-label" for="ch-${c.id}">What happened</label>
         <textarea id="ch-${c.id}" data-chapter="${c.id}">${esc(c.text)}</textarea>
       </details>`;
     const area = (id, label, value, placeholder, max) => `
@@ -1682,9 +1682,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
           </section>
 
           <section class="ad-section">
-            <h3>How ${name} feels about ${you}</h3>
+            <h3><label for="cm-stance">How ${name} feels about ${you}</label></h3>
             <div class="field">
-              <label class="sr-only" for="cm-stance">How ${name} feels about ${you}</label>
               <textarea id="cm-stance" rows="1" maxlength="220" placeholder="Trust, doubt, fondness, a grudge">${esc(cm.stance_toward_user)}</textarea>
             </div>
             <div id="mem-changes" class="mem-fields"></div>
@@ -1702,7 +1701,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <h3>Memories <span class="count" id="ad-bank-count"></span></h3>
             <div class="ad-bank-list" id="ad-bank-list"></div>
             <div class="ad-bank-add">
-              <input type="text" id="ad-add-text" aria-label="New memory" placeholder="Something ${name} should remember" maxlength="220">
+              <label class="field-label" for="ad-add-text">Add a memory</label>
+              <input type="text" id="ad-add-text" placeholder="Something ${name} should remember" maxlength="220">
               <button type="button" class="btn btn-sm" id="ad-add-btn">Add</button>
             </div>
             <button type="button" class="link-btn" id="ad-bank-archived" aria-pressed="false" hidden></button>
@@ -1846,12 +1846,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const visible = bank.filter((x) => showForgotten || x.superseded_at_msg == null)
         .sort((a, b) => (a.superseded_at_msg != null) - (b.superseded_at_msg != null) || (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.created_at_msg - a.created_at_msg);
       const listEl = $("#ad-bank-list", dlg);
-      listEl.innerHTML = visible.length ? visible.map((x) => {
+      listEl.innerHTML = visible.length ? visible.map((x, i) => {
         const gone = x.superseded_at_msg != null;
         const act = (a, label, title) => `<button type="button" class="btn btn-sm btn-quiet" data-mem-act="${a}" title="${title}"${a === "pin" ? ` aria-pressed="${!!x.pinned}"` : ""}>${label}</button>`;
         return `<div class="ad-mem-row${gone ? " is-superseded" : ""}${x.pinned && !gone ? " is-pinned" : ""}" data-mem-id="${esc(x.id)}">
           ${gone ? `<p class="ad-mem-text">${esc(x.text)}</p>`
-            : `<textarea class="ad-mem-text" rows="1" maxlength="220" aria-label="Memory">${esc(x.text)}</textarea>`}
+            : `<label class="ad-mem-num" for="mem-row-${i}"><span class="mem-word">Memory </span>${i + 1}</label>
+              <textarea class="ad-mem-text" id="mem-row-${i}" rows="1" maxlength="220">${esc(x.text)}</textarea>`}
           <div class="ad-mem-acts">${gone
             ? act("restore", "Restore", "Remember this again") + act("del", "Delete", "Delete for good")
             : act("pin", x.pinned ? "Pinned" : "Pin", x.pinned ? "Unpin" : "Always keep this in mind") + act("forget", "Forget", "Stop using this memory")}</div>
@@ -3946,7 +3947,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
             <a href="#/bot/${bot.id}" id="look-bot">Change it in the character editor</a>.</p></div>`
       : `<fieldset class="field"><legend class="field-label">Color theme</legend>
           ${paletteSwatchesHTML("look-palette", getLook("palette"))}
-          <p class="hint">Pure color theme across the site—never alters your fonts. Import or export JSON themes in Settings.</p>
+          <p class="hint">Changes the colors across the site, never your fonts. Import or export JSON themes in Settings.</p>
         </fieldset>`}
       </div>
 

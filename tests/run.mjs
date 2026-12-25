@@ -563,6 +563,44 @@ await test("on a phone, a failed reply shows Try again and Connection settings, 
   }
 });
 
+await test("on a phone, chat controls are 44px to a finger and every field has a visible label", async (page) => {
+  const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const phone = await context.newPage();
+  try {
+    await open(phone);
+    await phone.evaluate(async () => {
+      const store = await import("/js/store.js");
+      await store.setMeta({ tourSeen: true });
+      await store.saveConnections([store.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+      await store.chats.save({ id: "tap", botId: "builtin-Morgan", title: "Chat 1", model: "", createdAt: Date.now(),
+        messages: [{ id: "u1", role: "user", content: "Hello.", at: Date.now() }, { id: "a1", role: "assistant", swipes: ["Hm."], swipeIndex: 0, meta: [{}], at: Date.now() }] });
+    });
+    await go(phone, "#/chat/builtin-Morgan");
+    await phone.waitForSelector('[data-action="not-them"]');
+    const small = await phone.evaluate(() => {
+      const picks = ["#open-sidebar", "#stage-toggle", "#more", "#chat-title", "#composer-more", "#impersonate", "#send", "#persona", "#persona-edit",
+        ...["reply", "edit", "regenerate", "like", "pin", "msg-menu", "not-them", "swipe-next"].map((a) => `[data-id="a1"] [data-action="${a}"]`)];
+      return picks.flatMap((pick) => {
+        const el = document.querySelector(pick), r = el.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const mine = (dx, dy) => el.contains(document.elementFromPoint(x + dx, y + dy));
+        // 21px each way from the middle: 44px, less a pixel of rounding on each side.
+        return [[0, -21], [0, 21], [-21, 0], [21, 0]].every(([dx, dy]) => mine(dx, dy)) ? [] : [pick];
+      });
+    });
+    assert(!small.length, `under 44px: ${small.join(", ")}`);
+    assert(await phone.evaluate(() => { const s = document.querySelector("#persona"); const c = document.createElement("canvas").getContext("2d"); const g = getComputedStyle(s);
+      c.font = g.font; return c.measureText(s.selectedOptions[0].text).width <= s.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight); }), "the persona name is cut off");
+    await phone.evaluate(() => document.querySelector("#memory").click());
+    await phone.waitForSelector("#ad-add-text");
+    const bare = await phone.evaluate(() => [...document.querySelectorAll("#input, dialog[open] :is(textarea, input[type=text])")]
+      .filter((f) => f.checkVisibility() && ![...f.labels].some((l) => l.checkVisibility() && l.getBoundingClientRect().height > 4)).map((f) => f.id));
+    assert(!bare.length, `no visible label: ${bare.join(", ")}`);
+  } finally {
+    await context.close();
+  }
+});
+
 await test("a prompt preset exports to a file and imports back as a new preset", async (page) => {
   await open(page, "#/prompt");
   await page.fill("#main-prompt", "My tuned main prompt.");

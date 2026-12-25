@@ -218,7 +218,7 @@ export async function render(main, [id]) {
           <details class="more scrap-ungathered">
             <summary>Not gathered yet <span class="count">${ungathered.length} section${ungathered.length === 1 ? "" : "s"}</span></summary>
             <ul class="scrap-empty-list">
-              ${ungathered.map((d) => `<li><strong>${d.title}</strong> — <span class="hint">${d.empty}</span></li>`).join("")}
+              ${ungathered.map((d) => `<li><strong>${d.title}</strong>: <span class="hint">${d.empty}</span></li>`).join("")}
             </ul>
           </details>` : ""}
       </div>`}
