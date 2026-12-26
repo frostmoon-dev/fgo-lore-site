@@ -1,0 +1,239 @@
+/* The Night Post: a moonlit post office run by a black cat. Every story is a letter.
+   This sheet and the art beside it load only while the look is on. Its colors are
+   in style.css with the other palettes, and it fills the look slots listed in
+   DESIGN.md. Paper is a photograph on envelopes and stamps only, never behind
+   story text; the Clean texture setting swaps it for flat paper. */
+
+:root[data-palette="nightpost"] {
+  --post-paper: #f8f0dc; --post-stamp: #fdf8ea; --post-line: #d3c4a0;
+  --post-stripe: #9e2a2b 0 18px, #f3ead7 18px 28px, #3f5f97 28px 46px, #f3ead7 46px 56px;
+  --post-night: #172142;
+  --post-wash: #fffdf5b8;
+  --sidebar-bg: #c9d3e3; --line-control: color-mix(in srgb, var(--ink) 56%, transparent);
+  /* Fields are pressed into the cream, not cut through to the blue page. */
+  --nm-concave: color-mix(in srgb, var(--fill) 55%, var(--surface));
+}
+:root[data-palette="nightpost"][data-theme="dark"] {
+  --post-paper: #ded1b3; --post-stamp: #e6dabd; --post-line: #b5a47c;
+  --post-night: #0c1124;
+  --post-wash: #e9dfc66b;
+  --sidebar-bg: #0c1124; --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
+}
+:root[data-palette="nightpost"][data-corners="theme"] {
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 6px; --r-pill-inner: 4px;
+}
+
+/* ---------- Page ---------- */
+:root[data-palette="nightpost"] .site-header {
+  background: var(--post-night); color: #f3ead7;
+  border-bottom: 5px solid; border-image: repeating-linear-gradient(115deg, var(--post-stripe)) 5;
+}
+:root[data-palette="nightpost"] h1 { letter-spacing: 0; }
+/* A few stars in the margins, at night only, and never in a chat. */
+@media (min-width: 1240px) {
+  :root[data-palette="nightpost"][data-theme="dark"]:is([data-textures="fgo"], [data-textures="subtle"]) body:not(.in-chat)::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+    background:
+      radial-gradient(circle, #e9dcb8 0 1px, transparent 1.6px) 30px 60px / 260px 340px,
+      radial-gradient(circle, #e9dcb8 0 .8px, transparent 1.4px) 170px 210px / 310px 280px,
+      radial-gradient(circle, #e9dcb8 0 1.3px, transparent 1.9px) 90px 300px / 470px 420px;
+    -webkit-mask: linear-gradient(90deg, #000 10%, transparent 12%, transparent 88%, #000 90%);
+    mask: linear-gradient(90deg, #000 10%, transparent 12%, transparent 88%, #000 90%);
+  }
+  :root[data-palette="nightpost"][data-theme="dark"][data-textures="subtle"] body:not(.in-chat)::before { opacity: .3; }
+}
+
+/* ---------- Things made of paper keep dark ink in both modes ---------- */
+:root[data-palette="nightpost"] :is(.sanctuary-hero, .bot-card) {
+  --ink: #1b2036; --narration: #1b2036; --muted: #4a4552;
+  --bg: var(--post-paper); --surface: var(--post-stamp); --raised: var(--post-stamp);
+  --fill: #e6d9b9; --fill-strong: #d9caa4;
+  --line: var(--post-line); --line-strong: #5d5766; --line-hover: #1b2036;
+  --primary: #8f2426; --primary-hover: #74191c; --on-primary: #fff6e6;
+  --accent: #7c1d21; --accent-hover: #5c1518; --accent-soft: #7c1d211a; --on-accent: #fff6e6;
+  --spark: #5c1a24; --danger: #8a1a1c; --ok: #1f4d36;
+  color: var(--ink);
+}
+:root[data-palette="nightpost"] :is(.sanctuary-hero, .bot-card) .btn:not(.btn-primary) {
+  background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none;
+}
+@media (hover: hover) {
+  :root[data-palette="nightpost"] :is(.sanctuary-hero, .bot-card) .btn:not(.btn-primary):hover { background: #1b203612; }
+}
+
+:root[data-palette="nightpost"] .bot-card .chip { background: var(--fill); border-color: var(--line); color: var(--ink); box-shadow: none; }
+
+/* ---------- The last story is a sealed letter ---------- */
+:root[data-palette="nightpost"] .sanctuary-hero {
+  grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: end;
+  margin-top: 40px; padding: 178px 60px 40px 56px; min-height: 430px;
+  overflow: visible; border: 0; background: none; box-shadow: none;
+  filter: drop-shadow(0 8px 10px #0a0e1f55);
+}
+:root[data-palette="nightpost"] .sanctuary-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; width: auto; height: auto; opacity: 1;
+  background: url("envelope-wide.webp") 0 0 / 100% 100% no-repeat;
+}
+:root[data-palette="nightpost"][data-theme="dark"] .sanctuary-hero::before { filter: brightness(.86) saturate(.95); }
+:root[data-palette="nightpost"] .sanctuary-hero-body { grid-column: 1; }
+:root[data-palette="nightpost"] .sanctuary-hero-title { font-size: 2.1rem; }
+:root[data-palette="nightpost"] .sanctuary-hero-actions { grid-column: 1; justify-content: flex-start; margin: 0; }
+:root[data-palette="nightpost"] .sanctuary-hero .look-seal {
+  display: block; position: absolute; left: 50%; top: 41%; width: 92px; height: 92px;
+  transform: translate(-50%, -56%) rotate(-6deg);
+  background: url("seal.webp") 50% / contain no-repeat; filter: drop-shadow(0 2px 2px #2a0a0a77);
+}
+/* The cat, in front of the moon, sitting on the top edge. */
+:root[data-palette="nightpost"] .look-topper {
+  display: block; position: absolute; right: 236px; bottom: calc(100% - 13px); width: 140px; height: 140px;
+  pointer-events: none;
+  background: url("../../logo.png?v=9") 0 100% / 122px no-repeat, url("moon.webp") 100% 0 / 134px no-repeat;
+}
+/* Before the first letter there is a form to fill in, and the cat is already waiting on it. */
+:root[data-palette="nightpost"] .setup-card { position: relative; overflow: visible; margin-top: 40px; }
+:root[data-palette="nightpost"] .setup-card::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 5px; pointer-events: none;
+  border-radius: 0 0 var(--r-lg) var(--r-lg); background: repeating-linear-gradient(115deg, var(--post-stripe));
+}
+
+/* ---------- Stamps ---------- */
+:root[data-palette="nightpost"] :is(.bot-card, .sanctuary-hero-pic .avatar) {
+  --hole: 5px; --step: 13px;
+  --perforation:
+    linear-gradient(#000 0 0) 50% / calc(100% - 2 * var(--hole) + 2px) calc(100% - 2 * var(--hole) + 2px) no-repeat,
+    radial-gradient(circle at 50% 0, #0000 3.6px, #000 4.2px) 0 0 / var(--step) var(--hole) round no-repeat,
+    radial-gradient(circle at 50% 100%, #0000 3.6px, #000 4.2px) 0 100% / var(--step) var(--hole) round no-repeat,
+    radial-gradient(circle at 0 50%, #0000 3.6px, #000 4.2px) 0 0 / var(--hole) var(--step) no-repeat round,
+    radial-gradient(circle at 100% 50%, #0000 3.6px, #000 4.2px) 100% 0 / var(--hole) var(--step) no-repeat round;
+  -webkit-mask: var(--perforation); mask: var(--perforation);
+  border: 0; border-radius: 0; box-shadow: none;
+}
+:root[data-palette="nightpost"] .bot-card {
+  --mat: 14px; overflow: clip;
+  background: linear-gradient(var(--post-wash), var(--post-wash)), url("paper.webp") 0 0 / 420px, var(--post-stamp);
+}
+/* The perforated edge would cut off a ring drawn outside it. */
+:root[data-palette="nightpost"] .bot-card:has(.bot-card-name a:focus-visible) { outline-offset: -9px; }
+:root[data-palette="nightpost"] .bot-card > .portrait { border: 0; border-radius: 0; aspect-ratio: 1 / 1.05; }
+:root[data-palette="nightpost"] .sanctuary-hero-pic {
+  order: 2; grid-row: 1 / 3; grid-column: 2; align-self: center; position: relative; border-radius: 0;
+  filter: drop-shadow(0 1px 1px #3a2a1066);
+}
+:root[data-palette="nightpost"] .sanctuary-hero-pic .avatar {
+  width: 112px; height: 136px; padding: 8px; background: #fffaf0;
+}
+:root[data-palette="nightpost"] .sanctuary-hero-pic .avatar :is(img, .monogram) { border-radius: 0; }
+
+/* A character without a picture gets an engraving: three scenes in three inks, by name. */
+:root[data-palette="nightpost"] [data-art] { --engraving: url("stamp-ship.webp"); --stamp-ink: #1c2f63; }
+:root[data-palette="nightpost"] :is([data-art="1"], [data-art="4"], [data-art="7"]) { --engraving: url("stamp-light.webp"); }
+:root[data-palette="nightpost"] :is([data-art="2"], [data-art="5"], [data-art="8"]) { --engraving: url("stamp-train.webp"); }
+:root[data-palette="nightpost"] :is([data-art="1"], [data-art="5"], [data-art="6"]) { --stamp-ink: #7c2023; }
+:root[data-palette="nightpost"] :is([data-art="2"], [data-art="3"], [data-art="7"]) { --stamp-ink: #1c4a40; }
+:root[data-palette="nightpost"] :is(.bot-card > .portrait:has(.monogram), .sanctuary-hero-pic .avatar .monogram) {
+  background: var(--stamp-ink) var(--engraving) 50% / cover; background-blend-mode: screen;
+}
+:root[data-palette="nightpost"] .bot-card > .portrait .portrait { background: none; }
+/* The initial becomes a printed plate in the corner, where a stamp has its value. */
+:root[data-palette="nightpost"] .bot-card > .portrait .monogram {
+  position: absolute; inset: auto auto 0 0; width: 40px; height: 40px;
+  font: 400 26px/40px var(--font-display); background: #f1e8d3; color: var(--stamp-ink);
+}
+:root[data-palette="nightpost"] .sanctuary-hero-pic .monogram { font-size: 0; }
+
+/* ---------- Postmarks: a real date, printed with a worn rubber stamp ---------- */
+:root[data-palette="nightpost"] .look-mark {
+  display: block; position: absolute; container-type: inline-size; aspect-ratio: 196 / 88; pointer-events: none;
+  color: #141a33;
+}
+/* The ring and waves are patchy; the date stays whole so it can be read. */
+:root[data-palette="nightpost"] .look-mark::after {
+  content: ""; position: absolute; inset: 0; background: currentColor;
+  mask: url("postmark.svg") 50% / contain no-repeat, url("worn-ink.webp") 0 0 / 100% 100%;
+  mask-composite: intersect;
+  clip-path: inset(1.5px); /* two masks together leave a faint line round the edge */
+}
+:root[data-palette="nightpost"] .look-mark::before {
+  content: attr(data-date) "\A" attr(data-year); position: absolute; left: 0; top: 40%; width: 42.8%;
+  white-space: pre; text-align: center; font: 700 8.4cqw/1.05 var(--mono);
+}
+:root[data-palette="nightpost"] .bot-card .look-mark { z-index: 1; right: -8px; top: 14px; width: 158px; transform: rotate(12deg); }
+:root[data-palette="nightpost"] .sanctuary-hero-pic .look-mark { left: -104px; top: -16px; width: 172px; transform: rotate(-7deg); }
+
+/* ---------- Chat ---------- */
+/* Your own turn is a slip of plain paper. */
+:root[data-palette="nightpost"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
+  background: var(--surface); border-color: var(--line);
+}
+:root[data-palette="nightpost"] .story-chapter .look-mark + .chapter-rule { display: none; }
+:root[data-palette="nightpost"] .story-chapter .look-mark {
+  position: relative; width: 236px; aspect-ratio: 280 / 88; margin: 0 auto 6px; color: var(--accent);
+}
+:root[data-palette="nightpost"] .story-chapter .look-mark::after {
+  mask-image: url("postmark-chapter.svg"), url("worn-ink.webp");
+}
+:root[data-palette="nightpost"] .story-chapter .look-mark::before { left: 0; width: 100%; font-size: 5.9cqw; }
+:root[data-palette="nightpost"] .composer-box { position: relative; background: var(--surface); border-color: var(--line-strong); box-shadow: none; }
+:root[data-palette="nightpost"] .composer-box::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 4px; pointer-events: none;
+  border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+  background: repeating-linear-gradient(115deg, var(--post-stripe));
+}
+:root[data-palette="nightpost"] .composer-box .send-btn:not(.stop, :disabled) {
+  border: 0; border-radius: 50%; color: #fff6e6; box-shadow: none; background: #7d1f21 url("seal.webp") 50% / 108% no-repeat;
+}
+:root[data-palette="nightpost"] .composer-box .send-btn:not(.stop, :disabled) svg { filter: drop-shadow(0 1px 1px #3a0a0a); }
+
+/* ---------- Nothing here yet: the cat is asleep on the mail ---------- */
+:root[data-palette="nightpost"] .empty:not(.empty-plain, [role="alert"]) { background: none; border: 0; box-shadow: none; }
+:root[data-palette="nightpost"] .empty:not(.empty-plain, [role="alert"])::before {
+  content: ""; display: block; width: min(320px, 80%); aspect-ratio: 1.73; margin: 0 auto var(--s4);
+  background: url("cat-asleep.webp") 50% / contain no-repeat;
+}
+
+/* ---------- Clean textures: the same shapes in flat paper ---------- */
+:root[data-palette="nightpost"][data-textures="clean"] .bot-card,
+:root[data-palette="nightpost"]:not([data-textures]) .bot-card { background: var(--post-stamp); }
+:root[data-palette="nightpost"][data-textures="clean"] .sanctuary-hero::before,
+:root[data-palette="nightpost"]:not([data-textures]) .sanctuary-hero::before {
+  filter: none; border-radius: var(--r-md);
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--post-line) 50%, transparent calc(50% + 1px)) 100% 0 / 50% 41% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 1px), var(--post-line) 50%, transparent calc(50% + 1px)) 0 0 / 50% 41% no-repeat,
+    var(--post-paper);
+}
+
+/* Too narrow for the postmark to sit beside the words: it moves up over the stamp. */
+@media (max-width: 760px) {
+  :root[data-palette="nightpost"] .sanctuary-hero-pic .look-mark { left: -52px; top: -62px; width: 150px; }
+}
+@media (max-width: 600px) {
+  :root[data-palette="nightpost"] .sanctuary-hero { margin-top: 112px; padding: 196px 24px 30px; min-height: 0; gap: 16px; }
+  :root[data-palette="nightpost"]:is([data-textures="fgo"], [data-textures="subtle"]) .sanctuary-hero::before { background-image: url("envelope-tall.webp"); }
+  :root[data-palette="nightpost"] .sanctuary-hero .look-seal { top: 34%; width: 72px; height: 72px; }
+  :root[data-palette="nightpost"] .look-topper { right: 20px; bottom: calc(100% - 9px); width: 106px; height: 106px; background-size: 92px, 100px; }
+  :root[data-palette="nightpost"] .sanctuary-hero-pic { grid-row: 1; }
+  :root[data-palette="nightpost"] .sanctuary-hero-actions { grid-column: 1 / -1; }
+  :root[data-palette="nightpost"] .sanctuary-hero-pic .avatar { width: 84px; height: 102px; }
+  :root[data-palette="nightpost"] .setup-card { margin-top: 112px; }
+  :root[data-palette="nightpost"] .sanctuary-hero-pic .look-mark { left: -34px; top: -40px; width: 116px; }
+  /* Your own characters sit two to a row, like a sheet of stamps, where three 44px buttons fit. */
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card { --mat: 10px; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-actions .icon-btn { --hit: 4px; margin-inline: 0; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-body { padding: 10px 0 0; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-tagline { font-size: var(--t-sm); margin-bottom: var(--s1); }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-meta { justify-content: center; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-meta .when { display: none; }
+  :root[data-palette="nightpost"] .bot-grid:not(.comm-grid) .bot-card-actions { gap: 0; }
+  :root[data-palette="nightpost"] .bot-card > .portrait .monogram { width: 32px; height: 32px; font-size: 20px; line-height: 32px; }
+  :root[data-palette="nightpost"] .bot-card .look-mark { right: -20px; top: 12px; width: 126px; }
+  :root[data-palette="nightpost"] .comm-grid .bot-card > .portrait { aspect-ratio: 4 / 3; }
+}
+@media (max-width: 340px) {
+  :root[data-palette="nightpost"] .sanctuary-hero-pic .look-mark { left: -8px; top: -36px; width: 96px; }
+}
+/* The heading font runs wide, so the name shrinks to fit the smallest phones. */
+@media (max-width: 374px) {
+  :root[data-palette="nightpost"] .brand > span:last-child { font-size: .83em; }
+}

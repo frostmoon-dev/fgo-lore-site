@@ -6,7 +6,7 @@ Values live in `public/style.css`; this file says what they are for. If the two 
 
 A quiet, literary place to write stories with characters. It should feel like good paper at night: calm, warm, readable. Avoid dashboard looks, hype and decoration that competes with the story.
 
-Design Read for the whole site: `ENERGY 1 / RHYTHM 1 / MOTION 1`. Calm, unhurried, reading first.
+Design Read for the whole site: `ENERGY 1 / RHYTHM 1 / MOTION 1`. Calm, unhurried, reading first. The Night Post, the look new visitors meet first, goes further: `ENERGY 2 / RHYTHM 2 / MOTION 1`. The play is in the paper and the cat, never in the story text.
 
 ## Fonts
 
@@ -21,7 +21,7 @@ Sizes: `--t-xs` 12, `--t-sm` 13, `--t-ui` 14, `--t-base` 15, `--t-md` 17 (story)
 
 ## Color
 
-Nightshade is the default palette. Every palette sets the same roles.
+The Night Post is the default for new visitors; anyone who used the site before it keeps Nightshade or whatever they had picked. Every palette sets the same roles. Nightshade's values, as the plain example:
 
 | Token | Light | Dark | For |
 |---|---|---|---|
@@ -36,6 +36,37 @@ Nightshade is the default palette. Every palette sets the same roles.
 | `--danger` | `#9b2c3e` | `#fda2ae` | Errors, deleting |
 
 `--spark` marks dialogue and small highlights. Lines, tints and shadows are mixed from these; never write a color by hand in a component. Text meets WCAG AA in every palette, light and dark.
+
+### Full looks
+
+Most themes are a palette. A full look also brings its own art, frames and page dressing. It is a folder of its own, loaded only while it is worn, so looks never touch each other or the pages. The Night Post (`public/looks/nightpost/`) is the first.
+
+To add one:
+
+1. Colors: a light and dark block in `style.css`, repeated in `PALETTES` (`js/looks.js`) with a name and a one-line note. Tests check both, and contrast in every mode.
+2. Dressing: `public/looks/<key>/look.css`, with its pictures beside it. Every selector starts with `:root[data-palette="<key>"]`.
+3. Registry: one line in `FULL_LOOKS` (`js/theme-init.js`), and the sheet in `SHELL` (`sw.js`). Raise `?v=` whenever the sheet changes.
+4. Optional heading font: `OWN_HEAD_FONT` in `js/looks.js`.
+
+Pages offer places a look may draw in. They are hidden until a look shows them, and must stay decoration (`aria-hidden`):
+
+| Place | Where |
+|---|---|
+| `.look-topper` | Top edge of the continue panel, and of Get started |
+| `.look-seal` | Middle of the continue panel |
+| `.look-mark` (`data-date`, `data-year`) | On an opened character, the continue picture and each chapter; the date is real |
+| `data-art="0"` to `"8"` | Every character card: always the same number for the same name |
+
+Rules: no picture behind story text, the Clean texture setting swaps photographs for flat color, corners follow the reader's choice, and a character's own picture always wins over a look's art.
+
+### The Night Post
+
+The black cat from the logo runs a moonlit post office. The last story is a sealed letter, characters are postage stamps, a new chapter is a postmark, and an empty page is the cat asleep on the mail.
+
+- Headings are IM Fell Double Pica, cut from 17th century type, because the letters and postmarks are printed things. Story text and interface keep the site's fonts.
+- Things made of paper keep dark ink on cream in both modes; the page around them turns from morning blue to night.
+- Oxblood wax is the main button and the seal. The red, cream and blue edge is airmail paper: it marks the header, the message box and Get started, and nothing else.
+- Paper grain and shadow appear on the envelope and stamps only, because those are objects. Cards, dialogs and fields stay flat.
 
 ### Horror Story seasons
 
@@ -53,7 +84,7 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 - Tabs (`.ux-tabbar`) are words on a rule; the open one is underlined.
 
 - Space: `--s1` to `--s9` are 4, 8, 12, 16, 24, 32, 48, 64, 96px.
-- Corners: Round is the default (`--r-sm` 16, `--r-md` 20, `--r-lg` 28px, `--r-pill` full). Soft and Sharp are the reader's choice in Settings.
+- Corners: Round is the default (`--r-sm` 16, `--r-md` 20, `--r-lg` 28px, `--r-pill` full), except where a season or full look brings its own. Soft and Sharp are the reader's choice in Settings.
 - Depth: `--shadow-1` at rest, `--shadow-2` for things that float.
 - Page width 1080px. The main phone breakpoint is 600px. Check 320, 360, 390, 768 and 1280px.
 

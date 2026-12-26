@@ -40,7 +40,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/settings", "#/connection", "#/account", "#/bot/new",
   "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/bot/builtin-Morgan", "#/studio", "#/prompt"];
-const PALETTES = ["nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"];
+const PALETTES = ["nightpost", "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"];
 
 const browser = await chromium.launch();
 const results = [];
@@ -98,7 +98,7 @@ await test("every screen names itself in the browser tab", async (page) => {
   assert(!plain.length, `plain "MoonPaper" title on ${plain.join(", ")}`);
 });
 
-await test("button outlines reach 3:1 against the page in all 28 palette modes", async (page) => {
+await test("button outlines reach 3:1 against the page in all 30 palette modes", async (page) => {
   await open(page);
   await page.evaluate(() => { const d = document.createElement("div"); d.id = "t-btns"; d.innerHTML = '<button class="btn">a</button><button class="btn btn-ghost">b</button><button class="btn btn-primary">c</button>'; document.querySelector("main").prepend(d); });
   const low = [];
@@ -111,14 +111,14 @@ await test("button outlines reach 3:1 against the page in all 28 palette modes",
   assert(!low.length, `under 3:1: ${low.join(", ")}`);
 });
 
-await test("each Horror Story season reads at 7:1 for story text and 4.5:1 for the rest, and matches PALETTES", async (page) => {
+await test("The Night Post and each Horror Story season read at 7:1 for story text and 4.5:1 for the rest, and match PALETTES", async (page) => {
   await open(page);
   const bad = await page.evaluate(async () => {
     const { PALETTES, contrast } = await import("/js/looks.js");
     const out = [];
     const root = document.documentElement;
     root.removeAttribute("style"); // the default accent is set inline
-    for (const p of PALETTES.filter((x) => x.key.startsWith("ahs-"))) {
+    for (const p of PALETTES.filter((x) => /^ahs-|^nightpost$/.test(x.key))) {
       for (const mode of ["light", "dark"]) {
         root.dataset.palette = p.key; root.dataset.theme = mode;
         const css = getComputedStyle(root);
@@ -149,7 +149,7 @@ await test("a season brings its own link color and corners until you pick yours,
     const L = await import("/js/looks.js");
     const root = document.documentElement;
     const now = () => ({ accent: getComputedStyle(root).getPropertyValue("--accent").trim(), corners: root.dataset.corners, head: L.getLook("headFont") });
-    const before = now();
+    L.setLook("palette", "nightshade"); const before = now();
     L.setLook("palette", "ahs-hotel"); const season = now(), snap = L.captureLookSnapshot();
     L.setLook("corners", "round"); L.setLook("accent", "#336699"); const picked = now();
     L.setLook("corners", "theme"); L.setLook("accent", ""); const back = now();
@@ -162,6 +162,41 @@ await test("a season brings its own link color and corners until you pick yours,
   assert(JSON.stringify(r.back) === JSON.stringify(r.season), "going back to the theme's own did not");
   assert(JSON.stringify(r.after) === JSON.stringify(r.before), `the season leaked into Nightshade: ${JSON.stringify(r.after)}`);
   assert(JSON.stringify(r.synced) === JSON.stringify(r.season) && r.snapCorners === "round", "a synced look lost the season");
+});
+
+await test("a full look loads its art only when worn, fills the look slots, and leaves other themes bare", async (page, ctx) => {
+  const got = [];
+  page.on("response", (r) => { const p = new URL(r.url()).pathname; if (p.startsWith("/looks/")) got.push([p, r.status()]); });
+  // Here before The Night Post, on what was then the default: nothing saved but the look cache.
+  await ctx.addInitScript(() => { if (!localStorage.getItem("seeded")) { localStorage.setItem("seeded", "1"); localStorage.setItem("looks", '{"vars":{},"links":[]}'); } });
+  await open(page);
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    await S.chats.save({ id: "np", botId: "builtin-Morgan", title: "A letter", model: "", createdAt: 1, updatedAt: Date.now(), messages: [{ id: "a", role: "assistant", swipes: ["Hello."], swipeIndex: 0, meta: [{}], at: Date.now() }, { id: "c", role: "chapter", title: "Later", at: Date.now() }] });
+  });
+  const slots = () => page.evaluate(() => ["look-topper", "look-seal", "look-mark"].map((c) => { const e = document.querySelector(`.${c}`); return e ? getComputedStyle(e).display : "missing"; }).join());
+  await page.reload({ waitUntil: "networkidle" });
+  assert(await page.evaluate(() => document.documentElement.dataset.palette) === "nightshade", "someone on the old default was moved to the new look");
+  assert(await slots() === "none,none,none", `slots on Nightshade: ${await slots()}`);
+  assert(!got.length, `Nightshade loaded ${got.map((g) => g[0]).join(", ")}`);
+  await page.evaluate(async () => (await import("/js/looks.js")).setLook("palette", "nightpost"));
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
+  assert(await slots() === "block,block,block", `slots on The Night Post: ${await slots()}`);
+  assert(got.length > 3 && got.every((g) => g[1] === 200), `look files: ${JSON.stringify(got)}`);
+  await page.evaluate(async () => (await import("/js/looks.js")).setLook("palette", "avalon"));
+  assert(await slots() === "none,none,none", "The Night Post leaked into Avalon");
+  // A second full look needs only its own sheet: the same slots take its art.
+  await page.addStyleTag({ content: ':root[data-palette="avalon"] .look-seal { display: block; width: 40px; height: 40px; }' });
+  assert(await slots() === "none,block,none", "another look could not use the slots");
+});
+
+await test("a first visit opens in The Night Post with its own heading font", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const L = await import("/js/looks.js"); const root = document.documentElement;
+    return { palette: root.dataset.palette, corners: root.dataset.corners, head: L.getLook("headFont"), font: getComputedStyle(root).getPropertyValue("--font-display"), saved: localStorage.getItem("palette") };
+  });
+  assert(r.palette === "nightpost" && r.corners === "theme" && r.head === "imfell" && /IM Fell/.test(r.font) && r.saved === null, JSON.stringify(r));
 });
 
 const fillStorage = (page) => page.evaluate(() => {
@@ -903,7 +938,7 @@ await test("the components page uses only the site's own styles and loads cleanl
     sheets: [...document.styleSheets].filter((s) => s.href && new URL(s.href).origin === location.origin).map((s) => new URL(s.href).pathname),
     cards: document.querySelectorAll(".bot-card").length,
   }));
-  assert(r.sheets.length === 1 && r.sheets[0] === "/style.css", `stylesheets: ${r.sheets}`);
+  assert(r.sheets[0] === "/style.css" && r.sheets.slice(1).every((s) => s.startsWith("/looks/")), `stylesheets: ${r.sheets}`);
   assert(r.cards >= 3, "cards missing");
 });
 

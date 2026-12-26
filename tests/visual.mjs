@@ -34,12 +34,14 @@ const LOOKS = [
   { theme: "light", palette: "paper", surface: "soft" },
   { theme: "dark", palette: "mono", surface: "flat" },
   { theme: "light", palette: "storm", surface: "flat" },
+  { theme: "dark", palette: "nightpost", surface: "soft" },
+  { theme: "light", palette: "nightpost", surface: "soft" },
 ];
 const SIZES = { desk: { viewport: { width: 1280, height: 900 } }, phone: devices["iPhone 13"] };
 
 async function record(dir) {
   execFileSync(process.execPath, [join(ROOT, "scripts/build.js")], { stdio: "ignore" });
-  const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png" };
+  const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (path.startsWith("/api/")) { res.writeHead(404, { "content-type": "application/json" }); return res.end("{}"); }

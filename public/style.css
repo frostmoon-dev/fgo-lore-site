@@ -178,9 +178,53 @@
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
 }
 
-/* 1b. Nightshade (default) — dusk violet, rose-pale ink and antique gold.
-   The site's default look: Instrument Serif headings, round corners and the
-   Subtle surface are its defaults too (see theme-init.js and looks.js). */
+/* 1a. The Night Post (default): moonlit blue, cream paper and sealing wax. Only its
+   colors are here; the letters and stamps are in looks/nightpost/look.css. */
+:root[data-palette="nightpost"] {
+  --bg: #d5ddea;
+  --surface: #f8f0dc;
+  --raised: #fdf8ea;
+  --fill: #eadfc6;
+  --fill-strong: #ddd0b2;
+  --ink: #1b2036;
+  --narration: #2f3450;
+  --muted: #4b4c60;
+  --primary: #8f2426;
+  --primary-hover: #74191c;
+  --on-primary: #fff6e6;
+  --accent: #8a2226;
+  --accent-hover: #6c171b;
+  --on-accent: #fff6e6;
+  --danger: #8f1d1d;
+  --ok: #22573d;
+  --spark: #5c1a24;
+  --spark-tint: #e8d5cc;
+  --scrim: rgba(14, 18, 36, .5);
+}
+:root[data-palette="nightpost"][data-theme="dark"] {
+  --bg: #10162b;
+  --surface: #19213d;
+  --raised: #212a4a;
+  --fill: #161d37;
+  --fill-strong: #26305a;
+  --ink: #f3ead7;
+  --narration: #ded6c6;
+  --muted: #b4b6c8;
+  --primary: #b8393b;
+  --primary-hover: #9f2e30;
+  --on-primary: #fff6e6;
+  --accent: #e6c88a;
+  --accent-hover: #f0d9a8;
+  --on-accent: #171b30;
+  --danger: #f0a08c;
+  --ok: #a5cfae;
+  --spark: #f0cf90;
+  --spark-tint: #2b3153;
+  --scrim: rgba(6, 9, 20, .72);
+}
+
+/* 1b. Nightshade: dusk violet, rose-pale ink and antique gold. The default until
+   The Night Post, and still drawn with the site's plain fonts and corners. */
 :root[data-palette="nightshade"] {
   --bg: #efebf2;
   --surface: #f8f5f9;
@@ -2769,6 +2813,9 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
   border-color: var(--line);
 }
 :root[data-palette="sith"] h1 { letter-spacing: .01em; font-weight: 400; font-synthesis: none; }
+
+/* ---------- Look slots: drawn only by a full look's own sheet (see DESIGN.md) ---------- */
+:is(.look-topper, .look-seal, .look-mark) { display: none; }
 
 /* ---------- Story chapter breaks & narrator beats ---------- */
 .story-chapter {

@@ -104,12 +104,27 @@ export function safeHref(raw) {
 
 // ---------- Avatars ----------
 
+// Look slots: hooks a full look (DESIGN.md) may draw on, invisible under every other theme.
+/** A date for a look to print as a postmark or stamp. Nothing when there is no date. */
+export function lookMarkHTML(at) {
+  if (!at) return "";
+  const d = new Date(at);
+  const day = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
+  return `<span class="look-mark" aria-hidden="true" data-date="${day}" data-year="${d.getFullYear()}"></span>`;
+}
+/** 0 to 8, always the same for the same name, so a look can vary its art between characters. */
+export function lookArt(name) {
+  let h = 19; // chosen so the three built-in characters each get a different scene and ink
+  for (const c of String(name ?? "")) h = (h * 33 + c.codePointAt(0)) >>> 0;
+  return ((h ^ (h >>> 7)) >>> 0) % 9;
+}
+
 // A character card as Sanctuary shows it: picture, name (links to the chat),
 // tagline, when it was last opened, and favourite / dossier / edit buttons.
-export function botCardHTML(b, { heading = "h3", when = "" } = {}) {
+export function botCardHTML(b, { heading = "h3", when = "", seenAt = 0 } = {}) {
   const name = esc(b.name || "Unnamed");
-  return `<article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${esc(b.id)}">
-    <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>
+  return `<article class="bot-card${b.favorite ? " is-favorite" : ""}" data-bot="${esc(b.id)}" data-art="${lookArt(b.name)}">
+    <div class="portrait">${avatarHTML(b.avatar, b.name, 212, "portrait")}</div>${lookMarkHTML(seenAt)}
     <div class="bot-card-body">
       <${heading} class="bot-card-name"><a href="#/chat/${esc(b.id)}">${name}</a></${heading}>
       <p class="bot-card-tagline">${esc(b.tagline || (b.description ?? "").slice(0, 120) || "No description yet.")}</p>

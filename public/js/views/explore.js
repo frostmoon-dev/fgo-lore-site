@@ -5,7 +5,7 @@ import { getSyncState } from "../sync.js";
 import {
   listPublishedBots, listFeaturedCreators, toggleBotLike, importPublishedBotToSanctuary,
 } from "../community.js";
-import { $, $$, esc, icon, avatarHTML, toast, debounce, safeImgSrc } from "../ui.js";
+import { $, $$, esc, icon, avatarHTML, toast, debounce, safeImgSrc, lookArt } from "../ui.js";
 
 const RATING_LABELS = { sfw: "SFW", mature: "18+ Mature", explicit: "18+ Explicit" };
 
@@ -19,7 +19,7 @@ export function communityCardHTML(b) {
   const safeAvatar = safeImgSrc(b.avatar);
 
   return `
-    <article class="bot-card comm-card" data-pub-id="${esc(b.id)}" data-slug="${esc(b.slug)}">
+    <article class="bot-card comm-card" data-pub-id="${esc(b.id)}" data-slug="${esc(b.slug)}" data-art="${lookArt(b.name)}">
       <a class="portrait comm-card-media" href="#/c/${encodeURIComponent(b.slug)}" aria-label="View ${esc(b.name)}">
         ${safeAvatar
           ? `<img src="${esc(safeAvatar)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`

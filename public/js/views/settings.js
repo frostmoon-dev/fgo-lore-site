@@ -549,6 +549,7 @@ export async function render(main, [tabParam] = []) {
     probe.style.color = "var(--accent)";
     const used = `#${(getComputedStyle(probe).color.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
     probe.style.color = "";
+    if (!own && isHex(used)) $("#accent", main).value = used;
     const weak = own && isHex(surface) && isHex(used) && contrast(used, surface) < 3;
     $("#accent-hint", main).textContent = weak
       ? "This color is hard to see on the current background."
@@ -599,7 +600,7 @@ export async function render(main, [tabParam] = []) {
   $("#reset-looks", main).addEventListener("click", async () => {
     const ok = await confirmDialog({
       title: "Reset to the default look?",
-      body: "Color theme, link color, fonts and layout go back to Nightshade's. Light or dark mode, imported themes, characters and stories stay.",
+      body: "Color theme, link color, fonts and layout go back to The Night Post. Light or dark mode, imported themes, characters and stories stay.",
       confirm: "Reset look",
     });
     if (!ok) return;
