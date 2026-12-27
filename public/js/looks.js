@@ -89,7 +89,7 @@ export const PALETTES = [
   {
     key: "jirai",
     label: "Jirai Kei",
-    about: "Dusty pink and black with silver edges. Your last story is a pink diary with a black band.",
+    about: "Dusty pink and black with silver edges. Your last story is a pink diary.",
     swatch: ["#f1d9de", "#21171c", "#8a2049"],
     dark: ["#130f13", "#f8e6eb", "#f0a8bd"],
     modes: {
@@ -110,7 +110,7 @@ export const PALETTES = [
   {
     key: "mori",
     label: "Mori Kei",
-    about: "Linen, moss and brass, with stitched edges. Your last story is a book bound in green cloth.",
+    about: "Linen, moss and brass, with a thick hem on each card. Your last story is a book bound in green cloth.",
     swatch: ["#e9e1cf", "#3d4a2e", "#74313a"],
     dark: ["#1b1711", "#8a9a68", "#dcbf82"],
     modes: {
