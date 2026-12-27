@@ -76,6 +76,8 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 - Story text, narration and dialogue read at 7:1 or better, everything else at 4.5:1.
 - Each season has its own chapter rule, message box edge and corners. Until the reader picks their own, it also brings its own link color, and Hotel and Apocalypse bring Marcellus headings.
 - Texture stays on the page canvas and never goes behind story text.
+- Seasons are flat print: no raised cards or buttons, no sunken fields. Frames and rules carry the look, and fields get a `--line-strong` edge so they stay easy to find.
+- Theme descriptions say what the reader will see, in plain words. No stacks of colour adjectives.
 
 ## Space and shape
 

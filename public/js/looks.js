@@ -87,7 +87,7 @@ export const PALETTES = [
   {
     key: "nightshade",
     label: "Nightshade",
-    about: "Dusk violet and rose-pale ink, with antique gold for dialogue.",
+    about: "Violet pages with pale pink text. Speech is set in gold.",
     swatch: ["#efebf2", "#2a2238", "#8c3d6a"],
     dark: ["#16131f", "#f0d9e4", "#f4c3da"],
     modes: {
@@ -108,7 +108,7 @@ export const PALETTES = [
   {
     key: "paper",
     label: "Dark Magic Academia",
-    about: "Warm obsidian and cotton parchment, aged ivory, antique brass, and oxblood.",
+    about: "Cream paper by day, warm black by night. Brass links and dark red details.",
     swatch: ["#efe8da", "#392819", "#7a5822"],
     dark: ["#141210", "#ece3d2", "#e2bf80"],
     modes: {
@@ -129,7 +129,7 @@ export const PALETTES = [
   {
     key: "storm",
     label: "Storm & Study",
-    about: "Midnight navy masthead, misty slate canvas, cool paper folios, and a slate-blue accent.",
+    about: "A navy header over grey-blue pages. Links in slate blue.",
     swatch: ["#eef0f3", "#1d294d", "#3d5a80"],
     dark: ["#111317", "#d5dde8", "#acc6e6"],
     modes: {
@@ -150,7 +150,7 @@ export const PALETTES = [
   {
     key: "frostmoon",
     label: "Frostmoon",
-    about: "Midnight indigo, winter silver, and cool moonlight blue for late-night reading.",
+    about: "Deep blue pages with silver text and pale blue links. Made for reading at night.",
     swatch: ["#eaeff7", "#1d2b4d", "#3948a8"],
     dark: ["#0d121e", "#dce8ff", "#a2c5fe"],
     modes: {
@@ -171,7 +171,7 @@ export const PALETTES = [
   {
     key: "sith",
     label: "Baobhan Sith",
-    about: "Rose parchment and matte aubergine velvet with desaturated tea-rose accents.",
+    about: "Pale pink paper by day, dark plum by night. Dusty rose links.",
     swatch: ["#f1eaed", "#4b2133", "#7a3e6c"],
     dark: ["#161114", "#f0e7eb", "#fbadc8"],
     modes: {
@@ -192,7 +192,7 @@ export const PALETTES = [
   {
     key: "avalon",
     label: "Avalon",
-    about: "Deep forest moss, botanical linen paper, and tarnished old gold.",
+    about: "Green-grey paper by day, dark forest green by night. Old gold links.",
     swatch: ["#e8efe8", "#1e3b2a", "#7a5208"],
     dark: ["#0f1410", "#e9efe6", "#e8be64"],
     modes: {
@@ -213,7 +213,7 @@ export const PALETTES = [
   {
     key: "mono",
     label: "Mono",
-    about: "Strict achromatic ink and paper with zero chroma.",
+    about: "Black, white and greys. No colour at all.",
     swatch: ["#eeeeee", "#141414", "#595959"],
     dark: ["#131313", "#f0f0f0", "#bcbcbc"],
     modes: {
@@ -236,7 +236,7 @@ export const PALETTES = [
   {
     key: "ahs-murder",
     label: "AHS · Murder House",
-    about: "Victorian mourning stationery. Rose-grey paper with an oxblood double rule; by night, aged mahogany, bone text and tarnished brass.",
+    about: "Mourning letter paper. Pinkish-grey pages edged with a dark red double line. At night, brown-black pages with bone-white text.",
     swatch: ["#e6d6d1", "#3b1216", "#7a1a24"],
     dark: ["#160d0b", "#e0cda6", "#7b2a2f"],
     modes: {
@@ -257,7 +257,7 @@ export const PALETTES = [
   {
     key: "ahs-coven",
     label: "AHS · Coven",
-    about: "New Orleans in black and white. Ivory or obsidian with a razor-thin gilt line inside the frame, and lace only at the edge of the page.",
+    about: "Black and white, with a thin gold line inside each box. Wide screens show lace at the page edges.",
     swatch: ["#f5f4ee", "#0d0c0e", "#5f4a14"],
     dark: ["#08080a", "#d8c9a0", "#8a7440"],
     modes: {
@@ -278,7 +278,7 @@ export const PALETTES = [
   {
     key: "ahs-freak",
     label: "AHS · Freak Show",
-    about: "A 1952 sideshow broadside. Yellowed newsprint, vermilion rules and Prussian blue ink, set in letterpress.",
+    about: "An old sideshow poster. Yellowed paper, a thick red bar on each box, blue links.",
     swatch: ["#e8daae", "#1d3a52", "#8f2811"],
     dark: ["#12100c", "#e6cf95", "#8f3a22"],
     modes: {
@@ -299,7 +299,7 @@ export const PALETTES = [
   {
     key: "ahs-hotel",
     label: "AHS · Hotel",
-    about: "The Hotel Cortez, 1920s. Celadon and black by day, black marble by night, with brass rules, capital headings and stepped corners on dialogs.",
+    about: "A 1920s hotel. Pale green and black by day, black by night. Brass lines, capital headings, and stepped corners on pop-up windows.",
     swatch: ["#dce3d8", "#10130f", "#63490c"],
     dark: ["#0a0a09", "#d9b768", "#8c6d2c"],
     modes: {
@@ -320,7 +320,7 @@ export const PALETTES = [
   {
     key: "ahs-1984",
     label: "AHS · 1984",
-    about: "A Camp Redwood slasher tape. Sun-faded sleeve by day, black plastic by night, with a tape-label stripe and phosphor green speech.",
+    about: "An old horror video tape. A red and green stripe on each box, typewriter labels, green speech at night.",
     swatch: ["#f3dcc6", "#1b1f2a", "#8c1f24"],
     dark: ["#0c0d10", "#e3d3a2", "#9a2a2a"],
     modes: {
@@ -341,7 +341,7 @@ export const PALETTES = [
   {
     key: "ahs-double",
     label: "AHS · Double Feature",
-    about: "Two films, one reel. Sea fog and cold blue ink by day; a darkroom by night. Film perforations on the header and chapter breaks.",
+    about: "Grey-blue by day, near black by night. Film-strip holes along the header and chapter breaks.",
     swatch: ["#d3e1e8", "#13252e", "#8a1820"],
     dark: ["#0b0e0d", "#d9d6b8", "#4d6a5c"],
     modes: {
@@ -362,7 +362,7 @@ export const PALETTES = [
   {
     key: "ahs-apocalypse",
     label: "AHS · Apocalypse",
-    about: "Outpost 3. Ash grey with royal plum and candle brass, heavy bars, sharp edges and a little falling ash.",
+    about: "Ash grey with purple and brass. Heavy bars, square corners and slowly falling ash.",
     swatch: ["#d0ccd6", "#2c1c38", "#4f2263"],
     dark: ["#0f1013", "#e2c79a", "#5b3a6b"],
     modes: {
