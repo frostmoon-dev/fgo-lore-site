@@ -74,7 +74,7 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 - The last story is a dusty pink diary with a black band (silver at night), and stays pink at night, so it is the brightest thing on a black page.
 - Every edge is one solid line. The owner does not like double outlines or dashed and dotted ones, so none are drawn here or in Mori Kei, and the site's own second hairlines are switched off in both (`--plate-rule: transparent`).
-- Headings are Kaisei Decol, a Japanese serif with small curls. Dialogue is wine red by day and silver at night.
+- Headings are DM Serif Text, chosen by the owner for this look and Mori Kei. Its heavy strokes hold their own beside solid black. Dialogue is wine red by day and silver at night.
 - Bandages, pills and syringes belong to the street style and stay out: they point at self-harm. Characters owned by others, such as Kuromi, stay out too.
 
 ### Mori Kei
@@ -83,7 +83,7 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 - Cards, the book and Get started end in one thick hem along the bottom, like a heavy cloth. It is part of the border, not a second line.
 - The last story is a book bound in moss cloth, day and night, so it is the strongest shape on the page. Brass takes the place of moss as the main button at night.
-- Headings are Klee One, a neat pencil hand, because the style loves handmade things.
+- Headings are DM Serif Text, as in Jirai Kei: soft and bookish next to linen and moss.
 
 ### Horror Story seasons
 
