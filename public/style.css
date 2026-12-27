@@ -488,15 +488,16 @@
   --scrim: rgba(0, 0, 0, .68);
 }
 
-/* Corners (Settings → Appearance). Stationery (4–8px) is the base above; Soft is the
-   default look: gently rounded rectangles, buttons included. Only Round, picked on
-   purpose, turns controls into pills and widens their edge clearance to suit. */
+/* Corners (Settings → Appearance). Stationery (4–8px) is the base above; Soft gives
+   gently rounded rectangles, buttons included. Round turns controls into pills and
+   widens their edge clearance to suit. Its card curve (20px) matches the card's own
+   padding, so text never sits inside the curve. */
 :root[data-corners="soft"] {
   --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 10px; --r-pill-inner: 7px;
   --composer-inset: 12px;
 }
 :root[data-corners="round"] {
-  --r-sm: 16px; --r-md: 20px; --r-lg: 28px; --r-pill: 999px; --r-pill-inner: 999px;
+  --r-sm: 16px; --r-md: 20px; --r-lg: 20px; --r-pill: 999px; --r-pill-inner: 999px;
   --composer-inset: 20px;
 }
 /* Pill & control horizontal breathing room in Round mode */
@@ -564,6 +565,14 @@
 :root[data-corners="round"] :is(.stage-mood, .stage-bond, .msg-tech > summary) { padding: 2px 10px; }
 :root[data-corners="round"] .content-tag { padding: 0 10px; }
 :root[data-corners="round"] .branch-pill { padding: 0 12px; }
+/* Boxes that sit inside a card get a smaller curve than the card, so the gap between
+   the two edges stays even instead of the inner box bulging toward the card's corner.
+   Their own children (a swatch's colour band, a disclosure's header) follow along. */
+:root[data-corners="round"] .card :is(
+  details.more, .swatch, .font-card, .text-preview, .look-font-preview, .bg-thumb,
+  .note, .list-item, .pal-item, .fate-card, .fate-preview, .prompt-preview,
+  .narrator-card, .usage-tile, .recap-card
+) { --r-lg: 14px; --r-md: 14px; }
 @media (max-width: 600px) {
   :root[data-corners="round"] :is(.card, .sanctuary-hero) { padding: 20px; }
   :root[data-corners="round"] .composer-foot select { padding-left: 12px; padding-right: 26px; background-position: calc(100% - 8px) center; }
@@ -2928,7 +2937,10 @@ button.typing { -webkit-appearance: none; appearance: none; border: 0; font: inh
 
 /* ---------- Accessibility & layout helpers ---------- */
 .site-footer a, .bot-card-name a { display: inline-flex; align-items: center; min-height: 24px; }
-.field-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.field-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+/* On a narrow card the buttons move under the label as one row, rather than the
+   label breaking onto two lines and the buttons stacking beside it. */
+.field-head > .field-label { white-space: nowrap; }
 .field-head label { font-size: var(--t-ui); font-weight: 500; }
 .sidebar-close { display: none; margin-left: auto; }
 @media (max-width: 860px) { .sidebar-close { display: inline-flex; } }
