@@ -84,7 +84,7 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 - Tabs (`.ux-tabbar`) are words on a rule; the open one is underlined.
 
 - Space: `--s1` to `--s9` are 4, 8, 12, 16, 24, 32, 48, 64, 96px.
-- Corners: Round is the default (`--r-sm` 16, `--r-md` 20, `--r-lg` 28px, `--r-pill` full), except where a season or full look brings its own. Soft and Sharp are the reader's choice in Settings.
+- Corners: Round is the default (`--r-sm` 16, `--r-md` 20, `--r-lg` 20px, `--r-pill` full), except where a season or full look brings its own. A card's curve never exceeds its padding, and a box inside a card uses 14px so the two edges stay evenly spaced. Soft and Sharp are the reader's choice in Settings.
 - Depth: `--shadow-1` at rest, `--shadow-2` for things that float.
 - Page width 1080px. The main phone breakpoint is 600px. Check 320, 360, 390, 768 and 1280px.
 
@@ -112,4 +112,4 @@ Plain, short and warm. Say what a button does. No em dashes, buzzwords or invent
 | Rule | Where | Why |
 |---|---|---|
 | Visible label | Renaming a chat in the top bar | The field takes the place of the name it edits. It is labelled for screen readers. |
-| Mixed corners | Pills beside 20 and 28px cards | Part of the Round setting, which the reader can change. |
+| Mixed corners | Pills beside 20px cards | Part of the Round setting, which the reader can change. |
