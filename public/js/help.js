@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.27.2",
+    items: [
+      ["Clearer Horror Story looks", "All seven seasons have new colors in light and dark, so boxes stand out from the page and each season looks like itself at night. Double lines and film holes are gone: every box has one clean edge."],
+    ],
+  },
+  {
     version: "2026.12.27.1",
     items: [
       ["Jirai Kei and Mori Kei", "Two new looks. Jirai Kei is dusty pink and black, and your last story is a pink diary. Mori Kei is linen and moss, and your last story is a book bound in green cloth. Find them in Settings, Appearance."],
