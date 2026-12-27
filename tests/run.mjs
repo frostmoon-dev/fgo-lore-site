@@ -101,9 +101,12 @@ await test("every screen names itself in the browser tab", async (page) => {
 await test("button outlines reach 3:1 against the page in all 30 palette modes", async (page) => {
   await open(page);
   await page.evaluate(() => { const d = document.createElement("div"); d.id = "t-btns"; d.innerHTML = '<button class="btn">a</button><button class="btn btn-ghost">b</button><button class="btn btn-primary">c</button>'; document.querySelector("main").prepend(d); });
+  // Full looks keep their colors in their own sheet, which loads the first time one is worn.
+  await page.evaluate(async () => (await import("/js/looks.js")).setLook("palette", "nightpost"));
+  await page.waitForLoadState("networkidle");
   const low = [];
   for (const pal of PALETTES) for (const mode of ["dark", "light"]) {
-    await page.evaluate(([pal, mode]) => { const r = document.documentElement; r.dataset.theme = mode; if (pal === "paper") delete r.dataset.palette; else r.dataset.palette = pal; }, [pal, mode]);
+    await page.evaluate(async ([pal, mode]) => { const r = document.documentElement; r.dataset.theme = mode; r.dataset.corners = (await import("/js/looks.js")).cornersFor(pal); if (pal === "paper") delete r.dataset.palette; else r.dataset.palette = pal; }, [pal, mode]);
     await page.waitForTimeout(400);
     const vals = await page.evaluate(`[...document.querySelectorAll("#t-btns .btn")].map(${CONTRAST})`);
     vals.forEach((v, i) => { if (v < 3) low.push(`${pal}/${mode} ${["default", "ghost", "primary"][i]} ${v.toFixed(2)}`); });
@@ -143,7 +146,7 @@ await test("The Night Post and each Horror Story season read at 7:1 for story te
   assert(!bad.length, bad.slice(0, 6).join("; "));
 });
 
-await test("a season brings its own link color and corners until you pick yours, and leaves other themes alone", async (page) => {
+await test("a season brings its own link color and corners, and leaves other themes alone", async (page) => {
   await open(page);
   const r = await page.evaluate(async () => {
     const L = await import("/js/looks.js");
@@ -151,17 +154,18 @@ await test("a season brings its own link color and corners until you pick yours,
     const now = () => ({ accent: getComputedStyle(root).getPropertyValue("--accent").trim(), corners: root.dataset.corners, head: L.getLook("headFont") });
     L.setLook("palette", "nightshade"); const before = now();
     L.setLook("palette", "ahs-hotel"); const season = now(), snap = L.captureLookSnapshot();
-    L.setLook("corners", "round"); L.setLook("accent", "#336699"); const picked = now();
-    L.setLook("corners", "theme"); L.setLook("accent", ""); const back = now();
+    L.setLook("accent", "#336699"); const picked = now();
+    L.setLook("accent", ""); const back = now();
     L.setLook("palette", "nightshade"); const after = now();
     L.setLook("palette", "ahs-hotel"); L.applyLookSnapshot(snap); const synced = now();
-    return { before, season, picked, back, after, synced, snapCorners: snap.corners };
+    return { before, season, picked, back, after, synced };
   });
+  assert(r.before.corners === "round", `plain theme corners: ${r.before.corners}`);
   assert(r.season.corners === "theme" && r.season.head === "marcellus" && /^#/.test(r.season.accent), `season look: ${JSON.stringify(r.season)}`);
-  assert(r.picked.corners === "round" && r.picked.accent !== r.season.accent, "a reader's own pick was ignored");
+  assert(r.picked.accent !== r.season.accent, "a reader's own accent was ignored");
   assert(JSON.stringify(r.back) === JSON.stringify(r.season), "going back to the theme's own did not");
   assert(JSON.stringify(r.after) === JSON.stringify(r.before), `the season leaked into Nightshade: ${JSON.stringify(r.after)}`);
-  assert(JSON.stringify(r.synced) === JSON.stringify(r.season) && r.snapCorners === "round", "a synced look lost the season");
+  assert(JSON.stringify(r.synced) === JSON.stringify(r.season), "a synced look lost the season");
 });
 
 await test("a full look loads its art only when worn, fills the look slots, and leaves other themes bare", async (page, ctx) => {
@@ -190,13 +194,22 @@ await test("a full look loads its art only when worn, fills the look slots, and 
   assert(await slots() === "none,block,none", "another look could not use the slots");
 });
 
-await test("a first visit opens in The Night Post with its own heading font", async (page) => {
+await test("a first visit opens in Nightshade with round corners and the fixed layout", async (page) => {
   await open(page);
   const r = await page.evaluate(async () => {
-    const L = await import("/js/looks.js"); const root = document.documentElement;
-    return { palette: root.dataset.palette, corners: root.dataset.corners, head: L.getLook("headFont"), font: getComputedStyle(root).getPropertyValue("--font-display"), saved: localStorage.getItem("palette") };
+    const L = await import("/js/looks.js"); const d = document.documentElement.dataset;
+    return { palette: d.palette, corners: d.corners, surface: d.surface, textures: d.textures, measure: d.measure, density: d.chatDensity, head: L.getLook("headFont"), saved: localStorage.getItem("palette") };
   });
-  assert(r.palette === "nightpost" && r.corners === "theme" && r.head === "imfell" && /IM Fell/.test(r.font) && r.saved === null, JSON.stringify(r));
+  assert(r.palette === "nightshade" && r.corners === "round" && r.head === "instrument" && r.saved === null, JSON.stringify(r));
+  assert(r.surface === "soft" && r.textures === "fgo" && r.measure === "compact" && r.density === "cozy", `layout: ${JSON.stringify(r)}`);
+});
+
+await test("someone who was on The Night Post by default keeps it, and retired settings are cleared", async (page, ctx) => {
+  await ctx.addInitScript(() => { if (!localStorage.getItem("seeded")) { localStorage.setItem("seeded", "1"); localStorage.setItem("lookEra", "2"); localStorage.setItem("corners", "sharp"); localStorage.setItem("surfaceStyle", "flat"); } });
+  await open(page);
+  const r = await page.evaluate(() => ({ palette: document.documentElement.dataset.palette, corners: document.documentElement.dataset.corners, surface: document.documentElement.dataset.surface, left: ["corners", "surfaceStyle"].map((k) => localStorage.getItem(k)) }));
+  assert(r.palette === "nightpost" && r.corners === "theme" && r.surface === "soft", JSON.stringify(r));
+  assert(r.left.every((v) => v === null), `retired settings left behind: ${r.left}`);
 });
 
 const fillStorage = (page) => page.evaluate(() => {

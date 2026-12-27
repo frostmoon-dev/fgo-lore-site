@@ -2,8 +2,8 @@
 // changes nothing it shouldn't.
 //   node tests/visual.mjs record <dir>    screenshots of every screen into <dir>
 //   node tests/visual.mjs compare <a> <b> lists screenshots that differ (exit 1 if any)
-// Each screen is shot full-page at desktop and phone sizes in several palette,
-// mode and surface combinations, from a fresh browser so nothing carries over.
+// Each screen is shot full-page at desktop and phone sizes in several palette and
+// mode combinations, from a fresh browser so nothing carries over.
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -29,13 +29,16 @@ const ONLY = process.env.VT_ONLY ? new RegExp(process.env.VT_ONLY) : null;
 const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/lore/new", "#/settings/appearance", "#/settings/chat",
   "#/settings/story", "#/settings/data", "#/connection", "#/account", "#/bot/new", "#/bot/builtin-Morgan",
   "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/studio", "#/prompt", "ui-kit.html"];
+// The default, a few plain themes, the full look, the owner's own and a season.
 const LOOKS = [
-  { theme: "dark", palette: "nightshade", surface: "soft" },
-  { theme: "light", palette: "paper", surface: "soft" },
-  { theme: "dark", palette: "mono", surface: "flat" },
-  { theme: "light", palette: "storm", surface: "flat" },
-  { theme: "dark", palette: "nightpost", surface: "soft" },
-  { theme: "light", palette: "nightpost", surface: "soft" },
+  { theme: "dark", palette: "nightshade" },
+  { theme: "light", palette: "nightshade" },
+  { theme: "light", palette: "paper" },
+  { theme: "dark", palette: "mono" },
+  { theme: "dark", palette: "nightpost" },
+  { theme: "light", palette: "nightpost" },
+  { theme: "dark", palette: "sith" },
+  { theme: "dark", palette: "ahs-murder" },
 ];
 const SIZES = { desk: { viewport: { width: 1280, height: 900 } }, phone: devices["iPhone 13"] };
 
@@ -60,7 +63,7 @@ async function record(dir) {
   const fontDir = join(tmpdir(), "moonpaper-visual-fonts");
   await mkdir(fontDir, { recursive: true });
   for (const [size, opts] of Object.entries(SIZES)) for (const look of LOOKS) for (const screen of SCREENS) {
-    const name = `${size}-${look.palette}-${look.theme}-${look.surface}-${screen.replace(/[#/.]+/g, "_")}.png`;
+    const name = `${size}-${look.palette}-${look.theme}-${screen.replace(/[#/.]+/g, "_")}.png`;
     if (ONLY && !ONLY.test(name)) continue;
     const ctx = await browser.newContext({ ...opts, reducedMotion: "reduce" });
     // Saved before the app's first paint, as a returning visitor would have them.
@@ -69,7 +72,6 @@ async function record(dir) {
       sessionStorage.setItem("vt", "1");
       localStorage.setItem("theme", l.theme);
       localStorage.setItem("palette", l.palette);
-      localStorage.setItem("surfaceStyle", l.surface);
     }, look);
     await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
       const key = join(fontDir, createHash("sha1").update(route.request().url()).digest("hex"));
@@ -88,7 +90,7 @@ async function record(dir) {
     const url = screen.startsWith("#") ? base + screen : base + screen;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.addStyleTag({ content: "*, *::before, *::after { caret-color: transparent !important; animation: none !important; transition: none !important; }" });
-    await page.evaluate((l) => { const r = document.documentElement; r.dataset.theme = l.theme; r.dataset.surface = l.surface; if (l.palette === "paper") delete r.dataset.palette; else r.dataset.palette = l.palette; }, look);
+    await page.evaluate((l) => { const r = document.documentElement; r.dataset.theme = l.theme; if (l.palette === "paper") delete r.dataset.palette; else r.dataset.palette = l.palette; }, look);
     await page.evaluate(async () => { document.querySelectorAll("*").forEach((el) => getComputedStyle(el).fontFamily); await document.fonts.ready; });
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);

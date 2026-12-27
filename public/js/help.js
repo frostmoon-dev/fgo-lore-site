@@ -7,6 +7,13 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.27",
+    items: [
+      ["Fewer settings, one way to draw", "Corners, surface depth, page ruling, reading width, message spacing and avatar shape are no longer settings. Every theme is drawn one way, so spacing stays even everywhere. Horror Story seasons and The Night Post keep their own corners."],
+      ["Nightshade is the default", "New visitors start on Nightshade. If you were here before, your look has not changed."],
+    ],
+  },
+  {
     version: "2026.12.25.1",
     items: [
       ["The Night Post", "A new look, run by the black cat. Your last story is a sealed letter, your characters are stamps, and each chapter gets a postmark with its date. Find it first in Settings, Appearance. If you were here before, your own look has not changed."],

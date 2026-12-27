@@ -324,13 +324,12 @@
   --plate-rule: var(--frame);
   scrollbar-color: var(--frame) transparent;
 }
-:root[data-palette^="ahs-"][data-textures="subtle"] { --ahs-tex-o: .55; }
 
 /* The season's texture lies on the page canvas only, under cards and never
    behind chat text, and follows Settings, Appearance, Surface textures: Ruled
    shows it, Faint shows it at about half, Clean turns it off. Each season gives
    a mask (--ahs-mask), a color (--ahs-tex-color) and a strength (--ahs-o). */
-:root[data-palette^="ahs-"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before {
+:root[data-palette^="ahs-"][data-textures="fgo"] body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-color: var(--ahs-tex-color, var(--ink));
   -webkit-mask: var(--ahs-mask); mask: var(--ahs-mask);
@@ -384,7 +383,7 @@
 }
 /* The lace is a border on the canvas: it fades out before the page column. */
 @media (min-width: 1200px) {
-  :root[data-palette="ahs-coven"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before {
+  :root[data-palette="ahs-coven"][data-textures="fgo"] body::before {
     -webkit-mask: linear-gradient(90deg, #000, transparent max(8px, calc(50% - 540px)), transparent min(calc(100% - 8px), calc(50% + 540px)), #000), var(--ahs-mask);
     mask: linear-gradient(90deg, #000, transparent max(8px, calc(50% - 540px)), transparent min(calc(100% - 8px), calc(50% + 540px)), #000), var(--ahs-mask);
     -webkit-mask-composite: source-in; mask-composite: intersect;
@@ -436,7 +435,7 @@
 :root[data-palette="ahs-hotel"] .site-header { border-bottom: 4px double var(--frame); }
 :root[data-palette="ahs-hotel"] :is(.card, .lore-layout, dialog, .sanctuary-hero) { border-color: var(--frame); }
 :root[data-palette="ahs-hotel"] .composer-box { border-color: var(--line-strong); border-bottom: 4px double var(--frame); }
-:root[data-palette="ahs-hotel"]:is([data-corners="theme"], :not([data-corners])) :is(dialog, .sanctuary-hero) {
+:root[data-palette="ahs-hotel"][data-corners="theme"] :is(dialog, .sanctuary-hero) {
   border-image: var(--deco) 24 / 24px stretch;
 }
 :root[data-palette="ahs-hotel"] :is(h1, .card-title, .chapter-title) { text-transform: uppercase; letter-spacing: .06em; }
@@ -468,7 +467,7 @@
   --ahs-o: .1;
 }
 :root[data-palette="ahs-double"][data-theme="dark"] { --ahs-o: .07; }
-:root[data-palette="ahs-double"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before {
+:root[data-palette="ahs-double"][data-textures="fgo"] body::before {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px 180px;
   -webkit-mask: none; mask: none;
 }
@@ -494,9 +493,9 @@
 :root[data-palette="ahs-apocalypse"][data-theme="dark"] { --ahs-o: .11; }
 /* The layer is 180px taller than the screen and slides down one whole repeat of
    both dot patterns (90 and 60 px both divide 180). */
-:root[data-palette="ahs-apocalypse"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before { inset: -180px 0 0; }
+:root[data-palette="ahs-apocalypse"][data-textures="fgo"] body::before { inset: -180px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-palette="ahs-apocalypse"]:is([data-textures="fgo"], [data-textures="subtle"]) body::before { animation: ahs-ash 90s linear infinite; }
+  :root[data-palette="ahs-apocalypse"][data-textures="fgo"] body::before { animation: ahs-ash 90s linear infinite; }
 }
 @keyframes ahs-ash { to { transform: translateY(180px); } }
 :root[data-palette="ahs-apocalypse"] .site-header { border-bottom: 5px solid var(--frame); }

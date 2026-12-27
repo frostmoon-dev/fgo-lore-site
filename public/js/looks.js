@@ -392,21 +392,15 @@ export function epigraph() {
   return THEME_EPIGRAPHS[palette] ?? null;
 }
 
-export const CORNERS = [["sharp", "Stationery"], ["soft", "Soft"], ["round", "Round"]];
-/** The corner choices for the active theme: a season or full look also offers its own. */
-export const cornerChoices = () => (bringsOwn(getLook("palette")) ? [["theme", "Theme's own"], ...CORNERS] : CORNERS);
-export const SURFACE_STYLES = [["flat", "Flat"], ["soft", "Subtle"]];
-// Neomorphic ("sculpted") was removed; saves that still hold it get Subtle.
-const RETIRED_PREFS = { surfaceStyle: { sculpted: "soft" } };
-export const MEASURES = [["compact", "Compact"], ["balanced", "Balanced"], ["wide", "Wide"]];
-// Keys stay as stored in older saves; the labels describe the page ruling.
-export const TEXTURES = [["fgo", "Ruled"], ["subtle", "Faint"], ["clean", "Clean"]];
-export const AVATAR_SHAPES = [["circle", "Circle"], ["soft", "Soft"], ["square", "Square"]];
-export const CHAT_DENSITIES = [["cozy", "Cozy"], ["balanced", "Balanced"], ["compact", "Compact"]];
+// Corners, surface, ruling, reading width, message spacing and avatar shape used to be
+// settings. They are fixed now (theme-init.js sets them), so every theme is drawn one way.
+// A season or full look draws its own corners; every other theme is round.
+export const cornersFor = (palette) => (bringsOwn(palette) ? "theme" : "round");
+const RETIRED_KEYS = ["corners", "surfaceStyle", "textures", "measure", "avatarShape", "chatDensity"];
 
 // What a browser gets when it has saved nothing (keep in step with theme-init.js and the
 // font tokens at the top of style.css). A white accent, picked per mode by accentVars.
-const DEFAULTS = { palette: "nightpost", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", corners: "round", accent: "#ffffff" };
+const DEFAULTS = { palette: "nightshade", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", accent: "#ffffff" };
 // A color-only theme: the other defaults show on it as they are.
 const PLAIN_PALETTE = "nightshade";
 // Full looks and their stylesheets, listed once in theme-init.js.
@@ -419,7 +413,6 @@ const OWN_HEAD_FONT = { nightpost: "imfell", "ahs-hotel": "marcellus", "ahs-apoc
 const defaultLook = (key, palette) => {
   if (bringsOwn(palette)) {
     if (key === "accent") return "";
-    if (key === "corners") return "theme";
     if (key === "headFont") return OWN_HEAD_FONT[palette] ?? DEFAULTS.headFont;
   }
   return DEFAULTS[key];
@@ -435,11 +428,6 @@ const PREF_DEFAULTS = {
   chatQuotes: "tint",
   chatNarration: "show",
   chatPic: "sm",
-  measure: "compact",
-  textures: "fgo",
-  surfaceStyle: "soft",
-  avatarShape: "circle",
-  chatDensity: "cozy",
 };
 // What the stylesheet draws with no data attribute. Any other value sets the attribute,
 // even when it is the default above.
@@ -451,10 +439,6 @@ const PREF_CSS_BASE = {
   chatQuotes: "tint",
   chatNarration: "show",
   chatPic: "lg",
-  measure: "balanced",
-  textures: "clean",
-  avatarShape: "circle",
-  chatDensity: "balanced",
 };
 const PREF_DATA_ATTR = {
   textSize: "text",
@@ -464,11 +448,6 @@ const PREF_DATA_ATTR = {
   chatQuotes: "chatQuotes",
   chatNarration: "chatNarration",
   chatPic: "chatPic",
-  measure: "measure",
-  textures: "textures",
-  surfaceStyle: "surface",
-  avatarShape: "avatarShape",
-  chatDensity: "chatDensity",
 };
 const VARS = ["--font", "--chat-font", "--font-display", "--accent", "--accent-hover", "--accent-soft", "--on-accent"];
 const CUSTOM_THEMES_STORAGE_KEY = "customThemes";
@@ -804,12 +783,12 @@ export function exportCurrentThemeJSON() {
 export function getPref(key) {
   let v;
   try { v = localStorage.getItem(key) ?? PREF_DEFAULTS[key]; } catch { v = PREF_DEFAULTS[key]; }
-  return RETIRED_PREFS[key]?.[v] ?? v;
+  return v;
 }
 
 export function setPref(key, value) {
   const def = PREF_DEFAULTS[key];
-  const next = RETIRED_PREFS[key]?.[value] ?? (value || def);
+  const next = value || def;
   try { next === def ? localStorage.removeItem(key) : localStorage.setItem(key, next); } catch { /* private mode */ }
   const root = document.documentElement;
   if (key === "theme") {
@@ -819,9 +798,8 @@ export function setPref(key, value) {
   }
   const attr = PREF_DATA_ATTR[key];
   if (attr) {
-    // No attribute means the stylesheet's base value; the surface style is only drawn
-    // with the attribute set.
-    if (key !== "surfaceStyle" && next === PREF_CSS_BASE[key]) delete root.dataset[attr];
+    // No attribute means the stylesheet's base value.
+    if (next === PREF_CSS_BASE[key]) delete root.dataset[attr];
     else root.dataset[attr] = next;
   }
 }
@@ -846,7 +824,6 @@ export function captureLookSnapshot() {
     palette: getLook("palette"),
     // Read as if on a plain theme, so a look's own touches are not saved as the reader's choice.
     accent: getLook("accent", PLAIN_PALETTE),
-    corners: getLook("corners", PLAIN_PALETTE),
     siteFont: getLook("siteFont"),
     headFont: getLook("headFont", PLAIN_PALETTE),
     chatFont: getLook("chatFont"),
@@ -857,11 +834,6 @@ export function captureLookSnapshot() {
     chatQuotes: getPref("chatQuotes"),
     chatNarration: getPref("chatNarration"),
     chatPic: getPref("chatPic"),
-    measure: getPref("measure"),
-    textures: getPref("textures"),
-    surfaceStyle: getPref("surfaceStyle"),
-    avatarShape: getPref("avatarShape"),
-    chatDensity: getPref("chatDensity"),
   };
 }
 
@@ -974,8 +946,7 @@ export function applyLooks() {
   if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
   delete root.dataset.season;
   if (chat.key === DEFAULTS.chatFont) delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
-  const corners = getLook("corners", palette);
-  if (corners === "sharp") delete root.dataset.corners; else root.dataset.corners = corners;
+  root.dataset.corners = cornersFor(palette);
 
   const customCSS = customTheme ? buildCustomThemeCSS(customTheme) : "";
   injectCustomThemeCSS(customCSS);
@@ -988,7 +959,7 @@ export function applyLooks() {
     if (customCSS) localStorage.setItem(CUSTOM_THEME_CSS_KEY, customCSS);
     else localStorage.removeItem(CUSTOM_THEME_CSS_KEY);
     // Clean up retired keys silently without touching fonts/layout.
-    localStorage.removeItem("horrorSeason");
+    for (const k of ["horrorSeason", ...RETIRED_KEYS]) localStorage.removeItem(k);
     const savedPal = localStorage.getItem("palette");
     if (savedPal && savedPal !== palette) {
       if (palette === DEFAULTS.palette) localStorage.removeItem("palette");

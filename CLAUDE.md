@@ -1,30 +1,20 @@
 # MoonPaper: notes for Claude
 
-## UI and copy workflow
+MoonPaper is a roleplay chat site for the owner's own characters. What matters most: characters that feel real and stay themselves over long stories, in a site that looks handmade, never like an AI template.
 
-For any change to the interface or its wording, use these three in order. Skip them for work with no visible result (API, data, tests).
+## The look
 
-MoonPaper already has a look. `public/style.css` is the source of truth and `docs/design-prompt.md` explains it. Suggestions from these tools fit inside that look; do not change the palette, fonts or shapes unless asked to.
+- `public/style.css` is the source of truth; `DESIGN.md` describes it. Don't change palette, fonts or shapes unless asked.
+- Every theme is drawn one way: round corners (seasons and full looks draw their own), the subtle surface, fine ruling, compact reading width. These are fixed in `public/js/theme-init.js`, not settings. Don't add layout settings back: each one multiplies the screens that must look right.
+- Nightshade is the default theme. A new look should be a whole piece with its own art, like The Night Post (`public/looks/`), not a new knob.
 
-1. **`ui-ux-pro-max`: direction first.** Pick the design system, palette, typography and anti-patterns to avoid. Its search needs Python 3: `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system -p "MoonPaper"`.
-2. **`better-design`: then build.** Keep `DESIGN.md` in step with the code, build the UI, and test layout and interactions on mobile and desktop. If `DESIGN.md` is missing, write it from `public/style.css` at the first redesign or multi-component change; do not invent values.
-3. **`antislop.md`: check before shipping.** Read the root `antislop.md`.
-   - Before building, declare the Design Read with its three dials, each 1 to 3: `ENERGY / RHYTHM / MOTION`.
-   - Before shipping any UI or copy, check all 40 rules (R-01 to R-40) and give the Delivery Gate as a PASS/FAIL report with evidence. Fix every FAIL and run it again; never ship with one.
+## Before shipping UI or copy
 
-The gate always covers:
-
-- No em dashes.
-- No fake stats, testimonials or avatars.
-- No dead buttons or fake links.
-- Tap targets of at least 44px on mobile.
-- WCAG AA contrast.
-- Real empty, loading and error states.
-- No generic AI template layouts, calls to action or buzzwords.
-
-**antislop mode for this project: `during`.** The owner chose this, so do not ask the during/after question. Announce it once as `antislop active: during (project setting).` If the owner names another mode in the conversation, that wins.
-
-If the tools disagree: the owner's request comes first, then MoonPaper's existing look, then the `antislop.md` gate, then `better-design`, then `ui-ux-pro-max`. If the existing look itself fails a gate rule, report it and ask before changing it.
+- Look at it: screenshots at 390px and 1440px, in the default look and in the owner's own (dark, Baobhan Sith). `node tests/visual.mjs record <dir>` before and after a CSS change, then `compare`.
+- No em dashes, no fake stats or links, no dead buttons, tap targets of 44px on phones, WCAG AA contrast, real empty, loading and error states, no AI template layouts or buzzwords.
+- The `antislop` skill has the full list; mode for this project is `during`.
+- When changing CSS, bump `style.css?v=` / `ahs.css?v=` in index.html, ui-kit.html and sw.js, plus the CACHE name.
+- `npm ci` once, then `npm test` (needs Playwright).
 
 <!-- antislop:start -->
 ## antislop
