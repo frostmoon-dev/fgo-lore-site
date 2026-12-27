@@ -1,54 +1,65 @@
-/* Jirai Kei: dusty pink on top, black underneath, silver edges at night. The look is
-   color, type and black bands, with no pictures. Every edge is one solid line: no
-   second line inside it and no dashes. Its colors are in style.css with the others. */
+/* Jirai Kei: pale pink on top, black underneath; at night, black and rose. The look is
+   color, type and one band, with no pictures. Every edge is one solid line: no second
+   line inside it and no dashes. Its colors are in style.css with the others, and
+   everything here stays on the same rose hue. */
 
 :root[data-palette="jirai"] {
-  --band: #21171c; --pink: #e3a3b3; --silver: #8b868f; --plate-rule: transparent;
-  --sidebar-bg: #f7e4e9; --line-control: color-mix(in srgb, var(--ink) 56%, transparent);
-  --nm-concave: color-mix(in srgb, var(--fill) 55%, var(--surface));
+  --band: #221618; --edge: #221618; --plate: #221618; --plate-ink: #f5adba; --plate-rule: transparent;
+  --line-quiet: #f0d7dc; --line: #e2bcc5; --line-strong: #a8737f; --line-hover: #61484d;
+  --line-control: color-mix(in srgb, var(--ink) 60%, transparent);
+  --nm-border: var(--line); --nm-border-strong: var(--line-strong);
+  --sidebar-bg: #fdf3f5; --nm-concave: var(--surface);
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px; --r-pill-inner: 999px;
 }
 :root[data-palette="jirai"][data-theme="dark"] {
-  --band: #0b080a; --silver: #b9b4bf;
-  --sidebar-bg: #191318; --nm-concave: color-mix(in srgb, var(--bg) 70%, var(--fill));
+  --band: #1e1215; --edge: #80626a; --plate: #130c0e;
+  --line-quiet: #38282c; --line: #523b41; --line-strong: #90707a; --line-hover: #ceb2b8;
+  --sidebar-bg: #1e1416; --nm-concave: var(--fill);
 }
 
 /* ---------- Page ---------- */
-:root[data-palette="jirai"] .site-header {
-  background: var(--band); color: #f8e6eb; border-bottom: 4px solid var(--pink);
-}
+:root[data-palette="jirai"] .site-header { background: var(--band); color: #f9ecef; border-bottom: 4px solid #e8aab7; }
 :root[data-palette="jirai"] h1 { letter-spacing: 0; }
 :root[data-palette="jirai"] .btn-primary { box-shadow: none; }
 :root[data-palette="jirai"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
+:root[data-palette="jirai"] .monogram { background: var(--fill-strong); color: var(--accent); }
 
-/* ---------- The last story is a banded diary, pink day and night ---------- */
+/* Fields get an edge of 3:1 or better, so they are easy to find in both modes. */
+:root[data-palette="jirai"] :is(input:not([type="range"]), select, textarea) { --nm-border: var(--line-strong); }
+
+/* ---------- The last story is a banded diary: dusty pink by day, deep rose by night ---------- */
 :root[data-palette="jirai"] .sanctuary-hero {
-  --ink: #21171c; --narration: #2d2026; --muted: #4a363e;
-  --surface: #e7b3c0; --raised: #f3d3db; --fill: #efc8d2; --fill-strong: #dc9fae;
-  --line: #c98a9b; --line-strong: #21171c; --line-hover: #21171c; --line-control: #21171c;
-  --primary: #21171c; --primary-hover: #3d2a33; --on-primary: #fbe6eb;
-  --accent: #6c1738; --accent-hover: #4e0f27;
+  --ink: #1e1215; --narration: #2f1b20; --muted: #42282e;
+  --surface: #e8aab7; --raised: #f3c9d1; --fill: #f1c1ca; --fill-strong: #d98f9f;
+  --line: #c77f8f; --line-strong: #42282e; --line-hover: #1e1215; --line-control: #42282e;
+  --primary: #1e1215; --primary-hover: #42282e; --on-primary: #fee8ec;
+  --accent: #5a142b; --accent-hover: #430c1e;
   padding: 40px 32px 28px; color: var(--ink);
-  background: var(--surface); border: 1px solid #21171c; border-radius: var(--r-lg);
-  box-shadow: inset 0 14px 0 #21171c, var(--shadow-1);
+  background: var(--surface); border: 0; border-radius: var(--r-lg);
+  box-shadow: inset 0 14px 0 #221618;
 }
-/* A black band would vanish into the black page, so at night it is silver. */
-:root[data-palette="jirai"][data-theme="dark"] .sanctuary-hero { border: 0; box-shadow: inset 0 14px 0 var(--silver); }
+:root[data-palette="jirai"][data-theme="dark"] .sanctuary-hero {
+  --ink: #fdf2f4; --narration: #fae3e7; --muted: #f0d2d7;
+  --surface: #6d3241; --raised: #7d3f4f; --fill: #552633; --fill-strong: #45202b;
+  --line: #94586a; --line-strong: #e0a9b5; --line-hover: #fdf2f4; --line-control: #e0a9b5;
+  --primary: #fcc8d0; --primary-hover: #fee8ec; --on-primary: #1e1215;
+  --accent: #fcc8d0; --accent-hover: #fee8ec;
+  box-shadow: inset 0 14px 0 #f5adba;
+}
 :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary) {
   background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none;
 }
 @media (hover: hover) {
-  :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary):hover { background: #21171c14; }
+  :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 }
 :root[data-palette="jirai"] .sanctuary-hero-pic .avatar { box-shadow: none; }
-:root[data-palette="jirai"] .sanctuary-hero-pic .monogram { background: #21171c; color: #e3a3b3; box-shadow: none; }
+:root[data-palette="jirai"] .sanctuary-hero-pic .monogram { background: #221618; color: #f5adba; box-shadow: none; }
 
-/* ---------- Characters: one black edge, silver at night ---------- */
-:root[data-palette="jirai"] .bot-card { --mat: 12px; border: 2px solid var(--band); }
-:root[data-palette="jirai"][data-theme="dark"] .bot-card { border-color: var(--silver); }
+/* ---------- Characters: one edge, black by day and rose-gray by night ---------- */
+:root[data-palette="jirai"] .bot-card { --mat: 12px; border: 2px solid var(--edge); }
 :root[data-palette="jirai"] .bot-card > .portrait { border: 0; border-radius: 6px; }
-:root[data-palette="jirai"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--band); }
-:root[data-palette="jirai"] .bot-card > .portrait .monogram { color: var(--pink); }
+:root[data-palette="jirai"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--plate); }
+:root[data-palette="jirai"] .bot-card > .portrait .monogram { color: var(--plate-ink); }
 @media (hover: hover) { :root[data-palette="jirai"] .bot-card:hover { border-color: var(--accent); } }
 
 /* ---------- Get started has the diary's band; the message box stays plain ---------- */
@@ -62,7 +73,7 @@
 }
 :root[data-palette="jirai"] .chapter-rule i { display: none; }
 :root[data-palette="jirai"] .chapter-rule { gap: 0; }
-:root[data-palette="jirai"] .chapter-rule span { height: 3px; background: var(--ink); }
+:root[data-palette="jirai"] .chapter-rule span { height: 3px; background: var(--primary); }
 
 @media (max-width: 600px) {
   :root[data-palette="jirai"] .sanctuary-hero { padding: 34px 20px 20px; }

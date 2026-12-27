@@ -70,17 +70,20 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 ### Jirai Kei
 
-`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: dusty pink and black, with silver fittings. No pictures; the clothes are in the edges.
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: pale pink and black. No pictures; the clothes are in the edges.
 
-- The last story is a dusty pink diary with a black band (silver at night), and stays pink at night, so it is the brightest thing on a black page.
+- Color: one rose hue from near-white to near-black. Wine is the only accent by day, pink by night. No silver, violet or other second hue.
+- Cards stand off the page in both modes (1.17:1 by day, 1.19:1 at night, plus an edge). Text is 5.6:1 or better on every surface, story text 7:1.
+- The last story is a diary with a band across the top: dusty pink with a black band by day, deep rose with a pink band at night.
 - Every edge is one solid line. The owner does not like double outlines or dashed and dotted ones, so none are drawn here or in Mori Kei, and the site's own second hairlines are switched off in both (`--plate-rule: transparent`).
-- Headings are DM Serif Text, chosen by the owner for this look and Mori Kei. Its heavy strokes hold their own beside solid black. Dialogue is wine red by day and silver at night.
+- Headings are DM Serif Text, chosen by the owner for this look and Mori Kei. Its heavy strokes hold their own beside solid black.
 - Bandages, pills and syringes belong to the street style and stay out: they point at self-harm. Characters owned by others, such as Kuromi, stay out too.
 
 ### Mori Kei
 
 `ENERGY 2 / RHYTHM 1 / MOTION 1`. A forest cottage wardrobe: undyed linen, moss, bark and old brass. No pictures here either.
 
+- Color: linen and greens share an olive undertone in both modes. Bark brown is the only accent by day, brass by night. No burgundy: red text on green clashes.
 - Cards, the book and Get started end in one thick hem along the bottom, like a heavy cloth. It is part of the border, not a second line.
 - The last story is a book bound in moss cloth, day and night, so it is the strongest shape on the page. Brass takes the place of moss as the main button at night.
 - Headings are DM Serif Text, as in Jirai Kei: soft and bookish next to linen and moss.

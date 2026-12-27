@@ -1,46 +1,58 @@
-/* Mori Kei: linen, wool and moss. A card is a piece of cloth with a thick hem along the
+/* Mori Kei: linen and moss. A card is a piece of cloth with a thick hem along the
    bottom. The look has no pictures. Every edge is one solid line: no second line inside
-   it and no dashes. Its colors are in style.css with the other palettes. */
+   it and no dashes. Its colors are in style.css with the other palettes, and
+   everything here keeps the same olive undertone. */
 
 :root[data-palette="mori"] {
-  --hem: #a39b74; --moss: #3d4a2e; --plate-rule: transparent;
-  --sidebar-bg: #f0e8d7;
-  --nm-concave: color-mix(in srgb, var(--fill) 55%, var(--surface));
+  --hem: #a3a67c; --moss: #3b4a27; --plate-rule: transparent;
+  --line-quiet: #e0dfcc; --line: #c9c9ae; --line-strong: #7d8063; --line-hover: #4f523c;
+  --nm-border: var(--line); --nm-border-strong: var(--line-strong);
+  --sidebar-bg: #f3f1e7; --nm-concave: var(--surface);
   --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 8px; --r-pill-inner: 6px;
 }
 :root[data-palette="mori"][data-theme="dark"] {
-  --hem: #6b5a3c; --moss: #262c1f;
-  --sidebar-bg: #211c15; --nm-concave: color-mix(in srgb, var(--bg) 60%, var(--fill));
+  --hem: #6b7550; --moss: #1f2616;
+  --line-quiet: #30361f; --line: #49523a; --line-strong: #7f8a68; --line-hover: #bfc0aa;
+  --sidebar-bg: #1c2015; --nm-concave: var(--fill);
 }
 
 /* ---------- Page ---------- */
-:root[data-palette="mori"] .site-header { background: var(--moss); color: #f3ecda; border-bottom: 4px solid var(--hem); }
+:root[data-palette="mori"] .site-header { background: var(--moss); color: #f7f6eb; border-bottom: 4px solid var(--hem); }
 :root[data-palette="mori"] h1 { letter-spacing: 0; }
+:root[data-palette="mori"] .btn-primary { box-shadow: none; }
 :root[data-palette="mori"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
+:root[data-palette="mori"] .monogram { background: var(--fill-strong); color: var(--accent); }
+
+/* Fields get an edge of 3:1 or better, so they are easy to find in both modes. */
+:root[data-palette="mori"] :is(input:not([type="range"]), select, textarea) { --nm-border: var(--line-strong); }
 
 /* ---------- The last story is a book bound in moss cloth, day and night ---------- */
 :root[data-palette="mori"] .sanctuary-hero {
-  --ink: #fbf5e6; --narration: #f3ecda; --muted: #dcd6bf;
-  --surface: #45553a; --raised: #45553a; --fill: #394830; --fill-strong: #2f3c27;
-  --line: #6d7c5c; --line-strong: #c9bf98; --line-hover: #fbf5e6; --line-control: #c9bf98;
-  --primary: #f1e7cc; --primary-hover: #fffaf0; --on-primary: #2b3420;
-  --accent: #ecd9a6; --accent-hover: #f8ecc9;
+  --ink: #faf9f1; --narration: #f0efe0; --muted: #e0e0c9;
+  --surface: #42522e; --raised: #4c5d37; --fill: #344123; --fill-strong: #2b361c;
+  --line: #66774f; --line-strong: #c3c79d; --line-hover: #faf9f1; --line-control: #c3c79d;
+  --primary: #f3efdc; --primary-hover: #ffffff; --on-primary: #222916;
+  --accent: #e6cf98; --accent-hover: #f1e0b7;
   padding: 28px 32px; color: var(--ink); background: var(--surface);
   border: 0; border-bottom: 5px solid var(--hem); border-radius: 4px 10px 10px 4px; box-shadow: none;
+}
+:root[data-palette="mori"][data-theme="dark"] .sanctuary-hero {
+  --surface: #3f4d2d; --primary: #dbc184; --primary-hover: #e9d6a3; --on-primary: #1b1f11;
 }
 :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary) {
   background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none;
 }
 @media (hover: hover) {
-  :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary):hover { background: #fbf5e61f; }
+  :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 }
 :root[data-palette="mori"] .sanctuary-hero-pic .avatar { box-shadow: none; }
-:root[data-palette="mori"] .sanctuary-hero-pic .monogram { background: #f1e7cc; color: #74313a; box-shadow: none; }
+:root[data-palette="mori"] .sanctuary-hero-pic .monogram { background: #f3efdc; color: #3b4a27; box-shadow: none; }
 
 /* ---------- Characters: cloth with a hem ---------- */
 :root[data-palette="mori"] .bot-card { --mat: 12px; border-color: var(--hem); border-bottom-width: 5px; }
 :root[data-palette="mori"] .bot-card > .portrait { border: 0; border-radius: 4px; }
-:root[data-palette="mori"] .bot-card > .portrait .monogram { color: var(--accent); }
+:root[data-palette="mori"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--fill-strong); }
+:root[data-palette="mori"] .bot-card > .portrait .monogram { color: var(--primary); }
 
 /* ---------- Get started and the message box ---------- */
 :root[data-palette="mori"] .setup-card { border-color: var(--hem); border-bottom-width: 5px; box-shadow: none; }

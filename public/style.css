@@ -222,95 +222,95 @@
   --scrim: rgba(6, 9, 20, .72);
 }
 
-/* Jirai Kei: dusty pink over black, silver for dialogue at night. Its sewing is in
-   looks/jirai/look.css. */
+/* Jirai Kei: one rose hue from near-white to near-black, with wine (day) or pink
+   (night) as the only accent. Its dressing is in looks/jirai/look.css. */
 :root[data-palette="jirai"] {
-  --bg: #f1d9de;
-  --surface: #fcf1f3;
-  --raised: #fffafb;
-  --fill: #f5e1e6;
-  --fill-strong: #eac9d1;
-  --ink: #21171c;
-  --narration: #3a2a31;
-  --muted: #66505a;
-  --primary: #21171c;
-  --primary-hover: #3d2a33;
-  --on-primary: #fbe6eb;
-  --accent: #8a2049;
-  --accent-hover: #6c1738;
+  --bg: #f7e5e8;
+  --surface: #fffafb;
+  --raised: #ffffff;
+  --fill: #f9ecef;
+  --fill-strong: #f3d5db;
+  --ink: #221618;
+  --narration: #36262a;
+  --muted: #61484d;
+  --primary: #221618;
+  --primary-hover: #492b32;
+  --on-primary: #fee8ec;
+  --accent: #892541;
+  --accent-hover: #68172f;
   --on-accent: #ffffff;
-  --danger: #98151f;
-  --ok: #26533b;
-  --spark: #701844;
-  --spark-tint: #f3cbd6;
-  --scrim: rgba(33, 23, 28, .5);
+  --danger: #941714;
+  --ok: #255940;
+  --spark: #781e38;
+  --spark-tint: #f7d4d9;
+  --scrim: rgba(34, 22, 24, .5);
 }
 :root[data-palette="jirai"][data-theme="dark"] {
-  --bg: #130f13;
-  --surface: #1e171c;
-  --raised: #281e25;
-  --fill: #1a1318;
-  --fill-strong: #3a2a33;
-  --ink: #f8e6eb;
-  --narration: #e6cfd6;
-  --muted: #c0a5ae;
-  --primary: #e9a9ba;
-  --primary-hover: #f3c0cd;
-  --on-primary: #21171c;
-  --accent: #f0a8bd;
-  --accent-hover: #f8c6d3;
-  --on-accent: #21171c;
-  --danger: #ff9d98;
-  --ok: #a3cdb3;
-  --spark: #d9d3e2;
-  --spark-tint: #33262e;
-  --scrim: rgba(8, 5, 7, .72);
+  --bg: #130c0e;
+  --surface: #291d1f;
+  --raised: #39282c;
+  --fill: #1e1416;
+  --fill-strong: #4d363b;
+  --ink: #f9ecef;
+  --narration: #ebd9dc;
+  --muted: #ceb2b8;
+  --primary: #f5adba;
+  --primary-hover: #fcc8d0;
+  --on-primary: #1e1215;
+  --accent: #f5adba;
+  --accent-hover: #fcc8d0;
+  --on-accent: #1e1215;
+  --danger: #ffa192;
+  --ok: #a0d6b8;
+  --spark: #fbc3cc;
+  --spark-tint: #472d31;
+  --scrim: rgba(8, 4, 5, .72);
 }
 
-/* Mori Kei: undyed linen, moss, bark and old brass. Its sewing is in
-   looks/mori/look.css. */
+/* Mori Kei: greens and linens that share an olive undertone, with bark (day) or
+   brass (night) as the only accent. Its dressing is in looks/mori/look.css. */
 :root[data-palette="mori"] {
-  --bg: #e9e1cf;
-  --surface: #f6f0e2;
-  --raised: #fcf8ee;
-  --fill: #e4dac4;
-  --fill-strong: #d4c7ab;
-  --ink: #2b2519;
-  --narration: #40382a;
-  --muted: #5c523e;
-  --primary: #3d4a2e;
-  --primary-hover: #2d3822;
-  --on-primary: #f8f3e5;
-  --accent: #74313a;
-  --accent-hover: #59232b;
-  --on-accent: #fbf5e8;
-  --danger: #8f261c;
-  --ok: #305530;
-  --spark: #533412;
-  --spark-tint: #e6d3b0;
-  --scrim: rgba(33, 28, 18, .5);
+  --bg: #e9e7d9;
+  --surface: #fbfaf4;
+  --raised: #ffffff;
+  --fill: #efede2;
+  --fill-strong: #dad9c3;
+  --ink: #202316;
+  --narration: #313525;
+  --muted: #4f523c;
+  --primary: #3b4a27;
+  --primary-hover: #293519;
+  --on-primary: #f8f7ee;
+  --accent: #6f441a;
+  --accent-hover: #53310f;
+  --on-accent: #fbfaf4;
+  --danger: #8d261b;
+  --ok: #265632;
+  --spark: #5c3712;
+  --spark-tint: #e7d9bd;
+  --scrim: rgba(24, 27, 16, .5);
   --line-control: color-mix(in srgb, var(--ink) 58%, transparent);
 }
 :root[data-palette="mori"][data-theme="dark"] {
-  --bg: #1b1711;
-  --surface: #262c1f;
-  --raised: #30382a;
-  --fill: #20261a;
-  --fill-strong: #414c35;
-  --ink: #f0e8d5;
-  --narration: #dcd3be;
-  --muted: #bdb8a1;
-  --primary: #cfb67c;
-  --primary-hover: #dfc994;
-  --on-primary: #1d2117;
-  --accent: #dcbf82;
-  --accent-hover: #ead5a6;
-  --on-accent: #1d2117;
-  --danger: #f5aa9b;
-  --ok: #a9cc9a;
-  --spark: #eac3aa;
-  --spark-tint: #3a3a28;
-  --scrim: rgba(12, 10, 6, .72);
+  --bg: #13160d;
+  --surface: #252a1c;
+  --raised: #323827;
+  --fill: #1c2015;
+  --fill-strong: #3b432d;
+  --ink: #efede0;
+  --narration: #dddccb;
+  --muted: #bfc0aa;
+  --primary: #dbc184;
+  --primary-hover: #e9d6a3;
+  --on-primary: #1b1f11;
+  --accent: #e0c88e;
+  --accent-hover: #efddad;
+  --on-accent: #1b1f11;
+  --danger: #fca391;
+  --ok: #a6dba7;
+  --spark: #edd09c;
+  --spark-tint: #3e3c1f;
+  --scrim: rgba(8, 10, 5, .72);
 }
 
 /* 1b. Nightshade: dusk violet, rose-pale ink and antique gold. The default until
