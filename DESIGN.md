@@ -92,9 +92,11 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeated in `PALETTES` (`js/looks.js`); a test keeps the two the same.
 
-- `--accent` is for reading: bone, ivory, antique gold. `--frame` is for rules and borders only (oxblood, tarnished brass, iron) and is often too dark for text.
-- Story text, narration and dialogue read at 7:1 or better, everything else at 4.5:1.
-- Each season has its own chapter rule, message box edge and corners. Until the reader picks their own, it also brings its own link color, and Hotel and Apocalypse bring Marcellus headings.
+- `--accent` is for reading. `--frame` is for rules and borders only: 3:1 or better against the page, but not enough for text.
+- Each season keeps one color family through both modes: Murder House oxblood and faded rose, Coven ivory and gilt, Freak Show vermilion and orange, Hotel brass on black with bottle green, Double Feature sea blue by day and reel green by night, Apocalypse purple. 1984 is the one planned pair, tape red with cold blue speech. No red text beside green.
+- Story text, narration and dialogue read at 7:1 or better, everything else at 5.5:1. Cards stand 1.18:1 or better off the page.
+- Every edge is one solid line, as in Jirai Kei and Mori Kei: no double rules, inner lines, dashes, dots or film holes.
+- Each season has its own chapter rule and corners. Until the reader picks their own, it also brings its own link color, and Hotel and Apocalypse bring Marcellus headings.
 - Texture stays on the page canvas and never goes behind story text.
 - Seasons are flat print: no raised cards or buttons, no sunken fields. Frames and rules carry the look, and fields get a `--line-strong` edge so they stay easy to find.
 - Theme descriptions say what the reader will see, in plain words. No stacks of colour adjectives.
