@@ -347,6 +347,20 @@
   --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
 }
 
+/* Depth: a season is printed paper, so nothing on it floats. The Subtle surface's
+   raised cards and buttons and its sunken fields are flattened here; the frames
+   and rules carry the season instead. Menus and dialogs keep --shadow-2. */
+:root[data-palette^="ahs-"][data-surface="soft"][data-theme] {
+  --nm-hi: transparent; --nm-hi-soft: transparent; --nm-lo: transparent; --nm-lo-soft: transparent;
+  --nm-edge-hi: transparent; --nm-edge-lo: transparent; --nm-inset-lo: transparent; --nm-inset-hi: transparent;
+  --nm-nav-hi: transparent; --nm-nav-lo: transparent; --nm-nav-edge-hi: transparent; --nm-nav-edge-lo: transparent;
+  --nm-primary-active: inset 0 0 0 1px var(--frame);
+}
+:root[data-palette^="ahs-"][data-theme] { --shadow-1: 0 0 #0000; --card-shine: 0 0 #0000; }
+:root[data-palette^="ahs-"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea, .composer-box) {
+  border-color: var(--line-strong);
+}
+
 /* ---------- Murder House: mourning stationery ----------
    A heavy oxblood rule with a hairline beside it, as on a black-edged letter. */
 :root[data-palette="ahs-murder"] {
