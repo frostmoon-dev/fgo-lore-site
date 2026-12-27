@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.27.1",
+    items: [
+      ["Jirai Kei and Mori Kei", "Two new looks. Jirai Kei is dusty pink and black, and your last story is a pink diary. Mori Kei is linen and moss with stitched edges, and your last story is a book bound in green cloth. Find them in Settings, Appearance."],
+    ],
+  },
+  {
     version: "2026.12.27",
     items: [
       ["Fewer settings, one way to draw", "Corners, surface depth, page ruling, reading width, message spacing and avatar shape are no longer settings. Every theme is drawn one way, so spacing stays even everywhere. Horror Story seasons and The Night Post keep their own corners."],

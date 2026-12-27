@@ -565,7 +565,7 @@ export async function render(main, [tabParam] = []) {
   $("#reset-looks", main).addEventListener("click", async () => {
     const ok = await confirmDialog({
       title: "Reset to the default look?",
-      body: "Color theme, link color, fonts and layout go back to The Night Post. Light or dark mode, imported themes, characters and stories stay.",
+      body: "Color theme, link color, fonts and layout go back to Nightshade.Light or dark mode, imported themes, characters and stories stay.",
       confirm: "Reset look",
     });
     if (!ok) return;

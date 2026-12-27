@@ -42,6 +42,8 @@ export const HEAD_FONTS = [
   { key: "bodoni", label: "Bodoni Moda (high-contrast Didone)", stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
   { key: "imfell", label: "IM Fell Double Pica (old hand-set type)", stack: `"IM Fell Double Pica", ${SERIF}`, href: gf("IM+Fell+Double+Pica:ital@0;1") },
+  { key: "kaisei", label: "Kaisei Decol (curled Japanese serif)", stack: `"Kaisei Decol", ${SERIF}`, href: gf("Kaisei+Decol") },
+  { key: "klee", label: "Klee One (neat pencil hand)", stack: `"Klee One", ${SANS}`, href: gf("Klee+One") },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
@@ -59,14 +61,14 @@ const LEGACY_FONT_KEY = {
   quicksand: "alegreyasans",
 };
 
-// Built-in themes: first the full look (its art is in public/looks), then pure color
+// Built-in themes: first the full looks (dressed in public/looks), then pure color
 // themes that never override fonts or corners, then the seasons.
 // Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
   {
     key: "nightpost",
     label: "The Night Post",
-    about: "A moonlit post office run by a black cat. Stories are sealed letters, characters are stamps. The default look.",
+    about: "A moonlit post office run by a black cat. Stories are sealed letters, characters are stamps.",
     swatch: ["#d5ddea", "#1b2036", "#8a2226"],
     dark: ["#10162b", "#f3ead7", "#e6c88a"],
     modes: {
@@ -81,6 +83,48 @@ export const PALETTES = [
         ink: "#f3ead7", narration: "#ded6c6", muted: "#b4b6c8",
         primary: "#b8393b", accent: "#e6c88a", spark: "#f0cf90",
         danger: "#f0a08c", ok: "#a5cfae",
+      },
+    },
+  },
+  {
+    key: "jirai",
+    label: "Jirai Kei",
+    about: "Dusty pink and black with silver edges. Your last story is a pink diary with a black band.",
+    swatch: ["#f1d9de", "#21171c", "#8a2049"],
+    dark: ["#130f13", "#f8e6eb", "#f0a8bd"],
+    modes: {
+      light: {
+        bg: "#f1d9de", surface: "#fcf1f3", raised: "#fffafb",
+        ink: "#21171c", narration: "#3a2a31", muted: "#66505a",
+        primary: "#21171c", accent: "#8a2049", spark: "#701844",
+        danger: "#98151f", ok: "#26533b",
+      },
+      dark: {
+        bg: "#130f13", surface: "#1e171c", raised: "#281e25",
+        ink: "#f8e6eb", narration: "#e6cfd6", muted: "#c0a5ae",
+        primary: "#e9a9ba", accent: "#f0a8bd", spark: "#d9d3e2",
+        danger: "#ff9d98", ok: "#a3cdb3",
+      },
+    },
+  },
+  {
+    key: "mori",
+    label: "Mori Kei",
+    about: "Linen, moss and brass, with stitched edges. Your last story is a book bound in green cloth.",
+    swatch: ["#e9e1cf", "#3d4a2e", "#74313a"],
+    dark: ["#1b1711", "#8a9a68", "#dcbf82"],
+    modes: {
+      light: {
+        bg: "#e9e1cf", surface: "#f6f0e2", raised: "#fcf8ee",
+        ink: "#2b2519", narration: "#40382a", muted: "#5c523e",
+        primary: "#3d4a2e", accent: "#74313a", spark: "#533412",
+        danger: "#8f261c", ok: "#305530",
+      },
+      dark: {
+        bg: "#1b1711", surface: "#262c1f", raised: "#30382a",
+        ink: "#f0e8d5", narration: "#dcd3be", muted: "#bdb8a1",
+        primary: "#cfb67c", accent: "#dcbf82", spark: "#eac3aa",
+        danger: "#f5aa9b", ok: "#a9cc9a",
       },
     },
   },
@@ -409,7 +453,7 @@ const FULL_LOOKS = globalThis.FULL_LOOKS ?? {};
 // brings its own link color, corners (its --r-* tokens) and, for some, headings.
 const isSeason = (key) => String(key ?? "").startsWith("ahs-");
 const bringsOwn = (key) => isSeason(key) || key in FULL_LOOKS;
-const OWN_HEAD_FONT = { nightpost: "imfell", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const OWN_HEAD_FONT = { nightpost: "imfell", jirai: "kaisei", mori: "klee", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
 const defaultLook = (key, palette) => {
   if (bringsOwn(palette)) {
     if (key === "accent") return "";

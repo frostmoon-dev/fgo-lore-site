@@ -40,7 +40,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/settings", "#/connection", "#/account", "#/bot/new",
   "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/bot/builtin-Morgan", "#/studio", "#/prompt"];
-const PALETTES = ["nightpost", "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"];
+const PALETTES = ["nightpost", "jirai", "mori", "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"];
 
 const browser = await chromium.launch();
 const results = [];
@@ -98,7 +98,7 @@ await test("every screen names itself in the browser tab", async (page) => {
   assert(!plain.length, `plain "MoonPaper" title on ${plain.join(", ")}`);
 });
 
-await test("button outlines reach 3:1 against the page in all 30 palette modes", async (page) => {
+await test("button outlines reach 3:1 against the page in all 34 palette modes", async (page) => {
   await open(page);
   await page.evaluate(() => { const d = document.createElement("div"); d.id = "t-btns"; d.innerHTML = '<button class="btn">a</button><button class="btn btn-ghost">b</button><button class="btn btn-primary">c</button>'; document.querySelector("main").prepend(d); });
   // Full looks keep their colors in their own sheet, which loads the first time one is worn.
@@ -114,14 +114,14 @@ await test("button outlines reach 3:1 against the page in all 30 palette modes",
   assert(!low.length, `under 3:1: ${low.join(", ")}`);
 });
 
-await test("The Night Post and each Horror Story season read at 7:1 for story text and 4.5:1 for the rest, and match PALETTES", async (page) => {
+await test("Every full look and Horror Story season reads at 7:1 for story text and 4.5:1 for the rest, and match PALETTES", async (page) => {
   await open(page);
   const bad = await page.evaluate(async () => {
     const { PALETTES, contrast } = await import("/js/looks.js");
     const out = [];
     const root = document.documentElement;
     root.removeAttribute("style"); // the default accent is set inline
-    for (const p of PALETTES.filter((x) => /^ahs-|^nightpost$/.test(x.key))) {
+    for (const p of PALETTES.filter((x) => /^ahs-|^(nightpost|jirai|mori)$/.test(x.key))) {
       for (const mode of ["light", "dark"]) {
         root.dataset.palette = p.key; root.dataset.theme = mode;
         const css = getComputedStyle(root);
