@@ -9,7 +9,7 @@ export const NEWS = [
   {
     version: "2026.12.27.1",
     items: [
-      ["Jirai Kei and Mori Kei", "Two new looks. Jirai Kei is dusty pink and black, and your last story is a pink diary. Mori Kei is linen and moss with stitched edges, and your last story is a book bound in green cloth. Find them in Settings, Appearance."],
+      ["Jirai Kei and Mori Kei", "Two new looks. Jirai Kei is dusty pink and black, and your last story is a pink diary. Mori Kei is linen and moss, and your last story is a book bound in green cloth. Find them in Settings, Appearance."],
     ],
   },
   {

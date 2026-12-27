@@ -3,9 +3,9 @@
 // picked up on the next visit; the cache is only the fallback when offline.
 // API calls and other sites are never cached.
 // The sheets of the full looks are here; their pictures are cached as they are used.
-const CACHE = "moonpaper-v120";
+const CACHE = "moonpaper-v121";
 const SHELL = [
-  "/", "/index.html", "/style.css?v=99", "/ahs.css?v=4", "/looks/nightpost/look.css?v=2", "/looks/jirai/look.css?v=1", "/looks/mori/look.css?v=1", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
+  "/", "/index.html", "/style.css?v=99", "/ahs.css?v=4", "/looks/nightpost/look.css?v=2", "/looks/jirai/look.css?v=2", "/looks/mori/look.css?v=2", "/favicon.png?v=9", "/logo.png?v=9", "/manifest.webmanifest", "/icon-192.png", "/library.json",
   "/js/app.js", "/js/theme-init.js", "/js/store.js", "/js/db.js", "/js/sync.js", "/js/community.js", "/js/ui.js", "/js/api.js", "/js/prompt.js",
   "/js/markdown.js", "/js/card.js", "/js/ai.js", "/js/chart.js", "/js/memory.js", "/js/install.js", "/js/palette.js", "/js/help.js", "/js/looks.js", "/js/contrast.js", "/js/lorebook-io.js", "/js/ambience.js", "/js/motion.js", "/js/canon.js", "/js/sources.js",
   "/js/chat/utils.js", "/js/chat/scroll.js", "/js/chat/find.js", "/js/chat/cards.js", "/js/chat/clipboard.js", "/js/chat/stage.js",

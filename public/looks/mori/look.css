@@ -1,22 +1,22 @@
-/* Mori Kei: linen, wool and moss, worn in layers. A card has other cloths showing below
-   its hem, and cloth is joined with a visible running stitch. The look has no
-   pictures. Its colors are in style.css with the other palettes. */
+/* Mori Kei: linen, wool and moss. A card is a piece of cloth with a thick hem along the
+   bottom. The look has no pictures. Every edge is one solid line: no second line inside
+   it and no dashes. Its colors are in style.css with the other palettes. */
 
 :root[data-palette="mori"] {
-  --hem-1: #b9b394; --hem-2: #7d7a55; --stitch: #8d7a55; --moss: #3d4a2e;
+  --hem: #a39b74; --moss: #3d4a2e; --plate-rule: transparent;
   --sidebar-bg: #f0e8d7;
   --nm-concave: color-mix(in srgb, var(--fill) 55%, var(--surface));
-  --layers: 0 4px 0 -1px var(--hem-1), 0 8px 0 -3px var(--hem-2);
   --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-pill: 8px; --r-pill-inner: 6px;
 }
 :root[data-palette="mori"][data-theme="dark"] {
-  --hem-1: #6b5a3c; --hem-2: #42311f; --stitch: #a08c60; --moss: #262c1f;
+  --hem: #6b5a3c; --moss: #262c1f;
   --sidebar-bg: #211c15; --nm-concave: color-mix(in srgb, var(--bg) 60%, var(--fill));
 }
 
 /* ---------- Page ---------- */
-:root[data-palette="mori"] .site-header { background: var(--moss); color: #f3ecda; border-bottom: 0; box-shadow: 0 4px 0 var(--hem-1); }
+:root[data-palette="mori"] .site-header { background: var(--moss); color: #f3ecda; border-bottom: 4px solid var(--hem); }
 :root[data-palette="mori"] h1 { letter-spacing: 0; }
+:root[data-palette="mori"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
 
 /* ---------- The last story is a book bound in moss cloth, day and night ---------- */
 :root[data-palette="mori"] .sanctuary-hero {
@@ -24,13 +24,9 @@
   --surface: #45553a; --raised: #45553a; --fill: #394830; --fill-strong: #2f3c27;
   --line: #6d7c5c; --line-strong: #c9bf98; --line-hover: #fbf5e6; --line-control: #c9bf98;
   --primary: #f1e7cc; --primary-hover: #fffaf0; --on-primary: #2b3420;
-  --accent: #ecd9a6; --accent-hover: #f8ecc9; --stitch: #c9bf98;
-  padding: 32px; color: var(--ink); background: var(--surface); border: 0;
-  border-radius: 4px 10px 10px 4px; box-shadow: var(--layers);
-}
-:root[data-palette="mori"] .sanctuary-hero::before {
-  content: ""; position: absolute; inset: 8px; width: auto; height: auto; opacity: 1; pointer-events: none;
-  background: none; border: 1px dashed var(--stitch); border-radius: 4px;
+  --accent: #ecd9a6; --accent-hover: #f8ecc9;
+  padding: 28px 32px; color: var(--ink); background: var(--surface);
+  border: 0; border-bottom: 5px solid var(--hem); border-radius: 4px 10px 10px 4px; box-shadow: none;
 }
 :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary) {
   background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none;
@@ -38,29 +34,28 @@
 @media (hover: hover) {
   :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary):hover { background: #fbf5e61f; }
 }
-:root[data-palette="mori"] .sanctuary-hero-pic .avatar { box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--stitch); }
-:root[data-palette="mori"] .sanctuary-hero-pic .monogram { background: #f1e7cc; color: #74313a; }
+:root[data-palette="mori"] .sanctuary-hero-pic .avatar { box-shadow: none; }
+:root[data-palette="mori"] .sanctuary-hero-pic .monogram { background: #f1e7cc; color: #74313a; box-shadow: none; }
 
-/* ---------- Characters: layered cloth ---------- */
-:root[data-palette="mori"] .bot-card { --mat: 12px; overflow: visible; margin-bottom: 8px; border-color: var(--line-strong); box-shadow: var(--layers); }
-:root[data-palette="mori"] .bot-card > .portrait { border: 1px dashed var(--stitch); border-radius: 4px; padding: 4px; }
+/* ---------- Characters: cloth with a hem ---------- */
+:root[data-palette="mori"] .bot-card { --mat: 12px; border-color: var(--hem); border-bottom-width: 5px; }
+:root[data-palette="mori"] .bot-card > .portrait { border: 0; border-radius: 4px; }
 :root[data-palette="mori"] .bot-card > .portrait .monogram { color: var(--accent); }
-:root[data-palette="mori"] .bot-card-meta { border-top: 1px dashed var(--stitch); }
 
 /* ---------- Get started and the message box ---------- */
-:root[data-palette="mori"] .setup-card { box-shadow: var(--layers); }
-:root[data-palette="mori"] .composer-box { background: var(--surface); border-color: var(--line-control); box-shadow: 0 3px 0 -1px var(--hem-1); }
+:root[data-palette="mori"] .setup-card { border-color: var(--hem); border-bottom-width: 5px; box-shadow: none; }
+:root[data-palette="mori"] .composer-box { background: var(--surface); border-color: var(--line-control); box-shadow: none; }
 
 /* ---------- Chat ---------- */
 :root[data-palette="mori"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
-  background: var(--surface); border: 1px dashed var(--stitch);
+  background: var(--surface); border-color: var(--line);
 }
 :root[data-palette="mori"] .chapter-rule i { display: none; }
 :root[data-palette="mori"] .chapter-rule { gap: 0; }
-:root[data-palette="mori"] .chapter-rule span { height: 0; background: none; border-top: 2px dashed var(--stitch); }
+:root[data-palette="mori"] .chapter-rule span { height: 3px; background: var(--hem); }
 
 @media (max-width: 600px) {
-  :root[data-palette="mori"] .sanctuary-hero { padding: 24px 22px; }
+  :root[data-palette="mori"] .sanctuary-hero { padding: 22px 20px; }
 }
 /* The heading font runs wide; the site's narrow serif keeps the name whole on the smallest phones. */
 @media (max-width: 374px) {
