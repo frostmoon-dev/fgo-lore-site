@@ -4,8 +4,7 @@ import { installState, promptInstall, onInstallChange } from "../install.js";
 import { getSyncState, onSyncChange } from "../sync.js";
 import { rollNumber } from "../motion.js";
 import {
-  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, cornerChoices, SURFACE_STYLES, PALETTES,
-  MEASURES, TEXTURES, AVATAR_SHAPES, CHAT_DENSITIES,
+  CHAT_FONTS, SITE_FONTS, HEAD_FONTS, PALETTES,
   allThemes, getCustomThemes, saveCustomTheme, deleteCustomTheme, parseThemeJSON, exportCurrentThemeJSON, resetLooks,
   getLook, setLook, getPref, setPref, captureLookSnapshot, applyLookSnapshot,
   fontPickerHTML, setFontPickerValue, wireFontPicker, fontShortLabel, preloadFontPreviews,
@@ -155,39 +154,8 @@ export async function render(main, [tabParam] = []) {
           </details>
 
           <details class="more" id="acc-surface">
-            <summary><span class="more-title">Layout &amp; surface</span><span class="more-val" id="sum-surface"></span></summary>
+            <summary><span class="more-title">Chat layout</span><span class="more-val" id="sum-surface"></span></summary>
             <div class="form-grid" style="margin-top:var(--s3)">
-              <div class="form-row">
-                <fieldset class="field" id="surface-style-field">
-                  <legend class="field-label">Surface depth</legend>
-                  ${segmentedHTML("surface-style", SURFACE_STYLES, getPref("surfaceStyle"))}
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Surface textures</legend>
-                  ${segmentedHTML("textures", TEXTURES, getPref("textures"))}
-                </fieldset>
-              </div>
-              <div class="form-row">
-                <fieldset class="field" id="corners-field">
-                  <legend class="field-label">Corners</legend>
-                  <div id="corners-host">${segmentedHTML("corners", cornerChoices(), getLook("corners"))}</div>
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Avatar frame</legend>
-                  ${segmentedHTML("avatar-shape", AVATAR_SHAPES, getPref("avatarShape"))}
-                </fieldset>
-              </div>
-              <div class="form-row">
-                <fieldset class="field">
-                  <legend class="field-label">Reading width</legend>
-                  ${segmentedHTML("measure", MEASURES, getPref("measure"))}
-                  <p class="hint">On larger screens. Compact keeps lines near 65 letters.</p>
-                </fieldset>
-                <fieldset class="field">
-                  <legend class="field-label">Message spacing</legend>
-                  ${segmentedHTML("chat-density", CHAT_DENSITIES, getPref("chatDensity"))}
-                </fieldset>
-              </div>
               <div class="form-row">
                 <fieldset class="field">
                   <legend class="field-label">Chat layout</legend>
@@ -522,11 +490,9 @@ export async function render(main, [tabParam] = []) {
     const sumType = $("#sum-type", main);
     if (sumType) sumType.textContent = `${headName} · ${chatName}`;
 
-    const surfaceLabel = SURFACE_STYLES.find(([k]) => k === getPref("surfaceStyle"))?.[1] ?? "Flat";
-    const tex = TEXTURES.find(([k]) => k === getPref("textures"))?.[1] ?? "Clean";
-    const corner = cornerChoices().find(([k]) => k === getLook("corners"))?.[1] ?? "Stationery";
+    const layout = { chat: "Chat", novel: "Novel", messages: "Messages" }[getPref("chatLayout")] ?? "Chat";
     const sumSurf = $("#sum-surface", main);
-    if (sumSurf) sumSurf.textContent = `${surfaceLabel} · ${tex} · ${corner}`;
+    if (sumSurf) sumSurf.textContent = layout;
 
     const hv = $("#head-font-val", main);
     if (hv) hv.textContent = headName;
@@ -566,8 +532,7 @@ export async function render(main, [tabParam] = []) {
     const r = e.target.closest('input[name="palette"]');
     if (!r) return;
     setLook("palette", r.value);
-    // A season can bring its own corners and headings, so show what is on now.
-    $("#corners-host", main).innerHTML = segmentedHTML("corners", cornerChoices(), getLook("corners"));
+    // A season can bring its own headings, so show what is on now.
     setFontPickerValue(main, "head-font", getLook("headFont"));
     paintSummaries();
     paintAbout();
@@ -696,7 +661,6 @@ export async function render(main, [tabParam] = []) {
 
   $("#accent", main).addEventListener("input", (e) => { setLook("accent", e.target.value); paintAccent(); persistAppearanceSnapshot(); });
   $("#accent-reset", main).addEventListener("click", () => { setLook("accent", ""); paintAccent(); persistAppearanceSnapshot(); });
-  $("#corners-host", main).addEventListener("change", (e) => { setLook("corners", e.target.value); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "site-font", (v) => { setLook("siteFont", v); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "head-font", (v) => { setLook("headFont", v); paintSummaries(); persistAppearanceSnapshot(); });
   wireFontPicker(main, "chat-font", (v) => { setLook("chatFont", v); paintSummaries(); persistAppearanceSnapshot(); });
@@ -723,11 +687,6 @@ export async function render(main, [tabParam] = []) {
   wirePref("chat-pic", "chatPic");
   wirePref("chat-quotes", "chatQuotes");
   wirePref("chat-actions", "chatActions");
-  wirePref("measure", "measure");
-  wirePref("textures", "textures");
-  wirePref("surface-style", "surfaceStyle");
-  wirePref("avatar-shape", "avatarShape");
-  wirePref("chat-density", "chatDensity");
 
   $("#sync-looks-set", main).addEventListener("change", async (e) => {
     const enabled = e.target.checked;

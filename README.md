@@ -103,7 +103,7 @@ server-side storage of your key.
   the show's Mackintosh-style logo, typewritten labels, hand-inked borders, square corners, moving
   film grain, a vignette, faded photographs, a fandom quote on the home page, and five seasons:
   Murder House, Asylum, Coven, Hotel and **Apocalypse**), with text at 7:1 contrast and the accent at 4.5:1. An accent colour of
-  your own can replace the set's. Corners: Sharp, Soft or Round. Settings → Appearance, or Chat look.
+  your own can replace the set's. Corners are round, except where a season or full look brings its own. Settings → Appearance, or Chat look.
 - **Chat touches**: spoken lines in quotes are tinted toward the accent (Settings → Appearance →
   Chat dialogue: Tinted or Plain); a living scene strip under the chat header shows the scene tracker's location,
   time, mood and custom tracker lines (e.g. Sanity, Inventory); three dots wait for the first word of a reply; new messages ease in and expression

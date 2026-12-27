@@ -1,21 +1,25 @@
 // Runs before paint so the saved theme, custom theme CSS, and text sizes apply without a flash.
 const root = document.documentElement;
 // Defaults for a browser that has saved nothing: keep in step with DEFAULTS in looks.js.
-const DEFAULT_PALETTE = "nightpost";
+const DEFAULT_PALETTE = "nightshade";
 // Full looks: themes with their own art. Each keeps it in one folder, and the sheet
 // loads only while the look is on. looks.js reads this list too; DESIGN.md says how to add one.
-window.FULL_LOOKS = { nightpost: "looks/nightpost/look.css?v=1" };
+window.FULL_LOOKS = { nightpost: "looks/nightpost/look.css?v=2" };
 const BUILTIN_PALETTES = new Set([...Object.keys(window.FULL_LOOKS), "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"]);
 try {
   const t = localStorage.getItem("theme");
   const dark = t ? t === "dark" : true;
   root.dataset.theme = dark ? "dark" : "light";
 
-  // The default used to be Nightshade, and a default is stored as nothing. Someone who
-  // was here before The Night Post keeps the look they had.
-  if (!localStorage.getItem("lookEra")) {
-    if (localStorage.getItem("looks") && !localStorage.getItem("palette")) localStorage.setItem("palette", "nightshade");
-    localStorage.setItem("lookEra", "2");
+  // A default is stored as nothing, so when the default changes, a returning visitor
+  // keeps the look they had: Nightshade before era 2, The Night Post in era 2.
+  const era = localStorage.getItem("lookEra");
+  if (era !== "3") {
+    if (!localStorage.getItem("palette")) {
+      if (era === "2") localStorage.setItem("palette", "nightpost");
+      else if (localStorage.getItem("looks")) localStorage.setItem("palette", "nightshade");
+    }
+    localStorage.setItem("lookEra", "3");
   }
 
   // Validate saved palette (built-in or imported custom theme); gracefully migrate retired IDs to default.
@@ -44,9 +48,6 @@ try {
     ["textSize", "text", "sm", "md"],
     ["chatTextSize", "chatText", "sm", "md"],
     ["chatPic", "chatPic", "sm", "lg"],
-    ["measure", "measure", "compact", "balanced"],
-    ["textures", "textures", "fgo", "clean"],
-    ["chatDensity", "chatDensity", "cozy", "balanced"],
   ]) {
     const v = localStorage.getItem(key) ?? def;
     if (v !== base) root.dataset[attr] = v;
@@ -67,13 +68,9 @@ try {
   if (chatRead) root.dataset.chatRead = chatRead;
   const chatStage = localStorage.getItem("chatStage");
   if (chatStage) root.dataset.chatStage = chatStage;
-  const corners = localStorage.getItem("corners") ?? (palette.startsWith("ahs-") || window.FULL_LOOKS[palette] ? "theme" : "round");
-  if (corners !== "sharp") root.dataset.corners = corners;
-  const surface = localStorage.getItem("surfaceStyle");
-  if (surface === "sculpted") localStorage.removeItem("surfaceStyle"); // Neomorphic was retired: back to Subtle
-  root.dataset.surface = surface && surface !== "sculpted" ? surface : "soft";
-  const avatarShape = localStorage.getItem("avatarShape");
-  if (avatarShape) root.dataset.avatarShape = avatarShape;
+  // Fixed layout (these were settings; keep in step with cornersFor in looks.js).
+  root.dataset.corners = palette.startsWith("ahs-") || window.FULL_LOOKS[palette] ? "theme" : "round";
+  Object.assign(root.dataset, { surface: "soft", textures: "fgo", measure: "compact", chatDensity: "cozy" });
 
   // Restore cached custom theme stylesheet before paint when a custom theme is active.
   if (palette !== "paper" && !BUILTIN_PALETTES.has(palette)) {
@@ -87,11 +84,7 @@ try {
   }
 
   // Fonts and accent override from looks.js: CSS variables, and font files to load.
-  // On a first visit there are none yet, so the default look's heading font is named here.
-  const looks = JSON.parse(localStorage.getItem("looks") || "null") ?? (palette === DEFAULT_PALETTE ? {
-    vars: { "--font-display": '"IM Fell Double Pica", Georgia, "Times New Roman", serif' },
-    links: ["https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&display=swap"],
-  } : null);
+  const looks = JSON.parse(localStorage.getItem("looks") || "null");
   for (const [k, v] of Object.entries(looks?.vars ?? {})) root.style.setProperty(k, v);
   for (const href of looks?.links ?? []) {
     const l = document.createElement("link");

@@ -31,7 +31,7 @@
 :root[data-palette="nightpost"] h1 { letter-spacing: 0; }
 /* A few stars in the margins, at night only, and never in a chat. */
 @media (min-width: 1240px) {
-  :root[data-palette="nightpost"][data-theme="dark"]:is([data-textures="fgo"], [data-textures="subtle"]) body:not(.in-chat)::before {
+  :root[data-palette="nightpost"][data-theme="dark"][data-textures="fgo"] body:not(.in-chat)::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
     background:
       radial-gradient(circle, #e9dcb8 0 1px, transparent 1.6px) 30px 60px / 260px 340px,
@@ -40,7 +40,6 @@
     -webkit-mask: linear-gradient(90deg, #000 10%, transparent 12%, transparent 88%, #000 90%);
     mask: linear-gradient(90deg, #000 10%, transparent 12%, transparent 88%, #000 90%);
   }
-  :root[data-palette="nightpost"][data-theme="dark"][data-textures="subtle"] body:not(.in-chat)::before { opacity: .3; }
 }
 
 /* ---------- Things made of paper keep dark ink in both modes ---------- */
@@ -191,25 +190,13 @@
   background: url("cat-asleep.webp") 50% / contain no-repeat;
 }
 
-/* ---------- Clean textures: the same shapes in flat paper ---------- */
-:root[data-palette="nightpost"][data-textures="clean"] .bot-card,
-:root[data-palette="nightpost"]:not([data-textures]) .bot-card { background: var(--post-stamp); }
-:root[data-palette="nightpost"][data-textures="clean"] .sanctuary-hero::before,
-:root[data-palette="nightpost"]:not([data-textures]) .sanctuary-hero::before {
-  filter: none; border-radius: var(--r-md);
-  background:
-    linear-gradient(to top right, transparent calc(50% - 1px), var(--post-line) 50%, transparent calc(50% + 1px)) 100% 0 / 50% 41% no-repeat,
-    linear-gradient(to top left, transparent calc(50% - 1px), var(--post-line) 50%, transparent calc(50% + 1px)) 0 0 / 50% 41% no-repeat,
-    var(--post-paper);
-}
-
 /* Too narrow for the postmark to sit beside the words: it moves up over the stamp. */
 @media (max-width: 760px) {
   :root[data-palette="nightpost"] .sanctuary-hero-pic .look-mark { left: -52px; top: -62px; width: 150px; }
 }
 @media (max-width: 600px) {
   :root[data-palette="nightpost"] .sanctuary-hero { margin-top: 112px; padding: 196px 24px 30px; min-height: 0; gap: 16px; }
-  :root[data-palette="nightpost"]:is([data-textures="fgo"], [data-textures="subtle"]) .sanctuary-hero::before { background-image: url("envelope-tall.webp"); }
+  :root[data-palette="nightpost"][data-textures="fgo"] .sanctuary-hero::before { background-image: url("envelope-tall.webp"); }
   :root[data-palette="nightpost"] .sanctuary-hero .look-seal { top: 34%; width: 72px; height: 72px; }
   :root[data-palette="nightpost"] .look-topper { right: 20px; bottom: calc(100% - 9px); width: 106px; height: 106px; background-size: 92px, 100px; }
   :root[data-palette="nightpost"] .sanctuary-hero-pic { grid-row: 1; }

@@ -57,7 +57,7 @@ Pages offer places a look may draw in. They are hidden until a look shows them, 
 | `.look-mark` (`data-date`, `data-year`) | On an opened character, the continue picture and each chapter; the date is real |
 | `data-art="0"` to `"8"` | Every character card: always the same number for the same name |
 
-Rules: no picture behind story text, the Clean texture setting swaps photographs for flat color, corners follow the reader's choice, and a character's own picture always wins over a look's art.
+Rules: no picture behind story text, corners are the look's own, and a character's own picture always wins over a look's art.
 
 ### The Night Post
 
@@ -81,12 +81,12 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 
 ## Space and shape
 
-- Reading width: `--read` caps story lines at 60 to 68 characters (30.5em compact, 34em balanced, 40em wide by the reader's choice).
+- Reading width: `--read` caps story lines at 60 to 68 characters (30.5em, fixed).
 - Bookplate cards: characters in Sanctuary and Explore are flat paper with the picture mounted 10px inside a hairline frame (`--plate-rule`), a centered serif name, and typed details under a rule. No shadow. Personas are calling cards with a second hairline inside the edge.
 - Tabs (`.ux-tabbar`) are words on a rule; the open one is underlined.
 
 - Space: `--s1` to `--s9` are 4, 8, 12, 16, 24, 32, 48, 64, 96px.
-- Corners: Round is the default (`--r-sm` 16, `--r-md` 20, `--r-lg` 20px, `--r-pill` full), except where a season or full look brings its own. A card's curve never exceeds its padding, and a box inside a card uses 14px so the two edges stay evenly spaced. Soft and Sharp are the reader's choice in Settings.
+- Corners: Round everywhere (`--r-sm` 16, `--r-md` 20, `--r-lg` 20px, `--r-pill` full), except where a season or full look brings its own. A card's curve never exceeds its padding, and a box inside a card uses 14px so the two edges stay evenly spaced. Corners, surface, ruling, width, message spacing and avatar shape are fixed in theme-init.js, not settings.
 - Depth: `--shadow-1` at rest, `--shadow-2` for things that float.
 - Page width 1080px. The main phone breakpoint is 600px. Check 320, 360, 390, 768 and 1280px.
 
@@ -114,4 +114,4 @@ Plain, short and warm. Say what a button does. No em dashes, buzzwords or invent
 | Rule | Where | Why |
 |---|---|---|
 | Visible label | Renaming a chat in the top bar | The field takes the place of the name it edits. It is labelled for screen readers. |
-| Mixed corners | Pills beside 20px cards | Part of the Round setting, which the reader can change. |
+| Mixed corners | Pills beside 20px cards | Part of Round corners: pills for controls, 20px for cards. |
