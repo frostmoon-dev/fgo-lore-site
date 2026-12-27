@@ -6,8 +6,8 @@ const DEFAULT_PALETTE = "nightshade";
 // loads only while the look is on. looks.js reads this list too; DESIGN.md says how to add one.
 window.FULL_LOOKS = {
   nightpost: "looks/nightpost/look.css?v=2",
-  jirai: "looks/jirai/look.css?v=2",
-  mori: "looks/mori/look.css?v=2",
+  jirai: "looks/jirai/look.css?v=3",
+  mori: "looks/mori/look.css?v=3",
 };
 const BUILTIN_PALETTES = new Set([...Object.keys(window.FULL_LOOKS), "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"]);
 try {
