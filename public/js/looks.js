@@ -42,8 +42,7 @@ export const HEAD_FONTS = [
   { key: "bodoni", label: "Bodoni Moda (high-contrast Didone)", stack: `"Bodoni Moda", ${SERIF}`, href: gf("Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..500") },
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
   { key: "imfell", label: "IM Fell Double Pica (old hand-set type)", stack: `"IM Fell Double Pica", ${SERIF}`, href: gf("IM+Fell+Double+Pica:ital@0;1") },
-  { key: "kaisei", label: "Kaisei Decol (curled Japanese serif)", stack: `"Kaisei Decol", ${SERIF}`, href: gf("Kaisei+Decol") },
-  { key: "klee", label: "Klee One (neat pencil hand)", stack: `"Klee One", ${SANS}`, href: gf("Klee+One") },
+  { key: "dmserif", label: "DM Serif Text (soft, heavy serif)", stack: `"DM Serif Text", ${SERIF}`, href: gf("DM+Serif+Text:ital@0;1") },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
@@ -59,6 +58,8 @@ const LEGACY_FONT_KEY = {
   inter: "sourcesans",
   rounded: "sourcesans",
   quicksand: "alegreyasans",
+  kaisei: "dmserif",
+  klee: "dmserif",
 };
 
 // Built-in themes: first the full looks (dressed in public/looks), then pure color
@@ -453,7 +454,7 @@ const FULL_LOOKS = globalThis.FULL_LOOKS ?? {};
 // brings its own link color, corners (its --r-* tokens) and, for some, headings.
 const isSeason = (key) => String(key ?? "").startsWith("ahs-");
 const bringsOwn = (key) => isSeason(key) || key in FULL_LOOKS;
-const OWN_HEAD_FONT = { nightpost: "imfell", jirai: "kaisei", mori: "klee", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const OWN_HEAD_FONT = { nightpost: "imfell", jirai: "dmserif", mori: "dmserif", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
 const defaultLook = (key, palette) => {
   if (bringsOwn(palette)) {
     if (key === "accent") return "";
