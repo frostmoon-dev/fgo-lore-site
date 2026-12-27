@@ -2,9 +2,13 @@
 const root = document.documentElement;
 // Defaults for a browser that has saved nothing: keep in step with DEFAULTS in looks.js.
 const DEFAULT_PALETTE = "nightshade";
-// Full looks: themes with their own art. Each keeps it in one folder, and the sheet
+// Full looks: themes with their own dressing. Each keeps it in one folder, and the sheet
 // loads only while the look is on. looks.js reads this list too; DESIGN.md says how to add one.
-window.FULL_LOOKS = { nightpost: "looks/nightpost/look.css?v=2" };
+window.FULL_LOOKS = {
+  nightpost: "looks/nightpost/look.css?v=2",
+  jirai: "looks/jirai/look.css?v=1",
+  mori: "looks/mori/look.css?v=1",
+};
 const BUILTIN_PALETTES = new Set([...Object.keys(window.FULL_LOOKS), "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"]);
 try {
   const t = localStorage.getItem("theme");

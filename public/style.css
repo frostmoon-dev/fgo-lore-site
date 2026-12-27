@@ -222,6 +222,97 @@
   --scrim: rgba(6, 9, 20, .72);
 }
 
+/* Jirai Kei: dusty pink over black, silver for dialogue at night. Its sewing is in
+   looks/jirai/look.css. */
+:root[data-palette="jirai"] {
+  --bg: #f1d9de;
+  --surface: #fcf1f3;
+  --raised: #fffafb;
+  --fill: #f5e1e6;
+  --fill-strong: #eac9d1;
+  --ink: #21171c;
+  --narration: #3a2a31;
+  --muted: #66505a;
+  --primary: #21171c;
+  --primary-hover: #3d2a33;
+  --on-primary: #fbe6eb;
+  --accent: #8a2049;
+  --accent-hover: #6c1738;
+  --on-accent: #ffffff;
+  --danger: #98151f;
+  --ok: #26533b;
+  --spark: #701844;
+  --spark-tint: #f3cbd6;
+  --scrim: rgba(33, 23, 28, .5);
+}
+:root[data-palette="jirai"][data-theme="dark"] {
+  --bg: #130f13;
+  --surface: #1e171c;
+  --raised: #281e25;
+  --fill: #1a1318;
+  --fill-strong: #3a2a33;
+  --ink: #f8e6eb;
+  --narration: #e6cfd6;
+  --muted: #c0a5ae;
+  --primary: #e9a9ba;
+  --primary-hover: #f3c0cd;
+  --on-primary: #21171c;
+  --accent: #f0a8bd;
+  --accent-hover: #f8c6d3;
+  --on-accent: #21171c;
+  --danger: #ff9d98;
+  --ok: #a3cdb3;
+  --spark: #d9d3e2;
+  --spark-tint: #33262e;
+  --scrim: rgba(8, 5, 7, .72);
+}
+
+/* Mori Kei: undyed linen, moss, bark and old brass. Its sewing is in
+   looks/mori/look.css. */
+:root[data-palette="mori"] {
+  --bg: #e9e1cf;
+  --surface: #f6f0e2;
+  --raised: #fcf8ee;
+  --fill: #e4dac4;
+  --fill-strong: #d4c7ab;
+  --ink: #2b2519;
+  --narration: #40382a;
+  --muted: #5c523e;
+  --primary: #3d4a2e;
+  --primary-hover: #2d3822;
+  --on-primary: #f8f3e5;
+  --accent: #74313a;
+  --accent-hover: #59232b;
+  --on-accent: #fbf5e8;
+  --danger: #8f261c;
+  --ok: #305530;
+  --spark: #533412;
+  --spark-tint: #e6d3b0;
+  --scrim: rgba(33, 28, 18, .5);
+  --line-control: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+:root[data-palette="mori"][data-theme="dark"] {
+  --bg: #1b1711;
+  --surface: #262c1f;
+  --raised: #30382a;
+  --fill: #20261a;
+  --fill-strong: #414c35;
+  --ink: #f0e8d5;
+  --narration: #dcd3be;
+  --muted: #bdb8a1;
+  --primary: #cfb67c;
+  --primary-hover: #dfc994;
+  --on-primary: #1d2117;
+  --accent: #dcbf82;
+  --accent-hover: #ead5a6;
+  --on-accent: #1d2117;
+  --danger: #f5aa9b;
+  --ok: #a9cc9a;
+  --spark: #eac3aa;
+  --spark-tint: #3a3a28;
+  --scrim: rgba(12, 10, 6, .72);
+}
+
 /* 1b. Nightshade: dusk violet, rose-pale ink and antique gold. The default until
    The Night Post, and still drawn with the site's plain fonts and corners. */
 :root[data-palette="nightshade"] {
@@ -3690,9 +3781,9 @@ body.in-chat .header-status { display: none !important; }
   
   
   .preset-actions .icon-btn {
-    flex: none;
-    width: 40px;
-    height: 40px;
+    flex: none; box-sizing: border-box; margin: 0;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--line-strong);
     border-radius: var(--r-pill);
   }

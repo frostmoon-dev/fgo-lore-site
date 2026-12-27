@@ -6,7 +6,7 @@ Values live in `public/style.css`; this file says what they are for. If the two 
 
 A quiet, literary place to write stories with characters. It should feel like good paper at night: calm, warm, readable. Avoid dashboard looks, hype and decoration that competes with the story.
 
-Design Read for the whole site: `ENERGY 1 / RHYTHM 1 / MOTION 1`. Calm, unhurried, reading first. The Night Post, the look new visitors meet first, goes further: `ENERGY 2 / RHYTHM 2 / MOTION 1`. The play is in the paper and the cat, never in the story text.
+Design Read for the whole site: `ENERGY 1 / RHYTHM 1 / MOTION 1`. Calm, unhurried, reading first. The Night Post, a full look, goes further: `ENERGY 2 / RHYTHM 2 / MOTION 1`. The play is in the paper and the cat, never in the story text.
 
 ## Fonts
 
@@ -21,7 +21,7 @@ Sizes: `--t-xs` 12, `--t-sm` 13, `--t-ui` 14, `--t-base` 15, `--t-md` 17 (story)
 
 ## Color
 
-The Night Post is the default for new visitors; anyone who used the site before it keeps Nightshade or whatever they had picked. Every palette sets the same roles. Nightshade's values, as the plain example:
+Nightshade is the default. Every palette sets the same roles. Nightshade's values, as the plain example:
 
 | Token | Light | Dark | For |
 |---|---|---|---|
@@ -39,7 +39,7 @@ The Night Post is the default for new visitors; anyone who used the site before 
 
 ### Full looks
 
-Most themes are a palette. A full look also brings its own art, frames and page dressing. It is a folder of its own, loaded only while it is worn, so looks never touch each other or the pages. The Night Post (`public/looks/nightpost/`) is the first.
+Most themes are a palette. A full look also brings its own frames, page dressing and, if it has any, art. It is a folder of its own, loaded only while it is worn, so looks never touch each other or the pages. The Night Post (`public/looks/nightpost/`) is the first.
 
 To add one:
 
@@ -67,6 +67,24 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 - Things made of paper keep dark ink on cream in both modes; the page around them turns from morning blue to night.
 - Oxblood wax is the main button and the seal. The red, cream and blue edge is airmail paper: it marks the header, the message box and Get started, and nothing else.
 - Paper grain and shadow appear on the envelope and stamps only, because those are objects. Cards, dialogs and fields stay flat.
+
+### Jirai Kei
+
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: dusty pink and black, with silver fittings. No pictures; the clothes are in the edges.
+
+- The last story is a dusty pink diary with a black band, and stays pink at night, so it is the brightest thing on a black page.
+- A pink line set just inside a black edge marks the main button and characters, the way piping is sewn. Nothing else gets it.
+- Headings are Kaisei Decol, a Japanese serif with small curls. Dialogue is wine red by day and silver at night.
+- Bandages, pills and syringes belong to the street style and stay out: they point at self-harm. Characters owned by others, such as Kuromi, stay out too.
+
+### Mori Kei
+
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. A forest cottage wardrobe: undyed linen, moss, bark and old brass, worn in layers. No pictures here either.
+
+- Layering is the first rule of the style, so cards show two more cloths below their hem. These are flat edges, not shadows.
+- Dashed lines are running stitches: on the book, the picture mount, your own turns and a new chapter.
+- The last story is a book bound in moss cloth, day and night, so it is the strongest shape on the page. Brass takes the place of moss as the main button at night.
+- Headings are Klee One, a neat pencil hand, because the style loves handmade things.
 
 ### Horror Story seasons
 

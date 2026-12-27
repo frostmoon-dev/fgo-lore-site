@@ -37,6 +37,10 @@ const LOOKS = [
   { theme: "dark", palette: "mono" },
   { theme: "dark", palette: "nightpost" },
   { theme: "light", palette: "nightpost" },
+  { theme: "dark", palette: "jirai" },
+  { theme: "light", palette: "jirai" },
+  { theme: "dark", palette: "mori" },
+  { theme: "light", palette: "mori" },
   { theme: "dark", palette: "sith" },
   { theme: "dark", palette: "ahs-murder" },
 ];
