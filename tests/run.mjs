@@ -1003,19 +1003,23 @@ await test("tabbing never leaves a field behind a sticky bar or a chip off the s
 });
 
 await test("no theme draws a dashed edge or a second line inside a box", async (page) => {
+  await open(page);
   const bad = [];
-  for (const palette of ["nightshade", "sith", "ahs-coven"]) {
-    await page.evaluate((k) => { document.documentElement.dataset.palette = k; }, palette);
-    for (const route of ["#/", "#/personas", "#/bot/new"]) {
-      await go(page, route);
-      bad.push(...await page.evaluate((where) => [...document.querySelectorAll("body *")].filter((e) => {
+  for (const [route, box] of [["#/", ".bot-card > .portrait"], ["#/personas", ".persona-item"], ["#/bot/new", ".drop-zone"]]) {
+    await go(page, route);
+    assert(await page.locator(box).count(), `${route} drew no ${box}`);
+    // Switched after the page opens: each page change puts the saved theme back.
+    for (const palette of PALETTES) bad.push(...await page.evaluate(({ palette, route }) => {
+      const root = document.documentElement;
+      if (palette === "paper") delete root.dataset.palette; else root.dataset.palette = palette;
+      return [...document.querySelectorAll("body *")].filter((e) => {
         const s = getComputedStyle(e);
         const broken = ["Top", "Right", "Bottom", "Left"].some((d) => /dashed|dotted|double/.test(s[`border${d}Style`]) && parseFloat(s[`border${d}Width`]) > 0);
         const inner = s.outlineStyle !== "none" && !e.matches(":focus-visible") && parseFloat(s.outlineOffset) < 0;
         const framed = e.matches(".bot-card > .portrait") && parseFloat(s.borderTopWidth) > 0;
         return broken || inner || framed;
-      }).map((e) => `${where} ${e.className || e.tagName}`), `${palette} ${route}`));
-    }
+      }).map((e) => `${palette} ${route} ${e.className || e.tagName}`);
+    }, { palette, route }));
   }
   assert(!bad.length, [...new Set(bad)].join(", "));
 });
