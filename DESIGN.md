@@ -17,7 +17,7 @@ Design Read for the whole site: `ENERGY 1 / RHYTHM 1 / MOTION 1`. Calm, unhurrie
 | `--chat-font` | Source Serif 4 | Story text |
 | `--mono` | Courier Prime | Code, and small typed details: a card's series, date or "Default" (`.plate-line`) |
 
-Sizes: `--t-xs` 12, `--t-sm` 13, `--t-ui` 14, `--t-base` 15, `--t-md` 17 (story), `--t-lg` 20, `--t-xl` 26, `--t-2xl` 38px. Line height: `--lh-tight` 1.15, `--lh-ui` 1.5, `--lh-read` 1.72. Fields on touch screens are never under 16px, or phones zoom in.
+Sizes: `--t-xs` 12, `--t-sm` 13, `--t-ui` 14, `--t-base` 15, `--t-md` 17 (story), `--t-lg` 20, `--t-xl` 26, `--t-2xl` 38px. Line height: `--lh-tight` 1.15, `--lh-ui` 1.5, `--lh-read` 1.72. Fields on touch screens are never under 16px, or phones zoom in. Nothing is drawn under 12px, at any text size. A page's section title (`h2.sub`, `--t-xl`) is larger than the groups and cards under it.
 
 ## Color
 
@@ -119,6 +119,10 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 - Every field has a visible label. A placeholder is an example, never the label.
 - One line-icon set, drawn in the text color.
 - Anything that can be pressed shows a pointer, a hover state and a visible focus ring.
+- A focus ring on a field touches its border, so it reads as one edge. `--header-h` is measured by `app.js`, and pages with a bottom bar keep room for it, so a focused field is never behind either.
+- A form's action bar is a plain strip along the bottom of its card or page, never a floating pill.
+- A card that holds only one disclosure is that disclosure's frame. No box inside the box.
+- On a phone, a card's row of buttons fills the width. On its side (under 480px tall), chat folds the row under the message box up beside it.
 - An error says what happened and offers a next step that is always visible.
 - Storage: writes go through `db.js`, which throws `StorageError` when the browser refuses. A view that can lose typed words puts them back; anything else reaches the notice in `app.js`. A restore is one write, so it lands whole or not at all.
 - While you write in a chat, the buttons under the last reply step back until you point at it.
