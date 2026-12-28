@@ -7,6 +7,13 @@
       "skillPath": "skills/better-design/SKILL.md",
       "source": "Moddingflow/better-design",
       "sourceType": "github"
+    },
+    "ui-ux-master": {
+      "commit": "a626d856b9a86418b9e0c93c5d69bc0484d3a9ed",
+      "computedHash": "201d25dcc5377f715a2b2916524069a537099e9636b1c86cb1bc7d7104b6a75f",
+      "skillPath": "ui-ux-master/SKILL.md",
+      "source": "vibecodooor/ui-ux-master",
+      "sourceType": "github"
     }
   },
   "version": 2

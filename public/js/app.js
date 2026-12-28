@@ -338,6 +338,23 @@ if (headerEl && headerInner && mainNav && navMenuBtn) {
   });
 }
 
+// The page scrolls focused fields and jump targets clear of the header, so CSS needs its real height.
+if (headerEl && window.ResizeObserver) {
+  new ResizeObserver(([entry]) => {
+    const h = entry.borderBoxSize?.[0]?.blockSize ?? headerEl.offsetHeight;
+    if (!headerEl.classList.contains("is-nav-open")) document.documentElement.style.setProperty("--header-h", `${Math.round(h)}px`);
+  }).observe(headerEl);
+}
+
+// A chip that is half off the side of its row counts as visible to the browser, so tabbing to
+// it does not move the row. Bring it in whole. Keyboard only: moving a row under a finger
+// would lose the tap.
+document.addEventListener("focusin", (e) => {
+  if (!e.target.matches?.(":focus-visible")) return;
+  const row = e.target.closest?.(".series-filter, .tag-filter, .ux-tabbar");
+  if (row && row.scrollWidth > row.clientWidth) e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+
 window.addEventListener("beforeunload", (e) => { if (current?.isDirty?.()) e.preventDefault(); });
 
 // ---------- Theme ----------

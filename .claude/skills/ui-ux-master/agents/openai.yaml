@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI/UX Master"
+  short_description: "Design, animate and audit original interfaces"
+  default_prompt: "Use $ui-ux-master to design an original experience and verify the details at real sizes."

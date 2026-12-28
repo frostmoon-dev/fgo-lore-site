@@ -973,6 +973,35 @@ await test("notes keep their text and links in one wrapper", async () => {
   assert(!bad.length, `unwrapped note text: ${bad.join(", ")}`);
 });
 
+await test("tabbing never leaves a field behind a sticky bar or a chip off the side", async (_p, ctx) => {
+  const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, reducedMotion: "reduce" });
+  const page = await phone.newPage();
+  await open(page, "#/bot/new");
+  const hidden = [];
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press("Tab");
+    const r = await page.evaluate(() => {
+      const e = document.activeElement;
+      const bar = [...document.querySelectorAll(".mobile-editor-save, .save-bar")].find((b) => b.offsetParent && !b.contains(e));
+      if (!bar || !e.closest("main") || !e.matches("input, select")) return "";
+      const b = bar.getBoundingClientRect(), f = e.getBoundingClientRect();
+      return f.bottom > b.top + 1 && f.top < b.bottom ? e.id || e.tagName : "";
+    });
+    if (r) hidden.push(r);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(page, "#/");
+  const chip = await page.evaluate(async () => {
+    const last = [...document.querySelectorAll(".series-filter button.chip")].at(-1);
+    last.focus({ focusVisible: true });
+    await new Promise((r) => setTimeout(r, 300));
+    return Math.round(last.getBoundingClientRect().right);
+  });
+  await phone.close();
+  assert(!hidden.length, `behind the save bar: ${hidden.join(", ")}`);
+  assert(chip <= 390, `last chip ends at ${chip}px on a 390px screen`);
+});
+
 await browser.close();
 server.close();
 

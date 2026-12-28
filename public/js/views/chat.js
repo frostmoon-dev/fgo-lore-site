@@ -487,7 +487,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const num = $("#bond-num", main);
     if (num.dataset.who !== target.id) { delete num.dataset.value; num.dataset.who = target.id; }
     rollNumber(num, value);
-    $("#bond-fill", main).style.width = `${value}%`;
+    $("#bond-fill", main).style.transform = `translateX(${value - 100}%)`;
     btn.title = `Bond with ${target.name} · set where it starts`;
     btn.setAttribute("aria-label",
       `Bond with ${target.name}: ${label}, ${value} of 100. Open bonds, history and starting points.`);
