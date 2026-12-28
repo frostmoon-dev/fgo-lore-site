@@ -4,7 +4,7 @@
    everything here keeps the same olive undertone. */
 
 :root[data-palette="mori"] {
-  --hem: #a3a67c; --moss: #3b4a27; --plate-rule: transparent;
+  --hem: #a3a67c; --moss: #3b4a27;
   --line-quiet: #e0dfcc; --line: #c9c9ae; --line-strong: #7d8063; --line-hover: #4f523c;
   --nm-border: var(--line); --nm-border-strong: var(--line-strong);
   --sidebar-bg: #f3f1e7; --nm-concave: var(--surface);
@@ -20,7 +20,6 @@
 :root[data-palette="mori"] .site-header { background: var(--moss); color: #f7f6eb; border-bottom: 4px solid var(--hem); }
 :root[data-palette="mori"] h1 { letter-spacing: 0; }
 :root[data-palette="mori"] .btn-primary { box-shadow: none; }
-:root[data-palette="mori"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
 :root[data-palette="mori"] .monogram { background: var(--fill-strong); color: var(--accent); }
 
 /* Fields get an edge of 3:1 or better, so they are easy to find in both modes. */
@@ -50,7 +49,7 @@
 
 /* ---------- Characters: cloth with a hem ---------- */
 :root[data-palette="mori"] .bot-card { --mat: 12px; border-color: var(--hem); border-bottom-width: 5px; }
-:root[data-palette="mori"] .bot-card > .portrait { border: 0; border-radius: 4px; }
+:root[data-palette="mori"] .bot-card > .portrait { border-radius: 4px; }
 :root[data-palette="mori"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--fill-strong); }
 :root[data-palette="mori"] .bot-card > .portrait .monogram { color: var(--primary); }
 
@@ -62,8 +61,6 @@
 :root[data-palette="mori"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
   background: var(--surface); border-color: var(--line);
 }
-:root[data-palette="mori"] .chapter-rule i { display: none; }
-:root[data-palette="mori"] .chapter-rule { gap: 0; }
 :root[data-palette="mori"] .chapter-rule span { height: 3px; background: var(--hem); }
 
 @media (max-width: 600px) {

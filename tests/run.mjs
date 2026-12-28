@@ -1002,6 +1002,24 @@ await test("tabbing never leaves a field behind a sticky bar or a chip off the s
   assert(chip <= 390, `last chip ends at ${chip}px on a 390px screen`);
 });
 
+await test("no theme draws a dashed edge or a second line inside a box", async (page) => {
+  const bad = [];
+  for (const palette of ["nightshade", "sith", "ahs-coven"]) {
+    await page.evaluate((k) => { document.documentElement.dataset.palette = k; }, palette);
+    for (const route of ["#/", "#/personas", "#/bot/new"]) {
+      await go(page, route);
+      bad.push(...await page.evaluate((where) => [...document.querySelectorAll("body *")].filter((e) => {
+        const s = getComputedStyle(e);
+        const broken = ["Top", "Right", "Bottom", "Left"].some((d) => /dashed|dotted|double/.test(s[`border${d}Style`]) && parseFloat(s[`border${d}Width`]) > 0);
+        const inner = s.outlineStyle !== "none" && !e.matches(":focus-visible") && parseFloat(s.outlineOffset) < 0;
+        const framed = e.matches(".bot-card > .portrait") && parseFloat(s.borderTopWidth) > 0;
+        return broken || inner || framed;
+      }).map((e) => `${where} ${e.className || e.tagName}`), `${palette} ${route}`));
+    }
+  }
+  assert(!bad.length, [...new Set(bad)].join(", "));
+});
+
 await browser.close();
 server.close();
 

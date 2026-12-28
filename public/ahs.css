@@ -321,18 +321,13 @@
    ========================================================================== */
 :root[data-palette^="ahs-"] {
   --ahs-tex-o: 1;
-  --plate-rule: transparent;
   scrollbar-color: var(--frame) transparent;
 }
 /* One solid edge on everything: no second line inside a frame, no dashes and no dots. */
-:root[data-palette^="ahs-"] .bot-card > .portrait { border: 0; }
 :root[data-palette^="ahs-"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--fill-strong); }
 :root[data-palette^="ahs-"] .monogram { background: var(--fill-strong); color: var(--accent); }
 :root[data-palette^="ahs-"] .sanctuary-hero-pic .avatar { box-shadow: none; }
-:root[data-palette^="ahs-"] .chapter-rule { gap: 0; }
-:root[data-palette^="ahs-"] .chapter-rule i { display: none; }
 :root[data-palette^="ahs-"] .chapter-rule span { height: 4px; background: var(--frame); }
-:root[data-palette^="ahs-"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
 /* Your own turn is a sheet of the season's card paper, not a gray tint of the page. */
 :root[data-palette^="ahs-"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
   background: var(--surface); border-color: var(--line-strong);
