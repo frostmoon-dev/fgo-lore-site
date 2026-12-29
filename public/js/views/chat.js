@@ -808,7 +808,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     // Chapter break / time skip divider.
     if (m.role === "chapter") {
       return `<div class="story-chapter${arriving ? " is-arriving" : ""}${m.id === toolsFor ? " tools-open" : ""}" data-id="${m.id}" role="region" aria-label="${esc(m.title || "Chapter break")}"${arriving ? ` style="${arriving}"` : ""}>
-        ${lookMarkHTML(m.at)}<div class="chapter-rule" aria-hidden="true"><span></span><i>· · ·</i><span></span></div>
+        ${lookMarkHTML(m.at)}<div class="chapter-rule" aria-hidden="true"><span></span><span></span></div>
         <div class="chapter-inner">
           <div class="chapter-title">${esc(applyMacros(m.title || "New chapter", namesFor(bot)))}</div>
           ${m.subtitle ? `<p class="chapter-sub">${esc(applyMacros(m.subtitle, namesFor(bot)))}</p>` : ""}

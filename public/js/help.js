@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.28",
+    items: [
+      ["One clean line everywhere", "Every theme now draws each box with a single solid edge. The second line inside persona and character cards is gone, and so are the dashed boxes."],
+    ],
+  },
+  {
     version: "2026.12.27.2",
     items: [
       ["Clearer Horror Story looks", "All seven seasons have new colors in light and dark, so boxes stand out from the page and each season looks like itself at night. Double lines and film holes are gone: every box has one clean edge."],

@@ -75,7 +75,7 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 - Color: one rose hue from near-white to near-black. Wine is the only accent by day, pink by night. No silver, violet or other second hue.
 - Cards stand off the page in both modes (1.17:1 by day, 1.19:1 at night, plus an edge). Text is 5.6:1 or better on every surface, story text 7:1.
 - The last story is a diary with a band across the top: dusty pink with a black band by day, deep rose with a pink band at night.
-- Every edge is one solid line. The owner does not like double outlines or dashed and dotted ones, so none are drawn here or in Mori Kei, and the site's own second hairlines are switched off in both (`--plate-rule: transparent`).
+- Every edge is one solid line.
 - Headings are DM Serif Text, chosen by the owner for this look and Mori Kei. Its heavy strokes hold their own beside solid black.
 - Bandages, pills and syringes belong to the street style and stay out: they point at self-harm. Characters owned by others, such as Kuromi, stay out too.
 
@@ -95,7 +95,7 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 - `--accent` is for reading. `--frame` is for rules and borders only: 3:1 or better against the page, but not enough for text.
 - Each season keeps one color family through both modes: Murder House oxblood and faded rose, Coven ivory and gilt, Freak Show vermilion and orange, Hotel brass on black with bottle green, Double Feature sea blue by day and reel green by night, Apocalypse purple. 1984 is the one planned pair, tape red with cold blue speech. No red text beside green.
 - Story text, narration and dialogue read at 7:1 or better, everything else at 5.5:1. Cards stand 1.18:1 or better off the page.
-- Every edge is one solid line, as in Jirai Kei and Mori Kei: no double rules, inner lines, dashes, dots or film holes.
+- No film holes or other marks along an edge.
 - Each season has its own chapter rule and corners. Until the reader picks their own, it also brings its own link color, and Hotel and Apocalypse bring Marcellus headings.
 - Texture stays on the page canvas and never goes behind story text.
 - Seasons are flat print: no raised cards or buttons, no sunken fields. Frames and rules carry the look, and fields get a `--line-strong` edge so they stay easy to find.
@@ -104,7 +104,8 @@ The seven `ahs-*` palettes live in `public/ahs.css`, and their colors are repeat
 ## Space and shape
 
 - Reading width: `--read` caps story lines at 60 to 68 characters (30.5em, fixed).
-- Bookplate cards: characters in Sanctuary and Explore are flat paper with the picture mounted 10px inside a hairline frame (`--plate-rule`), a centered serif name, and typed details under a rule. No shadow. Personas are calling cards with a second hairline inside the edge.
+- Every edge is one solid line, in every theme. No double outlines, no second line inside a box, nothing dashed or dotted; the owner does not like them. A picture on a card has no frame of its own.
+- Bookplate cards: characters in Sanctuary and Explore are flat paper with the picture mounted 10px in, a centered serif name, and typed details under a rule. No shadow. Personas are calling cards, two to a row.
 - Tabs (`.ux-tabbar`) are words on a rule; the open one is underlined.
 
 - Space: `--s1` to `--s9` are 4, 8, 12, 16, 24, 32, 48, 64, 96px.

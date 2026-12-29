@@ -4,7 +4,7 @@
    everything here stays on the same rose hue. */
 
 :root[data-palette="jirai"] {
-  --band: #221618; --edge: #221618; --plate: #221618; --plate-ink: #f5adba; --plate-rule: transparent;
+  --band: #221618; --edge: #221618; --plate: #221618; --plate-ink: #f5adba;
   --line-quiet: #f0d7dc; --line: #e2bcc5; --line-strong: #a8737f; --line-hover: #61484d;
   --line-control: color-mix(in srgb, var(--ink) 60%, transparent);
   --nm-border: var(--line); --nm-border-strong: var(--line-strong);
@@ -21,7 +21,6 @@
 :root[data-palette="jirai"] .site-header { background: var(--band); color: #f9ecef; border-bottom: 4px solid #e8aab7; }
 :root[data-palette="jirai"] h1 { letter-spacing: 0; }
 :root[data-palette="jirai"] .btn-primary { box-shadow: none; }
-:root[data-palette="jirai"] :is(.note-pill, .expr-thumb, .ad-mem-row, .drop-zone, .drop-overlay > div, .scrap-ungathered, .new-card) { border-style: solid; }
 :root[data-palette="jirai"] .monogram { background: var(--fill-strong); color: var(--accent); }
 
 /* Fields get an edge of 3:1 or better, so they are easy to find in both modes. */
@@ -57,7 +56,7 @@
 
 /* ---------- Characters: one edge, black by day and rose-gray by night ---------- */
 :root[data-palette="jirai"] .bot-card { --mat: 12px; border: 2px solid var(--edge); }
-:root[data-palette="jirai"] .bot-card > .portrait { border: 0; border-radius: 6px; }
+:root[data-palette="jirai"] .bot-card > .portrait { border-radius: 6px; }
 :root[data-palette="jirai"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--plate); }
 :root[data-palette="jirai"] .bot-card > .portrait .monogram { color: var(--plate-ink); }
 @media (hover: hover) { :root[data-palette="jirai"] .bot-card:hover { border-color: var(--accent); } }
@@ -71,8 +70,6 @@
 :root[data-palette="jirai"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) {
   background: var(--surface); border-color: var(--line);
 }
-:root[data-palette="jirai"] .chapter-rule i { display: none; }
-:root[data-palette="jirai"] .chapter-rule { gap: 0; }
 :root[data-palette="jirai"] .chapter-rule span { height: 3px; background: var(--primary); }
 
 @media (max-width: 600px) {
