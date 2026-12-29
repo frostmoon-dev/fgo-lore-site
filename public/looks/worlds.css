@@ -37,6 +37,7 @@
 :root[data-world] .sanctuary-hero {
   grid-template-columns: auto minmax(0, 1fr); gap: 4px 32px; overflow: visible;
   min-height: 232px; margin-top: 28px; padding: 32px 270px 32px 32px;
+  box-shadow: 0 8px 18px -8px #0006; /* outside only: an inner light or dark edge would read as a second outline */
 }
 :root[data-world] .sanctuary-hero .sanctuary-hero-pic { grid-row: 1 / 3; align-self: center; border-radius: var(--mount-r, var(--r-md)); }
 :root[data-world] .sanctuary-hero .sanctuary-hero-pic .avatar {

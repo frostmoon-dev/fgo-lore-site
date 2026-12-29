@@ -1044,6 +1044,8 @@ await test("on a phone the big prop never covers a button of the last story, in 
         return art.width && art.top < r.bottom - 2 && art.bottom > r.top && art.left < r.right && art.right > r.left;
       }).map((b) => `${palette}: ${b.textContent}`);
       if (document.documentElement.scrollWidth > innerWidth) out.push(`${palette} scrolls sideways`);
+      // Jirai Kei's diary has a wide band there on purpose.
+      if (palette !== "jirai" && /inset/.test(getComputedStyle(document.querySelector(".sanctuary-hero")).boxShadow)) out.push(`${palette}: a second line inside the last story`);
       return out;
     }, palette));
   }
