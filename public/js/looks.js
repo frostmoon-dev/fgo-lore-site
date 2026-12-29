@@ -43,6 +43,8 @@ export const HEAD_FONTS = [
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
   { key: "imfell", label: "IM Fell Double Pica (old hand-set type)", stack: `"IM Fell Double Pica", ${SERIF}`, href: gf("IM+Fell+Double+Pica:ital@0;1") },
   { key: "dmserif", label: "DM Serif Text (soft, heavy serif)", stack: `"DM Serif Text", ${SERIF}`, href: gf("DM+Serif+Text:ital@0;1") },
+  { key: "alice", label: "Alice in Wonderland (storybook capitals)", stack: `"Alice in Wonderland", ${SERIF}` },
+  { key: "typewriter", label: "Courier Prime (typewriter)", stack: `"Courier Prime", "Courier New", monospace` },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
@@ -67,6 +69,17 @@ const LEGACY_FONT_KEY = {
 // Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
   {
+    key: "greenhouse",
+    label: "The Greenhouse",
+    about: "An archive at night: rose wallpaper, paper cards and pressed specimens. Headings are in Alice in Wonderland.",
+    swatch: ["#e6dccb", "#4a4c35", "#5f2328"],
+    dark: ["#20221a", "#dccdb9", "#c1c3a4"],
+    modes: {
+      light: { bg: "#e6dccb", surface: "#f5eee1", raised: "#fdf9f0", ink: "#2e2724", narration: "#3b332e", muted: "#55493f", primary: "#4a4c35", accent: "#4a4c35", spark: "#5f2328", danger: "#7d2417", ok: "#365530" },
+      dark: { bg: "#20221a", surface: "#2b2d23", raised: "#35382b", ink: "#e8dfcf", narration: "#ddd3c1", muted: "#c6beac", primary: "#c1c3a4", accent: "#c1c3a4", spark: "#f0c9b8", danger: "#f5a893", ok: "#b5d3a4" },
+    },
+  },
+  {
     key: "nightpost",
     label: "The Night Post",
     about: "A moonlit post office run by a black cat. Stories are sealed letters, characters are stamps.",
@@ -90,7 +103,7 @@ export const PALETTES = [
   {
     key: "jirai",
     label: "Jirai Kei",
-    about: "Pale pink and black by day, black and rose by night. Your last story is a pink diary.",
+    about: "Pale pink and black by day, black and rose by night. Your last story is a pink diary tied with a velvet bow.",
     swatch: ["#f7e5e8", "#221618", "#892541"],
     dark: ["#130c0e", "#f9ecef", "#f5adba"],
     modes: {
@@ -111,7 +124,7 @@ export const PALETTES = [
   {
     key: "mori",
     label: "Mori Kei",
-    about: "Linen, moss and brass, with a thick hem on each card. Your last story is a book bound in green cloth.",
+    about: "Linen, moss and brass, with a thick hem on each card. Your last story is a book bound in green cloth, and a quail minds it.",
     swatch: ["#e9e7d9", "#3b4a27", "#6f441a"],
     dark: ["#13160d", "#8a9a68", "#e0c88e"],
     modes: {
@@ -132,7 +145,7 @@ export const PALETTES = [
   {
     key: "nightshade",
     label: "Nightshade",
-    about: "Violet pages with pale pink text. Speech is set in gold.",
+    about: "A garden window at midnight: arched panes, the moon and moths. Speech is set in gold.",
     swatch: ["#efebf2", "#2a2238", "#8c3d6a"],
     dark: ["#16131f", "#f0d9e4", "#f4c3da"],
     modes: {
@@ -153,7 +166,7 @@ export const PALETTES = [
   {
     key: "paper",
     label: "Dark Magic Academia",
-    about: "Cream paper by day, warm black by night. Brass links and dark red details.",
+    about: "The restricted section: catalogue cards, an open book and a witch's hat. Engraved headings.",
     swatch: ["#efe8da", "#392819", "#7a5822"],
     dark: ["#141210", "#ece3d2", "#e2bf80"],
     modes: {
@@ -174,7 +187,7 @@ export const PALETTES = [
   {
     key: "storm",
     label: "Storm & Study",
-    about: "A navy header over grey-blue pages. Links in slate blue.",
+    about: "A boarding school in the rain. Characters are case files held by a paperclip.",
     swatch: ["#eef0f3", "#1d294d", "#3d5a80"],
     dark: ["#111317", "#d5dde8", "#acc6e6"],
     modes: {
@@ -195,7 +208,7 @@ export const PALETTES = [
   {
     key: "frostmoon",
     label: "Frostmoon",
-    about: "Deep blue pages with silver text and pale blue links. Made for reading at night.",
+    about: "An observatory in deep winter. Round portraits, the moon and an old star chart.",
     swatch: ["#eaeff7", "#1d2b4d", "#3948a8"],
     dark: ["#0d121e", "#dce8ff", "#a2c5fe"],
     modes: {
@@ -216,7 +229,7 @@ export const PALETTES = [
   {
     key: "sith",
     label: "Baobhan Sith",
-    about: "Pale pink paper by day, dark plum by night. Dusty rose links.",
+    about: "A fairy's dressing table: a velvet bow, claws and a rose kept too long. Fashion-plate cards.",
     swatch: ["#f1eaed", "#4b2133", "#7a3e6c"],
     dark: ["#161114", "#f0e7eb", "#fbadc8"],
     modes: {
@@ -237,7 +250,7 @@ export const PALETTES = [
   {
     key: "avalon",
     label: "Avalon",
-    about: "Green-grey paper by day, dark forest green by night. Old gold links.",
+    about: "The lady's lake: oval portraits, a gold mirror, a quail and a dragonfly.",
     swatch: ["#e8efe8", "#1e3b2a", "#7a5208"],
     dark: ["#0f1410", "#e9efe6", "#e8be64"],
     modes: {
@@ -258,7 +271,7 @@ export const PALETTES = [
   {
     key: "mono",
     label: "Mono",
-    about: "Black, white and greys. No colour at all.",
+    about: "A photocopied zine: typewriter headings, newsprint, thick black edges and one large eye.",
     swatch: ["#eeeeee", "#141414", "#595959"],
     dark: ["#131313", "#f0f0f0", "#bcbcbc"],
     modes: {
@@ -439,22 +452,22 @@ export function epigraph() {
 
 // Corners, surface, ruling, reading width, message spacing and avatar shape used to be
 // settings. They are fixed now (theme-init.js sets them), so every theme is drawn one way.
-// A season or full look draws its own corners; every other theme is round.
+// Every built-in theme draws its own corners; an imported one is round.
 export const cornersFor = (palette) => (bringsOwn(palette) ? "theme" : "round");
 const RETIRED_KEYS = ["corners", "surfaceStyle", "textures", "measure", "avatarShape", "chatDensity"];
 
 // What a browser gets when it has saved nothing (keep in step with theme-init.js and the
 // font tokens at the top of style.css). A white accent, picked per mode by accentVars.
-const DEFAULTS = { palette: "nightshade", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", accent: "#ffffff" };
-// A color-only theme: the other defaults show on it as they are.
-const PLAIN_PALETTE = "nightshade";
+const DEFAULTS = { palette: "greenhouse", chatFont: "sourceserif", siteFont: "clear", headFont: "instrument", accent: "#ffffff" };
+// No built-in theme at all: the other defaults show on it as they are, as on an imported one.
+const PLAIN_PALETTE = "";
 // Full looks and their stylesheets, listed once in theme-init.js.
 const FULL_LOOKS = globalThis.FULL_LOOKS ?? {};
-// The AHS seasons and full looks are whole pieces: until a reader picks their own, each
+// Every built-in theme is a whole piece: until a reader picks their own, each
 // brings its own link color, corners (its --r-* tokens) and, for some, headings.
 const isSeason = (key) => String(key ?? "").startsWith("ahs-");
-const bringsOwn = (key) => isSeason(key) || key in FULL_LOOKS;
-const OWN_HEAD_FONT = { nightpost: "imfell", jirai: "dmserif", mori: "dmserif", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const bringsOwn = (key) => PALETTES.some((p) => p.key === key);
+const OWN_HEAD_FONT = { greenhouse: "alice", paper: "baskervville", storm: "petrona", frostmoon: "marcellus", sith: "bodoni", avalon: "alegreya", mono: "typewriter", nightpost: "imfell", jirai: "dmserif", mori: "dmserif", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
 const defaultLook = (key, palette) => {
   if (bringsOwn(palette)) {
     if (key === "accent") return "";
@@ -973,7 +986,7 @@ export function applyLooks() {
   const vars = {};
   if (site.key !== DEFAULTS.siteFont) vars["--font"] = site.stack;
   if (chat.key !== DEFAULTS.chatFont) vars["--chat-font"] = chat.stack;
-  if (head.key !== DEFAULTS.headFont) vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
+  if (head.key !== DEFAULTS.headFont || palette in OWN_HEAD_FONT) vars["--font-display"] = head.key === "site" ? site.stack : head.stack;
   const accent = botLook ? "" : getLook("accent");
   if (isHex(accent)) {
     const modes = customTheme?.modes ?? PALETTES.find((p) => p.key === palette)?.modes;
@@ -992,6 +1005,7 @@ export function applyLooks() {
   delete root.dataset.season;
   if (chat.key === DEFAULTS.chatFont) delete root.dataset.chatFont; else root.dataset.chatFont = chat.key;
   root.dataset.corners = cornersFor(palette);
+  if (bringsOwn(palette) && !globalThis.OWN_DRESS?.includes(palette)) root.dataset.world = ""; else delete root.dataset.world;
 
   const customCSS = customTheme ? buildCustomThemeCSS(customTheme) : "";
   injectCustomThemeCSS(customCSS);
@@ -1060,6 +1074,7 @@ const FONT_META = {
   bodoni: ["Bodoni Moda", "High-contrast"],
   petrona: ["Petrona", "Modern book"],
   imfell: ["IM Fell", "Old hand-set"],
+  alice: ["Alice in Wonderland", "Storybook capitals"],
   site: ["Match Site", "Same as site font"],
 };
 

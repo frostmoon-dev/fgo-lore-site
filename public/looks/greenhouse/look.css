@@ -1,0 +1,151 @@
+/* The Greenhouse: the archive from Teha's own site, kept at night and opened by day.
+   Rose wallpaper on the wall, pressed specimens on paper cards, square corners.
+   Every picture here is Teha's cut-out. Colors are in style.css with the other
+   palettes. The wallpaper stops at the chat door: story text sits on a plain page. */
+
+:root[data-palette="greenhouse"] {
+  --font-display: "Alice in Wonderland", Georgia, serif;
+  --paper: #fbf6ec; --paper-deep: #efe5d3; --tape: #c3bd9b;
+  --wallpaper: url("../props/wallpaper-day.webp"); --torn: url("../props/torn-night.webp");
+  --sidebar-bg: #ece3d3; --nm-concave: var(--surface);
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
+}
+:root[data-palette="greenhouse"][data-theme="dark"] {
+  --paper: #dccdb9; --paper-deep: #cdbda6; --tape: #aea784;
+  --wallpaper: url("../props/wallpaper-night.webp");
+  --sidebar-bg: #181a13; --nm-concave: var(--fill);
+}
+
+/* ---------- The wall ---------- */
+:root[data-palette="greenhouse"] body:not(.in-chat) { background: var(--bg) var(--wallpaper) 50% 0 / 460px auto; }
+:root[data-palette="greenhouse"] body::before { display: none; }
+/* The header is where the paper has come off, down to the dark wall in both modes. The torn edge hangs below it. */
+:root[data-palette="greenhouse"] .site-header { background: #181a13; color: #e8dfcf; border-bottom: 0; box-shadow: none; }
+:root[data-palette="greenhouse"] .site-header::before { display: none; }
+:root[data-palette="greenhouse"] body:not(.in-chat) .site-header::after {
+  content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 40px; pointer-events: none;
+  background: var(--torn) 0 0 / 800px 40px repeat-x; transform: scale(-1);
+}
+:root[data-palette="greenhouse"] body.in-chat .site-header { border-bottom: 1px solid var(--line); }
+:root[data-palette="greenhouse"] :is(h1, h2, h3) { letter-spacing: 0; }
+:root[data-palette="greenhouse"] h1 { font-size: 2.9rem; }
+/* The heading face is all small capitals: lovely large, hard to read small. Small names use the site's font. */
+:root[data-palette="greenhouse"] :is(.msg-name, .list-item .title, .chat-topbar .title, .chat-topbar .title-text, .avatar .monogram) {
+  font-family: var(--font); font-weight: 700;
+}
+:root[data-palette="greenhouse"] :is(.series-head, .card h2:not(.sanctuary-hero-title), h2.sub) { font-size: 1.6rem; }
+
+/* ---------- Flat boxes with one edge ---------- */
+:root[data-palette="greenhouse"][data-theme][data-surface] {
+  --shadow-1: 0 0 #0000; --shadow-2: 0 0 #0000; --card-shine: 0 0 #0000; --inset-lip: 0 0 #0000; --nm-raise-xs: 0 0 #0000; --nm-raise-sm: 0 0 #0000; --nm-raise-md: 0 0 #0000; --nm-raise-lg: 0 0 #0000; --nm-recess: 0 0 #0000; --nm-recess-sm: 0 0 #0000; --nm-recess-deep: 0 0 #0000;
+  --nm-primary-shadow: 0 0 #0000; --nm-primary-hover: 0 0 #0000; --nm-primary-active: 0 0 #0000;
+  --nm-nav-hi: #0000; --nm-nav-lo: #0000; --nm-nav-edge-hi: #0000; --nm-nav-edge-lo: #0000;
+}
+:root[data-palette="greenhouse"] :is(input:not([type="range"]), select, textarea) { --nm-border: var(--line-control); }
+
+/* ---------- Things made of paper keep dark ink, day and night ---------- */
+:root[data-palette="greenhouse"] :is(.sanctuary-hero, .bot-card) {
+  --ink: #2e2724; --narration: #2e2724; --muted: #55493f;
+  --bg: var(--paper); --surface: var(--paper); --raised: var(--paper);
+  --fill: var(--paper-deep); --fill-strong: var(--paper-deep);
+  --line: #2e272433; --line-strong: #2e2724a6; --line-hover: #2e2724; --line-control: #2e2724a6;
+  --primary: #3f412c; --primary-hover: #2c2e1e; --on-primary: #f5eee1;
+  --accent: #4a4c35; --accent-hover: #2e3020; --accent-soft: #4a4c351f; --on-accent: #f5eee1;
+  color: var(--ink); background: var(--paper); border: 0; border-radius: 0;
+}
+:root[data-palette="greenhouse"] :is(.sanctuary-hero, .bot-card) .btn:not(.btn-primary) {
+  background: transparent; color: var(--ink); border-color: var(--line-strong);
+}
+@media (hover: hover) {
+  :root[data-palette="greenhouse"] :is(.sanctuary-hero, .bot-card) .btn:not(.btn-primary):hover { background: #2e272414; }
+}
+
+/* ---------- The last story: a page left open under the roses ---------- */
+:root[data-palette="greenhouse"] .sanctuary-hero {
+  grid-template-columns: 200px minmax(0, 1fr); gap: 8px 36px; align-items: center;
+  margin-top: 30px; padding: 36px 260px 36px 36px; overflow: visible; box-shadow: 0 10px 18px -8px #0b0c0880;
+}
+:root[data-palette="greenhouse"] .sanctuary-hero-pic { grid-row: 1 / 3; }
+:root[data-palette="greenhouse"] .sanctuary-hero-pic .avatar { width: 200px; height: 200px; border: 0; border-radius: 0; box-shadow: none; background: none; }
+:root[data-palette="greenhouse"] .sanctuary-hero-pic .avatar img { border-radius: 0; }
+:root[data-palette="greenhouse"][data-theme][data-surface] .sanctuary-hero-pic :is(.avatar, .monogram) { box-shadow: none; }
+:root[data-palette="greenhouse"] .sanctuary-hero-body { align-self: end; }
+:root[data-palette="greenhouse"] .sanctuary-hero-title { font-size: 2.5rem; }
+:root[data-palette="greenhouse"] .sanctuary-hero-actions { justify-content: flex-start; align-self: start; margin-top: 12px; }
+:root[data-palette="greenhouse"] .sanctuary-hero .look-topper {
+  display: block; position: absolute; right: -22px; bottom: -26px; width: 270px; height: 151px; pointer-events: none;
+  background: url("../props/roses.webp") 50% / contain no-repeat; filter: drop-shadow(0 4px 5px #0b0c0866);
+}
+:root[data-palette="greenhouse"] .sanctuary-hero .look-seal {
+  display: block; position: absolute; right: 74px; top: 26px; width: 112px; height: 72px; pointer-events: none;
+  background: url("../props/butterfly.webp") 50% / contain no-repeat; transform: rotate(9deg); filter: drop-shadow(0 3px 3px #0b0c0855);
+}
+
+/* Before there is a story: the butterfly is pinned to Get started. */
+:root[data-palette="greenhouse"] .setup-card { position: relative; overflow: visible; margin-top: 36px; }
+:root[data-palette="greenhouse"] .setup-card h2 { padding-right: 110px; }
+:root[data-palette="greenhouse"] .setup-card .look-topper {
+  display: block; position: absolute; right: 18px; top: -30px; width: 104px; height: 67px; pointer-events: none;
+  background: url("../props/butterfly.webp") 50% / contain no-repeat; transform: rotate(9deg); filter: drop-shadow(0 3px 3px #0b0c0855);
+}
+
+/* ---------- Characters: specimens on paper ---------- */
+:root[data-palette="greenhouse"] [data-art] { --specimen: url("../props/cat.webp"); }
+:root[data-palette="greenhouse"] [data-art="1"] { --specimen: url("../props/open-book.webp"); }
+:root[data-palette="greenhouse"] [data-art="2"] { --specimen: url("../props/mirror.webp"); }
+:root[data-palette="greenhouse"] [data-art="3"] { --specimen: url("../props/witch-hat.webp"); }
+:root[data-palette="greenhouse"] [data-art="4"] { --specimen: url("../props/map-heart.webp"); }
+:root[data-palette="greenhouse"] [data-art="5"] { --specimen: url("../props/dried-rose.webp"); }
+:root[data-palette="greenhouse"] [data-art="6"] { --specimen: url("../props/building.webp"); }
+:root[data-palette="greenhouse"] [data-art="7"] { --specimen: url("../props/cassette.webp"); }
+:root[data-palette="greenhouse"] [data-art="8"] { --specimen: url("../props/iced-coffee.webp"); }
+:root[data-palette="greenhouse"] .bot-card { --mat: 16px; }
+:root[data-palette="greenhouse"] .bot-card > .portrait { border-radius: 0; background: none; }
+:root[data-palette="greenhouse"] .bot-card > .portrait .portrait { background: none; }
+/* No picture yet: the card holds a specimen. The name is written right below, so the initial goes. */
+:root[data-palette="greenhouse"] :is(.bot-card[data-art] > .portrait, .sanctuary-hero-pic .avatar) .monogram {
+  font-size: 0; border-radius: 0; box-shadow: none;
+  background: var(--specimen) 50% / 74% 74% no-repeat; background-size: contain; background-origin: content-box; padding: 13%;
+  filter: drop-shadow(0 3px 4px #2e272455);
+}
+/* Two strips of tape hold it down. */
+:root[data-palette="greenhouse"] .bot-card > .portrait { overflow: visible; }
+:root[data-palette="greenhouse"] .bot-card > .portrait::before, :root[data-palette="greenhouse"] .bot-card > .portrait::after {
+  content: ""; position: absolute; z-index: 1; width: 46px; height: 21px; background: var(--tape); opacity: .92; pointer-events: none; transform: rotate(-24deg);
+}
+:root[data-palette="greenhouse"] .bot-card > .portrait::before { left: -6px; top: 8px; }
+:root[data-palette="greenhouse"] .bot-card > .portrait::after { right: -6px; bottom: 8px; }
+:root[data-palette="greenhouse"] .bot-card-name { font-size: 1.7rem; }
+
+/* ---------- Chat ---------- */
+:root[data-palette="greenhouse"]:not([data-chat-layout="messages"]) .chat-main:not(.is-texting) .msg.user:not(.narrator) { background: var(--surface); border-color: var(--line); }
+:root[data-palette="greenhouse"] .composer-box { background: var(--surface); border-color: var(--line-control); }
+:root[data-palette="greenhouse"] .story-chapter .look-mark {
+  display: block; width: 76px; height: 49px; margin: 0 auto 8px; background: url("../props/butterfly.webp") 50% / contain no-repeat;
+}
+
+/* ---------- Nothing here yet: the quail is waiting ---------- */
+:root[data-palette="greenhouse"] .empty:not(.empty-plain, [role="alert"])::before {
+  content: ""; display: block; width: 92px; height: 134px; margin: 0 auto var(--s4); background: url("../props/quail.webp") 50% / contain no-repeat;
+}
+
+@media (max-width: 860px) {
+  :root[data-palette="greenhouse"] .sanctuary-hero { grid-template-columns: 150px minmax(0, 1fr); padding: 28px 28px 120px; }
+  :root[data-palette="greenhouse"] .sanctuary-hero-pic .avatar { width: 150px; height: 150px; }
+}
+@media (max-width: 600px) {
+  :root[data-palette="greenhouse"] body:not(.in-chat) { background-size: 340px auto; }
+  :root[data-palette="greenhouse"] body:not(.in-chat) .site-header::after { height: 28px; background-size: 560px 28px; }
+  :root[data-palette="greenhouse"] h1 { font-size: 2.5rem; }
+  :root[data-palette="greenhouse"] body:not(.in-chat) main { padding-top: 34px; } /* clear of the torn edge */
+  :root[data-palette="greenhouse"] .sanctuary-hero { grid-template-columns: 104px minmax(0, 1fr); gap: 4px 18px; margin-top: 16px; padding: 24px 20px 100px; }
+  :root[data-palette="greenhouse"] .sanctuary-hero-pic { grid-row: 1; align-self: start; }
+  :root[data-palette="greenhouse"] .sanctuary-hero-pic .avatar { width: 104px; height: 104px; }
+  :root[data-palette="greenhouse"] .sanctuary-hero-title { font-size: 2.1rem; }
+  :root[data-palette="greenhouse"] .sanctuary-hero-actions { grid-column: 1 / -1; }
+  :root[data-palette="greenhouse"] .sanctuary-hero .look-topper { right: -8px; bottom: -18px; width: 196px; height: 110px; }
+  :root[data-palette="greenhouse"] .sanctuary-hero .look-seal { right: auto; left: 28px; top: auto; bottom: 22px; width: 84px; height: 54px; }
+}
+
+/* The card's ring is drawn on the wall, not on the paper, so it takes the wall's color. */
+:root[data-palette="greenhouse"][data-theme="dark"] .bot-card:has(.bot-card-name a:focus-visible) { outline-color: #c1c3a4; }

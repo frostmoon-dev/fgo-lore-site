@@ -7,6 +7,13 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.29",
+    items: [
+      ["The Greenhouse", "A new default theme: rose wallpaper, paper cards with pressed specimens, and storybook headings. If you had a theme already, you keep it. Find this one in Settings, under Appearance."],
+      ["Every theme is its own place", "Each theme now has its own objects, card shapes and lettering: arched windows in Nightshade, a velvet bow in Baobhan Sith, a gold mirror in Avalon, a cassette in 1984."],
+    ],
+  },
+  {
     version: "2026.12.28",
     items: [
       ["One clean line everywhere", "Every theme now draws each box with a single solid edge. The second line inside persona and character cards is gone, and so are the dashed boxes."],

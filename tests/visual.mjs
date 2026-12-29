@@ -31,6 +31,8 @@ const SCREENS = ["#/", "#/explore", "#/personas", "#/lore", "#/lore/new", "#/set
   "#/chat/builtin-Morgan", "#/scrapbook/builtin-Morgan", "#/studio", "#/prompt", "ui-kit.html"];
 // The default, a few plain themes, the full look, the owner's own and a season.
 const LOOKS = [
+  { theme: "dark", palette: "greenhouse" },
+  { theme: "light", palette: "greenhouse" },
   { theme: "dark", palette: "nightshade" },
   { theme: "light", palette: "nightshade" },
   { theme: "light", palette: "paper" },

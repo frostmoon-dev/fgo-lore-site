@@ -1,0 +1,291 @@
+/* Worlds: what every built-in theme owns besides its colors. Each has its own props, lettering,
+   corners and card shape, and the plain-paper themes also have a wall. The props are
+   photographs and drawings Teha cut out (public/looks/props), so they look handled, not generated.
+   A picture loads only while its theme is worn. The Greenhouse and The Night Post are dressed in
+   full by sheets of their own. The shared part is for the rest: theme-init.js and looks.js mark
+   those with data-world.
+
+   A theme names its things with these:
+     --p1 --p2 --p3   the props a character without a picture gets, in turn
+     --mount          the paper behind a prop, and --mount-r its corners
+     --art            the big prop on the last story, with --art-w --art-h --art-x --art-y --art-turn
+     --wall           the wallpaper. Never in a chat: story text sits on a plain page. */
+
+/* ==========================================================================
+   Shared: where the props go
+   ========================================================================== */
+:root[data-world] body:not(.in-chat) {
+  background-image: var(--wall, none); background-size: 460px auto; background-position: 50% 0;
+}
+:root[data-world] [data-art] { --prop: var(--p1); }
+:root[data-world] :is([data-art="1"], [data-art="4"], [data-art="7"]) { --prop: var(--p2); }
+:root[data-world] :is([data-art="2"], [data-art="5"], [data-art="8"]) { --prop: var(--p3); }
+
+/* A character without a picture is shown by a prop. The name is always written beside it. */
+:root[data-world] .bot-card[data-art] > .portrait { border-radius: var(--mount-r, var(--r-md)); }
+:root[data-world] .bot-card[data-art] > .portrait:has(.monogram) { background: var(--mount); }
+:root[data-world] .bot-card[data-art] > .portrait:has(.monogram) .portrait { background: none; }
+:root[data-world] .bot-card .when { white-space: nowrap; }
+:root[data-world][data-surface] .sanctuary-hero .btn:not(.btn-primary) { background: transparent; color: var(--ink); border-color: var(--line-control); box-shadow: none; }
+@media (hover: hover) { :root[data-world][data-surface] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); } }
+:root[data-world] :is(.bot-card[data-art] > .portrait:has(.monogram), .sanctuary-hero[data-art] .sanctuary-hero-pic .avatar) .monogram {
+  font-size: 0; border-radius: 0; box-shadow: none; padding: 14%;
+  background: var(--prop) 50% / contain no-repeat content-box; filter: drop-shadow(0 3px 4px #0005);
+}
+
+/* The last story: picture, words, and the theme's big prop lying on the right. */
+:root[data-world] .sanctuary-hero {
+  grid-template-columns: auto minmax(0, 1fr); gap: 4px 32px; overflow: visible;
+  min-height: 232px; margin-top: 28px; padding: 32px 270px 32px 32px;
+}
+:root[data-world] .sanctuary-hero .sanctuary-hero-pic { grid-row: 1 / 3; align-self: center; border-radius: var(--mount-r, var(--r-md)); }
+:root[data-world] .sanctuary-hero .sanctuary-hero-pic .avatar {
+  width: 148px; height: 148px; border: 0; border-radius: var(--mount-r, var(--r-md)); background: var(--mount); box-shadow: none;
+}
+:root[data-world] .sanctuary-hero .sanctuary-hero-pic .avatar img { border-radius: inherit; }
+:root:is([data-world], [data-palette="greenhouse"]) .sanctuary-hero .sanctuary-hero-pic .avatar::after { display: none; }
+:root[data-world] .sanctuary-hero .sanctuary-hero-body { align-self: end; }
+:root[data-world] .sanctuary-hero .sanctuary-hero-title { font-size: 2.1rem; }
+:root[data-world] .sanctuary-hero .sanctuary-hero-actions { grid-column: 2; align-self: start; justify-content: flex-start; margin-top: 12px; }
+:root[data-world] .sanctuary-hero .look-topper {
+  display: block; position: absolute; right: var(--art-x, 24px); bottom: var(--art-y, -14px); width: var(--art-w, 210px); height: var(--art-h, 210px);
+  background: var(--art, var(--p1)) 50% 100% / contain no-repeat; transform: rotate(var(--art-turn, 0deg)); filter: var(--art-look, drop-shadow(0 5px 6px #0006)); pointer-events: none;
+}
+/* Get started, before there is a story: a small prop pinned to the corner. */
+:root[data-world] .setup-card { position: relative; overflow: visible; margin-top: 36px; }
+:root[data-world] .setup-card .look-topper {
+  display: block; position: absolute; right: 22px; top: -40px; width: 84px; height: 84px; pointer-events: none;
+  background: var(--p1) 50% / contain no-repeat; transform: rotate(6deg); filter: drop-shadow(0 3px 4px #0005);
+}
+:root[data-world] .setup-card h2 { padding-right: 96px; }
+/* A new chapter, and a page with nothing on it yet. */
+:root[data-world] .story-chapter .look-mark {
+  display: block; width: 56px; height: 56px; margin: 0 auto 8px; background: var(--p1) 50% / contain no-repeat;
+}
+:root[data-world] .empty:not(.empty-plain, [role="alert"])::before {
+  content: ""; display: block; width: 120px; height: 120px; margin: 0 auto var(--s4); background: var(--p2) 50% / contain no-repeat; filter: drop-shadow(0 3px 4px #0005);
+}
+@media (max-width: 860px) {
+  /* No room beside the words, so the prop gets a row of its own under the buttons. */
+  :root[data-world] .sanctuary-hero { padding: 28px; }
+  :root[data-world] .card.sanctuary-hero { padding-bottom: var(--art-room, calc(var(--art-h, 210px) * .56 + 14px)); }
+  :root[data-world] .sanctuary-hero .look-topper { right: min(var(--art-x, 14px), 14px); bottom: min(var(--art-y, -14px), 0px); width: calc(var(--art-w, 210px) * .56); height: calc(var(--art-h, 210px) * .56); }
+}
+@media (max-width: 600px) {
+  :root[data-world] body:not(.in-chat) { background-size: 360px auto; }
+  :root[data-world] .sanctuary-hero { gap: 4px 16px; margin-top: 14px; padding: 20px; }
+  :root[data-world] .sanctuary-hero .sanctuary-hero-pic { grid-row: 1; align-self: start; }
+  :root[data-world] .sanctuary-hero .sanctuary-hero-pic .avatar { width: 100px; height: 100px; }
+  :root[data-world] .sanctuary-hero .sanctuary-hero-title { font-size: 1.8rem; }
+  :root[data-world] .sanctuary-hero .sanctuary-hero-actions { grid-column: 1 / -1; }
+}
+
+/* ==========================================================================
+   Nightshade: a garden window at midnight. Arched panes, the moon, moths.
+   ========================================================================== */
+:root[data-palette="nightshade"] {
+  --p1: url("props/butterfly.webp"); --p2: url("props/moon.webp"); --p3: url("props/roses.webp");
+  --mount: #41345e; --mount-r: 999px 999px 6px 6px; --art: url("props/moon.webp"); --art-w: 230px; --art-h: 230px; --art-y: 14px; --art-look: none;
+  --wall: url("props/wall-nightshade-day.webp");
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px; --r-pill-inner: 999px;
+}
+:root[data-palette="nightshade"][data-theme="dark"] { --mount: #3a2e55; --wall: url("props/wall-nightshade-night.webp"); }
+:root[data-palette="nightshade"] .bot-card { border-radius: 999px 999px 14px 14px; }
+:root[data-palette="nightshade"] .bot-card > .portrait { aspect-ratio: 1 / 1.08; }
+:root[data-palette="nightshade"] .bot-card-body { padding-inline: 14px; }
+/* It is always night outside the window, whatever the hour in here. */
+:root[data-palette="nightshade"] .sanctuary-hero {
+  --ink: #f3e6ee; --narration: #e9dbe5; --muted: #cbbcd0; --surface: #2a2140; --raised: #352a4f; --fill: #352a4f; --fill-strong: #41345e;
+  --line: #574874; --line-strong: #a08fbb; --line-control: #a08fbb; --line-hover: #f3e6ee;
+  --primary: #f0d9e4; --primary-hover: #ffffff; --on-primary: #241b38; --accent: #f4c3da; --accent-hover: #ffdcea;
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+}
+
+/* ==========================================================================
+   Dark Magic Academia: the restricted section. Catalogue cards and engraved type.
+   ========================================================================== */
+:root:not([data-palette]) {
+  --p1: url("props/open-book.webp"); --p2: url("props/witch-hat.webp"); --p3: url("props/pocket-watch.webp");
+  --mount: #dccaa3; --art: url("props/open-book.webp"); --art-w: 260px; --art-h: 184px; --art-turn: -5deg; --art-y: 14px;
+  --wall: url("props/wall-paper-day.webp");
+  --r-sm: 1px; --r-md: 2px; --r-lg: 3px; --r-pill: 2px; --r-pill-inner: 1px;
+}
+:root:not([data-palette])[data-theme="dark"] { --mount: #b39f76; --wall: url("props/wall-paper-night.webp"); }
+/* A drawer card: the picture on top, then the entry, set to the left under a red rule. */
+:root:not([data-palette])[data-corners="theme"] .bot-card-body { text-align: left; padding: 12px 4px 2px; margin-top: 10px; border-top: 2px solid #8c2f2b; }
+:root:not([data-palette])[data-corners="theme"][data-theme="dark"] .bot-card-body { border-top-color: #b0524a; }
+:root:not([data-palette])[data-corners="theme"] .bot-card-tagline { text-align: left; }
+:root:not([data-palette])[data-corners="theme"] h1 { font-style: italic; }
+
+/* ==========================================================================
+   Storm & Study: a boarding school in the rain. Case files held by a paperclip.
+   ========================================================================== */
+:root[data-palette="storm"] {
+  --p1: url("props/building.webp"); --p2: url("props/envelope.webp"); --p3: url("props/keyhole.webp");
+  --mount: #c3cedb; --art: url("props/building.webp"); --art-w: 250px; --art-h: 228px; --art-x: 16px; --art-y: 0px; --art-look: saturate(.55);
+  --wall: url("props/wall-storm-day.webp");
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px; --r-pill: 3px; --r-pill-inner: 2px;
+}
+:root[data-palette="storm"][data-theme="dark"] { --mount: #8b9bb0; --wall: url("props/wall-storm-night.webp"); --art-look: saturate(.45) brightness(.8); }
+:root[data-palette="storm"] .bot-card { overflow: visible; border-radius: 2px 16px 4px 4px; }
+:root[data-palette="storm"] .bot-card::before {
+  content: ""; position: absolute; z-index: 1; left: 20px; top: -14px; width: 18px; height: 66px; pointer-events: none;
+  background: url("props/paperclip.webp") 50% / contain no-repeat; filter: brightness(.3);
+}
+:root[data-palette="storm"][data-theme="dark"] .bot-card::before { filter: brightness(1.1) drop-shadow(0 1px 1px #000a); }
+:root[data-palette="storm"] .bot-card :is(.bot-card-body, .bot-card-tagline) { text-align: left; }
+
+/* ==========================================================================
+   Frostmoon: an observatory in deep winter. Everything is a lens or a moon.
+   ========================================================================== */
+:root[data-palette="frostmoon"] {
+  --p1: url("props/moon.webp"); --p2: url("props/star-chart.webp"); --p3: url("props/butterfly.webp");
+  --mount: #1d2b4d; --mount-r: 50%; --art: url("props/star-chart.webp"); --art-w: 236px; --art-h: 236px; --art-x: 0px; --art-y: 0px; --art-turn: -90deg; --art-look: none;
+  --wall: url("props/wall-frostmoon-day.webp");
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-pill: 999px; --r-pill-inner: 999px;
+}
+:root[data-palette="frostmoon"][data-theme="dark"] { --mount: #26365f; --wall: url("props/wall-frostmoon-night.webp"); }
+:root[data-palette="frostmoon"] .bot-card { --mat: 20px; }
+:root[data-palette="frostmoon"] .bot-card > .portrait { aspect-ratio: 1; width: min(100%, 260px); margin-inline: auto; }
+:root[data-palette="frostmoon"] .sanctuary-hero {
+  --ink: #eef3fd; --narration: #dfe7f7; --muted: #b9c6e2; --surface: #16213d; --raised: #1f2d51; --fill: #1f2d51; --fill-strong: #2a3b68;
+  --line: #3b4d7c; --line-strong: #8fa3d0; --line-control: #8fa3d0; --line-hover: #eef3fd;
+  --primary: #dce8ff; --primary-hover: #ffffff; --on-primary: #14203c; --accent: #a2c5fe; --accent-hover: #cfe0ff; --mount: #2a3b68;
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+}
+/* The chart is torn paper with one square corner, so it sits exactly in the corner of the box. */
+:root:is([data-palette="frostmoon"], [data-palette="ahs-apocalypse"]) .sanctuary-hero { overflow: hidden; }
+:root:is([data-palette="frostmoon"], [data-palette="ahs-apocalypse"]) .sanctuary-hero .look-topper { right: 0; background-position: 0 100%; }
+
+/* ==========================================================================
+   Baobhan Sith: a fairy's dressing table. Velvet bow, claws, a rose kept too long.
+   ========================================================================== */
+:root[data-palette="sith"] {
+  --p1: url("props/dried-rose.webp"); --p2: url("props/hand.webp"); --p3: url("props/bow.webp");
+  --mount: #e3c3cf; --art: url("props/bow.webp"); --art-w: 230px; --art-h: 236px; --art-y: -34px; --art-turn: 7deg;
+  --wall: url("props/wall-sith-day.webp");
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
+}
+:root[data-palette="sith"][data-theme="dark"] { --mount: #cfa3b3; --wall: url("props/wall-sith-night.webp"); }
+/* Tall, like a plate from a fashion paper. */
+:root[data-palette="sith"] .bot-card { --mat: 0px; }
+:root[data-palette="sith"] .bot-card > .portrait { aspect-ratio: 4 / 5; }
+:root[data-palette="sith"] .bot-card-body { padding: 16px 16px 12px; }
+:root[data-palette="sith"] :is(.bot-card-name, .sanctuary-hero-title) { font-style: italic; }
+/* The hairlines of this face vanish at small sizes, so small names are set bolder. */
+:root[data-palette="sith"] :is(.msg-name, .list-item .title, .chat-topbar .title, .chat-sidebar-bot .name, .series-head) { font-weight: 600; }
+:root[data-palette="sith"] .sanctuary-hero {
+  --ink: #2c1420; --narration: #3a1d2b; --muted: #59323f; --surface: #e6c5d0; --raised: #f2dae2; --fill: #edd2db; --fill-strong: #d3a5b5;
+  --line: #b98799; --line-strong: #59323f; --line-control: #59323f; --line-hover: #2c1420;
+  --primary: #3a1626; --primary-hover: #561f38; --on-primary: #fdeef3; --accent: #6d1f40; --accent-hover: #4c132b; --mount: #f2dae2;
+  color: var(--ink); background: var(--surface); border-color: transparent;
+}
+:root[data-palette="sith"][data-theme="dark"] .sanctuary-hero { --surface: #d3a8b7; --raised: #e6c5d0; --fill: #dfbac7; --muted: #4d2835; --mount: #e6c5d0; }
+
+/* ==========================================================================
+   Avalon: the lady's lake. Oval portraits, a gold mirror, small animals.
+   ========================================================================== */
+:root[data-palette="avalon"] {
+  --p1: url("props/roses.webp"); --p2: url("props/quail.webp"); --p3: url("props/dragonfly.webp");
+  --mount: #c5d8c3; --mount-r: 50%; --art: url("props/quail.webp"); --art-w: 150px; --art-h: 200px; --art-x: 44px; --art-y: -10px;
+  --wall: url("props/wall-avalon-day.webp");
+  --r-sm: 6px; --r-md: 10px; --r-lg: 18px; --r-pill: 12px; --r-pill-inner: 9px;
+}
+:root[data-palette="avalon"][data-theme="dark"] { --mount: #94ad90; --wall: url("props/wall-avalon-night.webp"); }
+:root[data-palette="avalon"] .bot-card { --mat: 18px; }
+:root[data-palette="avalon"] .bot-card > .portrait { aspect-ratio: 4 / 5; width: min(100%, 230px); margin-inline: auto; }
+:root[data-palette="avalon"] .sanctuary-hero {
+  --ink: #f1f5ec; --narration: #e3eade; --muted: #c0cdbb; --surface: #1f3a2a; --raised: #2a4937; --fill: #2a4937; --fill-strong: #355944;
+  --line: #456552; --line-strong: #9db79f; --line-control: #9db79f; --line-hover: #f1f5ec;
+  --primary: #ecd08a; --primary-hover: #f7e2ac; --on-primary: #1a2c1f; --accent: #ecc873; --accent-hover: #f7e2ac;
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+}
+/* The last character looks out of the mirror. */
+:root[data-palette="avalon"] .sanctuary-hero .sanctuary-hero-pic { display: grid; place-items: center; width: 172px; height: 210px; border-radius: 0; background: url("props/mirror.webp") 50% / 100% 100% no-repeat; }
+:root[data-palette="avalon"] .sanctuary-hero .sanctuary-hero-pic .avatar { width: 100px; height: 134px; margin-top: 4px; border-radius: 50%; }
+
+@media (max-width: 600px) {
+  :root[data-palette="avalon"] .sanctuary-hero .sanctuary-hero-pic { width: 122px; height: 150px; }
+  :root[data-palette="avalon"] .sanctuary-hero .sanctuary-hero-pic .avatar { width: 70px; height: 94px; }
+}
+
+/* ==========================================================================
+   Mono: a photocopied zine. Typewriter, newsprint, thick black edges, an eye.
+   ========================================================================== */
+:root[data-palette="mono"] {
+  --p1: url("props/eye.webp"); --p2: url("props/hand.webp"); --p3: url("props/cat.webp");
+  --mount: #ffffff; --art: url("props/newspaper.webp"); --art-w: 250px; --art-h: 250px; --art-look: none;
+  --wall: url("props/wall-mono-day.webp");
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
+}
+:root[data-palette="mono"][data-theme="dark"] { --mount: #c9c9c9; --wall: url("props/wall-mono-night.webp"); --art-look: brightness(.8); }
+:root[data-palette="mono"] :is(.bot-card, .sanctuary-hero, .setup-card) { border: 3px solid var(--ink); }
+:root[data-palette="mono"] .bot-card { --mat: 0px; }
+:root[data-palette="mono"] .bot-card-body { padding: 14px 14px 10px; text-align: left; border-top: 3px solid var(--ink); }
+:root[data-palette="mono"] .bot-card-tagline { text-align: left; }
+:root[data-palette="mono"] .monogram { filter: grayscale(1); }
+:root[data-palette="mono"] :is(h1, h2, h3, .bot-card-name, .sanctuary-hero-title) { font-weight: 700; letter-spacing: -.02em; }
+:root[data-palette="mono"] .bot-card-name { font-size: 1.3rem; }
+/* The torn sheet has its square corner at the top right, so that is where it goes. */
+:root[data-palette="mono"] .sanctuary-hero .look-topper { top: 0; right: 0; bottom: auto; background-position: 100% 0; }
+@media (max-width: 860px) {
+  :root[data-palette="mono"] { --art-room: 24px; }
+  :root[data-palette="mono"] .sanctuary-hero { padding-right: 100px; }
+  :root[data-palette="mono"] .sanctuary-hero .look-topper { top: 0; right: 0; width: 118px; height: 118px; }
+}
+@media (max-width: 600px) {
+  :root[data-palette="mono"] .sanctuary-hero { padding: 20px; }
+  :root[data-palette="mono"] .sanctuary-hero .look-topper { width: 62px; height: 62px; }
+}
+
+/* ==========================================================================
+   The other full looks and the Horror Story seasons: a signature prop each
+   ========================================================================== */
+:root[data-palette="jirai"] {
+  --p1: url("props/bow.webp"); --p2: url("props/hamster.webp"); --p3: url("props/pastry.webp");
+  --mount: #f3c9d1; --art: url("props/bow.webp"); --art-w: 200px; --art-h: 206px; --art-y: -22px; --art-turn: 8deg;
+}
+:root[data-palette="jirai"][data-theme="dark"] { --mount: #d798a6; }
+:root[data-palette="mori"] {
+  --p1: url("props/quail.webp"); --p2: url("props/dried-rose.webp"); --p3: url("props/roses.webp");
+  --mount: #dad9c3; --art: url("props/quail.webp"); --art-w: 140px; --art-h: 196px; --art-x: 50px; --art-y: -14px;
+}
+:root[data-palette="mori"][data-theme="dark"] { --mount: #a3a98a; }
+:root[data-palette="ahs-murder"] {
+  --p1: url("props/building.webp"); --p2: url("props/dried-rose.webp"); --p3: url("props/keyhole.webp");
+  --mount: #e2c9c6; --art: url("props/building.webp"); --art-w: 240px; --art-h: 218px; --art-y: 0px; --art-look: sepia(.35);
+}
+:root[data-palette="ahs-murder"][data-theme="dark"] { --mount: #b08f8a; --art-look: sepia(.35) brightness(.78); }
+:root[data-palette="ahs-coven"] {
+  --p1: url("props/witch-hat.webp"); --p2: url("props/hand.webp"); --p3: url("props/moon.webp");
+  --mount: #cfc7b2; --art: url("props/witch-hat.webp"); --art-w: 250px; --art-h: 160px; --art-turn: 6deg; --art-y: 10px;
+}
+:root[data-palette="ahs-coven"][data-theme="dark"] { --mount: #a3987c; --art-look: brightness(1.7) drop-shadow(0 5px 6px #000a); }
+:root[data-palette="ahs-freak"] {
+  --p1: url("props/hand.webp"); --p2: url("props/mirror.webp"); --p3: url("props/eye.webp");
+  --mount: #dcc391; --art: url("props/hand.webp"); --art-w: 210px; --art-h: 232px; --art-y: 0px;
+}
+:root[data-palette="ahs-freak"][data-theme="dark"] { --mount: #a98f5e; }
+:root[data-palette="ahs-hotel"] {
+  --p1: url("props/keyhole.webp"); --p2: url("props/pocket-watch.webp"); --p3: url("props/mirror.webp");
+  --mount: #cfc6a4; --art: url("props/pocket-watch.webp"); --art-w: 180px; --art-h: 214px; --art-y: 8px;
+}
+:root[data-palette="ahs-hotel"][data-theme="dark"] { --mount: #a0946a; }
+:root[data-palette="ahs-1984"] {
+  --p1: url("props/cassette.webp"); --p2: url("props/iced-coffee.webp"); --p3: url("props/map-heart.webp");
+  --mount: #c9d6d0; --art: url("props/cassette.webp"); --art-w: 240px; --art-h: 158px; --art-turn: -8deg; --art-y: 24px;
+}
+:root[data-palette="ahs-1984"][data-theme="dark"] { --mount: #8fa39b; }
+:root[data-palette="ahs-double"] {
+  --p1: url("props/eye.webp"); --p2: url("props/dragonfly.webp"); --p3: url("props/moon.webp");
+  --mount: #c2d3cf; --art: url("props/eye.webp"); --art-w: 196px; --art-h: 194px; --art-y: 16px;
+}
+:root[data-palette="ahs-double"][data-theme="dark"] { --mount: #7f9a8d; }
+:root[data-palette="ahs-apocalypse"] {
+  --p1: url("props/star-chart.webp"); --p2: url("props/dried-rose.webp"); --p3: url("props/pocket-watch.webp");
+  --mount: #d3c9d9; --art: url("props/star-chart.webp"); --art-w: 224px; --art-h: 224px; --art-turn: -90deg; --art-x: 0px; --art-y: 0px; --art-look: none;
+}
+:root[data-palette="ahs-apocalypse"][data-theme="dark"] { --mount: #a593b0; --art-look: brightness(.85); }
+
+/* Wide heading faces: the site's narrow serif keeps the name whole on the smallest phones. */
+@media (max-width: 374px) { :root[data-world] .brand { font-family: "Instrument Serif", Georgia, serif; } }

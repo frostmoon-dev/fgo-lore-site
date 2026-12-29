@@ -11,6 +11,9 @@
      color-mix(), so no palette's colours leak into another.
    - Switches on <html>: data-theme (light/dark), data-palette, data-surface
      (soft/flat) and data-corners. */
+/* Alice in Wonderland by Marco T.L., free for non-commercial use. The file is unaltered and its read-me ships beside it. */
+@font-face { font-family: "Alice in Wonderland"; src: url("fonts/alice-in-wonderland/Alice_in_Wonderland_3.ttf") format("truetype"); font-display: swap; }
+
 :root {
   /* Base palette: Paper, light. */
   /* Default fonts (keep in step with DEFAULTS in looks.js): Atkinson Hyperlegible
@@ -311,6 +314,51 @@
   --spark: #edd09c;
   --spark-tint: #3e3c1f;
   --scrim: rgba(8, 10, 5, .72);
+}
+
+/* The Greenhouse: the palette of Teha's own site. Almost-black olive, blush paper, sage. */
+:root[data-palette="greenhouse"] {
+  --bg: #e6dccb;
+  --surface: #f5eee1;
+  --raised: #fdf9f0;
+  --ink: #2e2724;
+  --narration: #3b332e;
+  --muted: #55493f;
+  --primary: #4a4c35;
+  --accent: #4a4c35;
+  --spark: #5f2328;
+  --danger: #7d2417;
+  --ok: #365530;
+  --fill: #ece3d3;
+  --fill-strong: #d6cbb5;
+  --primary-hover: #33351f;
+  --on-primary: #f5eee1;
+  --accent-hover: #33351f;
+  --on-accent: #f5eee1;
+  --spark-tint: #ecd6c8;
+  --scrim: rgba(46, 39, 36, .5);
+  --line-control: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+:root[data-palette="greenhouse"][data-theme="dark"] {
+  --bg: #20221a;
+  --surface: #2b2d23;
+  --raised: #35382b;
+  --ink: #e8dfcf;
+  --narration: #ddd3c1;
+  --muted: #c6beac;
+  --primary: #c1c3a4;
+  --accent: #c1c3a4;
+  --spark: #f0c9b8;
+  --danger: #f5a893;
+  --ok: #b5d3a4;
+  --fill: #181a13;
+  --fill-strong: #3d4132;
+  --primary-hover: #d6d8bd;
+  --on-primary: #20221a;
+  --accent-hover: #d6d8bd;
+  --on-accent: #20221a;
+  --spark-tint: #4a3a32;
+  --scrim: rgba(12, 13, 9, .72);
 }
 
 /* 1b. Nightshade: dusk violet, rose-pale ink and antique gold. The default until

@@ -1,14 +1,17 @@
 // Runs before paint so the saved theme, custom theme CSS, and text sizes apply without a flash.
 const root = document.documentElement;
 // Defaults for a browser that has saved nothing: keep in step with DEFAULTS in looks.js.
-const DEFAULT_PALETTE = "nightshade";
+const DEFAULT_PALETTE = "greenhouse";
 // Full looks: themes with their own dressing. Each keeps it in one folder, and the sheet
 // loads only while the look is on. looks.js reads this list too; DESIGN.md says how to add one.
 window.FULL_LOOKS = {
+  greenhouse: "looks/greenhouse/look.css?v=1",
   nightpost: "looks/nightpost/look.css?v=2",
-  jirai: "looks/jirai/look.css?v=4",
-  mori: "looks/mori/look.css?v=4",
+  jirai: "looks/jirai/look.css?v=5",
+  mori: "looks/mori/look.css?v=5",
 };
+// Looks that dress the last story and the character cards entirely by themselves.
+window.OWN_DRESS = ["greenhouse", "nightpost"];
 const BUILTIN_PALETTES = new Set([...Object.keys(window.FULL_LOOKS), "nightshade", "paper", "storm", "frostmoon", "sith", "avalon", "mono", "ahs-murder", "ahs-coven", "ahs-freak", "ahs-hotel", "ahs-1984", "ahs-double", "ahs-apocalypse"]);
 try {
   const t = localStorage.getItem("theme");
@@ -16,14 +19,14 @@ try {
   root.dataset.theme = dark ? "dark" : "light";
 
   // A default is stored as nothing, so when the default changes, a returning visitor
-  // keeps the look they had: Nightshade before era 2, The Night Post in era 2.
+  // keeps the look they had: Nightshade before era 2 and in era 3, The Night Post in era 2.
   const era = localStorage.getItem("lookEra");
-  if (era !== "3") {
+  if (era !== "4") {
     if (!localStorage.getItem("palette")) {
       if (era === "2") localStorage.setItem("palette", "nightpost");
-      else if (localStorage.getItem("looks")) localStorage.setItem("palette", "nightshade");
+      else if (era === "3" || localStorage.getItem("looks")) localStorage.setItem("palette", "nightshade");
     }
-    localStorage.setItem("lookEra", "3");
+    localStorage.setItem("lookEra", "4");
   }
 
   // Validate saved palette (built-in or imported custom theme); gracefully migrate retired IDs to default.
@@ -73,7 +76,9 @@ try {
   const chatStage = localStorage.getItem("chatStage");
   if (chatStage) root.dataset.chatStage = chatStage;
   // Fixed layout (these were settings; keep in step with cornersFor in looks.js).
-  root.dataset.corners = palette.startsWith("ahs-") || window.FULL_LOOKS[palette] ? "theme" : "round";
+  // A built-in theme brings its own corners. The ones dressed by looks/worlds.css are marked for it.
+  root.dataset.corners = BUILTIN_PALETTES.has(palette) ? "theme" : "round";
+  if (BUILTIN_PALETTES.has(palette) && !window.OWN_DRESS.includes(palette)) root.dataset.world = "";
   Object.assign(root.dataset, { surface: "soft", textures: "fgo", measure: "compact", chatDensity: "cozy" });
 
   // Restore cached custom theme stylesheet before paint when a custom theme is active.
