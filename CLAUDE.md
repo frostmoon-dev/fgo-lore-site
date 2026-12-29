@@ -5,8 +5,8 @@ MoonPaper is a roleplay chat site for the owner's own characters. What matters m
 ## The look
 
 - `public/style.css` is the source of truth; `DESIGN.md` describes it. Don't change palette, fonts or shapes unless asked.
-- Every theme is drawn one way: round corners (seasons and full looks draw their own), the subtle surface, fine ruling, compact reading width. These are fixed in `public/js/theme-init.js`, not settings. Don't add layout settings back: each one multiplies the screens that must look right.
-- Nightshade is the default theme. A new look should be a whole piece with its own art, like The Night Post (`public/looks/`), not a new knob.
+- Every built-in theme is a world of its own: props, lettering, corners, card shape and often a wall, never only a palette. The shared parts are the subtle surface, fine ruling, compact reading width. These are fixed in `public/js/theme-init.js`, not settings. Don't add layout settings back: each one multiplies the screens that must look right.
+- The Greenhouse is the default theme. A new theme gets its props and shapes in `public/looks/worlds.css`, or a full sheet of its own like The Greenhouse, not a new knob. The props are the owner's own cut-outs (`public/looks/props/`, printed by `scripts/make-looks-art.py`).
 
 ## Before shipping UI or copy
 

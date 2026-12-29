@@ -1,5 +1,5 @@
 /* Mori Kei: linen and moss. A card is a piece of cloth with a thick hem along the
-   bottom. The look has no pictures. Every edge is one solid line: no second line inside
+   bottom. Every edge is one solid line: no second line inside
    it and no dashes. Its colors are in style.css with the other palettes, and
    everything here keeps the same olive undertone. */
 
@@ -44,14 +44,10 @@
 @media (hover: hover) {
   :root[data-palette="mori"] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 }
-:root[data-palette="mori"] .sanctuary-hero-pic .avatar { box-shadow: none; }
-:root[data-palette="mori"] .sanctuary-hero-pic .monogram { background: #f3efdc; color: #3b4a27; box-shadow: none; }
 
 /* ---------- Characters: cloth with a hem ---------- */
 :root[data-palette="mori"] .bot-card { --mat: 12px; border-color: var(--hem); border-bottom-width: 5px; }
 :root[data-palette="mori"] .bot-card > .portrait { border-radius: 4px; }
-:root[data-palette="mori"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--fill-strong); }
-:root[data-palette="mori"] .bot-card > .portrait .monogram { color: var(--primary); }
 
 /* ---------- Get started and the message box ---------- */
 :root[data-palette="mori"] .setup-card { border-color: var(--hem); border-bottom-width: 5px; box-shadow: none; }

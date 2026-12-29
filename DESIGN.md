@@ -21,7 +21,7 @@ Sizes: `--t-xs` 12, `--t-sm` 13, `--t-ui` 14, `--t-base` 15, `--t-md` 17 (story)
 
 ## Color
 
-Nightshade is the default. Every palette sets the same roles. Nightshade's values, as the plain example:
+The Greenhouse is the default. Every palette sets the same roles. Nightshade's values, as an example:
 
 | Token | Light | Dark | For |
 |---|---|---|---|
@@ -37,13 +37,37 @@ Nightshade is the default. Every palette sets the same roles. Nightshade's value
 
 `--spark` marks dialogue and small highlights. Lines, tints and shadows are mixed from these; never write a color by hand in a component. Text meets WCAG AA in every palette, light and dark.
 
+### Worlds: what each theme owns
+
+A theme is a place, not a tint. Each has its own objects, lettering, corners and card shape. `public/looks/worlds.css` dresses all of them except The Greenhouse and The Night Post, which have full sheets.
+
+| Theme | The place | Headings | Cards | Objects |
+|---|---|---|---|---|
+| The Greenhouse | An archive at night, papered with roses | Alice in Wonderland | Paper, taped specimens, square | Roses, butterfly, nine specimens |
+| Nightshade | A garden window at midnight | Instrument Serif | Arched panes | Moon, moth, roses |
+| Dark Magic Academia | The restricted section | Baskervville, italic titles | Catalogue cards, red rule | Open book, witch's hat, watch |
+| Storm & Study | A boarding school in the rain | Petrona | Files with a paperclip | School, envelope, keyhole |
+| Frostmoon | An observatory in winter | Marcellus | Round lenses | Moon, star chart, moth |
+| Baobhan Sith | A fairy's dressing table | Bodoni Moda, italic names | Tall fashion plates | Velvet bow, claws, dried rose |
+| Avalon | The lady's lake | Alegreya | Ovals; the last story looks out of a mirror | Quail, dragonfly, roses |
+| Mono | A photocopied zine | Courier Prime, bold | Thick black boxes | Eye, hand, cat, newsprint |
+| Jirai Kei, Mori Kei | See below | DM Serif Text | See below | Bow, hamster, pastry; quail, roses |
+| Horror Story | See below | See below | See below | One signature each: house, hat, hand, watch, cassette, eye, star chart |
+
+- The objects are the owner's own cut-outs, made small by `scripts/make-looks-art.py`, which also prints each wall from them. No other art is added.
+- A character's own picture always wins. An object only stands in for a missing one.
+- The wall never enters a chat. Story text sits on a plain page.
+- By day a wall is printed paler than the page, by night a little lighter, so quiet words keep 4.6:1 on it.
+- On a phone the big object gets a row under the buttons and never covers one. A test checks this in every theme.
+- Alice in Wonderland is by Marco T.L., free for non-commercial use, unaltered, with its read-me beside it. It is all small capitals, so it is used from about 24px up; names in lists and chat use the site's font.
+
 ### Full looks
 
-Most themes are a palette. A full look also brings its own frames, page dressing and, if it has any, art. It is a folder of its own, loaded only while it is worn, so looks never touch each other or the pages. The Night Post (`public/looks/nightpost/`) is the first.
+A full look goes beyond a world: it redraws the last story and the cards entirely. It is a folder of its own, loaded only while it is worn, so looks never touch each other or the pages. The Night Post (`public/looks/nightpost/`) is the first.
 
 To add one:
 
-1. Colors: a light and dark block in `style.css`, repeated in `PALETTES` (`js/looks.js`) with a name and a one-line note. Tests check both, and contrast in every mode.
+1. Colors: a light and dark block in `style.css`, repeated in `PALETTES` (`js/looks.js`) with a name and a one-line note, plus its row in `looks/worlds.css` (or its key in `OWN_DRESS`, `js/theme-init.js`, if its own sheet draws everything). Tests check both, and contrast in every mode.
 2. Dressing: `public/looks/<key>/look.css`, with its pictures beside it. Every selector starts with `:root[data-palette="<key>"]`.
 3. Registry: one line in `FULL_LOOKS` (`js/theme-init.js`), and the sheet in `SHELL` (`sw.js`). Raise `?v=` whenever the sheet changes.
 4. Optional heading font: `OWN_HEAD_FONT` in `js/looks.js`.
@@ -70,7 +94,7 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 ### Jirai Kei
 
-`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: pale pink and black. No pictures; the clothes are in the edges.
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: pale pink and black, tied with a velvet bow.
 
 - Color: one rose hue from near-white to near-black. Wine is the only accent by day, pink by night. No silver, violet or other second hue.
 - Cards stand off the page in both modes (1.17:1 by day, 1.19:1 at night, plus an edge). Text is 5.6:1 or better on every surface, story text 7:1.
@@ -81,7 +105,7 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 ### Mori Kei
 
-`ENERGY 2 / RHYTHM 1 / MOTION 1`. A forest cottage wardrobe: undyed linen, moss, bark and old brass. No pictures here either.
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. A forest cottage wardrobe: undyed linen, moss, bark and old brass, minded by a quail.
 
 - Color: linen and greens share an olive undertone in both modes. Bark brown is the only accent by day, brass by night. No burgundy: red text on green clashes.
 - Cards, the book and Get started end in one thick hem along the bottom, like a heavy cloth. It is part of the border, not a second line.

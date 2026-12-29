@@ -1,5 +1,5 @@
 /* Jirai Kei: pale pink on top, black underneath; at night, black and rose. The look is
-   color, type and one band, with no pictures. Every edge is one solid line: no second
+   color, type and one band, with a velvet bow (looks/worlds.css). Every edge is one solid line: no second
    line inside it and no dashes. Its colors are in style.css with the others, and
    everything here stays on the same rose hue. */
 
@@ -51,14 +51,10 @@
 @media (hover: hover) {
   :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 }
-:root[data-palette="jirai"] .sanctuary-hero-pic .avatar { box-shadow: none; }
-:root[data-palette="jirai"] .sanctuary-hero-pic .monogram { background: #221618; color: #f5adba; box-shadow: none; }
 
 /* ---------- Characters: one edge, black by day and rose-gray by night ---------- */
 :root[data-palette="jirai"] .bot-card { --mat: 12px; border: 2px solid var(--edge); }
 :root[data-palette="jirai"] .bot-card > .portrait { border-radius: 6px; }
-:root[data-palette="jirai"] .bot-card > .portrait:has(.monogram) :is(.portrait, .monogram) { background: var(--plate); }
-:root[data-palette="jirai"] .bot-card > .portrait .monogram { color: var(--plate-ink); }
 @media (hover: hover) { :root[data-palette="jirai"] .bot-card:hover { border-color: var(--accent); } }
 
 /* ---------- Get started has the diary's band; the message box stays plain ---------- */
