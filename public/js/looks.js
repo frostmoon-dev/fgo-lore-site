@@ -43,6 +43,7 @@ export const HEAD_FONTS = [
   { key: "petrona", label: "Petrona (modern book serif)", stack: `"Petrona", ${SERIF}`, href: gf("Petrona:ital,wght@0,400..600;1,400..500") },
   { key: "imfell", label: "IM Fell Double Pica (old hand-set type)", stack: `"IM Fell Double Pica", ${SERIF}`, href: gf("IM+Fell+Double+Pica:ital@0;1") },
   { key: "dmserif", label: "DM Serif Text (soft, heavy serif)", stack: `"DM Serif Text", ${SERIF}`, href: gf("DM+Serif+Text:ital@0;1") },
+  { key: "alice", label: "Alice in Wonderland (storybook capitals)", stack: `"Alice in Wonderland", ${SERIF}` },
   { key: "site", label: "Same as the site font", stack: "" },
 ];
 
@@ -66,6 +67,17 @@ const LEGACY_FONT_KEY = {
 // themes that never override fonts or corners, then the seasons.
 // Exact hex values stay synced with public/style.css and power JSON export.
 export const PALETTES = [
+  {
+    key: "greenhouse",
+    label: "The Greenhouse",
+    about: "An archive at night: rose wallpaper, paper cards and pressed specimens. Headings are in Alice in Wonderland.",
+    swatch: ["#e6dccb", "#4a4c35", "#6b2a2f"],
+    dark: ["#20221a", "#dccdb9", "#c1c3a4"],
+    modes: {
+      light: { bg: "#e6dccb", surface: "#f5eee1", raised: "#fdf9f0", ink: "#2e2724", narration: "#3b332e", muted: "#55493f", primary: "#4a4c35", accent: "#4a4c35", spark: "#6b2a2f", danger: "#7d2417", ok: "#365530" },
+      dark: { bg: "#20221a", surface: "#2b2d23", raised: "#35382b", ink: "#e8dfcf", narration: "#ddd3c1", muted: "#c6beac", primary: "#c1c3a4", accent: "#c1c3a4", spark: "#f0c9b8", danger: "#f5a893", ok: "#b5d3a4" },
+    },
+  },
   {
     key: "nightpost",
     label: "The Night Post",
@@ -454,7 +466,7 @@ const FULL_LOOKS = globalThis.FULL_LOOKS ?? {};
 // brings its own link color, corners (its --r-* tokens) and, for some, headings.
 const isSeason = (key) => String(key ?? "").startsWith("ahs-");
 const bringsOwn = (key) => isSeason(key) || key in FULL_LOOKS;
-const OWN_HEAD_FONT = { nightpost: "imfell", jirai: "dmserif", mori: "dmserif", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
+const OWN_HEAD_FONT = { greenhouse: "alice", nightpost: "imfell", jirai: "dmserif", mori: "dmserif", "ahs-hotel": "marcellus", "ahs-apocalypse": "marcellus" };
 const defaultLook = (key, palette) => {
   if (bringsOwn(palette)) {
     if (key === "accent") return "";
@@ -1060,6 +1072,7 @@ const FONT_META = {
   bodoni: ["Bodoni Moda", "High-contrast"],
   petrona: ["Petrona", "Modern book"],
   imfell: ["IM Fell", "Old hand-set"],
+  alice: ["Alice in Wonderland", "Storybook capitals"],
   site: ["Match Site", "Same as site font"],
 };
 
