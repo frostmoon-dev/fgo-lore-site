@@ -103,7 +103,7 @@ export const PALETTES = [
   {
     key: "jirai",
     label: "Jirai Kei",
-    about: "Pale pink and black by day, black and rose by night. Your last story is a pink diary tied with a velvet bow.",
+    about: "Pink gingham, black lace and a velvet bow. Sweet on top, dark underneath, and still pink at night.",
     swatch: ["#f7e5e8", "#221618", "#892541"],
     dark: ["#130c0e", "#f9ecef", "#f5adba"],
     modes: {

@@ -1024,13 +1024,13 @@ await test("no theme draws a dashed edge or a second line inside a box", async (
   assert(!bad.length, [...new Set(bad)].join(", "));
 });
 
-await test("on a phone the big prop never covers a button of the last story, in any theme", async (_p) => {
+await test("on a phone the big prop covers no button and nothing touches the last story, in any theme", async (_p) => {
   const phone = await browser.newContext({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
   const page = await phone.newPage();
   await open(page);
   await page.evaluate(async () => {
     const S = await import("/js/store.js");
-    await S.chats.save({ id: "pp", botId: "builtin-Morgan", title: "A letter", model: "", createdAt: 1, updatedAt: Date.now(), messages: [{ id: "a", role: "assistant", swipes: ["Hello."], swipeIndex: 0, meta: [{}], at: Date.now() }] });
+    await S.chats.save({ id: "pp", botId: "builtin-Morgan", title: "A letter", model: "", createdAt: 1, updatedAt: Date.now(), messages: Array.from({ length: 130 }, (_, i) => ({ id: `a${i}`, role: "assistant", swipes: ["Hello."], swipeIndex: 0, meta: [{}], at: Date.now() })) });
   });
   await page.reload({ waitUntil: "networkidle" });
   const bad = [];
@@ -1044,8 +1044,10 @@ await test("on a phone the big prop never covers a button of the last story, in 
         return art.width && art.top < r.bottom - 2 && art.bottom > r.top && art.left < r.right && art.right > r.left;
       }).map((b) => `${palette}: ${b.textContent}`);
       if (document.documentElement.scrollWidth > innerWidth) out.push(`${palette} scrolls sideways`);
-      // Jirai Kei's diary has a wide band there on purpose.
-      if (palette !== "jirai" && /inset/.test(getComputedStyle(document.querySelector(".sanctuary-hero")).boxShadow)) out.push(`${palette}: a second line inside the last story`);
+      const next = document.querySelector("#backup-card")?.getBoundingClientRect();
+      if (!next) out.push(`${palette}: no backup notice to check`);
+      else if (next.top < Math.max(art.bottom, document.querySelector(".sanctuary-hero").getBoundingClientRect().bottom) + 4) out.push(`${palette}: the backup notice touches the last story`);
+      if (/inset/.test(getComputedStyle(document.querySelector(".sanctuary-hero")).boxShadow)) out.push(`${palette}: a second line inside the last story`);
       return out;
     }, palette));
   }

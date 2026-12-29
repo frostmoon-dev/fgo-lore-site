@@ -51,7 +51,8 @@ A theme is a place, not a tint. Each has its own objects, lettering, corners and
 | Baobhan Sith | A fairy's dressing table | Bodoni Moda, italic names | Tall fashion plates | Velvet bow, claws, dried rose |
 | Avalon | The lady's lake | Alegreya | Ovals; the last story looks out of a mirror | Quail, dragonfly, roses |
 | Mono | A photocopied zine | Courier Prime, bold | Thick black boxes | Eye, hand, cat, newsprint |
-| Jirai Kei, Mori Kei | See below | DM Serif Text | See below | Bow, hamster, pastry; quail, roses |
+| Jirai Kei | A pink blouse in a dark room | DM Serif Text | A lace hem under each picture | Gingham, lace, black velvet bow, hamster, pastry |
+| Mori Kei | See below | DM Serif Text | See below | Quail, dried rose, roses |
 | Horror Story | See below | See below | See below | One signature each: house, hat, hand, watch, cassette, eye, star chart |
 
 - The objects are the owner's own cut-outs, made small by `scripts/make-looks-art.py`, which also prints each wall from them. No other art is added.
@@ -94,11 +95,13 @@ The black cat from the logo runs a moonlit post office. The last story is a seal
 
 ### Jirai Kei
 
-`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: pale pink and black, tied with a velvet bow.
+`ENERGY 2 / RHYTHM 1 / MOTION 1`. Sweet on top, dark underneath: pink gingham, black lace and a velvet bow, put together like a blouse.
 
 - Color: one rose hue from near-white to near-black. Wine is the only accent by day, pink by night. No silver, violet or other second hue.
 - Cards stand off the page in both modes (1.17:1 by day, 1.19:1 at night, plus an edge). Text is 5.6:1 or better on every surface, story text 7:1.
-- The last story is a diary with a band across the top: dusty pink with a black band by day, deep rose with a pink band at night.
+- The last story is pink cloth with a black lace yoke and the bow pinned to it, day and night. It stays pink after dark: a deep rose there turned muddy and the bow was lost on it.
+- Lace trims three things only: the header, the last story (or Get started) and the hem under each character picture. Black on light, pink on dark. The strip is cut without its row of beads, which read as a dotted line.
+- The bow is printed in true black. Baobhan Sith has the same bow in its own midnight blue.
 - Every edge is one solid line.
 - Headings are DM Serif Text, chosen by the owner for this look and Mori Kei. Its heavy strokes hold their own beside solid black.
 - Bandages, pills and syringes belong to the street style and stay out: they point at self-harm. Characters owned by others, such as Kuromi, stay out too.
