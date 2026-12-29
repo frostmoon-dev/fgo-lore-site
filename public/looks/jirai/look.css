@@ -1,10 +1,10 @@
-/* Jirai Kei: pale pink on top, black underneath; at night, black and rose. The look is
-   color, type and one band, with a velvet bow (looks/worlds.css). Every edge is one solid line: no second
-   line inside it and no dashes. Its colors are in style.css with the others, and
-   everything here stays on the same rose hue. */
+/* Jirai Kei: sweet on top, black underneath. Pink gingham, a black lace trim and a velvet bow,
+   the way a blouse is put together. By night the room goes dark and the pink things stay pink.
+   The lace, cloth and bow are Teha's cut-outs. Every edge is one solid line. Colors are in
+   style.css with the others, and stay on the same rose hue. */
 
 :root[data-palette="jirai"] {
-  --band: #221618; --edge: #221618; --plate: #221618; --plate-ink: #f5adba;
+  --trim: url("../props/lace-black.webp"); --band: #160e10; --edge: #221618; --plate: #221618; --plate-ink: #f5adba;
   --line-quiet: #f0d7dc; --line: #e2bcc5; --line-strong: #a8737f; --line-hover: #61484d;
   --line-control: color-mix(in srgb, var(--ink) 60%, transparent);
   --nm-border: var(--line); --nm-border-strong: var(--line-strong);
@@ -12,13 +12,19 @@
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px; --r-pill-inner: 999px;
 }
 :root[data-palette="jirai"][data-theme="dark"] {
-  --band: #1e1215; --edge: #80626a; --plate: #130c0e;
+  --trim: url("../props/lace-pink.webp"); --band: #1e1215; --edge: #80626a; --plate: #130c0e;
   --line-quiet: #38282c; --line: #523b41; --line-strong: #90707a; --line-hover: #ceb2b8;
   --sidebar-bg: #1e1416; --nm-concave: var(--fill);
 }
 
 /* ---------- Page ---------- */
-:root[data-palette="jirai"] .site-header { background: var(--band); color: #f9ecef; border-bottom: 4px solid #e8aab7; }
+:root[data-palette="jirai"] .site-header { background: var(--band); color: #f9ecef; border-bottom: 0; box-shadow: none; }
+/* The header ends in lace: black by day, pink by night. Not in a chat, where it would hang over the story. */
+:root[data-palette="jirai"] body:not(.in-chat) .site-header::after {
+  content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 28px; pointer-events: none;
+  background: var(--trim) 50% 0 / 104px 28px repeat-x;
+}
+:root[data-palette="jirai"] body.in-chat .site-header { border-bottom: 3px solid #e8aab7; }
 :root[data-palette="jirai"] h1 { letter-spacing: 0; }
 :root[data-palette="jirai"] .btn-primary { box-shadow: none; }
 :root[data-palette="jirai"] .monogram { background: var(--fill-strong); color: var(--accent); }
@@ -26,24 +32,20 @@
 /* Fields get an edge of 3:1 or better, so they are easy to find in both modes. */
 :root[data-palette="jirai"] :is(input:not([type="range"]), select, textarea) { --nm-border: var(--line-strong); }
 
-/* ---------- The last story is a banded diary: dusty pink by day, deep rose by night ---------- */
+/* ---------- The last story: pink cloth with a lace yoke and the bow pinned to it, day and night ---------- */
 :root[data-palette="jirai"] .sanctuary-hero {
-  --ink: #1e1215; --narration: #2f1b20; --muted: #42282e;
-  --surface: #e8aab7; --raised: #f3c9d1; --fill: #f1c1ca; --fill-strong: #d98f9f;
-  --line: #c77f8f; --line-strong: #42282e; --line-hover: #1e1215; --line-control: #42282e;
+  --ink: #1e1215; --narration: #2f1b20; --muted: #4f2f37;
+  --surface: #fbd5dc; --raised: #fff0f3; --fill: #fde4e9; --fill-strong: #f3bcc7;
+  --line: #d998a6; --line-strong: #4f2f37; --line-hover: #1e1215; --line-control: #4f2f37;
   --primary: #1e1215; --primary-hover: #42282e; --on-primary: #fee8ec;
-  --accent: #5a142b; --accent-hover: #430c1e;
-  padding: 40px 32px 28px; color: var(--ink);
+  --accent: #6b1a34; --accent-hover: #430c1e; --mount: #fff0f3;
+  min-height: 268px; padding: 74px 280px 32px 36px; color: var(--ink);
   background: var(--surface); border: 0; border-radius: var(--r-lg);
-  box-shadow: inset 0 14px 0 #221618;
 }
-:root[data-palette="jirai"][data-theme="dark"] .sanctuary-hero {
-  --ink: #fdf2f4; --narration: #fae3e7; --muted: #f0d2d7;
-  --surface: #6d3241; --raised: #7d3f4f; --fill: #552633; --fill-strong: #45202b;
-  --line: #94586a; --line-strong: #e0a9b5; --line-hover: #fdf2f4; --line-control: #e0a9b5;
-  --primary: #fcc8d0; --primary-hover: #fee8ec; --on-primary: #1e1215;
-  --accent: #fcc8d0; --accent-hover: #fee8ec;
-  box-shadow: inset 0 14px 0 #f5adba;
+:root[data-palette="jirai"][data-theme="dark"] .sanctuary-hero { --surface: #f2bac6; --raised: #fbdde3; --fill: #f7cbd4; --fill-strong: #e39dac; --mount: #fbdde3; }
+:root[data-palette="jirai"] .sanctuary-hero::before {
+  content: ""; position: absolute; inset: 0 0 auto; width: auto; height: 57px; opacity: 1; pointer-events: none;
+  border-radius: var(--r-lg) var(--r-lg) 0 0; background: url("../props/lace-black.webp") 50% 0 / 210px 57px repeat-x;
 }
 :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary) {
   background: transparent; color: var(--ink); border-color: var(--line-strong); box-shadow: none;
@@ -52,13 +54,21 @@
   :root[data-palette="jirai"] .sanctuary-hero .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 }
 
-/* ---------- Characters: one edge, black by day and rose-gray by night ---------- */
-:root[data-palette="jirai"] .bot-card { --mat: 12px; border: 2px solid var(--edge); }
-:root[data-palette="jirai"] .bot-card > .portrait { border-radius: 6px; }
+/* ---------- Characters: a lace hem under each picture ---------- */
+:root[data-palette="jirai"] .bot-card { --mat: 0px; border: 1px solid var(--edge); }
+:root[data-palette="jirai"] .bot-card[data-art] > .portrait { border-radius: 0; }
+:root[data-palette="jirai"] .bot-card-body { position: relative; padding: 36px 14px 10px; }
+:root[data-palette="jirai"] .bot-card-body::before {
+  content: ""; position: absolute; inset: -1px 0 auto; height: 28px; pointer-events: none; background: var(--trim) 50% 0 / 104px 28px repeat-x;
+}
 @media (hover: hover) { :root[data-palette="jirai"] .bot-card:hover { border-color: var(--accent); } }
 
-/* ---------- Get started has the diary's band; the message box stays plain ---------- */
-:root[data-palette="jirai"] .setup-card { border-top: 8px solid var(--primary); }
+/* ---------- Get started has the same trim; the message box stays plain ---------- */
+:root[data-palette="jirai"] .setup-card { padding-top: 46px; }
+:root[data-palette="jirai"] .setup-card::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 28px; pointer-events: none;
+  border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--trim) 50% 0 / 104px 28px repeat-x;
+}
 :root[data-palette="jirai"] .composer-box { background: var(--surface); border-color: var(--line-control); box-shadow: none; }
 :root[data-palette="jirai"] .composer-box:focus-within { border-color: var(--ink); }
 
@@ -69,7 +79,9 @@
 :root[data-palette="jirai"] .chapter-rule span { height: 3px; background: var(--primary); }
 
 @media (max-width: 600px) {
-  :root[data-palette="jirai"] .sanctuary-hero { padding: 34px 20px 20px; }
+  :root[data-palette="jirai"] .sanctuary-hero { padding: 52px 20px 20px; }
+  :root[data-palette="jirai"] .sanctuary-hero::before { height: 38px; background-size: 140px 38px; }
+  :root[data-palette="jirai"] body:not(.in-chat) main { padding-top: 40px; } /* clear of the header's lace */
 }
 /* The heading font runs wide; the site's narrow serif keeps the name whole on the smallest phones. */
 @media (max-width: 374px) {

@@ -52,6 +52,8 @@
   display: block; position: absolute; right: var(--art-x, 24px); bottom: var(--art-y, -14px); width: var(--art-w, 210px); height: var(--art-h, 210px);
   background: var(--art, var(--p1)) 50% 100% / contain no-repeat; transform: rotate(var(--art-turn, 0deg)); filter: var(--art-look, drop-shadow(0 5px 6px #0006)); pointer-events: none;
 }
+/* A prop may hang below the last story, so what follows keeps clear of it. */
+.sanctuary-hero + :is(.notice-card, .setup-ribbon, .setup-card) { margin-top: 44px; }
 /* Get started, before there is a story: a small prop pinned to the corner. */
 :root[data-world] .setup-card { position: relative; overflow: visible; margin-top: 36px; }
 :root[data-world] .setup-card .look-topper {
@@ -163,7 +165,7 @@
    ========================================================================== */
 :root[data-palette="sith"] {
   --p1: url("props/dried-rose.webp"); --p2: url("props/hand.webp"); --p3: url("props/bow.webp");
-  --mount: #e3c3cf; --art: url("props/bow.webp"); --art-w: 230px; --art-h: 236px; --art-y: -34px; --art-turn: 7deg;
+  --mount: #e3c3cf; --art: url("props/bow.webp"); --art-w: 230px; --art-h: 236px; --art-y: -20px; --art-turn: 7deg;
   --wall: url("props/wall-sith-day.webp");
   --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-pill: 0px; --r-pill-inner: 0px;
 }
@@ -243,10 +245,12 @@
    The other full looks and the Horror Story seasons: a signature prop each
    ========================================================================== */
 :root[data-palette="jirai"] {
-  --p1: url("props/bow.webp"); --p2: url("props/hamster.webp"); --p3: url("props/pastry.webp");
-  --mount: #f3c9d1; --art: url("props/bow.webp"); --art-w: 200px; --art-h: 206px; --art-y: -22px; --art-turn: 8deg;
+  --p1: url("props/bow-black.webp"); --p2: url("props/hamster.webp"); --p3: url("props/pastry.webp");
+  --mount: #fbd5dc; --art: url("props/bow-black.webp"); --art-w: 210px; --art-h: 216px; --art-x: 40px; --art-y: 22px;
+  --wall: url("props/wall-jirai-day.webp");
 }
-:root[data-palette="jirai"][data-theme="dark"] { --mount: #d798a6; }
+:root[data-palette="jirai"][data-theme="dark"] { --mount: #f2bac6; --wall: url("props/wall-jirai-night.webp"); }
+:root[data-world][data-palette="jirai"] body:not(.in-chat) { background-size: 88px auto; }
 :root[data-palette="mori"] {
   --p1: url("props/quail.webp"); --p2: url("props/dried-rose.webp"); --p3: url("props/roses.webp");
   --mount: #dad9c3; --art: url("props/quail.webp"); --art-w: 140px; --art-h: 196px; --art-x: 50px; --art-y: -14px;

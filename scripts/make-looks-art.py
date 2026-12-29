@@ -98,8 +98,38 @@ def wall(theme, mode):
     print(theme, mode, 'ink', round(strong, 3))
 
 
-shrink('collage/', PROPS)
-shrink('design/', DESIGN)
-for t in sys.argv[2:] or WALLS:
+def jirai():
+    """Jirai Kei: scalloped lace cut from Teha's lace frame, her gingham in two pinks, and the bow in true black."""
+    lace = Image.open(SRC + 'design/lace-frame.png').convert('RGBA').crop((270, 1264, 690, 1378))  # two scallops, below the beads
+    for name, ink in (('lace-black', (22, 14, 16)), ('lace-pink', (245, 173, 186))):
+        im = Image.new('RGBA', lace.size, ink)
+        im.putalpha(lace.getchannel('A'))
+        im.resize((210, 57), Image.LANCZOS).save(f'{OUT}{name}.webp', lossless=True)
+    bow = Image.open(SRC + 'design/bow.png').convert('RGBA')
+    grey = ImageOps.grayscale(bow.convert('RGB')).point(lambda v: min(255, int(v * .8)))
+    black = Image.merge('RGBA', (grey.point(lambda v: min(255, int(v * 1.08))), grey, grey, bow.getchannel('A')))
+    black.thumbnail((460, 460), Image.LANCZOS)
+    black.save(OUT + 'bow-black.webp', quality=84, method=6)
+    cloth = np.asarray(ImageOps.grayscale(Image.open(SRC + 'design/gingham.jpg')), float)
+    # The weave repeats by the square: find the step across and down, then cut two whole squares each way.
+    def step(line):
+        line = line - line.mean()
+        c = np.correlate(line, line, 'full')[len(line):]
+        return 200 + int(np.argmax(c[199:500]))
+    sx, sy = step(cloth.mean(0)), step(cloth.mean(1))
+    part = cloth[200:200 + 2 * sy, 200:200 + 2 * sx]
+    v = ((part - 45) / (225 - 45)).clip(0, 1)[..., None]
+    for name, dark, light in (('day', (247, 218, 224), (254, 243, 245)), ('night', (17, 10, 12), (44, 24, 30))):
+        tile = np.array(dark) + v * (np.array(light) - np.array(dark))
+        Image.fromarray(tile.astype('uint8')).resize((176, 176), Image.LANCZOS).save(f'{OUT}wall-jirai-{name}.webp', quality=88, method=6)
+    print('jirai squares', sx, sy)
+
+
+if 'jirai' in sys.argv[2:] or not sys.argv[2:]:
+    jirai()
+if not sys.argv[2:]:
+    shrink('collage/', PROPS)
+    shrink('design/', DESIGN)
+for t in [t for t in sys.argv[2:] or WALLS if t in WALLS]:
     for m in ('light', 'dark'):
         wall(t, m)

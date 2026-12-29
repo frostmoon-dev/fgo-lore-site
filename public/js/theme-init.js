@@ -7,7 +7,7 @@ const DEFAULT_PALETTE = "greenhouse";
 window.FULL_LOOKS = {
   greenhouse: "looks/greenhouse/look.css?v=1",
   nightpost: "looks/nightpost/look.css?v=2",
-  jirai: "looks/jirai/look.css?v=5",
+  jirai: "looks/jirai/look.css?v=6",
   mori: "looks/mori/look.css?v=5",
 };
 // Looks that dress the last story and the character cards entirely by themselves.
