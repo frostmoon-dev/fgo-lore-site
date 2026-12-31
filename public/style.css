@@ -2810,6 +2810,7 @@ details > .mem-fields { margin-top: var(--s3); }
 }
 .ad-section h3 { font-size: var(--t-md); font-weight: 600; margin: 0; }
 .ad-section .link-btn { justify-self: start; }
+@media (min-width: 601px) { .ad-section > .btn { justify-self: start; } }
 .ad-bank-list {
   display: grid;
   gap: var(--s2);

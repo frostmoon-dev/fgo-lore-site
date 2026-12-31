@@ -5,7 +5,7 @@ const DEFAULT_PALETTE = "greenhouse";
 // Full looks: themes with their own dressing. Each keeps it in one folder, and the sheet
 // loads only while the look is on. looks.js reads this list too; DESIGN.md says how to add one.
 window.FULL_LOOKS = {
-  greenhouse: "looks/greenhouse/look.css?v=1",
+  greenhouse: "looks/greenhouse/look.css?v=2",
   nightpost: "looks/nightpost/look.css?v=2",
   jirai: "looks/jirai/look.css?v=6",
   mori: "looks/mori/look.css?v=5",

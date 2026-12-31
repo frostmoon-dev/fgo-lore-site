@@ -16,7 +16,7 @@ import {
 } from "../ai.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
-  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, KEEP_RECENT,
+  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
@@ -1425,6 +1425,25 @@ export async function render(main, [botId, chatId, jumpTo]) {
 
   const memoryEvery = (s = settings) => Math.max(4, Number(s.memory?.every) || 20);
 
+  // The chat as a memory update reads it: numbered, so the update can name the message that caused a change.
+  function ledgerLines(from = 0) {
+    const causes = new Map();
+    const lines = chat.messages.slice(from).map((m, k) => {
+      const at = from + k + 1;
+      const line = transcript([m], nameOf, namesFor());
+      if (line && m.role !== "chapter" && !m.error) causes.set(at, { messageId: m.id, version: m.swipeIndex ?? 0, at_msg: at });
+      return line && { at, text: `#${at} ${line}` };
+    }).filter(Boolean);
+    return { lines, causes };
+  }
+
+  // Both repeated phrases and structural LLM habits in the latest replies, for <banned_tics>.
+  function recentTics() {
+    const replies = chat.messages.filter((m) => m.role === "assistant").slice(-8).map((m) => stripBond(currentText(m)));
+    const userTexts = chat.messages.filter((m) => m.role === "user").slice(-10).map((m) => stripBond(currentText(m)));
+    return [...new Set([...repetitionHints(replies, { userTexts }), ...detectStructuralSlop(replies)])].slice(0, 8);
+  }
+
   // Non-blocking background sync of the Dual-Stream Living State Ledger (<world_state>,
   // <character_mind>, and non-destructive Bi-Temporal <memory_ops>) every 6 assistant
   // replies (plus an initial Turn-2 bootstrap and immediate time-skip syncs).
@@ -1445,22 +1464,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const from = force
       ? Math.max(0, chat.messages.length - span)
       : Math.max(0, Math.min(sm.last_synced_message_index, Math.max(0, chat.messages.length - span)));
-    // Numbered, so the update can name the message that caused a change.
-    const causes = new Map();
-    const lines = chat.messages.slice(from).map((m, k) => {
-      const line = transcript([m], nameOf, namesFor());
-      if (line && m.role !== "chapter" && !m.error) causes.set(from + k + 1, { messageId: m.id, version: m.swipeIndex ?? 0, at_msg: from + k + 1 });
-      return line && `#${from + k + 1} ${line}`;
-    }).filter(Boolean).join("\n\n");
+    const { lines: numbered, causes } = ledgerLines(from);
+    const lines = numbered.map((l) => l.text).join("\n\n");
     if (!lines) return false;
-
-    // Feed both lexical repetition hints and structural LLM slop patterns into <banned_tics>.
-    const recentAssistant = chat.messages.filter((m) => m.role === "assistant").slice(-8).map((m) => stripBond(currentText(m)));
-    const recentUser = chat.messages.filter((m) => m.role === "user").slice(-10).map((m) => stripBond(currentText(m)));
-    const detectedTics = [...new Set([
-      ...repetitionHints(recentAssistant, { userTexts: recentUser }),
-      ...detectStructuralSlop(recentAssistant),
-    ])].slice(0, 8);
+    const detectedTics = recentTics();
     const syncAt = chat.messages.length;
     const edits = memoryEdits;
 
@@ -1505,6 +1512,115 @@ export async function render(main, [botId, chatId, jumpTo]) {
       setActivity("memory", null);
       paintHeader();
     }
+  }
+
+  // ---------- Clear and update ----------
+  // Update now reads only the newest messages, so a cleared memory would lose the start of a
+  // long story. This reads the whole chat again in parts, oldest first. The old memory stays in
+  // use until the new one is complete, so a failed request loses nothing.
+  let rebuild = null; // the AbortController of a rebuild that is running
+  const memoryState = () => structuredClone({ session_memory: chat.session_memory ?? null, memory: chat.memory ?? null, chapters: chat.chapters ?? [] });
+  async function restoreMemory(was) {
+    Object.assign(chat, structuredClone(was));
+    memoryEdits++;
+    await persist();
+    if (!gone()) { paintLog({ scroll: false }); paintHeader(); }
+  }
+  const undoClear = (was) => ({ action: "Undo", timeout: 8000, onAction: async () => { rebuild?.abort(); await restoreMemory(was); toast("Memory is back as it was.", "ok"); } });
+
+  const smartMemory = () => normalizeSessionMemory(chat.session_memory, settings).anti_drift_enabled;
+  const emptyChapters = () => ({ chapters: [], memory: { ...(chat.memory ?? { auto: true }), text: "", facts: "", folded: 0, upTo: 0 } });
+  const rebuildRequests = () => (smartMemory()
+    ? rebuildParts(ledgerLines().lines).length
+    : pendingChapters({ ...chat, ...emptyChapters() }, memoryEvery(), { all: true }).length);
+
+  async function clearMemory({ keepPinned }) {
+    const was = memoryState();
+    memoryEdits++;
+    if (smartMemory()) {
+      // Counted from here, so the next automatic update waits for new replies.
+      chat.session_memory = { ...clearSessionMemory(chat.session_memory, { keepPinned, settings }), last_synced_message_index: chat.messages.length };
+    } else Object.assign(chat, emptyChapters());
+    await persist();
+    paintLog({ scroll: false }); paintHeader();
+    toast("Memory cleared.", "ok", undoClear(was));
+  }
+
+  async function clearAndUpdate({ keepPinned }) {
+    if (ledgerBusy || memoryBusy) { toast("Memory is already updating. Try again when it is done."); return; }
+    const was = memoryState();
+    if (!smartMemory()) {
+      Object.assign(chat, emptyChapters());
+      if (await updateMemory({ all: true, quiet: true })) toast("Memory was rebuilt from the whole story.", "ok", undoClear(was));
+      else await restoreMemory(was);
+      return;
+    }
+    const { lines, causes } = ledgerLines();
+    const parts = rebuildParts(lines);
+    if (!parts.length) { toast("Send a few messages first."); return; }
+    const last = chat.messages.length, lastId = chat.messages[last - 1].id;
+    const edits = memoryEdits, stop = new AbortController();
+    const problem = () => (stop.signal.aborted ? "stopped"
+      : gone() ? "left"
+      : edits !== memoryEdits ? "edited"
+      : chat.messages[last - 1]?.id !== lastId ? "rewound" : "");
+    const why = { stopped: "Stopped. Your old memory was kept.", left: "The memory rebuild stopped because you left the chat. The old memory was kept.",
+      edited: "You changed memory while it was being rebuilt, so yours was kept.", rewound: "The chat changed while memory was being rebuilt, so the old memory was kept." };
+    rebuild = stop;
+    ledgerBusy = true;
+    paintHeader();
+    try {
+      let fresh = clearSessionMemory(chat.session_memory, { keepPinned, settings });
+      const kept = new Set(fresh.memory_bank.map((x) => x.id));
+      for (const [i, part] of parts.entries()) {
+        setActivity("memory", `Rebuilding memory… ${i + 1} of ${parts.length}`);
+        const upTo = i === parts.length - 1 ? last : part.at(-1).at;
+        fresh = await syncWorldState({
+          bot, model: utilityModel(), names: namesFor(), sessionMemory: fresh, lines: part.map((l) => l.text).join("\n\n"),
+          detectedTics: i === parts.length - 1 ? recentTics() : [], atMessageIndex: upTo, causeOf: (n) => causes.get(n) ?? null, signal: stop.signal,
+        });
+        if (problem()) break;
+      }
+      if (problem()) { toast(why[problem()]); return; }
+      if (!hasWorldState(fresh) && fresh.memory_bank.every((x) => kept.has(x.id))) throw new Error("The model sent back nothing usable.");
+      chat.session_memory = { ...fresh, last_synced_message_index: last, updatedAt: now() };
+      await persist();
+      paintLog({ scroll: false });
+      toast("Memory was rebuilt from the whole story.", "ok", undoClear(was));
+    } catch (err) {
+      const p = problem();
+      toast(p ? why[p] : `Memory was not rebuilt, so the old one was kept. ${err.message}`, p ? "info" : "error");
+    } finally {
+      rebuild = null;
+      ledgerBusy = false;
+      setActivity("memory", null);
+      paintHeader();
+    }
+  }
+
+  // Asks how much to clear. Resolves to { update, keepPinned }, or null on Cancel.
+  function askClear() {
+    const sm = normalizeSessionMemory(chat.session_memory, settings);
+    const smart = sm.anti_drift_enabled;
+    const marked = smart ? sm.memory_bank.filter((x) => x.pinned && x.superseded_at_msg == null).length + sm.changes.filter((c) => c.kept && !c.rejected).length : 0;
+    const n = rebuildRequests();
+    return new Promise((resolve) => {
+      const dlg = openDialog(`
+        <form method="dialog" class="dialog-body">
+          <h2>Clear what ${esc(bot.name)} remembers?</h2>
+          <p>This is for this chat only. Your messages stay, and so does everything you have corrected.</p>
+          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}.`
+            : "There are no messages to read yet."}</p>
+          ${marked ? `<label class="check"><input type="checkbox" id="clr-keep" checked>
+            <span>Keep what I pinned or kept<small>${marked} item${marked === 1 ? "" : "s"} you marked yourself.</small></span></label>` : ""}
+          <div class="dialog-actions">
+            <button class="btn btn-quiet push" value="clear">Only clear</button>
+            <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+            <button class="btn btn-danger" value="update" ${n ? "" : "disabled"}>Clear and update</button>
+          </div>
+        </form>`, { onClose: (v) => resolve(v === "clear" || v === "update" ? { update: v === "update", keepPinned: $("#clr-keep", dlg)?.checked ?? true } : null) });
+      $("[autofocus]", dlg)?.focus();
+    });
   }
 
   // Writes chapters for messages that have left the recent part, then folds
@@ -1766,6 +1882,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
           </div>
         </details>
 
+        <section class="ad-section">
+          <h3>Start over</h3>
+          <p class="hint">${rebuild ? "Memory is being rebuilt from the whole story. The old one is used until it is ready." : `If ${name} has the story wrong, clear this chat's memory and build it again from your messages.`}</p>
+          <button type="button" class="btn btn-sm" id="mem-clear">${rebuild ? "Stop rebuilding" : "Clear and update"}</button>
+        </section>
+
         <div class="dialog-actions">
           <button class="btn btn-quiet push" type="button" id="ad-sync-now" ${sm.anti_drift_enabled ? "" : "hidden"}>Update now</button>
           <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
@@ -1869,7 +1991,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       for (const id of ["mem-smart", "mem-smart-more", "ad-sync-now"]) $(`#${id}`, dlg).hidden = !on;
       $("#mem-legacy", dlg).hidden = on;
       const at = chat.session_memory?.updatedAt;
-      $("#mem-status", dlg).textContent = !on ? "" : at ? `Last updated ${timeAgo(at)}.` : "Not filled in yet. The first update comes after two replies.";
+      $("#mem-status", dlg).textContent = !on ? "" : at ? `Last updated ${timeAgo(at)}.` : chat.session_memory?.last_synced_message_index ? "Cleared. It fills in again as you chat." : "Not filled in yet. The first update comes after two replies.";
     }
 
     // Struck through until Save, so a slip can be taken back.
@@ -1953,6 +2075,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
     $("#ad-enabled", dlg).addEventListener("change", () => { paintStatus(); refit(); });
     paintBank();
     paintStatus();
+
+    $("#mem-clear", dlg).addEventListener("click", async () => {
+      if (rebuild) { rebuild.abort(); dlg.close("cancel"); return; }
+      if (ledgerBusy || memoryBusy) { toast("Memory is already updating. Try again when it is done."); return; }
+      if (busy) { toast("Wait for the reply to finish first."); return; }
+      const choice = await askClear();
+      if (!choice || !dlg.open) return;
+      // What was changed here counts, down to a memory pinned a second ago.
+      chat.session_memory = readMemoryFields();
+      memoryEdits++;
+      dlg.close("cancel");
+      if (choice.update) await clearAndUpdate(choice); else await clearMemory(choice);
+    });
 
     $("#ad-sync-now", dlg).addEventListener("click", async (e) => {
       const b = e.currentTarget;

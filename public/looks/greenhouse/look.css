@@ -30,7 +30,7 @@
 :root[data-palette="greenhouse"] :is(h1, h2, h3) { letter-spacing: 0; }
 :root[data-palette="greenhouse"] h1 { font-size: 2.9rem; }
 /* The heading face is all small capitals: lovely large, hard to read small. Small names use the site's font. */
-:root[data-palette="greenhouse"] :is(.msg-name, .list-item .title, .chat-topbar .title, .chat-topbar .title-text, .avatar .monogram) {
+:root[data-palette="greenhouse"] :is(.msg-name, .list-item .title, .dialog-body h3, .chat-topbar .title, .chat-topbar .title-text, .avatar .monogram) {
   font-family: var(--font); font-weight: 700;
 }
 :root[data-palette="greenhouse"] :is(.series-head, .card h2:not(.sanctuary-hero-title), h2.sub) { font-size: 1.6rem; }

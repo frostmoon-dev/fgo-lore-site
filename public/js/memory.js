@@ -313,6 +313,35 @@ export function defaultSessionMemory(settings = null) {
   };
 }
 
+// Everything the story put into smart memory, gone; the chat's own settings stay. What the
+// person marked themselves can stay too. Changes they undid always stay on record, so an
+// update never reports them again.
+export function clearSessionMemory(raw, { keepPinned = true, settings = null } = {}) {
+  const sm = normalizeSessionMemory(raw, settings);
+  return {
+    ...defaultSessionMemory(settings),
+    anti_drift_enabled: sm.anti_drift_enabled,
+    director_enabled: sm.director_enabled,
+    explicit_enabled: sm.explicit_enabled,
+    sliding_window_size: sm.sliding_window_size,
+    memory_bank: keepPinned ? sm.memory_bank.filter((x) => x.pinned && x.superseded_at_msg == null) : [],
+    changes: sm.changes.filter((c) => c.rejected || (keepPinned && c.kept)),
+  };
+}
+
+// The whole story in parts small enough for one request each, oldest first.
+// `lines` is [{ at, text }], where `at` is the message's number.
+export function rebuildParts(lines, { maxMessages = 40, maxChars = 11000 } = {}) {
+  const parts = [];
+  let size = 0;
+  for (const line of lines) {
+    const part = parts.at(-1);
+    if (!part || part.length >= maxMessages || size + line.text.length > maxChars) { parts.push([line]); size = line.text.length; }
+    else { part.push(line); size += line.text.length + 2; }
+  }
+  return parts;
+}
+
 export function parseBannedTics(raw) {
   const items = Array.isArray(raw)
     ? raw
