@@ -1174,7 +1174,9 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
   const stance = readTag("stance_toward_user");
   const agenda = readTag("private_agenda");
   const anchors = readTag("emotional_anchors");
-  const opsXml = readTag("memory_ops");
+  // Memories come last, so an answer cut off by its length limit ends inside them: every
+  // <add> that is whole still counts.
+  const opsXml = readTag("memory_ops") ?? (/<memory_ops\b[^>]*>([\s\S]*)$/i.exec(src)?.[1] ?? null);
 
   const anyXml = [era, phys, know, fric, threads, ticsTag, arc, stance, agenda, anchors, opsXml].some((v) => v !== null);
   if (anyXml) {

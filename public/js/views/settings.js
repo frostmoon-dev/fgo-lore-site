@@ -222,9 +222,8 @@ export async function render(main, [tabParam] = []) {
                 value: settings.memory.syncEvery ?? 6, hint: "Default 6. It also updates after the second reply and after a time skip.",
               })}
               <div class="field">
-                <label for="mem-utility-model">Model for memory updates <span class="count">optional</span></label>
-                <input type="text" id="mem-utility-model" value="${esc(settings.memory.utilityModel ?? "")}" placeholder="e.g. google/gemini-2.5-flash, gpt-4o-mini (leave empty to use active model)" autocomplete="off" spellcheck="false">
-                <p class="hint">A cheaper model for memory updates and the Scene Director. Empty uses your chat model.</p>
+<span class="field-label">Model for memory updates</span>
+                <p class="hint">Chosen on the <a href="#/connection">Connection</a> page. A cheap one can do memory, scene and lore while a stronger one writes the replies.</p>
               </div>
               <div id="mem-classic-wrap" ${settings.memory.antiDrift !== false ? "hidden" : ""}>
                 ${sliderHTML({
@@ -728,10 +727,6 @@ export async function render(main, [tabParam] = []) {
     saveMemPatch({ syncEvery }, true);
   }, 300);
   wireSlider(main, "mem-sync-every", saveSyncEvery);
-  const saveUtilityModel = debounce(() => {
-    saveMemPatch({ utilityModel: $("#mem-utility-model", main).value.trim() });
-  }, 500);
-  $("#mem-utility-model", main).addEventListener("input", saveUtilityModel);
   $("#mem-enabled", main).addEventListener("change", (e) => saveMemPatch({ enabled: e.target.checked }));
   const saveEvery = debounce(() => {
     const every = Math.min(60, Math.max(6, Number($("#mem-every", main).value) || 20));

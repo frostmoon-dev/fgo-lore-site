@@ -347,6 +347,16 @@ export const PROVIDERS = [
   { id: "ollama", name: "Ollama (local, direct only)", baseUrl: "http://localhost:11434/v1" },
 ];
 
+// Which model does the work behind the chat. They belong to the connection, since a model name
+// only means something to its own provider. Empty means the chat's model; the old setting
+// (Settings, Memory) still counts until the connection has its own.
+export const taskModel = (conn, settings) => String(conn?.taskModel ?? settings?.memory?.utilityModel ?? "").trim();
+export const summaryModel = (conn, settings) => String(conn?.summaryModel ?? "").trim() || taskModel(conn, settings);
+export async function pickedModel(pick) {
+  const [conn, settings] = await Promise.all([getActiveConnection(), getSettings()]);
+  return pick(conn, settings);
+}
+
 export function newConnection(partial = {}) {
   return {
     id: uid(), name: "New connection", provider: "custom", baseUrl: "", apiKey: "",
