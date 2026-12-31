@@ -123,7 +123,7 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
 // psychological interpretation (<character_mind>) and non-destructive atomic
 // memory operations (<memory_ops>: ADD / SUPERSEDE) so long chats never lose
 // pivotal earlier events or collapse character psychology.
-export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, signal }) {
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, maxAdds = 4, signal }) {
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const activeBank = activeMemories(sessionMemory).slice(-24);
@@ -154,7 +154,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     `<emotional_anchors>1 to 2 pivotal past moments as ${names.char} remembers and feels them.</emotional_anchors>\n` +
     "</character_mind>\n" +
     "<memory_ops>\n" +
-    "<!-- Emit 0 to 4 <add> tags ONLY for lasting new facts, pivotal events, promises, or character insights worth remembering 100 turns later. -->\n" +
+    `<!-- Emit 0 to ${maxAdds} <add> tags ONLY for lasting new facts, pivotal events, promises, or character insights worth remembering 100 turns later. -->\n` +
     "<!-- Emit <supersede id=\"...\" /> for any existing active memory ID that is now outdated, resolved, or contradicted. Never delete memories blindly. -->\n" +
     '<add kind="fact|event|promise|insight" importance="1-5" entities="comma,separated,names" era="short era">One crisp atomic sentence.</add>\n' +
     '<supersede id="existing_id" />\n' +
@@ -179,7 +179,8 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
 
   const raw = await ask(
     [{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 760, temperature: 0.2, signal },
+    // A full answer is about 800 tokens. A limit near that cut it off, and a second, longer request was paid for.
+    { bot, model, maxTokens: 1200 + maxAdds * 100, temperature: 0.2, signal },
   );
   return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex, causeOf });
 }

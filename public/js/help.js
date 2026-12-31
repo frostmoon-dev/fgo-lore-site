@@ -9,6 +9,8 @@ export const NEWS = [
   {
     version: "2026.12.31",
     items: [
+      ["A cheaper model for the work behind the chat", "On the Connection page the model list now loads by itself. Pick one model for chat replies, one for memory, scene and lore, and one for reading a whole story. Test connection checks them all."],
+      ["Memory updates no longer lose their ending", "Long updates were cut off just before the new memories, and sometimes sent twice. Both are fixed, and Memory now says when an update failed."],
       ["Fix a wrong memory", "When a reply gets the story wrong, press Not and the character's name, then Wrong memory. The whole chat is searched, you see the lines that prove it, and Fix it corrects the memory and the reply. You can add an exported chat, and stop sending the messages that carry the mistake."],
       ["Clear and update memory", "If a character has the story wrong, open Memory in the chat and choose Clear and update. It reads the whole story again and keeps what you pinned. The old memory stays there too, so you can bring it back any time."],
     ],

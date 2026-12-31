@@ -1,4 +1,4 @@
-import { bots, newBot, getSettings, getActiveConnection, getLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
+import { bots, newBot, getSettings, pickedModel, taskModel, summaryModel, getActiveConnection, getLorebooks, loreForBot, BOND_KINDS, BOND_POINTS, bondLevels, EXPRESSIONS, MOOD_SUGGESTIONS, moodName } from "../store.js";
 import { toCard, cardPng, importCardFile, importCardBytes } from "../card.js";
 import { saveImportedBook } from "../lorebook-io.js";
 import { estimateTokens } from "../prompt.js";
@@ -496,7 +496,7 @@ export async function render(main, [id]) {
     try {
       const lines = await extractVoiceAnchorAI({
         bot,
-        model: String(settings.memory?.utilityModel ?? "").trim(),
+        model: await pickedModel(taskModel),
         names: { char: bot.name || "Character", user: "User" },
       });
       fillVoiceAnchor(lines);
@@ -518,7 +518,7 @@ export async function render(main, [id]) {
     try {
       $("#core", main).value = await draftCharacterCore({
         bot,
-        model: String(settings.memory?.utilityModel ?? "").trim(),
+        model: await pickedModel(taskModel),
         names: { char: bot.name || "Character", user: "User" },
       });
       update();
@@ -922,7 +922,7 @@ export async function render(main, [id]) {
         try {
           const [d, sheet] = await Promise.all([
             draftCanonBot({ who, sources, focus, signal }),
-            writeCanonSheet({ bot: { ...bot, name: bot.name || who }, sources, focus, model: String(settings.memory?.utilityModel ?? "").trim(), signal }),
+            writeCanonSheet({ bot: { ...bot, name: bot.name || who }, sources, focus, model: await pickedModel(summaryModel), signal }),
           ]);
           fillDraft(d);
           $("#canon", main).value = sheet;

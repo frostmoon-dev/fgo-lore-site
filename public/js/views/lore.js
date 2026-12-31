@@ -1,4 +1,4 @@
-import { lore, newLore, newLorebook, getLorebooks, saveLorebooks, getSettings, bots, DEFAULT_BOOK_ID } from "../store.js";
+import { lore, newLore, newLorebook, getLorebooks, saveLorebooks, getSettings, pickedModel, taskModel, bots, DEFAULT_BOOK_ID } from "../store.js";
 import { estimateTokens, matchLore } from "../prompt.js";
 import { renderMarkdown } from "../markdown.js";
 import { $, $$, esc, icon, toast, openMenu, openDialog, confirmDialog, promptDialog, parseTags, autosize, download, pickFile, slug } from "../ui.js";
@@ -402,7 +402,7 @@ export async function render(main, [id]) {
         found = await writeLoreEntries({
           world, sources, focus, signal,
           existing: entries.map((e) => e.title),
-          model: String(settings.memory?.utilityModel ?? "").trim(),
+          model: await pickedModel(taskModel),
         });
       },
     });

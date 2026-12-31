@@ -3,14 +3,13 @@
 // sheet lands in the character page's box for the person to read and edit;
 // nothing is saved until they save the character.
 
-import { getSettings } from "./store.js";
+import { pickedModel, summaryModel } from "./store.js";
 import { writeCanonSheet } from "./ai.js";
 import { openSourcePicker } from "./sources.js";
 
 export { hostOf, canonQuery } from "./sources.js";
 
 export async function openCanonBuilder({ bot, onDone }) {
-  const settings = await getSettings();
   return openSourcePicker({
     title: "Build a canon sheet",
     intro: "Writes a short sheet of checked facts from the pages you pick. You read it before it is saved.",
@@ -19,7 +18,7 @@ export async function openCanonBuilder({ bot, onDone }) {
     writeLabel: "Write canon sheet", workLabel: "the canon sheet",
     onWrite: async (sources, { focus, signal }) => {
       const sheet = await writeCanonSheet({
-        bot, sources, focus, model: String(settings.memory?.utilityModel ?? "").trim(), signal,
+        bot, sources, focus, model: await pickedModel(summaryModel), signal,
       });
       onDone?.(sheet, sources.map((s) => ({ title: s.title, url: s.url })));
     },

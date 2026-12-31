@@ -1255,6 +1255,87 @@ await test("an exported chat can be read back in any of its formats", async (pag
     "That file is not a chat MoonPaper can read.", "There are no messages in that file.", "There are no messages in that file.", "F1,F2"]), JSON.stringify(r));
 });
 
+await test("replies, background jobs and whole-story reading each use their own model", async (page) => {
+  await open(page);
+  const used = [];
+  let bad = "";
+  await page.route("**/api/chat", async (route) => {
+    const raw = route.request().postData(), b = JSON.parse(raw), body = b.body ?? b;
+    const kind = raw.includes("Memory Engine for a long roleplay") ? "memory" : raw.includes("exactly one word") ? "test" : /tracks? the scene|scene tracker|Location:/i.test(raw) && !raw.includes("Hello again") ? "scene" : "reply";
+    used.push([kind, body.model, body.max_tokens]);
+    if (body.model === bad) return route.fulfill({ status: 404, contentType: "application/json", body: '{"error":{"message":"No such model"}}' });
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: kind === "memory" ? "<world_state><era_and_place>Hall</era_and_place></world_state><memory_ops><add kind=\"event\">Something lasting happened.</add></memory_ops>" : "Ready." } }] }) });
+  });
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    const conn = S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "pro" });
+    await S.saveConnections([conn]); await S.saveSettings({ connectionId: conn.id }); await S.setMeta({ tourSeen: true });
+    await S.chats.save({ id: "mm", botId: "builtin-Morgan", title: "M", model: "", createdAt: 1, updatedAt: Date.now(),
+      messages: Array.from({ length: 6 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: "Hello.", at: 1 } : { id: `m${i}`, role: "assistant", swipes: ["Hm."], swipeIndex: 0, meta: [{}], at: 1 })) });
+  });
+
+  // The list loads by itself, each job is picked from it, and the test covers each model.
+  let lists = 0;
+  await page.route("**/api/models", (route) => { lists++; return route.fulfill({ json: { data: [{ id: "flash" }, { id: "pro" }] } }); });
+  await go(page, "#/connection");
+  await page.waitForSelector("#c-task-model-pick:not([hidden])");
+  assert(lists === 1 && await page.inputValue("#c-model-pick") === "pro" && await page.isHidden("#c-model"), "the list did not load by itself, or the model in use was not chosen");
+  await page.selectOption("#c-task-model-pick", "flash");
+  await page.selectOption("#c-summary-model-pick", { label: "Type a name…" });
+  await page.fill("#c-summary-model", "reader");
+  // Another provider: the old key is not sent there, and names can still be typed.
+  await page.click("#c-new");
+  await page.waitForFunction(() => document.querySelector("#c-url")?.value === "");
+  await page.selectOption("#c-provider", "deepseek");
+  await page.waitForTimeout(300);
+  assert(lists === 1 && await page.isVisible("#c-model") && await page.isHidden("#c-model-pick"), "a provider without a key was asked for its models");
+  await page.selectOption("#c-pick", { index: 0 });
+  await page.waitForSelector("#c-task-model-pick:not([hidden])");
+  assert(await page.inputValue("#c-task-model-pick") === "flash" && await page.inputValue("#c-summary-model-pick") === "reader", "the choices were not saved with the connection");
+  bad = "flash";
+  await page.click("#c-test");
+  await page.waitForFunction(() => document.querySelectorAll("#c-result .note").length === 3);
+  const result = await page.locator("#c-result").innerText();
+  assert(/Memory, scene and lore: Test failed/.test(result) && /Chat replies: It works/.test(result), result);
+  assert(used.map((u) => u[1]).sort().join() === "flash,pro,reader", JSON.stringify(used));
+  bad = "";
+
+  await go(page, "#/chat/builtin-Morgan/mm");
+  await page.waitForSelector("#memory");
+  used.length = 0;
+  await page.fill("#input", "Hello again");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".msg").length >= 8);
+  await page.waitForTimeout(500);
+  assert(used.some((u) => u[0] === "reply" && u[1] === "pro") && !used.some((u) => u[0] === "reply" && u[1] !== "pro"), JSON.stringify(used));
+  used.length = 0;
+  await page.evaluate(() => document.querySelector("#memory").click());
+  await page.click("#ad-sync-now");
+  await page.waitForFunction(() => /Memory updated/.test(document.querySelector("#toasts").textContent));
+  assert(used.length === 1 && used[0][1] === "flash" && used[0][2] >= 1500, JSON.stringify(used));
+  used.length = 0;
+  await page.click("#mem-clear");
+  assert(/tokens with reader/.test(await page.locator("dialog[open]").last().innerText()), "the dialog did not name the model");
+  await page.click('dialog[open] button[value="update"]');
+  await page.waitForFunction(() => /rebuilt from the whole story/.test(document.querySelector("#toasts").textContent));
+  assert(used.every((u) => u[1] === "reader"), JSON.stringify(used));
+
+  // The old setting still counts until the connection has its own.
+  const old = await page.evaluate(async () => { const S = await import("/js/store.js"); const s = { memory: { utilityModel: "older" } };
+    return [S.taskModel({}, s), S.taskModel({ taskModel: "" }, s), S.summaryModel({ taskModel: "flash" }, s), S.summaryModel({}, s)].join(); });
+  assert(old === "older,,flash,older", old);
+});
+
+await test("a memory answer that was cut off keeps every memory that is whole", async (page) => {
+  await open(page);
+  const n = await page.evaluate(async () => {
+    const M = await import("/js/memory.js");
+    const r = M.parseStateLedgerResponse('<world_state><era_and_place>The hall</era_and_place></world_state><memory_ops><add kind="event">They crossed the sea.</add><add kind="promise">She swore an oath.</add><add kind="fact">He has a sc', M.defaultSessionMemory(), { atMessageIndex: 9 });
+    return [r.world_state.era_and_place, ...r.memory_bank.map((x) => x.text)].join("|");
+  });
+  assert(n === "The hall|They crossed the sea.|She swore an oath.", n);
+});
+
 await browser.close();
 server.close();
 

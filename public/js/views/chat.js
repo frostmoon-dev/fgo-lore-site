@@ -1,7 +1,7 @@
 import {
   bots, chats, lore, personas, getSettings, saveSettings, getActiveConnection, getActivePreset,
   getLorebooks, saveLorebooks, newLorebook, newLore, loreForBot, bondTier, bondLevels, BOND_KINDS, moodsOf, uid, now,
-  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints, saveToClipboard,
+  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints, saveToClipboard, taskModel, summaryModel,
 } from "../store.js";
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
@@ -1415,7 +1415,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
     return transcript(chat.messages.slice(from, to), nameOf, namesFor());
   }
 
-  const utilityModel = (s = settings) => String(s?.memory?.utilityModel ?? "").trim() || chat.model || "";
+  // Two models work behind the chat (Connection page): one for the small, frequent jobs, and
+  // one for reading a lot at once, where a miss is lasting.
+  const utilityModel = (s = settings) => taskModel(activeConn, s) || chat.model || "";
+  const readerModel = (s = settings) => summaryModel(activeConn, s) || chat.model || "";
+  let memoryError = ""; // why the last automatic update failed, shown in Memory
   const ledgerSyncEvery = (s = settings) => Math.max(2, Math.min(20, Math.floor(Number(s?.memory?.syncEvery) || DEFAULT_LEDGER_SYNC_EVERY)));
 
   // What buildPrompt needs from Anti-Drift v2 session_memory + legacy layered recall.
@@ -1506,6 +1510,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         updatedAt: now(),
       };
       await persist();
+      memoryError = "";
       if (!quiet) toast("Memory updated.", "ok");
       const seen = new Set(sm.changes.map((c) => c.id));
       const fresh = heldChanges().find((c) => !seen.has(c.id));
@@ -1518,6 +1523,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     } catch (err) {
       if (!quiet) toast(`Memory was not updated. ${err.message}`, "error");
       else console.warn("Memory update failed:", err.message);
+      memoryError = err.message;
       return false;
     } finally {
       ledgerBusy = false;
@@ -1594,8 +1600,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
         setActivity("memory", `Rebuilding memory… ${i + 1} of ${parts.length}`);
         const upTo = i === parts.length - 1 ? last : part.at(-1).at;
         fresh = await syncWorldState({
-          bot, model: utilityModel(), names: namesFor(), sessionMemory: fresh, lines: part.map((l) => l.text).join("\n\n"),
-          detectedTics: i === parts.length - 1 ? recentTics() : [], atMessageIndex: upTo, causeOf: (n) => causes.get(n) ?? null, signal: stop.signal,
+          bot, model: readerModel(), names: namesFor(), sessionMemory: fresh, lines: part.map((l) => l.text).join("\n\n"),
+          detectedTics: i === parts.length - 1 ? recentTics() : [], atMessageIndex: upTo, causeOf: (n) => causes.get(n) ?? null, maxAdds: 8, signal: stop.signal,
         });
         if (problem()) break;
       }
@@ -1641,12 +1647,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const smart = sm.anti_drift_enabled;
     const marked = smart ? sm.memory_bank.filter((x) => x.pinned && x.superseded_at_msg == null).length + sm.changes.filter((c) => c.kept && !c.rejected).length : 0;
     const n = rebuildRequests();
+    // What is read, plus the instructions and the answer of each request, to the nearest thousand.
+    const tokens = Math.max(1000, Math.round((ledgerLines().lines.reduce((sum, l) => sum + l.text.length, 0) / 4 + n * 2600) / 1000) * 1000);
     return new Promise((resolve) => {
       const dlg = openDialog(`
         <form method="dialog" class="dialog-body">
           <h2>Clear what ${esc(bot.name)} remembers?</h2>
           <p>This is for this chat only. Your messages stay, and so does everything you have corrected.</p>
-          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}. The old memory is kept, so you can bring it back.`
+          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"} and ${tokens.toLocaleString()} tokens${readerModel() ? ` with ${esc(readerModel())}` : ""}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}. The old memory is kept, so you can bring it back.`
             : "There are no messages to read yet."}</p>
           ${marked ? `<label class="check"><input type="checkbox" id="clr-keep" checked>
             <span>Keep what I pinned or kept<small>${marked} item${marked === 1 ? "" : "s"} you marked yourself.</small></span></label>` : ""}
@@ -1677,7 +1685,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     try {
       for (const r of ranges) {
         const { chapter, facts } = parseChapter(await writeChapter({
-          bot, model: utilityModel(), names: namesFor(), facts: chat.memory?.facts ?? "", lines: memoryLines(r.from, r.to),
+          bot, model: all ? readerModel() : utilityModel(), names: namesFor(), facts: chat.memory?.facts ?? "", lines: memoryLines(r.from, r.to),
         }));
         if (!chapter) throw new Error("The model sent back an empty chapter.");
         const nextFacts = facts || chat.memory?.facts || "";
@@ -1688,7 +1696,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const fold = chaptersToFold(chat);
       if (fold.length) {
         const text = await summarize({
-          bot, model: utilityModel(), names: namesFor(), previous: chat.memory?.text ?? "",
+          bot, model: readerModel(), names: namesFor(), previous: chat.memory?.text ?? "",
           lines: fold.map((c) => `Messages ${c.from + 1}–${c.to}:\n${c.text}`).join("\n\n"),
         });
         if (!text) throw new Error("The model sent back an empty summary.");
@@ -2029,7 +2037,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       for (const id of ["mem-smart", "mem-smart-more", "ad-sync-now"]) $(`#${id}`, dlg).hidden = !on;
       $("#mem-legacy", dlg).hidden = on;
       const at = chat.session_memory?.updatedAt;
-      $("#mem-status", dlg).textContent = !on ? "" : at ? `Last updated ${timeAgo(at)}.` : chat.session_memory?.last_synced_message_index ? "Cleared. It fills in again as you chat." : "Not filled in yet. The first update comes after two replies.";
+      $("#mem-status", dlg).textContent = !on ? "" : memoryError ? `The last update failed, so this may be behind. ${memoryError}` : at ? `Last updated ${timeAgo(at)}.` : chat.session_memory?.last_synced_message_index ? "Cleared. It fills in again as you chat." : "Not filled in yet. The first update comes after two replies.";
     }
 
     // Struck through until Save, so a slip can be taken back.
@@ -2201,7 +2209,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         settings, persona: persona(), history: chat.messages.slice(0, i), mode: "helper",
       });
       const result = await checkCharacter({
-        bot: speaker, model: chat.model, names: namesFor(speaker),
+        bot: speaker, model: utilityModel(), names: namesFor(speaker),
         reply: applyMacros(stripBond(currentText(m)), namesFor(speaker)),
         context: transcript(chat.messages.slice(Math.max(0, i - 4), i), nameOf, namesFor(speaker)),
         worldStateXml: slice.worldStateXml,
@@ -2747,7 +2755,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         ? slice.recentMessages.slice(chat.scene?.text ? -4 : -slice.slidingSize)
         : chat.messages.slice(chat.scene?.text ? -2 : -12);
       const text = await updateScene({
-        bot, model: chat.model, names: namesFor(), previous: chat.scene?.text ?? "",
+        bot, model: utilityModel(), names: namesFor(), previous: chat.scene?.text ?? "",
         worldStateXml: slice.worldStateXml, extra: bot.trackerLines ?? [],
         lines: transcript(sceneMsgs, nameOf, namesFor()),
       });
@@ -2980,7 +2988,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         } else evidence = gatherEvidence([file, story], { claim: text, reply: rejected });
         const memories = smart ? activeMemories(normalizeSessionMemory(chat.session_memory, settings)) : [];
         const answer = evidence.length ? parseMemoryCheck(await checkMemory({
-          bot: who, model: utilityModel(), names: namesFor(who), claim: text, reply: rejected, memories,
+          bot: who, model: readerModel(), names: namesFor(who), claim: text, reply: rejected, memories,
           evidence: evidence.map((l) => lineText(l)).join("\n\n"), signal: stop.signal,
         }), { evidence, memoryIds: memories.map((x) => x.id) }) : { found: false, facts: [], wrongIds: [], note: "" };
         if (stop.signal.aborted || !dlg.open) return;
@@ -3189,7 +3197,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     body.innerHTML = '<span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span>';
     try {
       const text = await recap({
-        bot, model: chat.model, names: namesFor(), memory: [chat.memory?.text, ...memoryContext(chat).chapters].filter(Boolean).join("\n\n"),
+        bot, model: utilityModel(), names: namesFor(), memory: [chat.memory?.text, ...memoryContext(chat).chapters].filter(Boolean).join("\n\n"),
         lines: transcript(chat.messages.slice(-16), nameOf, namesFor()),
       });
       if (!text) throw new Error("The model sent back an empty recap.");
@@ -3339,7 +3347,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const [entries, allBooks] = await Promise.all([loreForBot(bot), getLorebooks()]);
       books = allBooks;
       found = await suggestLore({
-        bot, model: chat.model, names: namesFor(), existing: entries.map((e) => e.title),
+        bot, model: utilityModel(), names: namesFor(), existing: entries.map((e) => e.title),
         lines: transcript(chat.messages.slice(-30), nameOf, namesFor()), signal: aborter.signal,
       });
     } catch (err) {
@@ -3564,7 +3572,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     btn.classList.add("is-loading");
     input.readOnly = true;
     try {
-      const out = await translate({ text, to: chatLanguage(), bot, model: chat.model });
+      const out = await translate({ text, to: chatLanguage(), bot, model: utilityModel() });
       if (!out) throw new Error("The model sent back an empty translation.");
       draftSource = text;
       input.value = out;
@@ -4182,7 +4190,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     setActivity(`tr-${m.id}`, "Translating…");
     paintLog({ scroll: false });
     try {
-      const text = await translate({ text: stripBond(currentText(m)), to: lang, bot: speaker, model: chat.model });
+      const text = await translate({ text: stripBond(currentText(m)), to: lang, bot: speaker, model: utilityModel() });
       if (!text) throw new Error("The model sent back an empty translation.");
       const tr = { lang, text };
       if (m.role === "assistant") m.meta[m.swipeIndex ?? 0] = { ...m.meta[m.swipeIndex ?? 0], translation: tr };
@@ -4613,7 +4621,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       try {
         const slice = buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" });
         const name = await nameChat({
-          bot, model: chat.model, names: namesFor(), worldStateXml: slice.worldStateXml,
+          bot, model: utilityModel(), names: namesFor(), worldStateXml: slice.worldStateXml,
           lines: transcript(slice.antiDrift ? slice.recentMessages : chat.messages.slice(-40), nameOf, namesFor()),
         });
         if (!name) throw new Error("No name came back.");

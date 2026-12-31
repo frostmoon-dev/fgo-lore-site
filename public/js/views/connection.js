@@ -1,6 +1,6 @@
-import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS } from "../store.js";
+import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS, taskModel } from "../store.js";
 import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf, PLACEMENTS } from "../api.js";
-import { $, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
+import { $, $$, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
 
 // Step-by-step key tutorials, one per provider, picked from a dropdown.
 const GUIDES = [
@@ -157,14 +157,29 @@ export async function render(main) {
         </div>
 
         <div class="field">
-          <label for="c-model">Model</label>
+          <label for="c-model-pick" id="c-model-label">Model for chat replies</label>
           <div class="input-group">
-            <input type="text" id="c-model" class="mono" value="${esc(conn.model)}" list="c-models" placeholder="${conn.mode === "server" ? esc(server.defaultModel || "server default") : "e.g. gpt-4o-mini, deepseek-flash"}" spellcheck="false">
+            <select id="c-model-pick" data-picks="c-model" hidden></select>
+            <input type="text" id="c-model" class="mono" value="${esc(conn.model)}" list="c-models" aria-labelledby="c-model-label" placeholder="${conn.mode === "server" ? esc(server.defaultModel || "server default") : "e.g. gpt-4o-mini, deepseek-flash"}" spellcheck="false">
             <button class="btn" type="button" id="c-fetch">Load list</button>
           </div>
           <datalist id="c-models"></datalist>
-          <p class="hint" id="c-models-hint" aria-live="polite">Type a model name, or load the list your provider offers.</p>
+          <p class="hint" id="c-models-hint" aria-live="polite">The list loads from your provider once the key is in.</p>
         </div>
+
+        <fieldset class="field">
+          <legend class="field-label">Models for the work behind the chat</legend>
+          <div class="form-row">
+            <div class="field"><label for="c-task-model-pick" id="c-task-label">Memory, scene and lore</label>
+              <select id="c-task-model-pick" data-picks="c-task-model" aria-describedby="c-task-hint" hidden></select>
+              <input type="text" id="c-task-model" class="mono" value="${esc(taskModel(conn, settings))}" list="c-models" aria-labelledby="c-task-label" placeholder="Same as chat replies" spellcheck="false" autocomplete="off" aria-describedby="c-task-hint">
+              <p class="hint" id="c-task-hint">Also recaps and translation. Runs often, so a cheap, fast model is best.</p></div>
+            <div class="field"><label for="c-summary-model-pick" id="c-summary-label">Reading a whole story</label>
+              <select id="c-summary-model-pick" data-picks="c-summary-model" aria-describedby="c-summary-hint" hidden></select>
+              <input type="text" id="c-summary-model" class="mono" value="${esc(conn.summaryModel ?? "")}" list="c-models" aria-labelledby="c-summary-label" placeholder="Same as memory" spellcheck="false" autocomplete="off" aria-describedby="c-summary-hint">
+              <p class="hint" id="c-summary-hint">Clear and update, summaries, canon sheets and Wrong memory. Runs rarely, so a stronger model is worth it.</p></div>
+          </div>
+        </fieldset>
 
         <details class="more">
           <summary>Routing, thinking &amp; caching <span class="count" id="c-route-sum">${modeLabel}</span></summary>
@@ -276,6 +291,8 @@ export async function render(main) {
       conn.baseUrl = $("#c-url", root).value.trim();
       conn.apiKey = $("#c-key", root).value.trim();
       conn.model = $("#c-model", root).value.trim();
+      conn.taskModel = $("#c-task-model", root).value.trim();
+      conn.summaryModel = $("#c-summary-model", root).value.trim();
       conn.headers = $("#c-headers", root).value;
       conn.accessCode = $("#c-code", root).value;
       conn.extraBody = $("#c-extra", root).value;
@@ -314,6 +331,11 @@ export async function render(main) {
       if (p.id === "ollama") $('input[value="direct"]', root).checked = true;
       if (conn.name === "New connection" || PROVIDERS.some((x) => x.name === conn.name)) $("#c-name", root).value = p.id === "custom" ? conn.name : p.name;
       form.dispatchEvent(new Event("input"));
+      // Another provider has other models, and the key in the box is still the old one's: do not send it there.
+      asked++;
+      models = [];
+      paintPickers();
+      $("#c-models-hint", root).textContent = "Add this provider's API key and the model list loads by itself.";
     });
     $("#c-show", root).addEventListener("click", (e) => {
       const input = $("#c-key", root);
@@ -324,21 +346,69 @@ export async function render(main) {
       e.currentTarget.title = show ? "Hide key" : "Show key";
       e.currentTarget.innerHTML = icon(show ? "eyeOff" : "eye");
     });
-    $("#c-fetch", root).addEventListener("click", async (e) => {
+    // The provider's own list, as dropdowns. The text boxes beside them hold the value, and show
+    // when there is no list or the person wants to type a name.
+    const OTHER = "type-a-name";
+    function paintPickers() {
+      for (const pick of $$("[data-picks]", root)) {
+        const box = $(`#${pick.dataset.picks}`, root);
+        const typing = !models.length || pick.dataset.typing === "1";
+        pick.hidden = !models.length;
+        box.hidden = !typing;
+        if (!models.length) continue;
+        const none = pick.id !== "c-model-pick" ? box.placeholder : conn.mode === "server" ? "Site default" : "Choose a model";
+        const makers = new Map();
+        for (const m of models) {
+          const maker = m.includes("/") ? m.split("/")[0] : "";
+          makers.set(maker, [...(makers.get(maker) ?? []), m]);
+        }
+        const options = (list) => list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+        const cur = box.value.trim();
+        pick.innerHTML = `<option value="">${esc(none)}</option>` +
+          (cur && !models.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (not in the list)</option>` : "") +
+          (makers.size > 1 ? [...makers].map(([maker, list]) => `<optgroup label="${esc(maker || "Other")}">${options(list)}</optgroup>`).join("") : options(models)) +
+          `<option value="${OTHER}">Type a name…</option>`;
+        pick.value = typing ? OTHER : cur;
+      }
+    }
+    for (const pick of $$("[data-picks]", root)) {
+      // Runs before the form's own listener, which then reads the box and saves.
+      pick.addEventListener("input", () => {
+        const box = $(`#${pick.dataset.picks}`, root);
+        const typing = pick.value === OTHER;
+        pick.dataset.typing = typing ? "1" : "";
+        box.hidden = !typing;
+        if (typing) box.focus(); else box.value = pick.value;
+      });
+    }
+    let asked = 0; // only the latest answer counts
+    async function loadModels({ quiet = false } = {}) {
       read();
-      const btn = e.currentTarget;
+      const btn = $("#c-fetch", root), hint = $("#c-models-hint", root);
+      if (conn.mode !== "server" && (!conn.baseUrl || (quiet && !conn.apiKey))) {
+        hint.textContent = "Add the address and your API key, and the model list loads by itself.";
+        return;
+      }
+      const mine = ++asked;
+      const stale = () => mine !== asked || !btn.isConnected;
       btn.disabled = true; btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
-      $("#c-models-hint", root).textContent = "Loading models…";
-      try {
-        models = await listModels(conn);
-        $("#c-models", root).innerHTML = models.map((m) => `<option value="${esc(m)}">`).join("");
-        $("#c-models-hint", root).textContent = models.length
-          ? `${models.length} models found. Start typing in the box to pick one.` : "The provider returned no models. Type the name yourself.";
-        if (models.length) $("#c-model", root).focus();
-      } catch (err) {
-        $("#c-models-hint", root).textContent = `Could not load models: ${err.message}`;
-      } finally { btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
-    });
+      hint.textContent = "Loading models…";
+      let got = [];
+      let note = "The provider returned no models. Type the name yourself.";
+      try { got = await listModels(conn); } catch (err) { note = `Could not load the list, so type the name yourself. ${err.message}`; }
+      btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy");
+      if (stale()) return;
+      models = got;
+      $("#c-models", root).innerHTML = models.map((m) => `<option value="${esc(m)}">`).join("");
+      hint.textContent = models.length ? `${models.length} model${models.length === 1 ? "" : "s"} from your provider.` : note;
+      btn.textContent = models.length ? "Refresh" : "Load list";
+      paintPickers();
+    }
+    $("#c-fetch", root).addEventListener("click", () => loadModels());
+    // On leaving the box, not while typing: a half-typed address must not be sent the key.
+    for (const id of ["c-url", "c-key", "c-code"]) $(`#${id}`, root).addEventListener("change", () => loadModels({ quiet: true }));
+    models = [];
+    loadModels({ quiet: true });
     $("#c-test", root).addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       read();
@@ -347,19 +417,25 @@ export async function render(main) {
       const out = $("#c-result", root);
       btn.disabled = true; btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true");
       out.innerHTML = `<p class="hint">Sending a short test message…</p>`;
-      const t0 = performance.now();
-      try {
-        const res = await chatCompletion(conn, {
-          messages: [{ role: "user", content: "Reply with exactly one word: ready" }],
-          max_tokens: 20, stream: false,
-        }, { retries: 0, purpose: "task" });
-        const ms = Math.round(performance.now() - t0);
-        out.innerHTML = `<div class="note">${icon("check")}<span><strong>It works.</strong> Replied in ${ms} ms: “${esc(res.content.trim().slice(0, 80) || "(empty)")}”</span></div>`;
-        window.dispatchEvent(new CustomEvent("api-status", { detail: true }));
-      } catch (err) {
-        out.innerHTML = `<div class="note bad" role="alert">${icon("info")}<span><strong>Test failed.</strong> ${esc(err.message)}</span></div>`;
-        window.dispatchEvent(new CustomEvent("api-status", { detail: false }));
-      } finally { btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy"); }
+      // Every model that is set gets the message: a misspelled background model would
+      // otherwise only show as memory that quietly stops updating.
+      const jobs = [["Chat replies", conn.model || undefined], ["Memory, scene and lore", conn.taskModel], ["Reading a whole story", conn.summaryModel]]
+        .filter(([, model], i, all) => i === 0 || (model && all.findIndex((x) => x[1] === model) === i));
+      const note = (ok, text) => `<div class="note${ok ? "" : " bad"}"${ok ? "" : ' role="alert"'}>${icon(ok ? "check" : "info")}<span>${text}</span></div>`;
+      const results = await Promise.all(jobs.map(async ([job, model], i) => {
+        const what = jobs.length > 1 ? `${job}: ` : "";
+        const t0 = performance.now();
+        try {
+          const res = await chatCompletion(conn, {
+            messages: [{ role: "user", content: "Reply with exactly one word: ready" }], model,
+            max_tokens: 20, stream: false,
+          }, { retries: 0, purpose: "task" });
+          return { ok: true, html: note(true, `<strong>${what}It works.</strong> Replied in ${Math.round(performance.now() - t0)} ms: “${esc(res.content.trim().slice(0, 80) || "(empty)")}”`) };
+        } catch (err) { return { ok: false, html: note(false, `<strong>${what}Test failed.</strong> ${esc(err.message)}`) }; }
+      }));
+      out.innerHTML = results.map((x) => x.html).join("");
+      window.dispatchEvent(new CustomEvent("api-status", { detail: results[0].ok }));
+      btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy");
     });
 
     $("#c-pick", root).addEventListener("change", async (e) => {
