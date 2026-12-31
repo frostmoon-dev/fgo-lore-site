@@ -1106,9 +1106,29 @@ await test("Clear and update rebuilds memory from the whole chat, keeps pins, an
   assert(sm.world_state.era_and_place === "Part 3" && texts(sm) === "Event number 1 took place.|Event number 2 took place.|Event number 3 took place.|They swore an oath.", texts(sm));
   assert(sm.sliding_window_size === 30 && sm.last_synced_message_index === 90, "the chat's own settings changed");
 
-  // Undo puts everything back.
-  await page.locator(".toast .link-btn", { hasText: "Undo" }).last().click();
+  // The old memory waits in the panel, comes back whole, and the two can be swapped again.
+  const kept = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("clr")).memoryKept ?? []);
+  assert((await kept()).length === 1, "the replaced memory was not kept");
+  await page.evaluate(() => document.querySelector("#memory").click());
+  await page.click('[data-kept-act="back"]');
   await page.waitForTimeout(400);
+  assert(texts(await saved()).includes("baker") && (await saved()).world_state.era_and_place === "The wrong place", "the old memory did not come back");
+  assert((await kept()).length === 1 && texts((await kept())[0].session_memory).includes("Event number 3"), "the rebuilt memory was lost on the way back");
+  await page.click('[data-kept-act="back"]');
+  await page.waitForTimeout(400);
+  assert((await saved()).world_state.era_and_place === "Part 3", "the rebuilt memory did not come back");
+  await page.click('[data-kept-act="del"]');
+  await page.waitForTimeout(200);
+  assert(!(await kept()).length && await page.locator("[data-kept]").count() === 0, "Delete left the old memory");
+  await page.keyboard.press("Escape");
+
+  // Undo puts everything back.
+  await page.reload(); await seed(); await page.reload(); await page.waitForSelector("#memory");
+  asks.length = 0;
+  await start("update");
+  await page.locator(".toast", { hasText: "rebuilt" }).locator(".link-btn").click();
+  await page.waitForTimeout(400);
+  assert(!(await kept()).length, "Undo left a copy behind");
   assert(texts(await saved()).includes("baker"), "Undo did not bring the old memory back");
 
   // Stop half way keeps the old memory; Only clear asks the model nothing.
@@ -1127,6 +1147,15 @@ await test("Clear and update rebuilds memory from the whole chat, keeps pins, an
   await page.waitForTimeout(400);
   sm = await saved();
   assert(!sm.memory_bank.length && !sm.world_state.era_and_place && !asks.length, `Only clear left ${texts(sm)}`);
+
+  // A rewind cuts the kept memory too: what was learned later goes, what came before stays.
+  const cut = await page.evaluate(async () => {
+    const { trimKept, keepMemory } = await import("/js/memory.js");
+    const item = (id, at) => ({ id, kind: "event", text: `Learned at message ${at}.`, importance: 3, created_at_msg: at });
+    const memoryKept = keepMemory([], { session_memory: { last_synced_message_index: 80, memory_bank: [item("a", 10), item("b", 70)] } }, { id: "k", at: 1, upTo: 80 });
+    return trimKept({ messages: [], memoryKept }, 40).map((k) => [k.upTo, k.session_memory.memory_bank.map((x) => x.id).join()]);
+  });
+  assert(JSON.stringify(cut) === '[[40,"a"]]', JSON.stringify(cut));
 });
 
 await browser.close();

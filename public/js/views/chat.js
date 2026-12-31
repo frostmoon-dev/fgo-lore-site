@@ -16,7 +16,7 @@ import {
 } from "../ai.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
-  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, KEEP_RECENT,
+  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
@@ -1519,13 +1519,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // long story. This reads the whole chat again in parts, oldest first. The old memory stays in
   // use until the new one is complete, so a failed request loses nothing.
   let rebuild = null; // the AbortController of a rebuild that is running
-  const memoryState = () => structuredClone({ session_memory: chat.session_memory ?? null, memory: chat.memory ?? null, chapters: chat.chapters ?? [] });
+  const memoryState = () => structuredClone({ session_memory: chat.session_memory ?? null, memory: chat.memory ?? null, chapters: chat.chapters ?? [], memoryKept: chat.memoryKept ?? [] });
+  const keepOld = (was) => { chat.memoryKept = keepMemory(chat.memoryKept, was, { id: uid(), at: now(), upTo: chat.messages.length }); };
   async function restoreMemory(was) {
     Object.assign(chat, structuredClone(was));
     memoryEdits++;
     await persist();
     if (!gone()) { paintLog({ scroll: false }); paintHeader(); }
   }
+  const REBUILT = "Memory was rebuilt from the whole story. The old one is kept in Memory, under Start over.";
   const undoClear = (was) => ({ action: "Undo", timeout: 8000, onAction: async () => { rebuild?.abort(); await restoreMemory(was); toast("Memory is back as it was.", "ok"); } });
 
   const smartMemory = () => normalizeSessionMemory(chat.session_memory, settings).anti_drift_enabled;
@@ -1541,9 +1543,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       // Counted from here, so the next automatic update waits for new replies.
       chat.session_memory = { ...clearSessionMemory(chat.session_memory, { keepPinned, settings }), last_synced_message_index: chat.messages.length };
     } else Object.assign(chat, emptyChapters());
+    keepOld(was);
     await persist();
     paintLog({ scroll: false }); paintHeader();
-    toast("Memory cleared.", "ok", undoClear(was));
+    toast("Memory cleared. The old one is kept in Memory, under Start over.", "ok", undoClear(was));
   }
 
   async function clearAndUpdate({ keepPinned }) {
@@ -1551,8 +1554,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const was = memoryState();
     if (!smartMemory()) {
       Object.assign(chat, emptyChapters());
-      if (await updateMemory({ all: true, quiet: true })) toast("Memory was rebuilt from the whole story.", "ok", undoClear(was));
-      else await restoreMemory(was);
+      if (await updateMemory({ all: true, quiet: true })) {
+        keepOld(was);
+        await persist();
+        toast(REBUILT, "ok", undoClear(was));
+      } else await restoreMemory(was);
       return;
     }
     const { lines, causes } = ledgerLines();
@@ -1584,9 +1590,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (problem()) { toast(why[problem()]); return; }
       if (!hasWorldState(fresh) && fresh.memory_bank.every((x) => kept.has(x.id))) throw new Error("The model sent back nothing usable.");
       chat.session_memory = { ...fresh, last_synced_message_index: last, updatedAt: now() };
+      keepOld(was);
       await persist();
       paintLog({ scroll: false });
-      toast("Memory was rebuilt from the whole story.", "ok", undoClear(was));
+      toast(REBUILT, "ok", undoClear(was));
     } catch (err) {
       const p = problem();
       toast(p ? why[p] : `Memory was not rebuilt, so the old one was kept. ${err.message}`, p ? "info" : "error");
@@ -1596,6 +1603,24 @@ export async function render(main, [botId, chatId, jumpTo]) {
       setActivity("memory", null);
       paintHeader();
     }
+  }
+
+  // Puts a kept memory back in use. The one in use now takes its place in the list, so
+  // the two can be compared as often as needed. The chat's own settings stay as they are.
+  async function bringBack(id) {
+    const old = (chat.memoryKept ?? []).find((k) => k.id === id);
+    if (!old) return;
+    const was = memoryState(), cur = normalizeSessionMemory(chat.session_memory, settings);
+    const sm = normalizeSessionMemory(old.session_memory, settings);
+    chat.session_memory = { ...sm, director_enabled: cur.director_enabled, explicit_enabled: cur.explicit_enabled, sliding_window_size: cur.sliding_window_size };
+    chat.memory = structuredClone(old.memory);
+    chat.chapters = structuredClone(old.chapters);
+    chat.memoryKept = chat.memoryKept.filter((k) => k.id !== id);
+    keepOld(was);
+    memoryEdits++;
+    await persist();
+    paintLog({ scroll: false }); paintHeader();
+    toast("The old memory is back. The one it replaced is kept.", "ok");
   }
 
   // Asks how much to clear. Resolves to { update, keepPinned }, or null on Cancel.
@@ -1609,7 +1634,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <form method="dialog" class="dialog-body">
           <h2>Clear what ${esc(bot.name)} remembers?</h2>
           <p>This is for this chat only. Your messages stay, and so does everything you have corrected.</p>
-          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}.`
+          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}. The old memory is kept, so you can bring it back.`
             : "There are no messages to read yet."}</p>
           ${marked ? `<label class="check"><input type="checkbox" id="clr-keep" checked>
             <span>Keep what I pinned or kept<small>${marked} item${marked === 1 ? "" : "s"} you marked yourself.</small></span></label>` : ""}
@@ -1886,6 +1911,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           <h3>Start over</h3>
           <p class="hint">${rebuild ? "Memory is being rebuilt from the whole story. The old one is used until it is ready." : `If ${name} has the story wrong, clear this chat's memory and build it again from your messages.`}</p>
           <button type="button" class="btn btn-sm" id="mem-clear">${rebuild ? "Stop rebuilding" : "Clear and update"}</button>
+          <div id="mem-kept"></div>
         </section>
 
         <div class="dialog-actions">
@@ -2075,6 +2101,41 @@ export async function render(main, [botId, chatId, jumpTo]) {
     $("#ad-enabled", dlg).addEventListener("change", () => { paintStatus(); refit(); });
     paintBank();
     paintStatus();
+
+    function paintKept() {
+      const kept = rebuild ? [] : chat.memoryKept ?? [];
+      $("#mem-kept", dlg).innerHTML = kept.length ? `<span class="field-label">Old memories you can bring back</span>
+        <div class="ad-bank-list">${kept.map((k) => {
+          const n = (k.session_memory?.memory_bank ?? []).filter((x) => x.superseded_at_msg == null).length || (k.chapters ?? []).length;
+          const what = k.session_memory?.anti_drift_enabled === false ? "chapter" : n === 1 ? "memory" : "memories";
+          const place = k.session_memory?.world_state?.era_and_place;
+          return `<div class="ad-mem-row" data-kept="${esc(k.id)}">
+            <p class="ad-mem-text">Replaced ${esc(timeAgo(k.at))}, at message ${k.upTo}. ${n} ${what}${what === "chapter" && n !== 1 ? "s" : ""}.${place ? ` ${esc(shortText(place, 90))}` : ""}</p>
+            <div class="ad-mem-acts"><button type="button" class="btn btn-sm btn-quiet" data-kept-act="back">Bring back</button>
+              <button type="button" class="btn btn-sm btn-quiet" data-kept-act="del">Delete</button></div></div>`;
+        }).join("")}</div>` : "";
+    }
+    paintKept();
+    $("#mem-kept", dlg).addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-kept-act]");
+      if (!b) return;
+      const id = b.closest("[data-kept]").dataset.kept;
+      if (b.dataset.keptAct === "del") {
+        const before = chat.memoryKept;
+        chat.memoryKept = before.filter((k) => k.id !== id);
+        await persist();
+        paintKept();
+        $("#mem-clear", dlg).focus({ preventScroll: true }); // its button is gone
+        toast("Old memory deleted.", "info", { action: "Undo", onAction: async () => { chat.memoryKept = before; await persist(); if (dlg.open) paintKept(); } });
+        return;
+      }
+      if (ledgerBusy || memoryBusy) { toast("Memory is already updating. Try again when it is done."); return; }
+      if (busy) { toast("Wait for the reply to finish first."); return; }
+      chat.session_memory = readMemoryFields(); // what was typed here goes with the memory being replaced
+      dlg.close("cancel");
+      await bringBack(id);
+      openMemory();
+    });
 
     $("#mem-clear", dlg).addEventListener("click", async () => {
       if (rebuild) { rebuild.abort(); dlg.close("cancel"); return; }
@@ -2335,8 +2396,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       chapters: structuredClone(chat.chapters ?? []),
       scene: structuredClone(chat.scene ?? null),
       pending: structuredClone(chat.pendingMilestones ?? {}),
+      kept: chat.memoryKept,
     };
     chat.messages = chat.messages.slice(0, upTo);
+    if (chat.memoryKept?.length) chat.memoryKept = trimKept(chat, upTo);
     chat.pendingMilestones = {};
     pendingError = null;
     // Chapters past the cut go; facts go back to how they stood after the
@@ -2354,6 +2417,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         chat.messages = [...chat.messages, ...saved.removed];
         chat.memory = saved.memory;
         chat.session_memory = saved.session_memory;
+        chat.memoryKept = saved.kept;
         chat.chapters = saved.chapters;
         chat.scene = saved.scene;
         chat.pendingMilestones = saved.pending;

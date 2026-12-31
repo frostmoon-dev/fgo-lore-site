@@ -329,6 +329,22 @@ export function clearSessionMemory(raw, { keepPinned = true, settings = null } =
   };
 }
 
+// Memories a Clear replaced stay with the chat, newest first, until the person deletes them.
+export const MAX_KEPT_MEMORIES = 5;
+export const memoryIsEmpty = (x) => !hasWorldState(x?.session_memory) && !hasCharacterMind(x?.session_memory)
+  && !activeMemories(x?.session_memory ?? {}).length && !x?.memory?.text?.trim() && !x?.memory?.facts?.trim() && !(x?.chapters ?? []).length;
+export function keepMemory(list, was, { id, at, upTo }) {
+  const rest = Array.isArray(list) ? list : [];
+  if (memoryIsEmpty(was)) return rest;
+  const { session_memory = null, memory = null, chapters = [] } = was;
+  return [structuredClone({ id, at, upTo, session_memory, memory, chapters }), ...rest].slice(0, MAX_KEPT_MEMORIES);
+}
+// The same cut for the kept ones when a chat goes back to its first `upTo` messages.
+export const trimKept = (chat, upTo) => (chat.memoryKept ?? []).map((k) => {
+  const t = trimMemory({ messages: chat.messages, session_memory: k.session_memory, memory: k.memory, chapters: k.chapters }, upTo);
+  return { ...k, upTo: Math.min(k.upTo, upTo), session_memory: t.session_memory, memory: t.memory, chapters: t.chapters };
+}).filter((k) => !memoryIsEmpty(k));
+
 // The whole story in parts small enough for one request each, oldest first.
 // `lines` is [{ at, text }], where `at` is the message's number.
 export function rebuildParts(lines, { maxMessages = 40, maxChars = 11000 } = {}) {
