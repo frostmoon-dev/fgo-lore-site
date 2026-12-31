@@ -111,7 +111,7 @@ function addDoc(ix, ref, text) {
 // Scores documents across indexes by the rarer words they share with the
 // query; names in the query count double. Words found in over a quarter of
 // a large chat ("senpai", a character's name) say nothing, so they are skipped.
-function search(indexes, query, { limit = 2, skip = () => false } = {}) {
+function search(indexes, query, { limit = 2, skip = () => false, loose = false } = {}) {
   const q = terms(query);
   const n = indexes.reduce((sum, ix) => sum + ix.size, 0);
   if (!q.size || !n) return [];
@@ -132,7 +132,7 @@ function search(indexes, query, { limit = 2, skip = () => false } = {}) {
   }
   return [...found.values()]
     // One shared name is enough; otherwise two ordinary words.
-    .filter((f) => (f.hits >= 2 || f.named) && !skip(indexes[f.k].refs[f.id]))
+    .filter((f) => (loose || f.hits >= 2 || f.named) && !skip(indexes[f.k].refs[f.id]))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((f) => indexes[f.k].refs[f.id]);
@@ -145,6 +145,14 @@ export function recall(docs, query, { limit = 2, clipTo = 420 } = {}) {
   const ix = createIndex();
   docs.forEach((d) => addDoc(ix, d, d.text));
   return search([ix], query, { limit }).map((d) => ({ label: d.label, text: clipText(d.text, clipTo) }));
+}
+
+// The lines that share the rarest words with `query`, best first. One shared word is enough:
+// the person is asking about something, so a weak match is better than none.
+export function findLines(lines, query, { limit = 12 } = {}) {
+  const ix = createIndex();
+  lines.forEach((l) => addDoc(ix, l, l.text));
+  return search([ix], query, { limit, loose: true });
 }
 
 // One index per open chat, kept between turns and extended with messages as
@@ -1114,7 +1122,8 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
       const id = readAttr(m[1], "id");
       if (!id) continue;
       for (const item of nextBank) {
-        if (item.id === id && item.superseded_at_msg == null) {
+        // What the person pinned is true until they say otherwise.
+        if (item.id === id && item.superseded_at_msg == null && !item.pinned) {
           item.superseded_at_msg = msgIdx;
         }
       }
@@ -1205,7 +1214,7 @@ export function parseStateLedgerResponse(text, previous = defaultSessionMemory()
       let nextBank = prev.memory_bank.map((x) => ({ ...x }));
       if (Array.isArray(obj.supersede)) {
         const supIds = new Set(obj.supersede.map(String));
-        nextBank = nextBank.map((x) => (supIds.has(x.id) && x.superseded_at_msg == null ? { ...x, superseded_at_msg: msgIdx } : x));
+        nextBank = nextBank.map((x) => (supIds.has(x.id) && x.superseded_at_msg == null && !x.pinned ? { ...x, superseded_at_msg: msgIdx } : x));
       }
       if (Array.isArray(obj.add)) {
         for (const rawAdd of obj.add) {

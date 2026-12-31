@@ -12,11 +12,11 @@ import {
 } from "../prompt.js";
 import {
   summarize, suggestLore, checkCharacter, transcript, suggestReplies, translate, updateScene, recap, storyFrom, nameChat,
-  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector,
+  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, checkMemory, pickStoryLines,
 } from "../ai.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
-  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, KEEP_RECENT,
+  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, coveredUpTo, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
@@ -39,6 +39,7 @@ import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
+import { parseChatFile, gatherEvidence, lineText, parseMemoryCheck } from "../chat/evidence.js";
 import { animate, burst, lift, pop, rubberband, settle, flingOut, spring, rollNumber, glow } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
 
@@ -999,6 +1000,15 @@ export async function render(main, [botId, chatId, jumpTo]) {
     scroller.setAnchor(captureAnchor());
   }
 
+  // Marks where the sent messages begin. Gone once the story has moved on so far that they would not be sent anyway.
+  function cutHTML(m, i) {
+    if (m.id !== chat.sendFrom || i < 1) return "";
+    const sm = chat.session_memory;
+    if (sm?.anti_drift_enabled && chat.messages.length - i >= (sm.sliding_window_size ?? 0) + 10) return "";
+    return `<div class="milestone context-cut"><div><span>${esc(bot.name)} goes by memory for everything above.</span>
+      <button type="button" class="link-btn" data-action="send-again">Send those messages again</button></div></div>`;
+  }
+
   function paintLog({ scroll = true } = {}) {
     if (gone()) return;
     // Without "Show earlier", the page follows the newest messages; after a
@@ -1010,7 +1020,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <p>${esc(bot.name)} has no opening line. Say something to begin.</p></div>`;
     } else {
       const changes = changesHere();
-      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => messageHTML(m, shownFrom + i) + changeHTML(m, changes)).join("") + (pendingError ? `
+      logInner.innerHTML = earlierHTML() + chat.messages.slice(shownFrom).map((m, i) => cutHTML(m, shownFrom + i) + messageHTML(m, shownFrom + i) + changeHTML(m, changes)).join("") + (pendingError ? `
         <div class="msg"><span></span><div>
           <div class="msg-body error" role="alert">${esc(pendingError)}</div>
           <div class="msg-foot"><button class="btn btn-sm" type="button" data-action="retry">Try again</button>
@@ -1179,7 +1189,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     // "Not <name>": the rejected version is shown so the new one can differ from it.
     const correctionNote = correction
       ? `${userName()} rejected your last version of this reply as not true to ${speaker.name}.${correction.said.length ? ` What was wrong: ${correction.said.join(" ")}` : ""} ` +
-        `Write it again as ${speaker.name} would really act and speak, without reusing its wording or mentioning this. The rejected version: "${correction.rejected.slice(0, 1500)}"`
+        `Write it again as ${speaker.name} would really act and speak, without reusing its wording or mentioning this.${correction.rejected ? ` The rejected version: "${correction.rejected.slice(0, 1500)}"` : ""}`
       : "";
     const fullNote = [directed, note, correctionNote, shiftNote, continueNote, rollNote].filter(Boolean).join(" ");
 
@@ -1218,7 +1228,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
           names: namesFor(speaker),
           sessionMemory: sm,
           voiceAnchor: extractVoiceAnchor(speaker).lines,
-          recentLines: transcript(hist.slice(-6), nameOf, namesFor(speaker)),
+          recentLines: transcript(hist.slice(Math.max(0, hist.length - 6, cutAt())), nameOf, namesFor(speaker)),
           userMessage: lastUser ? stripBond(currentText(lastUser)) : "",
           texting: textingOn,
           directorPrompt: preset?.directorPrompt ?? "",
@@ -1418,17 +1428,19 @@ export async function render(main, [botId, chatId, jumpTo]) {
     let recalled = [];
     if (!sm.anti_drift_enabled) {
       const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
-      recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start: ctx.windowStart });
+      recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start: Math.max(ctx.windowStart, cutAt()) });
     }
-    return { memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm };
+    return { memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm, sendFrom: chat.sendFrom ?? null };
   }
+  // Where the sent messages begin after "Stop sending the recent messages", or -1.
+  function cutAt() { return chat.sendFrom ? chat.messages.findIndex((m) => m.id === chat.sendFrom) : -1; }
 
   const memoryEvery = (s = settings) => Math.max(4, Number(s.memory?.every) || 20);
 
   // The chat as a memory update reads it: numbered, so the update can name the message that caused a change.
-  function ledgerLines(from = 0) {
+  function ledgerLines(from = 0, to = chat.messages.length) {
     const causes = new Map();
-    const lines = chat.messages.slice(from).map((m, k) => {
+    const lines = chat.messages.slice(from, to).map((m, k) => {
       const at = from + k + 1;
       const line = transcript([m], nameOf, namesFor());
       if (line && m.role !== "chapter" && !m.error) causes.set(at, { messageId: m.id, version: m.swipeIndex ?? 0, at_msg: at });
@@ -1447,7 +1459,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // Non-blocking background sync of the Dual-Stream Living State Ledger (<world_state>,
   // <character_mind>, and non-destructive Bi-Temporal <memory_ops>) every 6 assistant
   // replies (plus an initial Turn-2 bootstrap and immediate time-skip syncs).
-  async function syncLedger({ quiet = false, force = false, s = settings } = {}) {
+  async function syncLedger({ quiet = false, force = false, until = null, s = settings } = {}) {
     if (ledgerBusy) return false;
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
@@ -1461,14 +1473,14 @@ export async function render(main, [botId, chatId, jumpTo]) {
       return false;
     }
     const span = Math.min(40, Math.max(sm.sliding_window_size * 2, 16));
-    const from = force
-      ? Math.max(0, chat.messages.length - span)
-      : Math.max(0, Math.min(sm.last_synced_message_index, Math.max(0, chat.messages.length - span)));
-    const { lines: numbered, causes } = ledgerLines(from);
+    const syncAt = until ?? chat.messages.length;
+    const recent = Math.max(0, syncAt - span);
+    // Messages set aside as wrong are not read into memory again.
+    const from = Math.max(force ? recent : Math.min(sm.last_synced_message_index, recent), Math.min(cutAt(), syncAt - 1), 0);
+    const { lines: numbered, causes } = ledgerLines(from, syncAt);
     const lines = numbered.map((l) => l.text).join("\n\n");
     if (!lines) return false;
     const detectedTics = recentTics();
-    const syncAt = chat.messages.length;
     const edits = memoryEdits;
 
     ledgerBusy = true;
@@ -1482,7 +1494,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       // The person edited memory meanwhile: theirs wins, so read the chat again from it.
       if (edits !== memoryEdits) {
         ledgerBusy = false;
-        return await syncLedger({ quiet, force: true, s });
+        return await syncLedger({ quiet, force: true, until, s });
       }
       chat.session_memory = {
         ...updated,
@@ -2863,6 +2875,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <legend class="field-label">What was off?</legend>
         <div class="chips">${NOT_THEM.map((x, i) => `<button type="button" class="chip" data-off="${i}" aria-pressed="false">${x.label}</button>`).join("")}</div>
       </fieldset>
+      <button type="button" class="link-btn" id="not-memory">Wrong memory? Check it against the story</button>
       <div class="field"><label for="not-text">In your own words <span class="count">optional</span></label>
         <textarea id="not-text" rows="2" maxlength="${LESSON_MAX}" placeholder="e.g. ${name} would never apologise first"></textarea></div>
       ${isLast ? `<label class="check"><input type="checkbox" id="not-keep" checked>
@@ -2896,7 +2909,183 @@ export async function render(main, [botId, chatId, jumpTo]) {
       sync();
     });
     $("#not-text", dlg).addEventListener("input", sync);
+    $("#not-memory", dlg).addEventListener("click", () => {
+      const said = $("#not-text", dlg).value.trim();
+      dlg.close("cancel");
+      openWrongMemory(m, said);
+    });
     sync();
+  }
+
+  // ---------- "Wrong memory" ----------
+  // The reply got the story wrong. The whole chat (and an exported one, if added) is searched
+  // here, the model reads only the matching lines, and what it finds is shown with those lines.
+  // Nothing changes until Fix it: then the wrong memory goes, the right one is pinned, the state
+  // is brought in line, and the last reply is written again.
+  function openWrongMemory(m, said = "") {
+    const who = speakerOf(m);
+    const rejected = stripBond(currentText(m)).trim();
+    const at = chat.messages.indexOf(m);
+    if (!who || at < 0) return;
+    const isLast = at === chat.messages.length - 1;
+    const name = esc(who.name);
+    const smart = smartMemory();
+    const story = chat.messages.map((x, i) => (x === m || x.error ? null : {
+      ref: `#${i + 1}`, at: i + 1, who: x.role === "narrator" || x.role === "chapter" ? "Narrator" : nameOf(x),
+      text: applyMacros(stripBond(currentText(x)), namesFor(speakerOf(x) ?? bot)).trim(),
+    })).filter((l) => l?.text);
+    let file = [], result = null, work = null;
+    const fullParts = () => rebuildParts([...file, ...story].map((l) => ({ at: 0, line: l, text: lineText(l) })), { maxMessages: 60 });
+
+    const dlg = openDialog(`<form method="dialog" class="dialog-body">
+      <h2>What does ${name} have wrong?</h2>
+      <div id="wm-ask" class="mem-fields">
+        <div class="field"><label for="wm-text">What is wrong, or what really happened</label>
+          <textarea id="wm-text" rows="2" maxlength="400" placeholder="e.g. ${name} already knows about the ring">${esc(said)}</textarea></div>
+        <div class="wm-file"><label class="btn btn-sm" for="wm-file">Add an exported chat</label>
+          <input type="file" id="wm-file" accept=".json,.txt,.md,application/json,text/plain,text/markdown" class="sr-only">
+          <p class="hint" id="wm-file-note">Only needed if it happened in another chat. This one is searched already.</p></div>
+      </div>
+      <div id="wm-found" class="mem-fields" aria-live="polite" hidden></div>
+      <div class="dialog-actions" id="wm-actions"></div>
+    </form>`, { wide: true, onClose: () => work?.abort() });
+    const claim = () => $("#wm-text", dlg).value.replace(/\s+/g, " ").trim();
+
+    function paintActions() {
+      const n = fullParts().length + 1;
+      $("#wm-actions", dlg).innerHTML = work
+        ? `<button class="btn btn-ghost" value="cancel" formnovalidate>Stop</button><button class="btn btn-primary is-loading" type="button" aria-busy="true" disabled>Checking</button>`
+        : result
+          ? `<button class="btn btn-quiet push" type="button" data-wm="full">Read the whole story (${n} requests)</button>
+             <button class="btn btn-ghost" type="button" data-wm="back">Back</button><button class="btn btn-primary" type="button" data-wm="fix">Fix it</button>`
+          : `<button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" type="button" data-wm="check">Check the story</button>`;
+    }
+
+    async function look(full) {
+      const text = claim();
+      if (text.length < 4) { toast("Say what is wrong first."); $("#wm-text", dlg).focus(); return; }
+      const stop = work = new AbortController();
+      paintActions();
+      try {
+        let evidence;
+        if (full) {
+          const refs = new Set(), parts = fullParts();
+          for (const [i, part] of parts.entries()) {
+            $("#wm-found", dlg).hidden = false;
+            $("#wm-found", dlg).innerHTML = `<p class="hint">Reading the story, part ${i + 1} of ${parts.length}…</p>`;
+            for (const r of await pickStoryLines({ bot: who, model: utilityModel(), names: namesFor(who), claim: text, lines: part.map((l) => l.text).join("\n\n"), signal: stop.signal })) refs.add(r);
+          }
+          // The last ones win if there are too many: later lines outrank earlier ones.
+          evidence = rebuildParts([...file, ...story].filter((l) => refs.has(l.ref)).slice(-30).map((l) => ({ line: l, text: lineText(l) }))).at(-1)?.map((l) => l.line) ?? [];
+        } else evidence = gatherEvidence([file, story], { claim: text, reply: rejected });
+        const memories = smart ? activeMemories(normalizeSessionMemory(chat.session_memory, settings)) : [];
+        const answer = evidence.length ? parseMemoryCheck(await checkMemory({
+          bot: who, model: utilityModel(), names: namesFor(who), claim: text, reply: rejected, memories,
+          evidence: evidence.map((l) => lineText(l)).join("\n\n"), signal: stop.signal,
+        }), { evidence, memoryIds: memories.map((x) => x.id) }) : { found: false, facts: [], wrongIds: [], note: "" };
+        if (stop.signal.aborted || !dlg.open) return;
+        result = { ...answer, wrong: memories.filter((x) => answer.wrongIds.includes(x.id)), full };
+      } catch (err) {
+        if (stop.signal.aborted || !dlg.open) return;
+        result = null;
+        $("#wm-found", dlg).hidden = true;
+        toast(`Could not check the story. ${err.message}`, "error");
+      } finally {
+        if (work === stop) work = null;
+        if (dlg.open) { if (result) paintFound(); paintActions(); }
+      }
+    }
+
+    function paintFound() {
+      // How many of the messages now being sent would be left out.
+      const auto = smart ? Math.max(0, chat.messages.length - (normalizeSessionMemory(chat.session_memory, settings).sliding_window_size + 9)) : memoryWindowStart(chat);
+      const drop = cutTarget() - Math.max(auto, cutAt(), 0);
+      const facts = result.found ? result.facts : [{ text: claim().slice(0, 220), proof: [] }];
+      $("#wm-ask", dlg).hidden = true;
+      const box = $("#wm-found", dlg);
+      box.hidden = false;
+      box.innerHTML = `
+        <p>${result.found ? esc(result.note || "This is what the story says.") : `No line in the story settles this.${result.note ? ` ${esc(result.note)}` : ""} You can still tell ${name} yourself.`}</p>
+        ${facts.map((f, i) => `<div class="field"><label for="wm-fact-${i}">${facts.length > 1 ? `What is true, ${i + 1}` : "What is true"}</label>
+          <textarea id="wm-fact-${i}" data-fact="${i}" rows="1" maxlength="220">${esc(f.text)}</textarea>
+          ${f.proof.map((p) => `<blockquote class="change-quote"><strong>${esc(p.ref[0] === "F" ? `Added chat, message ${p.ref.slice(1)}` : `Message ${p.ref.slice(1)}`)}${p.who ? `, ${esc(p.who)}` : ""}</strong> ${esc(shortText(p.text, 320))}</blockquote>`).join("")}</div>`).join("")}
+        ${result.wrong.length ? `<fieldset class="field"><legend class="field-label">Wrong memories to forget</legend>
+          ${result.wrong.map((x) => `<label class="check"><input type="checkbox" data-wrong="${esc(x.id)}" checked><span>${esc(x.text)}</span></label>`).join("")}</fieldset>` : ""}
+        ${drop > 0 ? `<label class="check"><input type="checkbox" id="wm-clear">
+          <span>Stop sending the recent messages<small>${drop} message${drop === 1 ? "" : "s"} may still carry the mistake. They stay in the chat, but ${name} goes by memory and your last message. You can turn this back.</small></span></label>` : ""}
+        <p class="hint">${smart ? `Fix it uses ${isLast ? "two more requests: one to correct the memory and one to rewrite the reply" : "one more request to correct the memory"}.` : `The correction is added to the key facts.${isLast ? " The reply is then written again." : ""}`}</p>`;
+      $$("textarea", box).forEach((ta) => autosize(ta));
+      $("textarea", box)?.focus({ preventScroll: true });
+    }
+
+    // The last message of the person's own: the reply still needs something to answer.
+    function cutTarget() {
+      const end = isLast ? at : chat.messages.length;
+      const i = chat.messages.slice(0, end).findLastIndex((x) => x.role === "user");
+      return i >= 0 ? i : Math.max(0, end - 1);
+    }
+
+    async function fix() {
+      const facts = $$("[data-fact]", dlg).map((ta) => ({ text: ta.value.replace(/\s+/g, " ").trim(), proof: result.found ? result.facts[ta.dataset.fact].proof : [] })).filter((f) => f.text.length >= 6);
+      const drop = new Set($$("[data-wrong]:checked", dlg).map((b) => b.dataset.wrong));
+      if (!facts.length) { toast("Write what is true first."); return; }
+      if (busy) { toast("Wait for the reply to finish first."); return; }
+      if (ledgerBusy || memoryBusy) { toast("Memory is already updating. Try again when it is done."); return; }
+      const clear = !!$("#wm-clear", dlg)?.checked, cut = chat.messages[cutTarget()]?.id;
+      const was = { ...memoryState(), sendFrom: chat.sendFrom ?? null };
+      dlg.close();
+      memoryEdits++;
+      let current = true; // memory covers what would be cut away
+      if (smart) {
+        const sm = normalizeSessionMemory(chat.session_memory, settings);
+        const end = isLast ? at : chat.messages.length;
+        const right = facts.map((f) => {
+          const known = f.proof.map((p) => p.at).filter(Boolean);
+          // Dated by the line that proves it, so a rewind to after that line keeps it.
+          return normalizeMemoryItem({ kind: "fact", text: f.text, importance: 5, pinned: true, era: "", created_at_msg: known.length ? Math.max(...known) : end });
+        }).filter(Boolean);
+        chat.session_memory = { ...sm, memory_bank: [...right, ...sm.memory_bank.map((x) => (drop.has(x.id) ? { ...x, pinned: false, superseded_at_msg: x.created_at_msg } : x))] };
+        await persist();
+        current = await syncLedger({ quiet: true, force: true, until: Math.max(1, end) });
+      } else {
+        const lines = facts.map((f) => `- ${f.text}`).join("\n");
+        chat.memory = { auto: true, text: "", folded: 0, ...(chat.memory ?? {}), facts: [chat.memory?.facts?.trim(), lines].filter(Boolean).join("\n"), updatedAt: now() };
+        await persist();
+        if (clear) { await updateMemory({ all: true, quiet: true }); current = coveredUpTo(chat) >= cutTarget() - 1; }
+      }
+      if (clear && current) chat.sendFrom = cut;
+      await persist();
+      if (gone()) return;
+      paintLog({ scroll: false }); paintHeader();
+      const undo = { action: "Undo", timeout: 10000, onAction: async () => { const { sendFrom, ...rest } = was; chat.sendFrom = sendFrom; await restoreMemory(rest); toast("Memory is back as it was.", "ok"); } };
+      if (current) toast(clear ? "Memory fixed. The recent messages are no longer sent." : "Memory fixed.", "ok", undo);
+      else toast(`The right memory is saved, but the rest could not be updated${clear ? ", so the recent messages are still sent" : ""}.`, "info", undo);
+      if (!isLast || chat.messages.at(-1) !== m) return;
+      await generate("swipe", { correction: { said: [`It got the story wrong. What is true: ${facts.map((f) => f.text).join(" ")}`], rejected: clear && current ? "" : rejected } });
+    }
+
+    dlg.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-wm]")?.dataset.wm;
+      if (act === "check") look(false);
+      else if (act === "full") look(true);
+      else if (act === "fix") fix();
+      else if (act === "back") { result = null; $("#wm-found", dlg).hidden = true; $("#wm-ask", dlg).hidden = false; paintActions(); $("#wm-text", dlg).focus(); }
+    });
+    $("#wm-file", dlg).addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const note = $("#wm-file-note", dlg);
+      try {
+        if (f.size > 12e6) throw new Error("That file is too large. 12 MB is the most.");
+        file = parseChatFile(await f.text());
+        note.textContent = `Added ${f.name}: ${file.length.toLocaleString()} messages. It is only read for this check, not saved.`;
+      } catch (err) { file = []; note.textContent = err.message; }
+      e.target.value = "";
+      paintActions();
+    });
+    paintActions();
+    autosize($("#wm-text", dlg));
+    $("#wm-text", dlg).focus();
   }
   async function learn(who, said) {
     const before = who.lessons ?? [];
@@ -3823,6 +4012,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const at = btn.closest("[data-id]");
       const from = chat.messages.find((x) => x.id === at?.dataset.id);
       if (from?.replyTo && !scrollToMessage(from.replyTo.id)) toast("That message is no longer in this chat.");
+      return;
+    }
+    if (action === "send-again") {
+      const was = chat.sendFrom;
+      chat.sendFrom = null;
+      await persist(); paintLog({ scroll: false });
+      toast("The messages above are sent again.", "ok", { action: "Undo", onAction: async () => { chat.sendFrom = was; await persist(); paintLog({ scroll: false }); } });
       return;
     }
     if (action === "show-earlier") { showEarlier(); $('[data-action="show-earlier"]', logInner)?.focus({ preventScroll: true }); return; }

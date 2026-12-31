@@ -128,7 +128,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
   const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const activeBank = activeMemories(sessionMemory).slice(-24);
   const bankListing = activeBank.length
-    ? activeBank.map((m) => `[${m.id}] (${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
+    ? activeBank.map((m) => `[${m.id}] (${m.pinned ? "PINNED, " : ""}${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
     : "(none yet)";
 
   const changes = sessionMemory?.changes ?? [];
@@ -163,7 +163,8 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     `<change> is optional and usually left out. Emit at most one, only when a message caused a LASTING shift in how ${names.char} feels, trusts or behaves, ` +
     "not a passing mood. message is the # number of the one message that caused it. If you cannot name that message, leave <change> out. Never write # numbers anywhere else.\n" +
     "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
-    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.";
+    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.\n" +
+    `Memories marked PINNED were checked by ${names.user} and are true. Never supersede them. Where a message or the previous state disagrees with one, that message was a mistake: write the state to agree with the pinned memory.`;
 
   const user = [
     prevXml ? `Previous world state:\n${prevXml}` : "Previous world state: (empty)",
@@ -181,6 +182,38 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     { bot, model, maxTokens: 760, temperature: 0.2, signal },
   );
   return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex, causeOf });
+}
+
+// "Wrong memory": what the person says is off, checked against lines from the story itself.
+// Every fact must name the line that proves it (see parseMemoryCheck in chat/evidence.js).
+export async function checkMemory({ bot, model = "", names, claim, reply = "", memories = [], evidence, signal }) {
+  const system =
+    `You check what ${names.char} remembers against the real story of a roleplay between ${names.user} and ${names.char}. ` +
+    `${names.user} says a reply got something wrong. Use ONLY the numbered story lines as proof. A later line outranks an earlier one when the story moved on. ` +
+    "Never guess and never use the wrong reply as proof. Answer with ONLY this XML:\n" +
+    "<verdict>found or not_found</verdict>\n" +
+    '<fact proof="#12,#40">What is true, as one plain sentence with names, that can be understood on its own.</fact>\n' +
+    '<wrong id="memory_id" />\n' +
+    "<note>One short sentence on what was mixed up.</note>\n" +
+    "Give 1 to 3 <fact> tags. proof lists the exact line labels, such as #12 or F12. Give one <wrong> tag for each listed memory that the story lines contradict, and none for the rest. " +
+    "If the lines do not settle it, answer not_found with no <fact> and say in <note> what is missing.";
+  const user = [
+    `What ${names.user} says is wrong:\n${claim}`,
+    reply ? `The reply that got it wrong:\n${clip(reply, 1500)}` : "",
+    `What ${names.char} remembers now:\n${memories.length ? memories.map((m) => `[${m.id}] ${m.text}`).join("\n") : "(nothing)"}`,
+    `Story lines:\n\n${evidence}`,
+  ].filter(Boolean).join("\n\n");
+  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.1, signal });
+}
+
+// One part of a full read: only the labels of the lines that matter come back.
+export async function pickStoryLines({ bot, model = "", names, claim, lines, signal }) {
+  const system =
+    `You search the story of a roleplay between ${names.user} and ${names.char} for lines that show whether something is true. ` +
+    "The wording may be quite different, so go by meaning. Answer with ONLY the labels of the lines that matter, at most 8, separated by commas, such as #12, #40. If none do, answer none.";
+  const raw = await ask([{ role: "system", content: system }, { role: "user", content: `Looking for:\n${claim}\n\nStory lines:\n\n${lines}` }],
+    { bot, model, maxTokens: 120, temperature: 0, signal });
+  return [...raw.matchAll(/[#F]\s*\d+/gi)].map((m) => m[0].replace(/\s/g, "").toUpperCase()).slice(0, 8);
 }
 
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues

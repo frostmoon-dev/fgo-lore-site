@@ -1158,6 +1158,103 @@ await test("Clear and update rebuilds memory from the whole chat, keeps pins, an
   assert(JSON.stringify(cut) === '[[40,"a"]]', JSON.stringify(cut));
 });
 
+await test("Wrong memory finds the proof in an old message, fixes the memory and the reply, and can stop sending what drifted", async (page) => {
+  await open(page);
+  const asks = { check: [], pick: [], sync: [], reply: [] };
+  let answer = '<verdict>found</verdict><fact proof="#5">Morgan gave the ring to the Traveler.</fact><wrong id="w1" /><wrong id="nope" /><note>He forgot the gift.</note>';
+  let syncDown = false;
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    const kind = body.includes("You check what") ? "check" : body.includes("You search the story") ? "pick" : body.includes("Memory Engine for a long roleplay") ? "sync" : "reply";
+    asks[kind].push(body);
+    if (kind === "sync" && syncDown) return route.fulfill({ status: 400, contentType: "application/json", body: '{"error":{"message":"down"}}' });
+    const content = { check: answer, pick: "#5", sync: "<world_state><era_and_place>The hall</era_and_place></world_state><memory_ops><supersede id=\"PIN\" /></memory_ops>", reply: "You already have it." }[kind];
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content } }] }) });
+  });
+  const seed = () => page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    await S.setMeta({ tourSeen: true });
+    const say = (i) => (i === 4 ? "I press the sapphire ring into your palm. Keep it." : i > 40 ? `Drifted talk ${i} about nothing.` : `Quiet talk ${i} about weather.`);
+    await S.chats.save({ id: "wm", botId: "builtin-Morgan", title: "W", model: "", createdAt: 1, updatedAt: Date.now(),
+      messages: Array.from({ length: 61 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: say(i), at: 1 } : { id: `m${i}`, role: "assistant", swipes: [i === 60 ? "What sapphire? I never had one." : say(i)], swipeIndex: 0, meta: [{}], at: 1 })),
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 60, sliding_window_size: 24, world_state: { era_and_place: "The hall" },
+        memory_bank: [{ id: "w1", kind: "fact", text: "The sapphire ring was lost at sea.", importance: 3, created_at_msg: 30 }, { id: "ok", kind: "fact", text: "They share the hall.", importance: 3, created_at_msg: 3 }] } });
+  });
+  const saved = () => page.evaluate(async () => (await import("/js/store.js")).chats.get("wm"));
+  const openIt = async (text) => {
+    await page.locator('[data-id="m60"] [data-action="not-them"]').click();
+    await page.click("#not-memory");
+    await page.fill("#wm-text", text);
+    await page.click('[data-wm="check"]');
+    await page.waitForSelector('[data-wm="fix"]');
+  };
+  await seed();
+  await go(page, "#/chat/builtin-Morgan/wm");
+  await page.waitForSelector('[data-id="m60"]');
+
+  // Only matching lines are sent, and the proof is shown.
+  await openIt("she gave me the sapphire ring");
+  assert(asks.check.length === 1 && asks.check[0].includes("sapphire ring into your palm") && !asks.check[0].includes("Quiet talk 20"), "the check did not send just the matching lines");
+  const shown = await page.locator("#wm-found").innerText();
+  assert(/Message 5/.test(shown) && /lost at sea/.test(shown) && !/nope/.test(shown), shown);
+  await page.check("#wm-clear");
+  await page.click('[data-wm="fix"]');
+  await page.waitForFunction(() => /You already have it/.test(document.querySelector('[data-id="m60"]')?.textContent ?? ""));
+  await page.waitForTimeout(300);
+  let c = await saved();
+  const bank = Object.fromEntries(c.session_memory.memory_bank.map((x) => [x.text, x]));
+  assert(bank["Morgan gave the ring to the Traveler."]?.pinned && bank["Morgan gave the ring to the Traveler."].created_at_msg === 5, "the right memory was not pinned");
+  assert(bank["The sapphire ring was lost at sea."].superseded_at_msg != null && bank["They share the hall."].superseded_at_msg == null, "the wrong memory stayed, or a good one went");
+  assert(asks.sync.length === 1 && asks.sync[0].includes("PINNED") && !asks.sync[0].includes("I never had one"), "the state was not corrected, or the wrong reply was read in");
+  const reply = asks.reply.at(-1);
+  assert(reply.includes("Drifted talk 59") && !reply.includes("Drifted talk 58") && !reply.includes("I never had one"), "the drifted messages were still sent");
+  assert(reply.includes("Morgan gave the ring to the Traveler"), "the reply was written without the right memory");
+  assert(c.messages.length === 61 && c.messages[60].swipes.length === 2, "messages were lost");
+
+  // The spot is marked, and they can be sent again.
+  await page.locator('[data-action="send-again"]').click();
+  await page.waitForTimeout(200);
+  assert(!(await saved()).sendFrom && await page.locator(".context-cut").count() === 0, "Send them again did nothing");
+
+  // A proof the model was never shown does not count; the person can still say what is true.
+  await page.goto("about:blank"); await open(page); await seed(); await go(page, "#/chat/builtin-Morgan/wm"); await page.reload(); await page.waitForSelector('[data-id="m60"]');
+  answer = '<verdict>found</verdict><fact proof="#999">Made up entirely.</fact>';
+  await openIt("she gave me the sapphire ring");
+  assert(/No line in the story settles this/.test(await page.locator("#wm-found").innerText()), "an invented proof was accepted");
+  assert(await page.inputValue("#wm-fact-0") === "she gave me the sapphire ring", "the person's own words were not offered");
+
+  // The full read asks for every part, and finds a line that shares no words.
+  answer = '<verdict>found</verdict><fact proof="#5">Morgan gave the ring away.</fact>';
+  await page.click('[data-wm="full"]');
+  await page.waitForFunction(() => /Morgan gave the ring away/.test(document.querySelector("#wm-fact-0")?.value ?? ""));
+  assert(asks.pick.length >= 1 && asks.pick.join().includes("Quiet talk 20"), "the full read skipped messages");
+
+  // If memory cannot be brought up to date, the recent messages are still sent.
+  syncDown = true;
+  await page.check("#wm-clear");
+  await page.click('[data-wm="fix"]');
+  await page.waitForFunction(() => /recent messages are still sent/.test(document.querySelector("#toasts").textContent), null, { timeout: 20000 });
+  assert(!(await saved()).sendFrom, "messages were cut although memory did not cover them");
+});
+
+await test("an exported chat can be read back in any of its formats", async (page) => {
+  await open(page);
+  const r = await page.evaluate(async () => {
+    const { parseChatFile, gatherEvidence } = await import("/js/chat/evidence.js");
+    const show = (raw) => parseChatFile(raw).map((l) => `${l.ref}|${l.who}|${l.text}`).join("/");
+    const fail = (raw) => { try { parseChatFile(raw); return "accepted"; } catch (e) { return e.message; } };
+    return [
+      show(JSON.stringify({ bot: "Morgan", persona: "Ana", messages: [{ role: "assistant", swipes: ["a", "Two.<bond:+1>"], swipeIndex: 1 }, { role: "user", content: "Three." }] })),
+      show("Morgan: One line.\n\nAna: Another."), show("# Title\n\n**Morgan:** Bold line."),
+      fail("{oops"), fail('{"a":1}'), fail("   "),
+      gatherEvidence([parseChatFile("Morgan: The lantern broke.\n\nAna: Oh no.\n\nMorgan: Fine.\n\nAna: Bye.")], { claim: "who broke the lantern" }).map((l) => l.ref).join(),
+    ];
+  });
+  assert(JSON.stringify(r) === JSON.stringify(["F1|Morgan|Two./F2|Ana|Three.", "F1|Morgan|One line./F2|Ana|Another.", "F1||# Title/F2|Morgan|Bold line.",
+    "That file is not a chat MoonPaper can read.", "There are no messages in that file.", "There are no messages in that file.", "F1,F2"]), JSON.stringify(r));
+});
+
 await browser.close();
 server.close();
 

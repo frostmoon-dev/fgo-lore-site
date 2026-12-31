@@ -491,9 +491,12 @@ export function buildAntiDriftContextSlice(chat, bot, {
 
   // At least slidingSize messages, and fewer than slidingSize + WINDOW_STEP: the
   // start moves in steps, so it stays put for several turns (prompt caching).
-  const effectiveStart = antiDrift
+  const autoStart = antiDrift
     ? Math.floor(Math.max(0, sourceHistory.length - slidingSize) / WINDOW_STEP) * WINDOW_STEP
     : Math.max(0, Math.min(windowStart, Math.max(0, sourceHistory.length - 1)));
+  // "Stop sending the recent messages" (Wrong memory): nothing before this one is sent.
+  const cut = chat?.sendFrom ? sourceHistory.findIndex((x) => x.id === chat.sendFrom) : -1;
+  const effectiveStart = Math.max(autoStart, cut);
   const recentMessages = sourceHistory.slice(effectiveStart);
 
   const names = { char: bot?.name || "Character", user: persona?.name || "User" };
@@ -637,13 +640,13 @@ export function buildPrompt({
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
   texting = false, noNarration = false, choices = false, continuation = false,
-  sessionMemory = null, voiceAnchor = null, directorNote = null,
+  sessionMemory = null, voiceAnchor = null, directorNote = null, sendFrom = null,
 }) {
   const asUser = mode === "impersonate";
   if (asUser) bond = null;
   const dialogueOnly = texting || noNarration;
   const slice = buildAntiDriftContextSlice(
-    { messages: history, session_memory: sessionMemory },
+    { messages: history, session_memory: sessionMemory, sendFrom },
     bot,
     { settings, persona, loreEntries, cast, history, sessionMemory, windowStart, mode, dialogueOnly, texting, voiceAnchor },
   );
