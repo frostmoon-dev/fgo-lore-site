@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2026.12.31",
+    items: [
+      ["Clear and update memory", "If a character has the story wrong, open Memory in the chat and choose Clear and update. It reads the whole story again, keeps what you pinned, and can be undone."],
+    ],
+  },
+  {
     version: "2026.12.29",
     items: [
       ["The Greenhouse", "A new default theme: rose wallpaper, paper cards with pressed specimens, and storybook headings. If you had a theme already, you keep it. Find this one in Settings, under Appearance."],

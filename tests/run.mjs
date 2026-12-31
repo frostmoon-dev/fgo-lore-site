@@ -1055,6 +1055,80 @@ await test("on a phone the big prop covers no button and nothing touches the las
   assert(!bad.length, bad.join(", "));
 });
 
+await test("Clear and update rebuilds memory from the whole chat, keeps pins, and loses nothing when it fails", async (page) => {
+  await open(page);
+  let mode = "ok"; const asks = [];
+  let release; const gate = new Promise((r) => { release = r; });
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    if (!body.includes("Memory Engine for a long roleplay")) return route.fulfill({ status: 500, body: "{}" });
+    asks.push(body);
+    if (mode === "fail" && asks.length > 1) return route.fulfill({ status: 500, contentType: "application/json", body: '{"error":{"message":"down"}}' });
+    if (mode === "hold") await gate;
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: `<world_state><era_and_place>Part ${asks.length}</era_and_place></world_state><character_mind><stance_toward_user>New view</stance_toward_user></character_mind><memory_ops><add kind="event" importance="4">Event number ${asks.length} took place.</add></memory_ops>` } }] }) }).catch(() => {});
+  });
+  const seed = () => page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    await S.setMeta({ tourSeen: true });
+    const item = (id, text, x = {}) => ({ id, kind: "event", text, importance: 3, created_at_msg: 4, ...x });
+    await S.chats.save({ id: "clr", botId: "builtin-Morgan", title: "Long", model: "", createdAt: 1, updatedAt: Date.now(),
+      messages: Array.from({ length: 90 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: `Line number ${i}.`, at: 1 } : { id: `m${i}`, role: "assistant", swipes: [`Line number ${i}.`], swipeIndex: 0, meta: [{}], at: 1 })),
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 90, sliding_window_size: 30, world_state: { era_and_place: "The wrong place" }, character_mind: { stance_toward_user: "Wrong" },
+        memory_bank: [item("p1", "They swore an oath.", { pinned: true }), item("w1", "Morgan is a baker.")] } });
+  });
+  const saved = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("clr")).session_memory);
+  const texts = (sm) => sm.memory_bank.map((x) => x.text).sort().join("|");
+  const start = async (button) => {
+    await page.evaluate(() => document.querySelector("#memory").click());
+    await page.click("#mem-clear");
+    if (button) await page.click(`dialog[open] button[value="${button}"]`);
+  };
+  await seed();
+  await go(page, "#/chat/builtin-Morgan/clr");
+  await page.waitForSelector("#memory");
+
+  // A request fails half way: the old memory is untouched.
+  mode = "fail";
+  await start("update");
+  await page.waitForSelector(".toast.error");
+  assert((await saved()).world_state.era_and_place === "The wrong place" && texts(await saved()).includes("baker"), "a failed rebuild lost the old memory");
+
+  // The whole story is read, oldest first, and only the pinned memory stays.
+  mode = "ok"; asks.length = 0;
+  await start();
+  assert((await page.locator("dialog[open]").last().innerText()).includes("about 3 requests"), "the dialog did not say what it costs");
+  await page.click('dialog[open] button[value="update"]');
+  await page.waitForFunction(() => /rebuilt from the whole story/.test(document.querySelector("#toasts").textContent));
+  let sm = await saved();
+  assert(asks.length === 3 && asks[0].includes("Line number 0.") && asks[2].includes("Line number 89."), `${asks.length} requests, or the start of the story was skipped`);
+  assert(!asks[0].includes("wrong place") && !asks[0].includes("baker"), "the old memory was fed back in");
+  assert(sm.world_state.era_and_place === "Part 3" && texts(sm) === "Event number 1 took place.|Event number 2 took place.|Event number 3 took place.|They swore an oath.", texts(sm));
+  assert(sm.sliding_window_size === 30 && sm.last_synced_message_index === 90, "the chat's own settings changed");
+
+  // Undo puts everything back.
+  await page.locator(".toast .link-btn", { hasText: "Undo" }).last().click();
+  await page.waitForTimeout(400);
+  assert(texts(await saved()).includes("baker"), "Undo did not bring the old memory back");
+
+  // Stop half way keeps the old memory; Only clear asks the model nothing.
+  mode = "hold"; asks.length = 0;
+  await start("update");
+  await page.waitForTimeout(300);
+  await start();
+  await page.waitForFunction(() => /Stopped\. Your old memory was kept/.test(document.querySelector("#toasts").textContent));
+  release();
+  assert(texts(await saved()).includes("baker"), "stopping lost the old memory");
+  mode = "ok"; asks.length = 0;
+  await page.evaluate(() => document.querySelector("#memory").click());
+  await page.click("#mem-clear");
+  await page.uncheck("#clr-keep");
+  await page.click('dialog[open] button[value="clear"]');
+  await page.waitForTimeout(400);
+  sm = await saved();
+  assert(!sm.memory_bank.length && !sm.world_state.era_and_place && !asks.length, `Only clear left ${texts(sm)}`);
+});
+
 await browser.close();
 server.close();
 
