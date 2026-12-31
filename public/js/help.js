@@ -9,7 +9,7 @@ export const NEWS = [
   {
     version: "2026.12.31",
     items: [
-      ["Clear and update memory", "If a character has the story wrong, open Memory in the chat and choose Clear and update. It reads the whole story again, keeps what you pinned, and can be undone."],
+      ["Clear and update memory", "If a character has the story wrong, open Memory in the chat and choose Clear and update. It reads the whole story again and keeps what you pinned. The old memory stays there too, so you can bring it back any time."],
     ],
   },
   {
