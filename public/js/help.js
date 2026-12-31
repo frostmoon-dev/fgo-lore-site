@@ -9,6 +9,7 @@ export const NEWS = [
   {
     version: "2026.12.31",
     items: [
+      ["Fix a wrong memory", "When a reply gets the story wrong, press Not and the character's name, then Wrong memory. The whole chat is searched, you see the lines that prove it, and Fix it corrects the memory and the reply. You can add an exported chat, and stop sending the messages that carry the mistake."],
       ["Clear and update memory", "If a character has the story wrong, open Memory in the chat and choose Clear and update. It reads the whole story again and keeps what you pinned. The old memory stays there too, so you can bring it back any time."],
     ],
   },

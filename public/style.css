@@ -2356,6 +2356,11 @@ button.check-chip.bad {
 /* A bond level change, shown between messages. */
 .milestone { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-sm); color: var(--muted); }
 .milestone::before, .milestone::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.wm-file { display: grid; justify-items: start; gap: var(--s2); }
+.wm-file:has(input:focus-visible) .btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Where the messages sent to the model begin. */
+.context-cut > div { display: grid; justify-items: center; gap: var(--s1); max-width: 46ch; text-align: center; }
+.context-cut.milestone span { background: none; padding: 0; color: var(--muted); font-weight: 400; }
 .milestone span { padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--fill); color: var(--ink); font-weight: 500; }
 .change-mark button { min-height: 32px; padding: var(--s1) var(--s3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--fill); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
 @media (hover: hover) { .change-mark button:hover { background: var(--raised); } }
