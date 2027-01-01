@@ -9,9 +9,13 @@ import {
   buildAntiDriftContextSlice, DASH_HYGIENE_RULE, CONTINUE_GROUNDING_RULE, sanitizeDashes,
 } from "./prompt.js";
 import {
-  formatWorldStateXML, formatCharacterMindXML, activeMemories,
+  formatWorldStateXML, formatCharacterMindXML, activeMemories, recallMemoryBank,
   parseStateLedgerResponse, parseDirectorNote, normalizeVoiceAnchor,
 } from "./memory.js";
+import {
+  splitThinking, unwrap, isRefusal, needTag, readScene, readRecap, readTitle, readTranslation, readRewrite, readPlot,
+  readChapter, readSummary, readStoryPart, storyGap, readVerdict, onlyMissing, readLineLabels,
+} from "./guard.js";
 
 // A reply cut off by the length limit is asked for once more with more room
 // (thinking models spend part of it before writing). If it is still cut and
@@ -19,10 +23,26 @@ import {
 export async function ask(messages, { bot, model = "", maxTokens = 800, temperature = 0.4, signal, prose = false, keepDashes = false } = {}) {
   let res = await askOnce(messages, { bot, model, maxTokens, temperature, signal, keepDashes });
   if (res.finishReason === "length") res = await askOnce(messages, { bot, model, maxTokens: Math.min(8000, Math.ceil(maxTokens * 2.5)), temperature, signal, keepDashes });
-  let text = String(res.content ?? "").trim();
+  let text = splitThinking(res.content).content.trim();
   if (prose && res.finishReason === "length") text = toLastSentence(text);
   if (!keepDashes) text = sanitizeDashes(text);
   return text;
+}
+
+// Asks, and uses the answer only if `read` can make sense of it (see guard.js). A bad answer is
+// asked for once more, told what was wrong with it; after that the job fails and changes nothing.
+export async function askFor(messages, opts, read) {
+  const raw = await ask(messages, opts);
+  try { return read(raw); } catch (first) {
+    const again = await ask([
+      ...messages,
+      { role: "assistant", content: clip(raw || "(nothing)", 800) },
+      { role: "user", content: `That answer cannot be used: ${first.message} Do the same task again and answer only in the form asked for, with nothing before or after it.` },
+    ], { ...opts, temperature: Math.min(0.2, opts.temperature ?? 0.4) });
+    try { return read(again); } catch (second) {
+      throw new Error(`The model answered in the wrong form twice (${second.message.replace(/\.$/, "")}), so nothing was changed. Another model may do this job better: see the Connection page.`);
+    }
+  }
 }
 
 // Cuts text after its last complete sentence, keeping a closing quote or *.
@@ -96,7 +116,7 @@ export async function summarize({ bot, model = "", names, previous, lines, signa
     "Use short bullet points under the headings Events, Facts, Relationship and Now. Past tense for events. No commentary. " +
     "Keep it under 350 words. Keep what still matters from the previous summary and drop what no longer does.";
   const user = `${previous?.trim() ? `Previous summary:\n${previous.trim()}\n\n` : ""}New messages:\n\n${lines}`;
-  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 700, signal });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 900, signal }, (t) => readSummary(t, { names }));
 }
 
 // One chapter of a long chat, plus the updated list of lasting facts. The
@@ -113,7 +133,7 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
     "drop ones that no longer matter, and add new ones. At most 25 bullets.";
   const user = `Current facts:\n${facts?.trim() || "(none yet)"}\n\nNew messages:\n\n${lines}\n\n` +
     "Reply in this format:\nCHAPTER:\n- ...\nFACTS:\n- ...";
-  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 900, signal });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 1400, signal }, (t) => readChapter(t, { facts }));
 }
 
 // ---------- Anti-Drift Memory Engine v2 (Dual-Stream Bi-Temporal) ----------
@@ -123,10 +143,13 @@ export async function writeChapter({ bot, model = "", names, facts, lines, signa
 // psychological interpretation (<character_mind>) and non-destructive atomic
 // memory operations (<memory_ops>: ADD / SUPERSEDE) so long chats never lose
 // pivotal earlier events or collapse character psychology.
-export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, maxAdds = 4, signal }) {
+export async function syncWorldState({ bot, model = "", names, sessionMemory, lines, detectedTics = [], atMessageIndex = null, causeOf = null, maxAdds = 4, part = null, signal }) {
   const prevXml = formatWorldStateXML(sessionMemory, names, { applyMacrosFn: applyMacros });
   const prevMindXml = formatCharacterMindXML(sessionMemory, names, { applyMacrosFn: applyMacros });
-  const activeBank = activeMemories(sessionMemory).slice(-24);
+  // The newest, and older ones these messages touch: only a memory that is listed can be replaced.
+  const bank = activeMemories(sessionMemory), newest = bank.slice(-24);
+  const related = new Set(recallMemoryBank(sessionMemory, lines, { limit: 30 }).filter((x) => !newest.includes(x)).slice(0, 16));
+  const activeBank = [...bank.filter((x) => related.has(x)), ...newest];
   const bankListing = activeBank.length
     ? activeBank.map((m) => `[${m.id}] (${m.pinned ? "PINNED, " : ""}${m.kind}, imp=${m.importance}${m.era ? `, ${m.era}` : ""}) ${m.text}`).join("\n")
     : "(none yet)";
@@ -163,8 +186,9 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     `<change> is optional and usually left out. Emit at most one, only when a message caused a LASTING shift in how ${names.char} feels, trusts or behaves, ` +
     "not a passing mood. message is the # number of the one message that caused it. If you cannot name that message, leave <change> out. Never write # numbers anywhere else.\n" +
     "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
-    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.\n" +
-    `Memories marked PINNED were checked by ${names.user} and are true. Never supersede them. Where a message or the previous state disagrees with one, that message was a mistake: write the state to agree with the pinned memory.`;
+    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur. Use he or she for someone only where the messages do; otherwise use the name.\n" +
+    `Memories marked PINNED were checked by ${names.user} and are true. Never supersede them. Where a message or the previous state disagrees with one, that message was a mistake: write the state to agree with the pinned memory.` +
+    (part ? `\n\nAfter <memory_ops>, also write this part of the story's summary:\n${partForm(part)}` : "");
 
   const user = [
     prevXml ? `Previous world state:\n${prevXml}` : "Previous world state: (empty)",
@@ -177,34 +201,74 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     `Recent messages to sync:\n\n${lines.length > 12000 ? `…${lines.slice(-12000)}` : lines}`,
   ].filter(Boolean).join("\n\n");
 
-  const raw = await ask(
+  return askFor(
     [{ role: "system", content: system }, { role: "user", content: user }],
     // A full answer is about 800 tokens. A limit near that cut it off, and a second, longer request was paid for.
-    { bot, model, maxTokens: 1200 + maxAdds * 100, temperature: 0.2, signal },
+    { bot, model, maxTokens: 1200 + maxAdds * 100 + (part ? 1000 : 0), temperature: 0.2, signal },
+    (t) => {
+      if (isRefusal(t)) throw new Error("it talked about the request instead of the story.");
+      const memory = parseStateLedgerResponse(t, sessionMemory, { atMessageIndex, causeOf });
+      if (!part) return memory;
+      // The memory counts even when the summary part of the answer does not: that part is then asked for alone.
+      let told = null;
+      try { told = readStoryPart(t, part); } catch { /* asked for alone */ }
+      return { memory, part: told && !storyGap(told, part) ? told : null };
+    },
   );
-  return parseStateLedgerResponse(raw, sessionMemory, { atMessageIndex, causeOf });
+}
+
+// ---------- The whole story, in parts ----------
+// Each part says what it is about in one line and lists its points with the number of the
+// message they come from, so a made-up point is caught and a skipped stretch can be seen.
+const partForm = ({ from, to }) =>
+  '<part title="One line, under 20 words: what this part of the story comes down to.">\n' +
+  `- #${from} A point, with names: what happened, was said, promised, decided, found out, given or lost, or how someone's feelings turned.\n` +
+  "</part>\n" +
+  `Write 4 to 12 points, in order, one thing per point, clear about who did it and to whom (who gave what to whom, who told whom). Each starts with the number of the message it comes from, between #${from} and #${to}. ` +
+  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
+
+export async function summarizePart({ bot, model = "", names, lines, from, to, before = "", truths = [], signal }) {
+  const system =
+    `You write the summary of a long roleplay between ${names.user} and ${names.char}, one part at a time. ` +
+    "A writer will rely on it to get the past right, so it must be exact and miss nothing that matters. Past tense, plain words, no commentary. Answer with ONLY this:\n" + partForm({ from, to });
+  const user = `${truths.length ? `Checked by ${names.user} and true. Where a message disagrees, that message was a mistake, so write what is true:\n${truths.map((t) => `- ${t}`).join("\n")}\n\n` : ""}${before ? `What came before:\n${before}\n\n` : ""}Messages #${from} to #${to}:\n\n${lines}`;
+  const messages = [{ role: "system", content: system }, { role: "user", content: user }];
+  const opts = { bot, model, maxTokens: 1200, temperature: 0.2, signal };
+  const part = await askFor(messages, opts, (t) => readStoryPart(t, { from, to }));
+  const gap = storyGap(part, { from, to });
+  if (!gap) return part;
+  // Over half of it went by without a point: ask about that stretch once. Nothing there is an answer too.
+  const more = await ask([...messages,
+    { role: "assistant", content: part.points.map((p) => `- #${p.at} ${p.text}`).join("\n") },
+    { role: "user", content: `There is no point between #${gap[0]} and #${gap[1]}. Read those messages again. If something there matters, answer with only those points, in the same form. If not, answer none.` }], opts);
+  try {
+    const extra = readStoryPart(`<part title="${part.title.replace(/"/g, "'")}">${more.replace(/<\/?part\b[^>]*>/gi, "")}</part>`, { from: gap[0], to: gap[1] });
+    return { title: part.title, points: [...part.points, ...extra.points].sort((a, b) => a.at - b.at) };
+  } catch { return part; }
 }
 
 // "Wrong memory": what the person says is off, checked against lines from the story itself.
 // Every fact must name the line that proves it (see parseMemoryCheck in chat/evidence.js).
-export async function checkMemory({ bot, model = "", names, claim, reply = "", memories = [], evidence, signal }) {
+export async function checkMemory({ bot, model = "", names, claim, reply = "", memories = [], evidence, story = "", signal }) {
   const system =
     `You check what ${names.char} remembers against the real story of a roleplay between ${names.user} and ${names.char}. ` +
     `${names.user} says a reply got something wrong. Use ONLY the numbered story lines as proof. A later line outranks an earlier one when the story moved on. ` +
     "Never guess and never use the wrong reply as proof. Answer with ONLY this XML:\n" +
     "<verdict>found or not_found</verdict>\n" +
     '<fact proof="#12,#40">What is true, as one plain sentence with names, that can be understood on its own.</fact>\n' +
-    '<wrong id="memory_id" />\n' +
+    '<memory id="memory_id" verdict="agrees or contradicts" />\n' +
     "<note>One short sentence on what was mixed up.</note>\n" +
-    "Give 1 to 3 <fact> tags. proof lists the exact line labels, such as #12 or F12. Give one <wrong> tag for each listed memory that the story lines contradict, and none for the rest. " +
+    "Give 1 to 3 <fact> tags. proof lists the exact line labels, such as #12 or F12. Then go through the listed memories from first to last and give one <memory> tag for EVERY one that speaks about this point, often more than one: agrees when it says the same as the true fact, contradicts when it cannot be true together with that fact. A memory that repeats the mistake must be in there as contradicts. Judge the memory itself, not the reply. Leave out memories about other things. " +
     "If the lines do not settle it, answer not_found with no <fact> and say in <note> what is missing.";
   const user = [
     `What ${names.user} says is wrong:\n${claim}`,
     reply ? `The reply that got it wrong:\n${clip(reply, 1500)}` : "",
     `What ${names.char} remembers now:\n${memories.length ? memories.map((m) => `[${m.id}] ${m.text}`).join("\n") : "(nothing)"}`,
+    story && `Summary of the whole story, in order (to see what came first; it is not proof):\n${clip(story, 9000)}`,
     `Story lines:\n\n${evidence}`,
+    memories.length ? "Judge every remembered item on this point, those that repeat the mistake too." : "",
   ].filter(Boolean).join("\n\n");
-  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.1, signal });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.1, signal }, (t) => needTag(t, "verdict"));
 }
 
 // One part of a full read: only the labels of the lines that matter come back.
@@ -212,9 +276,8 @@ export async function pickStoryLines({ bot, model = "", names, claim, lines, sig
   const system =
     `You search the story of a roleplay between ${names.user} and ${names.char} for lines that show whether something is true. ` +
     "The wording may be quite different, so go by meaning. Answer with ONLY the labels of the lines that matter, at most 8, separated by commas, such as #12, #40. If none do, answer none.";
-  const raw = await ask([{ role: "system", content: system }, { role: "user", content: `Looking for:\n${claim}\n\nStory lines:\n\n${lines}` }],
-    { bot, model, maxTokens: 120, temperature: 0, signal });
-  return [...raw.matchAll(/[#F]\s*\d+/gi)].map((m) => m[0].replace(/\s/g, "").toUpperCase()).slice(0, 8);
+  return askFor([{ role: "system", content: system }, { role: "user", content: `Looking for:\n${claim}\n\nStory lines:\n\n${lines}` }],
+    { bot, model, maxTokens: 120, temperature: 0, signal }, readLineLabels);
 }
 
 // Transient Scene Director: lightweight ~120-token pre-pass outputting 4 tactical cues
@@ -264,7 +327,9 @@ export async function runSceneDirector({
     names, sessionMemory, voiceAnchor, recentLines, userMessage, texting, directorPrompt,
   });
   const raw = await ask(messages, { bot, model, maxTokens: 160, temperature: 0.45, signal });
-  return parseDirectorNote(raw);
+  const note = parseDirectorNote(raw);
+  const custom = String(directorPrompt ?? "").trim();
+  return note?.note && (isRefusal(raw) || !custom || custom === DEFAULT_DIRECTOR_PROMPT.trim()) ? null : note;
 }
 
 // Optional 1-click AI extraction of 3 peak Voice Anchor lines for the Character Editor.
@@ -283,10 +348,11 @@ export async function extractVoiceAnchorAI({ bot, model = "", names, signal }) {
     bot.personality?.trim() && `Personality:\n${clip(bot.personality, 800)}`,
   ].filter(Boolean).join("\n\n");
   if (!source) throw new Error("Add a definition or example dialogue first.");
-  const list = parseJSON(await ask(
+  const list = await askFor(
     [{ role: "system", content: system }, { role: "user", content: source }],
     { bot, model, maxTokens: 360, temperature: 0.35, signal },
-  ));
+    parseJSON,
+  );
   if (!Array.isArray(list)) throw new Error("The model did not return 3 voice lines.");
   const clean = normalizeVoiceAnchor(list);
   if (!clean.length) throw new Error("Could not extract any voice lines.");
@@ -315,11 +381,12 @@ export async function writeCanonSheet({ bot, model = "", sources, focus = "", si
     bot.description?.trim() && `Current definition (may be thin or wrong; the sources win when they disagree):\n${clip(bot.description, 2500)}`,
     sourcesText(sources),
   ].filter(Boolean).join("\n\n");
-  const text = await ask([{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: 1200, temperature: 0.2, signal });
-  const sheet = text.replace(/^```\w*\n?|```$/g, "").trim().slice(0, CANON_MAX);
-  if (!/core facts/i.test(sheet) || sheet.length < 80) throw new Error("The model did not write a usable canon sheet. Try again, or pick different sources.");
-  return sheet;
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: 1200, temperature: 0.2, signal }, (t) => {
+      const sheet = unwrap(t).slice(0, CANON_MAX);
+      if (!/core facts/i.test(sheet) || sheet.length < 80) throw new Error("it must use the headings Core facts, Personality, How they speak, Relationships and Never.");
+      return sheet;
+    });
 }
 
 // ---------- Lore suggestions ----------
@@ -333,7 +400,7 @@ export async function suggestLore({ bot, model = "", names, lines, existing, sig
     '"keywords" (2 to 5 lowercase words or names that would appear in text about it), and "content" (2 to 4 factual sentences). ' +
     "Return [] if nothing is worth saving.";
   const user = `Existing lore titles: ${existing.length ? existing.join(", ") : "none"}\n\nChat between ${names.user} and ${names.char}:\n\n${lines}`;
-  return loreList(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 1400, signal })));
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 1400, signal }, (t) => loreList(parseJSON(t)));
 }
 
 const LORE_CATEGORIES = ["Place", "Person", "Group", "Object", "Event", "Rule", "Other"];
@@ -373,8 +440,8 @@ export async function writeLoreEntries({ world, sources, focus = "", existing = 
     `Existing titles: ${existing.length ? existing.slice(0, 200).join(", ") : "none"}`,
     sourcesText(sources),
   ].filter(Boolean).join("\n\n");
-  const list = loreList(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }],
-    { model, maxTokens: 3200, temperature: 0.25, signal })));
+  const list = await askFor([{ role: "system", content: system }, { role: "user", content: user }],
+    { model, maxTokens: 3200, temperature: 0.25, signal }, (t) => loreList(parseJSON(t)));
   const have = new Set(existing.map((t) => t.toLowerCase()));
   const out = list.filter((e) => !have.has(e.title.toLowerCase()));
   if (!out.length) throw new Error(list.length ? "Everything it found is already in your lore." : "The model found nothing to save. Try other pages.");
@@ -394,7 +461,7 @@ export async function draftBot({ idea, signal }) {
     '"examples" (two short example exchanges, each starting with <START>, lines prefixed {{user}}: and {{char}}:); ' +
     '"bondKind" (how a relationship with {{user}} would grow: one of affection, romance, rivalry, loyalty, fear). ' +
     "Give the character a specific voice, a contradiction, and a flaw. Avoid generic traits. Do not write for {{user}} beyond the examples.";
-  return draftFields(parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: `Idea: ${idea}` }], { maxTokens: 2200, temperature: 0.8, signal })));
+  return askFor([{ role: "system", content: system }, { role: "user", content: `Idea: ${idea}` }], { maxTokens: 2200, temperature: 0.8, signal }, (t) => draftFields(parseJSON(t)));
 }
 
 function draftFields(draft) {
@@ -427,7 +494,7 @@ export async function draftCanonBot({ who, sources, focus = "", signal }) {
     '"voice" (an array of exactly 3 short lines in their exact cadence: a signature line, a *physical beat*, and how they speak under pressure); ' +
     '"bondKind" (one of affection, romance, rivalry, loyalty, fear).';
   const user = [`Character: ${who}`, focus.trim() && `Focus: ${focus.trim()}`, sourcesText(sources)].filter(Boolean).join("\n\n");
-  const raw = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { maxTokens: 3200, temperature: 0.35, signal }));
+  const raw = await askFor([{ role: "system", content: system }, { role: "user", content: user }], { maxTokens: 3200, temperature: 0.35, signal }, parseJSON);
   const out = draftFields(raw);
   if (!out.description) throw new Error("The model did not write a definition. Try again, or pick different pages.");
   return {
@@ -490,7 +557,7 @@ export async function sortDefinition({ text, signal }) {
     '"personality" (only a separate trait list); "scenario" (the situation the chat starts in); ' +
     '"greeting" (the first message, in the character\'s voice); "examples" (example dialogue).';
   const maxTokens = Math.min(16000, Math.ceil(String(text).length / 3) + 600);
-  const d = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: text }], { maxTokens, temperature: 0, signal, keepDashes: true }));
+  const d = await askFor([{ role: "system", content: system }, { role: "user", content: text }], { maxTokens, temperature: 0, signal, keepDashes: true }, parseJSON);
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("The model did not return the fields.");
   const out = Object.fromEntries(FIELDS.map((k) => [k, typeof d[k] === "string" ? d[k].trim() : ""]));
   // A field is reworded when its start or end is not in the pasted text.
@@ -504,26 +571,31 @@ export async function sortDefinition({ text, signal }) {
 
 // ---------- Character check ----------
 
-export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", signal }) {
+export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", memories = [], story = "", told = "", signal }) {
   const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
   const canon = bot.canon?.trim() ? applyMacros(bot.canon, names) : "";
   const system =
     `You are an editor checking whether a roleplay reply stays true to ${names.char}. ` +
     "Compare the reply with the character definition, the canon sheet if there is one (checked facts and rules that win over the definition), " +
-    "active world state, and the recent context. Flag only real breaks: out-of-character behaviour or voice, breaking a canon rule, " +
-    `contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences. ` +
+    "active world state, what has happened in the story, and the recent context. Flag only real breaks: out-of-character behaviour or voice, breaking a canon rule, " +
+    `getting something that happened in the story wrong or forgetting it when the scene turns on it, contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences. ` +
+    "You see a summary and some lines of the story, not all of it: a detail that is missing from them may well have happened, so it is never an issue. Flag a fact only when something you were given says the opposite, and name what says so. " +
     'Answer with JSON only: {"ok": true or false, "issues": [short strings, at most 4], "fix": "one sentence on how to fix it, or empty"}.';
   const user = [
     `Character definition:\n${clip(definition, 6000)}`,
     canon && `Canon sheet:\n${clip(canon, 4000)}`,
     voiceAnchorXml && `Voice Anchor (target cadence):\n${voiceAnchorXml}`,
+    story && `The story so far, in order:\n${clip(story, 9000)}`,
+    memories.length && `Facts from the story:\n${memories.map((x) => `- ${x.text}`).join("\n")}`,
+    told && `Original lines from earlier that it may refer to:\n${told}`,
     worldStateXml && `Current state ledger:\n${worldStateXml}`,
     `Recent context:\n${clip(context, 3000)}`,
     `Reply to check:\n${reply}`,
   ].filter(Boolean).join("\n\n");
-  const out = parseJSON(await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 400, temperature: 0.2, signal }));
-  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter(Boolean).slice(0, 4);
-  return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
+  const out = await askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.2, signal }, (t) => readVerdict(parseJSON(t)));
+  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter((s) => s && !onlyMissing(s)).slice(0, 4);
+  // Every complaint was about something it had simply not been shown: nothing is wrong.
+  return { ok: !issues.length && (out?.ok !== false || !!out?.issues?.length), issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
 }
 
 // ---------- Character Core ----------
@@ -543,8 +615,11 @@ export async function draftCharacterCore({ bot, model = "", names, signal }) {
     `Speech: how ${names.char} talks, with one verbal habit.\n` +
     "Use only what the definition says or clearly shows; invent nothing. If the definition gives nothing for a label, leave that label out. " +
     "Under 100 words in total. Plain text, one line per label, no markdown.";
-  const text = await ask([{ role: "system", content: system }, { role: "user", content: clip(definition, 9000) }],
-    { bot, model, maxTokens: 300, temperature: 0.3, signal });
+  const text = await askFor([{ role: "system", content: system }, { role: "user", content: clip(definition, 9000) }],
+    { bot, model, maxTokens: 300, temperature: 0.3, signal }, (t) => {
+      if ((t.match(/^[-*•\s]*\**(?:Does|Wants|Won.t say|Never|Speech)\b/gim) ?? []).length < 2) throw new Error("it must be lines that start with Does, Wants, Won't say, Never and Speech.");
+      return unwrap(t);
+    });
   return sanitizeDashes(String(text ?? "")).split(/\n+/).map((l) => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean).slice(0, 6).join("\n");
 }
 
@@ -557,8 +632,8 @@ export async function rewriteAvoiding({ bot, model = "", text, phrases, signal }
     "Copy every other sentence exactly, word for word, with the same formatting (*actions*, quotes, paragraphs). " +
     "Do not add, remove or reorder anything else. Reply with the full rewritten text only, no notes.";
   const user = `Phrases to remove:\n${phrases.map((p) => `- ${p}`).join("\n")}\n\nText:\n${text}`;
-  return ask([{ role: "system", content: system }, { role: "user", content: user }],
-    { bot, model, maxTokens: Math.min(8000, Math.ceil(text.length / 3) + 400), temperature: 0.5, signal, prose: true });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: Math.min(8000, Math.ceil(text.length / 3) + 400), temperature: 0.5, signal, prose: true }, (t) => readRewrite(t, { source: text, phrases }));
 }
 
 // ---------- Reply suggestions ----------
@@ -606,8 +681,11 @@ export async function suggestReplies({
   settings = null, sessionMemory = null, nameOf = null, signal,
 }) {
   const { messages } = buildSuggestRepliesPrompt({ bot, names, persona, lines, chat, personaObj, settings, sessionMemory, nameOf });
-  const list = parseJSON(await ask(messages, { bot, model, maxTokens: 600, temperature: 0.9, signal }));
-  if (!Array.isArray(list)) throw new Error("The model did not return a list of options.");
+  const list = await askFor(messages, { bot, model, maxTokens: 800, temperature: 0.9, signal }, (t) => {
+    const got = parseJSON(t);
+    if (!Array.isArray(got) || !got.some((o) => typeof o?.text === "string" && o.text.trim())) throw new Error('it must be a JSON array of 3 objects with "label" and "text".');
+    return got;
+  });
   return list
     .filter((o) => o && typeof o.text === "string" && o.text.trim())
     .slice(0, 3)
@@ -623,14 +701,16 @@ export async function translate({ text, to, bot, model = "", signal }) {
   const system =
     `Translate the user's text into ${to}. Keep the meaning, tone and formatting exactly: *asterisk actions*, "quotes", ` +
     "names, line breaks and markdown. Do not add notes, explanations or quotation marks around the result. Output only the translation.";
-  return ask([{ role: "system", content: system }, { role: "user", content: text }], { bot, model, maxTokens: 1600, temperature: 0.2, signal });
+  return askFor([{ role: "system", content: system }, { role: "user", content: text }], { bot, model, maxTokens: Math.max(1600, Math.ceil(text.length / 2)), temperature: 0.2, signal }, (t) => readTranslation(t, { source: text }));
 }
 
 // ---------- Scene tracker ----------
 
+const SCENE_LABELS = ["Location", "Time", "Present", "Mood", "Appearance", "Holding"];
 // extra: more lines this bot tracks, such as Sanity or Inventory.
 export async function updateScene({ bot, model = "", names, previous, lines, worldStateXml = "", extra = [], signal }) {
-  const labels = ["Location", "Time", "Present", "Mood", "Appearance", "Holding", ...extra].map((l) => `"${l}:"`).join(", ");
+  const wanted = [...SCENE_LABELS, ...extra];
+  const labels = wanted.map((l) => `"${l}:"`).join(", ");
   const system =
     `You track the current state of a roleplay scene between ${names.user} and ${names.char}. ` +
     "From the active state and the latest messages, write the state as it is now. Use exactly these lines, " +
@@ -641,7 +721,7 @@ export async function updateScene({ bot, model = "", names, previous, lines, wor
     previous?.trim() && `Previous state:\n${previous.trim()}`,
     `Latest messages:\n\n${lines}`,
   ].filter(Boolean).join("\n\n");
-  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 300 + extra.length * 40, temperature: 0.2, signal });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 400 + extra.length * 40, temperature: 0.2, signal }, (t) => readScene(t, { labels: wanted, previous: previous ?? "" }));
 }
 
 // ---------- Recap ----------
@@ -650,15 +730,13 @@ export async function recap({ bot, model = "", names, memory = "", worldStateXml
   const system =
     `Write a short "previously on" recap of a roleplay between ${names.user} and ${names.char}, to help ${names.user} pick the story back up. ` +
     `Two to four sentences of plain prose, past tense, ending with where things stand right now. Refer to ${names.user} as "you". No headings, no lists.`;
-  const stateBlock = worldStateXml?.trim()
-    ? `Active state ledger:\n${worldStateXml.trim()}`
-    : (memory?.trim() ? `Summary of earlier events:\n${memory.trim()}` : "");
+  const stateBlock = [memory?.trim() && `Summary of earlier events:\n${clip(memory.trim(), 9000)}`, worldStateXml?.trim() && `Active state ledger:\n${worldStateXml.trim()}`].filter(Boolean).join("\n\n");
   const user = [
     stateBlock,
     `Most recent messages, for reference only (do not continue them):\n<chat>\n${lines}\n</chat>`,
     `Now write the recap: two to four sentences, past tense, addressing ${names.user} as "you". Do not continue the scene.`,
   ].filter(Boolean).join("\n\n");
-  return ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.5, signal, prose: true });
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.5, signal, prose: true }, (t) => readRecap(t, { names }));
 }
 
 // ---------- Story ----------
@@ -684,8 +762,7 @@ export async function nameChat({ bot, model = "", names, lines, worldStateXml = 
     worldStateXml && `Current state ledger:\n${worldStateXml}`,
     clip(lines, 8000),
   ].filter(Boolean).join("\n\n");
-  const out = await ask([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 30, temperature: 0.8, signal });
-  return sanitizeDashes(out.split("\n")[0].replace(/^["'“”#\s]+|["'“”.\s]+$/g, "")).slice(0, 60);
+  return sanitizeDashes(await askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 40, temperature: 0.8, signal }, readTitle));
 }
 
 // ---------- Journal ----------
@@ -858,6 +935,5 @@ export async function surpriseEvent({
     bot, names, lines, scene, facts, note, avoid, kind, level,
     chat, persona, settings, loreEntries, sessionMemory, nameOf, directorPrompt,
   });
-  const out = await ask(messages, { bot, model, maxTokens: 160, temperature: 0.95, signal });
-  return sanitizeDashes(out.replace(/^["“]|["”]$/g, "").trim());
+  return sanitizeDashes(await askFor(messages, { bot, model, maxTokens: 200, temperature: 0.95, signal }, (t) => readPlot(t, { names })));
 }

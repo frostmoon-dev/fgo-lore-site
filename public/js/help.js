@@ -7,6 +7,14 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2027.01.01",
+    items: [
+      ["A summary of the whole story", "Open Memory in a chat and choose Summarize the story. The character gets it with every reply, and the character check, Wrong memory and the recap use it too. You can change it or save it as a file, and it keeps going as you chat."],
+      ["Characters remember much more", "Each reply now gets up to 18 memories that fit the moment, and your pinned ones have their own space. When something old comes up, the original lines from that scene are sent too, and asked about something they were never told, they are told not to make it up. A chat keeps 400 memories, up from 80."],
+      ["Odd answers from a model are caught", "Every answer behind the chat is checked before it is used. A wrong one is asked for once more, and if that fails nothing you saved is changed."],
+    ],
+  },
+  {
     version: "2026.12.31",
     items: [
       ["A cheaper model for the work behind the chat", "On the Connection page the model list now loads by itself. Pick one model for chat replies, one for memory, scene and lore, and one for reading a whole story. Test connection checks them all."],
