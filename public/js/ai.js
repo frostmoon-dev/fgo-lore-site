@@ -14,7 +14,7 @@ import {
 } from "./memory.js";
 import {
   splitThinking, unwrap, isRefusal, needTag, readScene, readRecap, readTitle, readTranslation, readRewrite, readPlot,
-  readChapter, readSummary, readStoryPart, storyGap, readVerdict, readLineLabels,
+  readChapter, readSummary, readStoryPart, storyGap, readVerdict, onlyMissing, readLineLabels,
 } from "./guard.js";
 
 // A reply cut off by the length limit is asked for once more with more room
@@ -186,7 +186,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
     `<change> is optional and usually left out. Emit at most one, only when a message caused a LASTING shift in how ${names.char} feels, trusts or behaves, ` +
     "not a passing mood. message is the # number of the one message that caused it. If you cannot name that message, leave <change> out. Never write # numbers anywhere else.\n" +
     "If the latest messages describe a time skip, year change, or move to a new location, IMMEDIATELY overwrite <era_and_place>, <physical_state>, and <active_friction> " +
-    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur.\n" +
+    "with the new timeline and location, supersede old-location scene facts, move completed earlier-era beats into <arc_history>, and drop off-screen NPCs or props. Never invent events that did not occur. Use he or she for someone only where the messages do; otherwise use the name.\n" +
     `Memories marked PINNED were checked by ${names.user} and are true. Never supersede them. Where a message or the previous state disagrees with one, that message was a mistake: write the state to agree with the pinned memory.` +
     (part ? `\n\nAfter <memory_ops>, also write this part of the story's summary:\n${partForm(part)}` : "");
 
@@ -204,7 +204,7 @@ export async function syncWorldState({ bot, model = "", names, sessionMemory, li
   return askFor(
     [{ role: "system", content: system }, { role: "user", content: user }],
     // A full answer is about 800 tokens. A limit near that cut it off, and a second, longer request was paid for.
-    { bot, model, maxTokens: 1200 + maxAdds * 100 + (part ? 700 : 0), temperature: 0.2, signal },
+    { bot, model, maxTokens: 1200 + maxAdds * 100 + (part ? 1000 : 0), temperature: 0.2, signal },
     (t) => {
       if (isRefusal(t)) throw new Error("it talked about the request instead of the story.");
       const memory = parseStateLedgerResponse(t, sessionMemory, { atMessageIndex, causeOf });
@@ -224,8 +224,8 @@ const partForm = ({ from, to }) =>
   '<part title="One line, under 20 words: what this part of the story comes down to.">\n' +
   `- #${from} A point, with names: what happened, was said, promised, decided, found out, given or lost, or how someone's feelings turned.\n` +
   "</part>\n" +
-  `Write 3 to 8 points, in order. Each starts with the number of the message it comes from, between #${from} and #${to}. ` +
-  "Leave out small talk, but never a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Only what the messages say.";
+  `Write 4 to 12 points, in order, one thing per point, clear about who did it and to whom (who gave what to whom, who told whom). Each starts with the number of the message it comes from, between #${from} and #${to}. ` +
+  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
 
 export async function summarizePart({ bot, model = "", names, lines, from, to, before = "", truths = [], signal }) {
   const system =
@@ -233,7 +233,7 @@ export async function summarizePart({ bot, model = "", names, lines, from, to, b
     "A writer will rely on it to get the past right, so it must be exact and miss nothing that matters. Past tense, plain words, no commentary. Answer with ONLY this:\n" + partForm({ from, to });
   const user = `${truths.length ? `Checked by ${names.user} and true. Where a message disagrees, that message was a mistake, so write what is true:\n${truths.map((t) => `- ${t}`).join("\n")}\n\n` : ""}${before ? `What came before:\n${before}\n\n` : ""}Messages #${from} to #${to}:\n\n${lines}`;
   const messages = [{ role: "system", content: system }, { role: "user", content: user }];
-  const opts = { bot, model, maxTokens: 900, temperature: 0.2, signal };
+  const opts = { bot, model, maxTokens: 1200, temperature: 0.2, signal };
   const part = await askFor(messages, opts, (t) => readStoryPart(t, { from, to }));
   const gap = storyGap(part, { from, to });
   if (!gap) return part;
@@ -256,9 +256,9 @@ export async function checkMemory({ bot, model = "", names, claim, reply = "", m
     "Never guess and never use the wrong reply as proof. Answer with ONLY this XML:\n" +
     "<verdict>found or not_found</verdict>\n" +
     '<fact proof="#12,#40">What is true, as one plain sentence with names, that can be understood on its own.</fact>\n' +
-    '<wrong id="memory_id" />\n' +
+    '<memory id="memory_id" verdict="agrees or contradicts" />\n' +
     "<note>One short sentence on what was mixed up.</note>\n" +
-    "Give 1 to 3 <fact> tags. proof lists the exact line labels, such as #12 or F12. Give one <wrong> tag for each listed memory that the story lines contradict, and none for the rest. " +
+    "Give 1 to 3 <fact> tags. proof lists the exact line labels, such as #12 or F12. Then go through the listed memories from first to last and give one <memory> tag for EVERY one that speaks about this point, often more than one: agrees when it says the same as the true fact, contradicts when it cannot be true together with that fact. A memory that repeats the mistake must be in there as contradicts. Judge the memory itself, not the reply. Leave out memories about other things. " +
     "If the lines do not settle it, answer not_found with no <fact> and say in <note> what is missing.";
   const user = [
     `What ${names.user} says is wrong:\n${claim}`,
@@ -266,6 +266,7 @@ export async function checkMemory({ bot, model = "", names, claim, reply = "", m
     `What ${names.char} remembers now:\n${memories.length ? memories.map((m) => `[${m.id}] ${m.text}`).join("\n") : "(nothing)"}`,
     story && `Summary of the whole story, in order (to see what came first; it is not proof):\n${clip(story, 9000)}`,
     `Story lines:\n\n${evidence}`,
+    memories.length ? "Judge every remembered item on this point, those that repeat the mistake too." : "",
   ].filter(Boolean).join("\n\n");
   return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.1, signal }, (t) => needTag(t, "verdict"));
 }
@@ -570,14 +571,15 @@ export async function sortDefinition({ text, signal }) {
 
 // ---------- Character check ----------
 
-export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", memories = [], story = "", signal }) {
+export async function checkCharacter({ bot, model = "", names, reply, context, worldStateXml = "", voiceAnchorXml = "", memories = [], story = "", told = "", signal }) {
   const definition = applyMacros([bot.description, bot.personality && `Personality: ${bot.personality}`].filter(Boolean).join("\n\n"), names);
   const canon = bot.canon?.trim() ? applyMacros(bot.canon, names) : "";
   const system =
     `You are an editor checking whether a roleplay reply stays true to ${names.char}. ` +
     "Compare the reply with the character definition, the canon sheet if there is one (checked facts and rules that win over the definition), " +
     "active world state, what has happened in the story, and the recent context. Flag only real breaks: out-of-character behaviour or voice, breaking a canon rule, " +
-    `getting something that happened in the story wrong or forgetting it when the scene turns on it, contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences, and do not flag a fact as wrong only because it is not listed. ` +
+    `getting something that happened in the story wrong or forgetting it when the scene turns on it, contradicting established facts, speaking or acting for ${names.user}, or mentioning being an AI. Do not flag style preferences. ` +
+    "You see a summary and some lines of the story, not all of it: a detail that is missing from them may well have happened, so it is never an issue. Flag a fact only when something you were given says the opposite, and name what says so. " +
     'Answer with JSON only: {"ok": true or false, "issues": [short strings, at most 4], "fix": "one sentence on how to fix it, or empty"}.';
   const user = [
     `Character definition:\n${clip(definition, 6000)}`,
@@ -585,13 +587,15 @@ export async function checkCharacter({ bot, model = "", names, reply, context, w
     voiceAnchorXml && `Voice Anchor (target cadence):\n${voiceAnchorXml}`,
     story && `The story so far, in order:\n${clip(story, 9000)}`,
     memories.length && `Facts from the story:\n${memories.map((x) => `- ${x.text}`).join("\n")}`,
+    told && `Original lines from earlier that it may refer to:\n${told}`,
     worldStateXml && `Current state ledger:\n${worldStateXml}`,
     `Recent context:\n${clip(context, 3000)}`,
     `Reply to check:\n${reply}`,
   ].filter(Boolean).join("\n\n");
   const out = await askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0.2, signal }, (t) => readVerdict(parseJSON(t)));
-  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter(Boolean).slice(0, 4);
-  return { ok: out?.ok !== false && !issues.length, issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
+  const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter((s) => s && !onlyMissing(s)).slice(0, 4);
+  // Every complaint was about something it had simply not been shown: nothing is wrong.
+  return { ok: !issues.length && (out?.ok !== false || !!out?.issues?.length), issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
 }
 
 // ---------- Character Core ----------

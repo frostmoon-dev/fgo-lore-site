@@ -17,7 +17,7 @@ import {
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
   chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, recallMemoryBank, findLines, coveredUpTo,
-  storyParts, storyUpTo, storyNext, storyTimeline, storyDetail, storyPartText, parseStoryPart, storyWithout, trimStory, STORY_PART, WINDOW_STEP, KEEP_RECENT,
+  storyParts, storyUpTo, storyNext, storyOutline, storyDetail, storyPartText, parseStoryPart, storyWithout, trimStory, STORY_PART, WINDOW_STEP, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
@@ -1442,11 +1442,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
       ? Math.min(sent, cutAt() >= 0 ? Math.max(0, cutAt() - sm.sliding_window_size) : sent)
       : Math.max(ctx.windowStart, cutAt());
     const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
-    const recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start });
-    // The outline may take about a sixteenth of the context, so it never crowds out the chat itself.
-    const room = Math.min(3600, Math.max(1200, (Number(s.gen?.contextTokens) || 8000) / 4));
+    const mine = hist.at(-1)?.role === "user" ? stripBond(currentText(hist.at(-1))) : "";
+    const asked = smart && /\?|\bremember\b/i.test(mine) ? mine : "";
+    const recalled = recallFor(chat, { query, asked, nameOf, textOf: (m) => stripBond(currentText(m)), start });
+    // The summary may take up to an eighth of the context, so it never crowds out the chat itself.
+    const room = Math.min(12000, Math.max(1600, (Number(s.gen?.contextTokens) || 8000) / 2));
     return {
-      story: smart ? storyTimeline(chat, { maxChars: room }) : "",
+      story: smart ? storyOutline(chat, { maxChars: room, sentFrom: sent }) : "",
       sceneFresh: (chat.scene?.updatedAt ?? 0) > (sm.updatedAt ?? 0),
       memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm, sendFrom: chat.sendFrom ?? null,
     };
@@ -2215,7 +2217,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       $("#mem-story", dlg).innerHTML = `
         <h3>The whole story</h3>
         <p class="hint">${storyRun ? "The story is being read. You can close this and keep chatting."
-          : !parts.length ? `A summary of the whole chat, in order. ${name} gets its outline with every reply, and the character and memory checks read it in full.${n ? ` Takes ${asks(n)}${model}.` : ""}`
+          : !parts.length ? `A summary of the whole chat, in order. ${name} gets it with every reply, shortened when it grows long, and the character and memory checks use it too.${n ? ` Takes ${asks(n)}${model}.` : ""}`
           : left > 0 ? `Covers messages 1 to ${upTo}. Adding the other ${left} takes ${asks(n)}${model}.` : `Covers all ${upTo} messages.`}</p>
         ${parts.length ? `<details class="more" ${show === "story" ? "open" : ""}><summary>Read or change it <span class="count">${parts.length} part${parts.length === 1 ? "" : "s"}</span></summary>
           <div class="chapters">${parts.map((p) => `<details class="more chapter">
@@ -2360,6 +2362,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         voiceAnchorXml: slice.voiceAnchorXml,
         // What the reply talks about, looked up in the whole story and in memory.
         story: wholeStory(stripBond(currentText(m))),
+        told: recallFor(chat, { query: stripBond(currentText(m)), nameOf, textOf: (x) => stripBond(currentText(x)), start: Math.max(0, i - 4), limit: 5, clipTo: 320 }).map((r) => `- ${r.label}: ${r.text}`).join("\n"),
         memories: slice.antiDrift ? [...slice.pinnedNodes, ...recallMemoryBank(slice.sessionMemory, stripBond(currentText(m)), { limit: 20, pinned: false })] : [],
       });
       m.meta[si] = { ...m.meta[si], check: { ...result, at: now() } };

@@ -145,7 +145,7 @@ export function readStoryPart(text, { from, to }) {
     const m = /^[\s\-*•]*#?\s*#(\d+)\b[:.)\s-]*(.+)$/.exec(l);
     const at = Number(m?.[1]);
     return m && at >= from && at <= to ? { at, text: m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 300) } : null;
-  }).filter((p) => p && p.text.length >= 8).slice(0, 12);
+  }).filter((p) => p && p.text.length >= 8).slice(0, 14);
   if (!head) bad('the <part> tag needs a title, such as <part title="Morgan gives the ring away">');
   if (points.length < 2 && to - from >= 6) bad(`it needs 3 to 8 lines that each start with the number of a message from #${from} to #${to}, such as "- #${from} ..."`);
   if (!points.length) bad("there were no points");
@@ -163,6 +163,10 @@ export function readVerdict(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj) || typeof obj.ok !== "boolean") bad('it must be one JSON object with "ok", "issues" and "fix"');
   return obj;
 }
+
+// "No teacup appears anywhere in the story" says what the checker was not shown, not what is wrong.
+export const onlyMissing = (issue) => /\b(?:no|not|never|nothing|isn['’]t|wasn['’]t|doesn['’]t|nowhere)\b[^.;]{0,70}\b(?:appears?|mentioned|listed|stated|established|recorded|shown|in the (?:story|summary|context|facts|ledger)|anywhere)\b/i.test(issue)
+  && !/\b(?:contradict|opposite|but (?:the|it|he|she|they)\b[^.;]* (?:is|was|were|are)\b|actually)/i.test(issue);
 
 export function readLineLabels(text) {
   const s = unwrap(text);

@@ -75,7 +75,10 @@ export function memoryContext(chat) {
 // API. Scores each old message and folded chapter by the rarer words it
 // shares with the last two messages; names count double.
 
-const STOP = new Set(("about above after again against also always among another anything around because been before being " +
+// Words of three letters count too ("cat", "key", "ink"), less the ones that say nothing.
+const STOP = new Set(("the and but for not you your are was has had his her him she its our out off all any can did get got " +
+  "how let may now old one own put see two too use way who why yet say sat set ask big bit few far lot man men new nor per run " +
+  "saw six ten try ago don isn won yes hey huh hmm ever more remember again called about above after again against also always among another anything around because been before being " +
   "below between both came come could does doing done down during each even ever every from have having here hers herself " +
   "himself into itself just know like made make many maybe more most much must myself need never next only other ours over " +
   "really said same says seem should since some something still such take than that their theirs them then there these they " +
@@ -85,9 +88,10 @@ const STOP = new Set(("about above after again against also always among another
 
 function terms(text) {
   const out = new Map();
-  for (const m of String(text).matchAll(/\b([A-Za-z][A-Za-z'-]{3,})\b/g)) {
-    const word = m[1].toLowerCase().replace(/'s$/, "");
-    if (STOP.has(word)) continue;
+  for (const m of String(text).matchAll(/\b([A-Za-z][A-Za-z'-]{2,})\b/g)) {
+    const plain = m[1].toLowerCase().replace(/'s$/, "");
+    if (STOP.has(plain)) continue;
+    const word = plain.length > 4 && /[^su]s$/.test(plain) ? plain.slice(0, -1) : plain; // "lanterns" finds "lantern"
     // A capitalised word mid-sentence is probably a name or place.
     const name = /^[A-Z]/.test(m[1]) && m.index > 0 && !/[.!?"“]\s*$/.test(text.slice(Math.max(0, m.index - 3), m.index));
     out.set(word, Math.max(out.get(word) ?? 1, name ? 2 : 1));
@@ -111,7 +115,7 @@ function addDoc(ix, ref, text) {
 // Scores documents across indexes by the rarer words they share with the
 // query; names in the query count double. Words found in over a quarter of
 // a large chat ("senpai", a character's name) say nothing, so they are skipped.
-function search(indexes, query, { limit = 2, skip = () => false, loose = false } = {}) {
+function search(indexes, query, { limit = 2, skip = () => false, loose = false, asking = false } = {}) {
   const q = terms(query);
   const n = indexes.reduce((sum, ix) => sum + ix.size, 0);
   if (!q.size || !n) return [];
@@ -124,15 +128,15 @@ function search(indexes, query, { limit = 2, skip = () => false, loose = false }
     lists.forEach((list, k) => {
       for (const id of list) {
         const key = `${k}:${id}`;
-        const f = found.get(key) ?? { k, id, score: 0, hits: 0, named: false };
-        f.score += idf; f.hits += 1; f.named ||= weight > 1;
+        const f = found.get(key) ?? { k, id, score: 0, hits: 0, named: false, rare: false };
+        f.score += idf; f.hits += 1; f.named ||= weight > 1; f.rare ||= df <= 3 + n * 0.06;
         found.set(key, f);
       }
     });
   }
   return [...found.values()]
-    // One shared name is enough; otherwise two ordinary words.
-    .filter((f) => (loose || f.hits >= 2 || f.named) && !skip(indexes[f.k].refs[f.id]))
+    // One shared name is enough; otherwise two ordinary words, or one rare word of a question.
+    .filter((f) => (loose || f.hits >= 2 || f.named || (asking && f.rare)) && !skip(indexes[f.k].refs[f.id]))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((f) => indexes[f.k].refs[f.id]);
@@ -159,7 +163,7 @@ export function findLines(lines, query, { limit = 12 } = {}) {
 // they leave the recent part. Rebuilt when the indexed messages change under
 // it (a rewind, or another chat).
 const indexes = new Map();
-export function recallFor(chat, { query, nameOf, textOf, start = windowStart(chat), limit = 2, clipTo = 420 }) {
+export function recallFor(chat, { query, asked = "", nameOf, textOf, start = windowStart(chat), limit = 2, clipTo = 420 }) {
   let entry = indexes.get(chat.id);
   const stale = !entry || entry.messages.size > chat.messages.length ||
     (entry.messages.size && chat.messages[entry.messages.size - 1]?.id !== entry.lastId) ||
@@ -183,9 +187,11 @@ export function recallFor(chat, { query, nameOf, textOf, start = windowStart(cha
     entry.lastChapter = folded[i].id;
   }
   // Pinned messages are always in the prompt already.
-  const hits = search([entry.chapters, entry.messages], query, {
-    limit, skip: (ref) => typeof ref === "number" && (ref >= start || chat.messages[ref]?.pinned),
-  });
+  const skip = (ref) => typeof ref === "number" && (ref >= start || chat.messages[ref]?.pinned);
+  // asked: what the person just asked about. It comes first, or the words of the longer reply
+  // before it would decide what is looked up.
+  const own = asked ? search([entry.chapters, entry.messages], asked, { limit: limit + 1, skip, asking: true }) : [];
+  const hits = [...new Set([...own, ...search([entry.chapters, entry.messages], query, { limit, skip })])].slice(0, own.length ? limit + 1 : limit);
   return hits.map((ref) => (typeof ref === "number"
     ? { label: `Message ${ref + 1}, ${nameOf(chat.messages[ref])}`, text: clipText(textOf(chat.messages[ref]).replace(/\s+/g, " ").trim(), clipTo) }
     : { label: `Earlier chapter (messages ${ref.from + 1}–${ref.to})`, text: clipText(ref.text, clipTo) }));
@@ -277,10 +283,10 @@ const MAX_WORLD_STATE_CHARS = (MAX_WORLD_STATE_TOKENS - 1) * 4; // strict < 320 
 export const MAX_CHARACTER_MIND_TOKENS = 160;
 const MAX_CHARACTER_MIND_CHARS = (MAX_CHARACTER_MIND_TOKENS - 1) * 4;
 // Pinned memories have a space of their own, so they never push out the ones that fit the moment.
-export const MAX_RECALLED_BANK_TOKENS = 420;
+export const MAX_RECALLED_BANK_TOKENS = 560;
 export const MAX_PINNED_TOKENS = 320;
 export const MAX_MEMORY_BANK_ITEMS = 400;
-export const RECALL_LIMIT = 14;
+export const RECALL_LIMIT = 18;
 export const PINNED_LIMIT = 14;
 export const MEMORY_KINDS = ["fact", "event", "promise", "insight"];
 
@@ -391,6 +397,30 @@ export function parseStoryPart(text, p) {
     return { at, text: (m ? m[2] : l).trim().slice(0, 300) };
   });
   return { ...p, title: title.slice(0, 160), points, edited: true };
+}
+
+// The outline with the points, for the front of every prompt. Points of parts that are still being
+// sent as messages are left out, and when there is no room for all, each part gives its first ones.
+// It depends only on the story and not on the question, so a provider can keep it cached.
+export function storyOutline(chat, { maxChars = 4000, sentFrom = Infinity } = {}) {
+  const line = storyTimeline(chat, { maxChars });
+  const parts = storyParts(chat).filter((p) => p.from < sentFrom && line.includes(`- Messages ${p.from + 1} to ${p.to}:`));
+  const shown = new Map(parts.map((p) => [p, 0]));
+  let size = line.length, more = true;
+  while (more) {
+    more = false;
+    for (const p of parts) {
+      const next = p.points[shown.get(p)];
+      if (!next || next.at > sentFrom || size + next.text.length + 4 > maxChars) continue;
+      size += next.text.length + 4;
+      shown.set(p, shown.get(p) + 1);
+      more = true;
+    }
+  }
+  return line.split("\n").map((l) => {
+    const p = parts.find((x) => l.startsWith(`- Messages ${x.from + 1} to ${x.to}:`));
+    return p ? [l, ...p.points.slice(0, shown.get(p)).map((x) => `  - ${x.text}`)].join("\n") : l;
+  }).join("\n");
 }
 
 // One line per part. Too long for its budget: lines are shortened, then the middle of the
@@ -1022,7 +1052,7 @@ export const pinnedMemories = (sessionMemory, limit = PINNED_LIMIT) => activeMem
   .filter((x) => x.pinned).sort((a, b) => b.created_at_msg - a.created_at_msg).slice(0, limit);
 
 // pinned: false leaves them out, for a prompt that lists them apart.
-export function recallMemoryBank(sessionMemory, query = "", { limit = 5, currentEra = "", pinned = true } = {}) {
+export function recallMemoryBank(sessionMemory, query = "", { limit = 5, currentEra = "", pinned = true, fill = false } = {}) {
   const pool = activeMemories(sessionMemory).filter((x) => pinned || !x.pinned);
   if (!pool.length) return [];
 
@@ -1072,7 +1102,7 @@ export function recallMemoryBank(sessionMemory, query = "", { limit = 5, current
 
     if (differentYear && node.kind !== "insight" && node.kind !== "promise" && !node.pinned) {
       // Only surface a past-era fact/event if the current messages explicitly mention its entity/terms
-      if (entityHits === 0 && termHits < 2) return { node, score: -1 };
+      if (entityHits === 0 && termHits < 2) return { node, score: -1, past: true };
       score -= 1.5;
     } else if (sameEra) {
       score += 1.2;
@@ -1089,11 +1119,12 @@ export function recallMemoryBank(sessionMemory, query = "", { limit = 5, current
     return { node, score: eligible ? score : -1 };
   });
 
-  return scored
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || b.node.created_at_msg - a.node.created_at_msg)
-    .slice(0, limit)
-    .map((x) => x.node);
+  const byScore = (a, b) => b.score - a.score || b.node.created_at_msg - a.node.created_at_msg;
+  const hits = scored.filter((x) => x.score > 0).sort(byScore);
+  // "What did I do for a living?" shares no word with "Ren is a clockmaker". Places left over go to
+  // the weightiest of the rest, so a short list is sent whole.
+  const rest = fill ? scored.filter((x) => x.score <= 0 && !x.past).sort((a, b) => b.node.importance - a.node.importance || b.node.created_at_msg - a.node.created_at_msg) : [];
+  return [...hits, ...rest].slice(0, limit).map((x) => x.node);
 }
 
 export function formatRecalledMemoriesXML(nodes = [], names = {}, { applyMacrosFn, pinned = [] } = {}) {

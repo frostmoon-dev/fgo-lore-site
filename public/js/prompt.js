@@ -574,7 +574,7 @@ export function buildAntiDriftContextSlice(chat, bot, {
     ? [formatCharacterMindXML(sm, names, { applyMacrosFn: applyMacros }), formatChangesXML(sm, sourceHistory, names, { applyMacrosFn: applyMacros })].filter(Boolean).join("\n")
     : "";
   const recalledBankNodes = antiDrift
-    ? recallMemoryBank(sm, scan, { limit: RECALL_LIMIT, pinned: false })
+    ? recallMemoryBank(sm, scan, { limit: RECALL_LIMIT, pinned: false, fill: true })
     : [];
   const pinnedNodes = antiDrift ? pinnedMemories(sm) : [];
   const recalledMemoriesXml = antiDrift
@@ -826,6 +826,11 @@ export function buildPrompt({
       "(for example one bold, one careful, one that changes direction). Never mention them in the story."].join("\n\n");
   }
   post = [post, avoidRule(settings), DASH_HYGIENE_RULE].filter(Boolean).join("\n\n");
+  // Asked about something it was not given, a model makes up a name or a past. The character may
+  // dodge or have forgotten; it may not invent.
+  if (antiDrift && !asUser && (story?.trim() || recalled.length)) {
+    post = [post, `When the past comes up, go only by the messages, the story so far, the memories and the card. If none of them has the answer, ${names.char} says so in ${names.char}'s own way: forgot, never knew, or will not say. Never make up a name, a fact or an event that is supposed to have happened already.`].join("\n\n");
+  }
   if (canon) post = [post, `Stay true to ${names.char}'s canon sheet: never contradict its facts or break its rules.`].join("\n\n");
   const lessons = asUser ? [] : lessonsFor(bot);
   if (lessons.length) {

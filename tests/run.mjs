@@ -1361,6 +1361,7 @@ await test("a bad answer from a model is asked for again, and never replaces wha
       think: [G.splitThinking("<think>plan the reply</think>\n\nHello."), G.splitThinking("<think>still going")],
       refusal: [G.isReplyRefusal("I'm sorry, but as an AI language model I can't continue this roleplay."), G.isReplyRefusal("I cannot grant that request, Master."), G.isReplyRefusal('"I can\'t help you with this request," she said.')],
       tidy: G.tidyReply('Morgan: She waits. "Well?"\n<world_state><era_and_place>x</era_and_place></world_state>\n\nRen: I nod and leave.', { char: "Morgan", user: "Ren" }),
+      missing: [G.onlyMissing("No broken teacup appears anywhere in the story."), G.onlyMissing("She calls Edrik her cousin, contradicting that he is her brother."), G.onlyMissing("Ilse lights the lantern, which is never to be lit.")],
       log: G.tidyReply("The phone reads:\nRen: hi\nMorgan: hello", { char: "Morgan", user: "Ren" }),
       wipe: [M.activeMemories(wipe).length, wipe.world_state.era_and_place, wipe.world_state.physical_state, wipe.world_state.active_friction],
       few: [M.activeMemories(few).length, few.world_state.era_and_place, few.world_state.physical_state],
@@ -1374,6 +1375,7 @@ await test("a bad answer from a model is asked for again, and never replaces wha
   assert(out.think[0].content === "Hello." && out.think[0].thinking === "plan the reply" && out.think[1].content === "", "thinking leaked into the reply");
   assert(out.refusal.join() === "true,false,false", out.refusal.join());
   assert(out.tidy === 'She waits. "Well?"', out.tidy);
+  assert(out.missing.join() === "true,false,false", `a missing detail counted as a mistake: ${out.missing}`);
   assert(out.log.includes("Ren: hi"), "a chat log inside a reply was cut");
   assert(JSON.stringify(out.wipe) === JSON.stringify([10, "The chapel", "Ren's arm is cut", ""]), JSON.stringify(out.wipe));
   assert(JSON.stringify(out.few) === JSON.stringify([9, "The pier", "Ren's arm is cut"]), JSON.stringify(out.few));
@@ -1493,7 +1495,7 @@ await test("the whole story is summarized part by part, can be changed, and serv
   await page.waitForFunction(() => /Well\?/.test(document.querySelector("#log").textContent));
   await page.waitForTimeout(300);
   const reply = asks.find((a) => a.includes("Did I lie about the letter?") && a.includes('"pro"'));
-  assert(reply?.includes("They meet at the pier") && !reply.includes("Ren lies about the letter"), "the outline did not reach the reply");
+  assert(reply?.includes("They meet at the pier") && reply.includes("Ren lies about the letter") && !reply.includes("Point at message 120"), "the summary did not reach the reply, or repeats what is sent anyway");
   const check = asks.find((a) => a.includes("You are an editor checking"));
   assert(check?.includes("Ren lies about the letter") && check.includes("Morgan gave Ren the ring"), "the check did not see the story or the memories");
   assert(asks.length === 2, `${asks.length} requests for one reply and its check`);

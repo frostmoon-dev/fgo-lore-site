@@ -63,6 +63,10 @@ export function parseMemoryCheck(raw, { evidence = [], memoryIds = [] } = {}) {
     return { text: clean(m[2]).slice(0, 220), proof };
   }).filter((f) => f.text.length >= 6 && f.proof.length).slice(0, 3);
   const known = new Set(memoryIds);
-  const wrongIds = [...new Set([...src.matchAll(/<wrong\b[^>]*id\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1].trim()))].filter((id) => known.has(id));
+  // Each memory on the point is judged by name. One that was called right anywhere stays.
+  const judged = [...src.matchAll(/<memory\b([^>]*)>/gi)].map((m) => ({ id: /\bid\s*=\s*["']([^"']+)["']/i.exec(m[1])?.[1].trim(), bad: /verdict\s*=\s*["']\s*contradict/i.test(m[1]) }));
+  const right = new Set(judged.filter((x) => !x.bad).map((x) => x.id));
+  const named = [...src.matchAll(/<wrong\b[^>]*id\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1].trim());
+  const wrongIds = [...new Set([...judged.filter((x) => x.bad).map((x) => x.id), ...named])].filter((id) => known.has(id) && !right.has(id));
   return { found: verdict === "found" && facts.length > 0, facts, wrongIds, note: clean(/<note>([\s\S]*?)<\/note>/i.exec(src)?.[1]).slice(0, 240) };
 }
