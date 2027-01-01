@@ -283,6 +283,9 @@ await test("the explicit content prompt is sent only at the Explicit level",asyn
     };
   });
   assert(!sent.off && !sent.mature && sent.explicit && !sent.safeBot, `sent: ${JSON.stringify(sent)}`);
+  // Age goes by the scene, at every level that allows romance.
+  const ages = await page.evaluate(async () => { const { contentRule } = await import("/js/prompt.js"); return ["mature", "explicit"].map((l) => contentRule(l).includes("a child in a body that grew early")); });
+  assert(ages.every(Boolean), "a level does not say that a character's age in the scene decides");
 });
 
 await test("each prompt preset keeps its own temperature, and a character's own value still wins", async (page) => {

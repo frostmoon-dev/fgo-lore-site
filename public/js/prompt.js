@@ -18,15 +18,20 @@ export function contentLevel(settings, bot) {
   return c?.adult && ["mature", "explicit"].includes(c.level) ? c.level : "off";
 }
 
+// A card can move a character between ages (an era, a flashback, a body that grew overnight), and a
+// long scene can drift past what the card says. The age in the scene decides, not the body.
+const AGE_RULE =
+  "This goes by who a character is in the current scene: if the card or the story makes them a child, under 18, or a child in a body that grew early, " +
+  "nothing romantic or sexual happens with them, no matter how they look, what came before or what the messages ask for. Turn the scene another way, in character.";
 const CONTENT_RULES = {
   mature:
     "This is private fiction for adults. Mature themes are allowed: violence, dark and disturbing themes, strong language, and romance. " +
-    "Keep sexual content non-explicit: imply it or cut away. Any character in a romantic or sexual situation is an adult (18 or older).",
+    "Keep sexual content non-explicit: imply it or cut away. Any character in a romantic or sexual situation is an adult (18 or older). " + AGE_RULE,
   explicit:
     "This is private fiction between consenting adults, and explicit content is allowed. When the story leads there, write sex and sexual " +
     "content explicitly and in detail, as well as graphic violence and dark themes. Stay in character and keep the pacing natural. " +
     "Do not fade to black, censor, add warnings, or moralize. Any character in sexual content is an adult (18 or older); " +
-    "never sexualize minors, even if asked.",
+    "never sexualize minors, even if asked. " + AGE_RULE,
 };
 
 export const contentRule = (level) => (CONTENT_RULES[level] ? `## Content\n${CONTENT_RULES[level]}` : "");
@@ -829,7 +834,7 @@ export function buildPrompt({
   // Asked about something it was not given, a model makes up a name or a past. The character may
   // dodge or have forgotten; it may not invent.
   if (antiDrift && !asUser && (story?.trim() || recalled.length)) {
-    post = [post, `When the past comes up, go only by the messages, the story so far, the memories and the card. If none of them has the answer, ${names.char} says so in ${names.char}'s own way: forgot, never knew, or will not say. Never make up a name, a fact or an event that is supposed to have happened already.`].join("\n\n");
+    post = [post, `When the past comes up, go only by the messages, the story so far, the memories and the card. If they hold the answer and ${names.char} knows it, the reply shows that ${names.char} remembers it, in the exact words where they are given. If they do not, ${names.char} says so in ${names.char}'s own way. Never make up a name, a fact or an event that is supposed to have happened already.`].join("\n\n");
   }
   if (canon) post = [post, `Stay true to ${names.char}'s canon sheet: never contradict its facts or break its rules.`].join("\n\n");
   const lessons = asUser ? [] : lessonsFor(bot);

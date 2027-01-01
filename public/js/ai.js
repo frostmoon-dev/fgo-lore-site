@@ -225,7 +225,7 @@ const partForm = ({ from, to }) =>
   `- #${from} A point, with names: what happened, was said, promised, decided, found out, given or lost, or how someone's feelings turned.\n` +
   "</part>\n" +
   `Write 4 to 12 points, in order, one thing per point, clear about who did it and to whom (who gave what to whom, who told whom). Each starts with the number of the message it comes from, between #${from} and #${to}. ` +
-  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
+  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Keep the exact words, in single quotes, when someone is called something, or makes a vow, a threat, a confession or a whisper. Cover the last messages as fully as the first. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
 
 export async function summarizePart({ bot, model = "", names, lines, from, to, before = "", truths = [], signal }) {
   const system =
