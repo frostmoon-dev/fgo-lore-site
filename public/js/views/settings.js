@@ -261,6 +261,8 @@ export async function render(main, [tabParam] = []) {
               <span>Let characters keep a private journal <span class="count">1 API call</span><small>Writes a short diary entry when you leave after ${settings.journal.every}+ new messages.</small></span></label>
             <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
               <span>Check every reply for staying in character <span class="count">extra API call</span><small>Flags replies that contradict the character's definition.</small></span></label>
+            <label class="check"><input type="checkbox" id="check-fix" ${settings.check.fix ? "checked" : ""}>
+              <span>Fix story mistakes before I see a reply <span class="count">1 or more API calls</span><small>Checks long chats against the whole story. Replies appear all at once, a few seconds later. Only the wrong sentence is rewritten, and the first version is kept.</small></span></label>
           </fieldset>
           <details class="more">
             <summary>Keyboard shortcuts</summary>
@@ -882,7 +884,9 @@ export async function render(main, [tabParam] = []) {
   $("#retry-on", main).addEventListener("change", (e) => saveSettings({ retry: { tries: e.target.checked ? 3 : 0 } }).then(() => toast("Saved.", "ok")));
   $("#text-pace", main).addEventListener("change", (e) => saveSettings({ textPace: { enabled: e.target.checked } }).then(() => toast("Saved.", "ok")));
   $("#repetition-on", main).addEventListener("change", (e) => saveSettings({ repetition: { enabled: e.target.checked } }).then(() => toast("Saved.", "ok")));
-  $("#check-auto", main).addEventListener("change", (e) => saveSettings({ check: { auto: e.target.checked } }).then(() => toast("Saved.", "ok")));
+  const saveCheck = async (patch) => { await saveSettings({ check: { ...(await getSettings()).check, ...patch } }); toast("Saved.", "ok"); };
+  $("#check-auto", main).addEventListener("change", (e) => saveCheck({ auto: e.target.checked }));
+  $("#check-fix", main).addEventListener("change", (e) => saveCheck({ fix: e.target.checked }));
   $("#bond-enabled", main).addEventListener("change", (e) => saveSettings({ bond: { ...settings.bond, enabled: e.target.checked } }).then(() => toast("Saved.", "ok")));
   const saveStart = debounce(() => saveSettings({ bond: { ...settings.bond, start: Number($("#bond-start", main).value) } }), 300);
   wireSlider(main, "bond-start", saveStart);

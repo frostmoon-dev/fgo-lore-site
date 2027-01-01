@@ -164,6 +164,27 @@ export function readVerdict(obj) {
   return obj;
 }
 
+// Mistakes about the past that a story check reports. Each one counts only if its words are in the
+// reply, and it names something the checker was shown (shown: "#12", a memory id, "card"). A thing
+// called invented counts only if it holds a name that stands nowhere in the chat or the card (known).
+const plain = (t) => String(t ?? "").toLowerCase().replace(/[*_"“”‘’'`]/g, "").replace(/[\s.,!?…;:]+/g, " ").trim();
+export function readMistakes(obj, { reply, shown, known = "" }) {
+  const list = Array.isArray(obj) ? obj : obj?.mistakes;
+  if (!Array.isArray(list)) bad('it must be one JSON object with the list "mistakes"');
+  const text = plain(reply), have = new Set([...shown].map((x) => String(x).toLowerCase())), all = plain(known);
+  return list.filter((x) => x && typeof x.quote === "string").map((x) => ({
+    quote: x.quote.trim(), truth: String(x.truth ?? "").replace(/\s+/g, " ").trim().slice(0, 300),
+    proof: (String(x.proof ?? "").match(/#\s*\d+|[\w-]+/g) ?? []).map((p) => p.replace(/\s/g, "")).filter((p) => have.has(p.toLowerCase())),
+    invented: /invent/i.test(x.kind ?? ""),
+  })).filter((x) => {
+    const q = plain(x.quote);
+    if (q.length < 3 || !text.includes(q) || !x.truth) return false;
+    if (!x.invented) return x.proof.length > 0;
+    const names = [...x.quote.matchAll(/(?<![.!?…]["”']?\s)(?<!^["“'*]*)\b[A-Z][a-z]{2,}\b/g)].map((m) => plain(m[0]));
+    return names.some((n) => !new RegExp(`\\b${n}\\b`).test(all));
+  }).slice(0, 3);
+}
+
 // "No teacup appears anywhere in the story" says what the checker was not shown, not what is wrong.
 export const onlyMissing = (issue) => /\b(?:no|not|never|nothing|isn['’]t|wasn['’]t|doesn['’]t|nowhere)\b[^.;]{0,70}\b(?:appears?|mentioned|listed|stated|established|recorded|shown|in the (?:story|summary|context|facts|ledger)|anywhere)\b/i.test(issue)
   && !/\b(?:contradict|opposite|but (?:the|it|he|she|they)\b[^.;]* (?:is|was|were|are)\b|actually)/i.test(issue);

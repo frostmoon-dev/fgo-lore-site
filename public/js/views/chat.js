@@ -12,11 +12,11 @@ import {
 } from "../prompt.js";
 import {
   summarize, suggestLore, checkCharacter, transcript, suggestReplies, translate, updateScene, recap, storyFrom, nameChat,
-  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, checkMemory, pickStoryLines, summarizePart,
+  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, checkMemory, pickStoryLines, summarizePart, checkStory, confirmMistakes, fixStory,
 } from "../ai.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
-  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, recallMemoryBank, findLines, coveredUpTo,
+  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, recallMemoryBank, pinnedMemories, findLines, coveredUpTo,
   storyParts, storyUpTo, storyNext, storyOutline, storyDetail, storyPartText, parseStoryPart, storyWithout, trimStory, STORY_PART, WINDOW_STEP, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
@@ -41,7 +41,7 @@ import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
 import { tidyReply, isReplyRefusal } from "../guard.js";
-import { parseChatFile, gatherEvidence, lineText, parseMemoryCheck } from "../chat/evidence.js";
+import { parseChatFile, gatherEvidence, storyEvidence, lineText, parseMemoryCheck } from "../chat/evidence.js";
 import { animate, burst, lift, pop, rubberband, settle, flingOut, spring, rollNumber, glow } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
 
@@ -894,6 +894,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (meta.check.ok) tech.push(`<span class="check-chip ok" title="Checked against ${esc(name)}'s definition">In character</span>`);
       else info.push(`<button type="button" class="check-chip bad" data-action="show-check">Out of character?</button>`);
     }
+    if (meta.fixed?.length) info.push(`<button type="button" class="chip fixed-chip" data-action="show-fixed" title="See what was wrong">story fixed</button>`);
     if (meta.note) tech.push(`<span class="chip" title="${esc(meta.note)}">directed</span>`);
     if (meta.corrected) tech.push(`<span class="chip" title="${esc(applyMacros(meta.corrected.join(" "), namesFor(speaker ?? bot)) || "Written again after you rejected the last version")}">corrected</span>`);
     if (meta.varied?.length) tech.push(`<span class="chip" title="Asked to vary: ${esc(meta.varied.join(" "))}">kept fresh</span>`);
@@ -1284,6 +1285,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
       else syncScrollMetrics();
     };
     let ok = false;
+    const holding = kind !== "continue" && storyFixOn(freshSettings, hist);
+    let held = "", fixed = null;
+    if (holding) endPace();
 
     try {
       const cleanLive = (raw) => sanitizeDashes(noNarrationOn ? stripReplyNarration(raw, { unwrapQuotes: textingOn }) : raw);
@@ -1293,6 +1297,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
         onDelta: (r) => {
           if (r.content && /^The (model is busy|reply came back empty)/.test(activity.get("reply") ?? "")) setActivity("reply", `${speaker.name} is writing…`);
           const nextText = cleanLive(r.content);
+          // Held back until it has been checked; Stop still keeps what was written.
+          if (holding) { held = nextText; if (r.content) setActivity("reply", `${speaker.name} is writing…`); return; }
           target.swipes[si] = kind === "continue" ? join(nextText) : nextText;
           if (kind !== "continue") target.meta[si].reasoning = r.reasoning;
           frame ||= requestAnimationFrame(paintStream);
@@ -1331,6 +1337,10 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const options = chat.choices ? readChoices(res.content).map(sanitizeDashes) : [];
       // In a group scene models sometimes label their own line.
       if (group()) parsed.text = sanitizeDashes(cleanImpersonation(parsed.text, speaker.name));
+      if (holding && parsed.text.trim()) {
+        held = parsed.text;
+        fixed = await fixedReply(speaker, parsed.text, hist, { model: body.model, loreEntries, signal: controller.signal });
+      }
       if (kind === "continue") {
         const before = target.meta[si] ?? {};
         target.swipes[si] = sanitizeDashes(join(parsed.text));
@@ -1377,9 +1387,17 @@ export async function render(main, [botId, chatId, jumpTo]) {
         toast(`The chat is longer than the context size, so the oldest ${prompt.dropped} messages were left out. Memory keeps a summary of them.`);
       }
       if (typed) setDirecting(false);
+      // The first version stays one swipe back, so a wrong fix can be undone.
+      if (fixed) {
+        target.swipes.push(fixed.text);
+        target.meta.push({ ...target.meta[si], fixed: fixed.mistakes });
+        target.swipeIndex = target.swipes.length - 1;
+      }
+      if (holding) startPace(target);
       ok = true;
     } catch (err) {
       const aborted = err.name === "AbortError";
+      if (held && !target.swipes[si]) target.swipes[si] = held;
       const partial = sanitizeDashes(stripBond(target.swipes[si] ?? "").trim());
       if (kind === "continue") {
         // Keep whatever was added before the stop; the reply was never empty.
@@ -1406,7 +1424,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       setActivity("reply", null);
       setBusy(false);
       await touch();
-      if (!pendingError && target.swipes[si]) $("#announce", main).textContent = `${speaker.name}: ${target.swipes[si]}`;
+      if (!pendingError && target.swipes[si]) $("#announce", main).textContent = `${speaker.name}: ${currentText(target)}`;
       await persist();
       paintLog({ scroll: shouldStick });
     }
@@ -2341,6 +2359,64 @@ export async function render(main, [botId, chatId, jumpTo]) {
     });
   }
 
+  // ---------- Story check, before a reply is shown ----------
+  // Only once there is a past the model is no longer sent word for word.
+  function storyFixOn(s, hist) {
+    if (!s.check?.fix || !smartMemory()) return false;
+    return storyParts(chat).length > 0 || hist.length > normalizeSessionMemory(chat.session_memory, s).sliding_window_size + WINDOW_STEP;
+  }
+  // Resolves to { text, mistakes } when something was wrong and put right, else null. A check that
+  // fails or is stopped never costs the reply: it is then shown as it was written.
+  async function fixedReply(speaker, reply, hist, { model, loreEntries = [], signal }) {
+    const names = namesFor(speaker);
+    setActivity("reply", "Checking the story…");
+    try {
+      const lines = hist.map((m, i) => ({
+        ref: `#${i + 1}`, at: i + 1, who: m.role === "narrator" || m.role === "chapter" ? "Narrator" : nameOf(m),
+        text: m.error ? "" : applyMacros(stripBond(currentText(m)), namesFor(speakerOf(m) ?? bot)).trim(),
+      })).filter((l) => l.text);
+      const asked = hist.at(-1)?.role === "user" ? lines.at(-1)?.text ?? "" : "";
+      const sm = normalizeSessionMemory(chat.session_memory, settings), query = `${asked}\n${reply}`;
+      const evidence = storyEvidence(lines, {
+        reply, asked, memories: [...pinnedMemories(sm), ...recallMemoryBank(sm, query, { limit: 20, pinned: false, fill: true })],
+        story: storyDetail(chat, { query, maxChars: 5000 }),
+      });
+      const known = [...lines.map((l) => `${l.who} ${l.text}`), ...loreEntries.map((e) => `${e.title} ${e.content}`), persona()?.description ?? "", chat.authorNote ?? "", names.user, names.char].join("\n");
+      const small = { bot: speaker, model: utilityModel(), names, signal };
+      let mistakes = await checkStory({ ...small, reply: applyMacros(reply, names), asked, evidence, known });
+      if (mistakes.length) mistakes = await confirmMistakes({ ...small, mistakes, evidence });
+      if (!mistakes.length) return null;
+      setActivity("reply", "Fixing a story mistake…");
+      const text = sanitizeDashes(await fixStory({ ...small, model, reply: applyMacros(reply, names), mistakes })).trim();
+      return text && text !== reply ? { text, mistakes: mistakes.map(({ quote, truth, proof }) => ({ quote, truth, proof })) } : null;
+    } catch (err) {
+      if (err.name !== "AbortError") console.warn("Story check skipped:", err.message);
+      return null;
+    }
+  }
+  function showFixed(m) {
+    const list = m.meta?.[m.swipeIndex ?? 0]?.fixed;
+    if (!list?.length) return;
+    const speaker = speakerOf(m), first = m.swipeIndex - 1;
+    const dlg = openDialog(`<div class="dialog-body">
+      <h2>What was fixed</h2>
+      <p class="hint">This reply got the story wrong, so that part was rewritten before you saw it.</p>
+      ${list.map((x) => `<div class="field"><span class="field-label">${esc(speaker.name)} first wrote</span>
+        <blockquote class="change-quote">${esc(x.quote)}</blockquote>
+        <p><strong>What the story says:</strong> ${esc(x.truth)}${x.proof?.some((p) => /^#\d+$/.test(p)) ? ` <span class="hint">Message ${x.proof.filter((p) => /^#\d+$/.test(p)).map((p) => p.slice(1)).join(", ")}</span>` : ""}</p></div>`).join("")}
+      <div class="dialog-actions">
+        ${first >= 0 && chat.messages.at(-1) === m ? `<button class="btn btn-ghost" type="button" id="fx-first">Use the first version</button>` : ""}
+        <button class="btn btn-primary" type="button" data-close>Keep the fix</button>
+      </div></div>`);
+    $("[data-close]", dlg).addEventListener("click", () => dlg.close());
+    $("#fx-first", dlg)?.addEventListener("click", async () => {
+      dlg.close();
+      if (busy) return;
+      m.swipeIndex = first;
+      await persist(); paintLog({ scroll: false });
+    });
+  }
+
   // ---------- Character check ----------
   async function runCheck(m, { quiet = false } = {}) {
     if (checking.has(m.id)) return;
@@ -2514,7 +2590,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const fresh = (await rewriteAvoiding({ bot: speaker, model: chat.model, text, phrases })).trim();
       if (!fresh) throw new Error("The model returned nothing.");
       if (!m.swipes) { m.swipes = [currentText(m)]; m.meta = [{}]; delete m.content; }
-      const { check, usage, reasoning, ...keep } = m.meta?.[idx] ?? {};
+      const { check, fixed, usage, reasoning, ...keep } = m.meta?.[idx] ?? {};
       m.swipes.push(fresh);
       m.meta = m.meta ?? [];
       while (m.meta.length < m.swipes.length - 1) m.meta.push({});
@@ -4257,6 +4333,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     } else if (action === "peek") {
       peeked.has(m.id) ? peeked.delete(m.id) : peeked.add(m.id);
       paintLog({ scroll: false });
+    } else if (action === "show-fixed") {
+      showFixed(m);
     } else if (action === "show-check") {
       showCheck(m);
     } else if (action === "fix-avoided") {

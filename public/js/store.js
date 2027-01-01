@@ -79,7 +79,8 @@ export const DEFAULT_SETTINGS = {
     utilityModel: "",
   },
   // Check each reply against the bot's definition (costs a second request).
-  check: { auto: false },
+  // fix: check it against the story before it is shown, and rewrite what is wrong.
+  check: { auto: false, fix: false },
   // Languages: "mine" is what messages are translated into for reading;
   // "chat" is what your own messages are translated into before sending.
   translate: { mine: "", chat: "English" },
