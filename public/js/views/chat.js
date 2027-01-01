@@ -12,11 +12,12 @@ import {
 } from "../prompt.js";
 import {
   summarize, suggestLore, checkCharacter, transcript, suggestReplies, translate, updateScene, recap, storyFrom, nameChat,
-  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, checkMemory, pickStoryLines,
+  journalEntry, surpriseEvent, writeChapter, rewriteAvoiding, syncWorldState, runSceneDirector, checkMemory, pickStoryLines, summarizePart,
 } from "../ai.js";
 import {
   memoryContext, liveChapters, windowStart as memoryWindowStart, autoChapters, pendingChapters,
-  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, coveredUpTo, KEEP_RECENT,
+  chaptersToFold, recallFor, parseChapter, cachedTokens, reasoningTokens, trimMemory, clearSessionMemory, rebuildParts, keepMemory, trimKept, activeMemories, recallMemoryBank, findLines, coveredUpTo,
+  storyParts, storyUpTo, storyNext, storyTimeline, storyDetail, storyPartText, parseStoryPart, storyWithout, trimStory, STORY_PART, WINDOW_STEP, KEEP_RECENT,
   normalizeSessionMemory, hasWorldState, countAssistantRepliesSince, shouldSyncStateLedger,
   extractVoiceAnchor, normalizeVoiceAnchor, parseBannedTics,
   clampWindowSize, detectTimeSkip, detectStructuralSlop, normalizeMemoryItem, standingChanges, applyChangeDecision,
@@ -39,6 +40,7 @@ import { createScrollAnchor } from "../chat/scroll.js";
 import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
+import { tidyReply, isReplyRefusal } from "../guard.js";
 import { parseChatFile, gatherEvidence, lineText, parseMemoryCheck } from "../chat/evidence.js";
 import { animate, burst, lift, pop, rubberband, settle, flingOut, spring, rollNumber, glow } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
@@ -1312,13 +1314,18 @@ export async function render(main, [botId, chatId, jumpTo]) {
           ? `The model used its whole reply length thinking and wrote nothing${roomy ? ", even with more room" : ""}. Raise Max reply tokens on the Prompt page (thinking models need 1500 or more), then try again.`
           : "The model sent back an empty reply twice. Try again in a moment, or pick another model or provider on the Connection page.");
       }
+      // A model talking about its rules is not the character: it never becomes part of the story.
+      if (isReplyRefusal(stripBond(res.content))) {
+        target.swipes[si] = kind === "continue" ? join("") : "";
+        throw new Error("The model answered about its own rules instead of playing the scene, so that answer was thrown away. Try again, or pick another model on the Connection page.");
+      }
       const mood = readMood(res.content, moodsOf(speaker)) ?? guessMood(res.content, moodsOf(speaker));
       const parsed = withBond ? readBond(res.content) : { text: stripBond(res.content), delta: 0 };
       if (noNarrationOn) {
         const stripped = stripNarration(parsed.text, { unwrapQuotes: textingOn });
         if (stripped) parsed.text = stripped;
       }
-      parsed.text = sanitizeDashes(parsed.text);
+      parsed.text = tidyReply(sanitizeDashes(parsed.text), { char: speaker.name, user: userName(), group: group() });
       // Kept beside the reply, not in it, so it is never sent back as history.
       const thought = speaker.thoughts ? sanitizeDashes(readThought(res.content)) : "";
       const options = chat.choices ? readChoices(res.content).map(sanitizeDashes) : [];
@@ -1427,15 +1434,26 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const sm = normalizeSessionMemory(chat.session_memory, s);
     chat.session_memory = sm;
     const ctx = memoryContext(chat);
-    // In Anti-Drift v2, atomic recall comes strictly from the Bi-Temporal Memory Bank
-    // inside buildAntiDriftContextSlice — never inject raw old-era messages or folded prose chapters.
-    let recalled = [];
-    if (!sm.anti_drift_enabled) {
-      const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
-      recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start: Math.max(ctx.windowStart, cutAt()) });
-    }
-    return { memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm, sendFrom: chat.sendFrom ?? null };
+    const smart = sm.anti_drift_enabled;
+    // Old lines that match what is being talked about. With smart memory only those from before the
+    // messages being sent, and never the ones just before a cut: those were set aside as wrong.
+    const sent = Math.floor(Math.max(0, hist.length - sm.sliding_window_size) / WINDOW_STEP) * WINDOW_STEP;
+    const start = smart
+      ? Math.min(sent, cutAt() >= 0 ? Math.max(0, cutAt() - sm.sliding_window_size) : sent)
+      : Math.max(ctx.windowStart, cutAt());
+    const query = hist.slice(-2).map((m) => stripBond(currentText(m))).join("\n");
+    const recalled = recallFor(chat, { query, nameOf, textOf: (m) => stripBond(currentText(m)), start });
+    // The outline may take about a sixteenth of the context, so it never crowds out the chat itself.
+    const room = Math.min(3600, Math.max(1200, (Number(s.gen?.contextTokens) || 8000) / 4));
+    return {
+      story: smart ? storyTimeline(chat, { maxChars: room }) : "",
+      sceneFresh: (chat.scene?.updatedAt ?? 0) > (sm.updatedAt ?? 0),
+      memory: ctx.story, facts: ctx.facts, chapters: ctx.chapters, windowStart: ctx.windowStart, recalled, sessionMemory: sm, sendFrom: chat.sendFrom ?? null,
+    };
   }
+  // The whole story for a check or a recap: every part in one line, in full where it matters to `query`.
+  const wholeStory = (query = "") => (smartMemory() ? storyDetail(chat, { query })
+    : [chat.memory?.text, chat.memory?.facts, ...memoryContext(chat).chapters].filter(Boolean).join("\n\n"));
   // Where the sent messages begin after "Stop sending the recent messages", or -1.
   function cutAt() { return chat.sendFrom ? chat.messages.findIndex((m) => m.id === chat.sendFrom) : -1; }
 
@@ -1537,7 +1555,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // long story. This reads the whole chat again in parts, oldest first. The old memory stays in
   // use until the new one is complete, so a failed request loses nothing.
   let rebuild = null; // the AbortController of a rebuild that is running
-  const memoryState = () => structuredClone({ session_memory: chat.session_memory ?? null, memory: chat.memory ?? null, chapters: chat.chapters ?? [], memoryKept: chat.memoryKept ?? [] });
+  const memoryState = () => structuredClone({ session_memory: chat.session_memory ?? null, memory: chat.memory ?? null, chapters: chat.chapters ?? [], memoryKept: chat.memoryKept ?? [], story: chat.story ?? null });
   const keepOld = (was) => { chat.memoryKept = keepMemory(chat.memoryKept, was, { id: uid(), at: now(), upTo: chat.messages.length }); };
   async function restoreMemory(was) {
     Object.assign(chat, structuredClone(was));
@@ -1560,6 +1578,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (smartMemory()) {
       // Counted from here, so the next automatic update waits for new replies.
       chat.session_memory = { ...clearSessionMemory(chat.session_memory, { keepPinned, settings }), last_synced_message_index: chat.messages.length };
+      chat.story = { auto: chat.story?.auto !== false, parts: [] };
     } else Object.assign(chat, emptyChapters());
     keepOld(was);
     await persist();
@@ -1568,7 +1587,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   }
 
   async function clearAndUpdate({ keepPinned }) {
-    if (ledgerBusy || memoryBusy) { toast("Memory is already updating. Try again when it is done."); return; }
+    if (ledgerBusy || memoryBusy || storyRun) { toast("Memory is already updating. Try again when it is done."); return; }
     const was = memoryState();
     if (!smartMemory()) {
       Object.assign(chat, emptyChapters());
@@ -1596,18 +1615,31 @@ export async function render(main, [botId, chatId, jumpTo]) {
     try {
       let fresh = clearSessionMemory(chat.session_memory, { keepPinned, settings });
       const kept = new Set(fresh.memory_bank.map((x) => x.id));
+      const told = []; // the summary of the story, written from the same requests
+      let whole = true;
       for (const [i, part] of parts.entries()) {
         setActivity("memory", `Rebuilding memory… ${i + 1} of ${parts.length}`);
         const upTo = i === parts.length - 1 ? last : part.at(-1).at;
-        fresh = await syncWorldState({
-          bot, model: readerModel(), names: namesFor(), sessionMemory: fresh, lines: part.map((l) => l.text).join("\n\n"),
+        const from = i ? parts[i - 1].at(-1).at : 0, text = part.map((l) => l.text).join("\n\n");
+        const got = await syncWorldState({
+          bot, model: readerModel(), names: namesFor(), sessionMemory: fresh, lines: text, part: { from: from + 1, to: upTo },
           detectedTics: i === parts.length - 1 ? recentTics() : [], atMessageIndex: upTo, causeOf: (n) => causes.get(n) ?? null, maxAdds: 8, signal: stop.signal,
         });
+        fresh = got.memory;
+        if (problem()) break;
+        // A part without a usable summary is asked for alone. If that fails too the summary ends there,
+        // and Memory says which messages it lacks.
+        const told1 = !whole ? null : got.part ?? await summarizePart({
+          bot, model: readerModel(), names: namesFor(), lines: text, from: from + 1, to: upTo, before: storySoFar(told), truths: pinnedTexts(), signal: stop.signal,
+        }).catch((err) => { console.warn("Story summary stopped:", err.message); return null; });
+        whole = !!told1;
+        if (told1) told.push({ from, to: upTo, ...told1, open: isOpenPart(part, i === parts.length - 1) });
         if (problem()) break;
       }
       if (problem()) { toast(why[problem()]); return; }
       if (!hasWorldState(fresh) && fresh.memory_bank.every((x) => kept.has(x.id))) throw new Error("The model sent back nothing usable.");
       chat.session_memory = { ...fresh, last_synced_message_index: last, updatedAt: now() };
+      if (whole || (told.at(-1)?.to ?? 0) >= storyUpTo(chat)) chat.story = { auto: chat.story?.auto !== false, parts: told };
       keepOld(was);
       await persist();
       paintLog({ scroll: false });
@@ -1623,6 +1655,62 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
   }
 
+  // ---------- The story summary ----------
+  // The whole chat in parts (see storyParts in memory.js). One part is added in the background as
+  // messages leave the recent ones; the button in Memory reads whatever is not in it yet.
+  let storyRun = null;  // the AbortController of a summary being written
+  let storyWait = 0;    // after a failure in the background: not before the chat is this long
+  const pinnedTexts = () => activeMemories(normalizeSessionMemory(chat.session_memory, settings)).filter((x) => x.pinned).slice(0, 30).map((x) => x.text);
+  const storySoFar = (parts) => parts.slice(-3).map((p) => `- ${p.title}`).join("\n");
+  // Cut short by the end of the chat, so the next run writes it again with what follows.
+  const isOpenPart = (lines, isLast) => isLast && lines.length < 20 && lines.reduce((n, l) => n + l.text.length, 0) < 5500;
+  const storyRequests = (again = false) => rebuildParts(ledgerLines(again || storyUpTo(chat) >= chat.messages.length ? 0 : storyNext(chat)).lines).length;
+  async function writeStory({ again = false, quiet = false, upTo = chat.messages.length } = {}) {
+    if (storyRun || rebuild) { if (!quiet) toast("The story is already being read. Try again when it is done."); return false; }
+    const start = again ? 0 : storyNext(chat);
+    const all = rebuildParts(ledgerLines(start, upTo).lines);
+    const parts = quiet ? all.slice(0, 1) : all;
+    if (!parts.length) { if (!quiet) toast("Send a few messages first."); return false; }
+    const stop = storyRun = new AbortController();
+    let done = again ? [] : storyParts(chat).filter((p) => p.to <= start);
+    let from = start;
+    try {
+      for (const [i, part] of parts.entries()) {
+        setActivity("story", quiet ? "Adding to the story summary…" : `Summarizing the story… ${i + 1} of ${parts.length}`);
+        const end = i === all.length - 1 ? upTo : part.at(-1).at;
+        const ids = [chat.messages[from]?.id, chat.messages[end - 1]?.id];
+        const told = await summarizePart({
+          bot, model: quiet ? utilityModel() : readerModel(), names: namesFor(), lines: part.map((l) => l.text).join("\n\n"),
+          from: from + 1, to: end, before: storySoFar(done), truths: pinnedTexts(), signal: stop.signal,
+        });
+        if (stop.signal.aborted || gone()) return false;
+        // Messages were deleted or rewound while this was written: its numbers no longer fit.
+        if (chat.messages[from]?.id !== ids[0] || chat.messages[end - 1]?.id !== ids[1]) throw new Error("The chat changed while it was being read.");
+        done = [...done, { from, to: end, ...told, open: isOpenPart(part, i === all.length - 1) }];
+        from = end;
+        // Written again from the start: the old one stays until the new one is complete.
+        if (!again || i === parts.length - 1) { chat.story = { auto: chat.story?.auto !== false, parts: done }; await persist(); }
+      }
+      if (!quiet) toast("The story summary is ready. Read it in Memory.", "ok", { action: "Open", onAction: () => openMemory({ show: "story" }) });
+      return true;
+    } catch (err) {
+      if (stop.signal.aborted) { if (!gone()) toast(again ? "Stopped. Your old summary was kept." : "Stopped. The parts already written were kept."); }
+      else if (quiet) { storyWait = chat.messages.length + 10; console.warn("Story summary skipped:", err.message); }
+      else toast(`The summary is not complete. ${err.message}`, "error");
+      return false;
+    } finally {
+      storyRun = null;
+      setActivity("story", null);
+    }
+  }
+  // A long chat without a summary waits for the button: reading it all is the person's call.
+  function maybeStory() {
+    if (chat.story?.auto === false || chat.messages.length < storyWait) return;
+    const edge = Math.max(0, chat.messages.length - normalizeSessionMemory(chat.session_memory, settings).sliding_window_size);
+    const waiting = edge - storyUpTo(chat);
+    if (waiting >= STORY_PART && waiting <= STORY_PART * 3) writeStory({ quiet: true, upTo: edge });
+  }
+
   // Puts a kept memory back in use. The one in use now takes its place in the list, so
   // the two can be compared as often as needed. The chat's own settings stay as they are.
   async function bringBack(id) {
@@ -1633,6 +1721,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     chat.session_memory = { ...sm, director_enabled: cur.director_enabled, explicit_enabled: cur.explicit_enabled, sliding_window_size: cur.sliding_window_size };
     chat.memory = structuredClone(old.memory);
     chat.chapters = structuredClone(old.chapters);
+    if (old.story?.parts?.length) chat.story = structuredClone(old.story);
     chat.memoryKept = chat.memoryKept.filter((k) => k.id !== id);
     keepOld(was);
     memoryEdits++;
@@ -1648,7 +1737,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const marked = smart ? sm.memory_bank.filter((x) => x.pinned && x.superseded_at_msg == null).length + sm.changes.filter((c) => c.kept && !c.rejected).length : 0;
     const n = rebuildRequests();
     // What is read, plus the instructions and the answer of each request, to the nearest thousand.
-    const tokens = Math.max(1000, Math.round((ledgerLines().lines.reduce((sum, l) => sum + l.text.length, 0) / 4 + n * 2600) / 1000) * 1000);
+    const tokens = Math.max(1000, Math.round((ledgerLines().lines.reduce((sum, l) => sum + l.text.length, 0) / 4 + n * 3300) / 1000) * 1000);
     return new Promise((resolve) => {
       const dlg = openDialog(`
         <form method="dialog" class="dialog-body">
@@ -1728,6 +1817,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       } else if (shouldSyncStateLedger(chat, { syncEvery: ledgerSyncEvery(s) })) {
         syncLedger({ quiet: true, s });
       }
+      maybeStory();
       return;
     }
     if (chat.memory?.auto === false) return;
@@ -1799,7 +1889,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // Only fields the person changed are saved, so a background update that lands
   // while this is open is kept.
   let memoryEdits = 0;
-  function openMemory() {
+  function openMemory({ show = "" } = {}) {
     const sm = normalizeSessionMemory(chat.session_memory, settings);
     chat.session_memory = sm;
     const ws = sm.world_state;
@@ -1871,6 +1961,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
             </div>
             <button type="button" class="link-btn" id="ad-bank-archived" aria-pressed="false" hidden></button>
           </section>
+
+          <section class="ad-section" id="mem-story"></section>
         </div>
 
         ${lessons.length ? `<section class="ad-section" id="mem-lessons">
@@ -1981,6 +2073,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
         const v = $(`#${id}`, dlg).value;
         return v === opened[id] ? current : v.trim();
       };
+      // A part changed here counts, unless it was written again meanwhile.
+      const edited = new Map($$("[data-story-part]", dlg).filter((ta) => ta.value !== ta.defaultValue).map((ta) => [ta.dataset.storyPart, ta.value]));
+      if (edited.size) chat.story = { ...chat.story, parts: (chat.story?.parts ?? []).map((p) => (edited.get(`${p.from}-${p.to}`)?.trim() ? parseStoryPart(edited.get(`${p.from}-${p.to}`), p) : p)) };
       const w = cur.world_state, c = cur.character_mind;
       return normalizeSessionMemory({
         ...cur,
@@ -2113,6 +2208,54 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (e.key === "Enter") { e.preventDefault(); addManualMemory(); }
     });
 
+    function paintStory() {
+      const parts = storyParts(chat), upTo = storyUpTo(chat), left = chat.messages.length - upTo;
+      const n = storyRequests(), asks = (k) => `${k} request${k === 1 ? "" : "s"}`;
+      const model = readerModel() ? ` with ${esc(readerModel())}` : "";
+      $("#mem-story", dlg).innerHTML = `
+        <h3>The whole story</h3>
+        <p class="hint">${storyRun ? "The story is being read. You can close this and keep chatting."
+          : !parts.length ? `A summary of the whole chat, in order. ${name} gets its outline with every reply, and the character and memory checks read it in full.${n ? ` Takes ${asks(n)}${model}.` : ""}`
+          : left > 0 ? `Covers messages 1 to ${upTo}. Adding the other ${left} takes ${asks(n)}${model}.` : `Covers all ${upTo} messages.`}</p>
+        ${parts.length ? `<details class="more" ${show === "story" ? "open" : ""}><summary>Read or change it <span class="count">${parts.length} part${parts.length === 1 ? "" : "s"}</span></summary>
+          <div class="chapters">${parts.map((p) => `<details class="more chapter">
+            <summary><span>${esc(p.title)}</span> <span class="count">${p.from + 1} to ${p.to}</span></summary>
+            <label class="field-label" for="st-part-${p.from}">What it comes down to, then one point per line with its message number</label>
+            <textarea id="st-part-${p.from}" data-story-part="${p.from}-${p.to}">${esc(storyPartText(p))}</textarea></details>`).join("")}</div></details>` : ""}
+        <label class="check"><input type="checkbox" id="st-auto" ${chat.story?.auto !== false ? "checked" : ""}>
+          <span>Keep it going as I chat<small>About one small request for every ${STORY_PART} messages.</small></span></label>
+        <div class="actions">
+          ${storyRun ? `<button type="button" class="btn btn-sm" data-story="stop">Stop</button>`
+            : left > 0 && n ? `<button type="button" class="btn btn-sm" data-story="write">${parts.length ? "Add the newest messages" : "Summarize the story"}</button>` : ""}
+          ${parts.length && !storyRun ? `<button type="button" class="btn btn-sm btn-quiet" data-story="again">Write it again</button>
+            <button type="button" class="btn btn-sm btn-quiet" data-story="save">Save as a file</button>` : ""}
+        </div>`;
+    }
+    paintStory();
+    $("#mem-story", dlg).addEventListener("change", async (e) => {
+      if (e.target.id !== "st-auto") return;
+      chat.story = { parts: [], ...chat.story, auto: e.target.checked };
+      await persist();
+    });
+    $("#mem-story", dlg).addEventListener("click", async (e) => {
+      const act = e.target.closest("[data-story]")?.dataset.story;
+      if (!act) return;
+      if (act === "stop") { storyRun?.abort(); dlg.close("cancel"); return; }
+      if (act === "save") {
+        const text = storyParts(chat).map((p) => `## Messages ${p.from + 1} to ${p.to}\n\n${p.title}\n\n${p.points.map((x) => `- #${x.at} ${x.text}`).join("\n")}`).join("\n\n");
+        download(`${slug(`${bot.name} ${chat.title}`)}-summary.md`, `# ${chat.title}\n\n${text}\n`, "text/markdown");
+        return;
+      }
+      if (ledgerBusy && rebuild) { toast("The story is already being read. Try again when it is done."); return; }
+      if (act === "again" && !await askFirst({ title: "Write the summary again?", body: `The whole story is read from the start: ${storyRequests(true)} requests. Anything you changed in the summary is replaced. The old one stays until the new one is ready.`, confirm: "Write it again" })) return;
+      if (!dlg.open) return;
+      chat.session_memory = readMemoryFields();
+      memoryEdits++;
+      await persist();
+      dlg.close("cancel");
+      writeStory({ again: act === "again" });
+    });
+
     // Text in a hidden or folded part has no height until it is shown.
     const fits = $$("textarea", dlg).map((ta) => autosize(ta));
     const refit = () => fits.forEach((fit) => fit());
@@ -2121,6 +2264,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     $("#ad-enabled", dlg).addEventListener("change", () => { paintStatus(); refit(); });
     paintBank();
     paintStatus();
+    if (show === "story") $("#mem-story", dlg).scrollIntoView({ block: "start" });
 
     function paintKept() {
       const kept = rebuild ? [] : chat.memoryKept ?? [];
@@ -2214,6 +2358,9 @@ export async function render(main, [botId, chatId, jumpTo]) {
         context: transcript(chat.messages.slice(Math.max(0, i - 4), i), nameOf, namesFor(speaker)),
         worldStateXml: slice.worldStateXml,
         voiceAnchorXml: slice.voiceAnchorXml,
+        // What the reply talks about, looked up in the whole story and in memory.
+        story: wholeStory(stripBond(currentText(m))),
+        memories: slice.antiDrift ? [...slice.pinnedNodes, ...recallMemoryBank(slice.sessionMemory, stripBond(currentText(m)), { limit: 20, pinned: false })] : [],
       });
       m.meta[si] = { ...m.meta[si], check: { ...result, at: now() } };
       await persist();
@@ -2417,9 +2564,11 @@ export async function render(main, [botId, chatId, jumpTo]) {
       scene: structuredClone(chat.scene ?? null),
       pending: structuredClone(chat.pendingMilestones ?? {}),
       kept: chat.memoryKept,
+      story: chat.story,
     };
     chat.messages = chat.messages.slice(0, upTo);
     if (chat.memoryKept?.length) chat.memoryKept = trimKept(chat, upTo);
+    if (chat.story) chat.story = trimStory(chat.story, upTo);
     chat.pendingMilestones = {};
     pendingError = null;
     // Chapters past the cut go; facts go back to how they stood after the
@@ -2438,6 +2587,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         chat.memory = saved.memory;
         chat.session_memory = saved.session_memory;
         chat.memoryKept = saved.kept;
+        chat.story = saved.story;
         chat.chapters = saved.chapters;
         chat.scene = saved.scene;
         chat.pendingMilestones = saved.pending;
@@ -2732,6 +2882,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         memory: structuredClone(memory),
         ...(session_memory ? { session_memory: structuredClone(session_memory) } : {}),
       }))(trimMemory(chat, upTo)),
+      ...(chat.story ? { story: structuredClone(trimStory(chat.story, upTo)) } : {}),
       branchOf: { chatId: chat.id, messageId: chat.messages[i].id },
       warnedTrim: false,
       createdAt: now(),
@@ -2985,10 +3136,20 @@ export async function render(main, [botId, chatId, jumpTo]) {
           }
           // The last ones win if there are too many: later lines outrank earlier ones.
           evidence = rebuildParts([...file, ...story].filter((l) => refs.has(l.ref)).slice(-30).map((l) => ({ line: l, text: lineText(l) }))).at(-1)?.map((l) => l.line) ?? [];
-        } else evidence = gatherEvidence([file, story], { claim: text, reply: rejected });
-        const memories = smart ? activeMemories(normalizeSessionMemory(chat.session_memory, settings)) : [];
+        } else {
+          // The summary points to lines that say it in other words.
+          const points = smart ? storyParts(chat).flatMap((p) => p.points.map((x) => ({ at: x.at, text: x.text }))) : [];
+          const named = new Set(findLines(points, text, { limit: 6 }).map((x) => x.at));
+          const first = story.filter((l) => named.has(l.at));
+          const rest = gatherEvidence([file, story], { claim: text, reply: rejected, maxChars: 11000 - Math.min(5000, first.reduce((n, l) => n + lineText(l).length + 2, 0)) });
+          const picked = new Set([...rest, ...first]);
+          evidence = [...file, ...story].filter((l) => picked.has(l));
+        }
+        const sm = normalizeSessionMemory(chat.session_memory, settings);
+        // A long list is cut to the ones this could be about.
+        const memories = !smart ? [] : activeMemories(sm).length <= 80 ? activeMemories(sm) : recallMemoryBank(sm, `${text}\n${rejected}`, { limit: 60 });
         const answer = evidence.length ? parseMemoryCheck(await checkMemory({
-          bot: who, model: readerModel(), names: namesFor(who), claim: text, reply: rejected, memories,
+          bot: who, model: readerModel(), names: namesFor(who), claim: text, reply: rejected, memories, story: wholeStory(`${text}\n${rejected}`),
           evidence: evidence.map((l) => lineText(l)).join("\n\n"), signal: stop.signal,
         }), { evidence, memoryIds: memories.map((x) => x.id) }) : { found: false, facts: [], wrongIds: [], note: "" };
         if (stop.signal.aborted || !dlg.open) return;
@@ -3197,7 +3358,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
     body.innerHTML = '<span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span>';
     try {
       const text = await recap({
-        bot, model: utilityModel(), names: namesFor(), memory: [chat.memory?.text, ...memoryContext(chat).chapters].filter(Boolean).join("\n\n"),
+        bot, model: utilityModel(), names: namesFor(), memory: wholeStory(),
+        worldStateXml: smartMemory() ? buildAntiDriftContextSlice(chat, bot, { settings, persona: persona(), mode: "helper" }).worldStateXml : "",
         lines: transcript(chat.messages.slice(-16), nameOf, namesFor()),
       });
       if (!text) throw new Error("The model sent back an empty recap.");
@@ -4166,11 +4328,13 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (!ok || busy) return;
     const i = chat.messages.indexOf(m);
     if (i === -1) return;
+    const story = chat.story;
     chat.messages.splice(i, 1);
+    if (story) chat.story = storyWithout(story, i);
     await persist(); paintLog({ scroll: false });
     toast("Message deleted.", "info", {
       action: "Undo",
-      onAction: async () => { chat.messages.splice(i, 0, m); await persist(); paintLog({ scroll: false }); },
+      onAction: async () => { chat.messages.splice(i, 0, m); if (story) chat.story = story; await persist(); paintLog({ scroll: false }); },
     });
   }
 

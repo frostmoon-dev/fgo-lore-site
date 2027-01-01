@@ -2889,6 +2889,14 @@ details > .mem-fields { margin-top: var(--s3); }
 .chapters .chapter:first-child { border-top: 0; padding-top: 0; }
 .chapters .chapter summary { display: flex; justify-content: space-between; gap: var(--s3); font-weight: 500; }
 .chapters .chapter textarea { margin-top: var(--s2); }
+/* The story summary already sits in a box: its parts are rows with one rule between them. */
+#mem-story .chapters { gap: 0; }
+#mem-story .chapters .chapter, #mem-story .chapters .chapter > summary { border: 0; background: none; box-shadow: none; }
+#mem-story .chapters .chapter { padding-inline: 0; }
+#mem-story .chapters .chapter > summary { margin-inline: 0; padding-inline: 0 30px; }
+#mem-story .chapters .chapter > summary::after { right: 4px; }
+#mem-story .chapters .chapter + .chapter { border-top: 1px solid var(--line); }
+#mem-story .chapters .chapter[open] { padding-bottom: var(--s4); }
 
 /* A long chat draws its latest messages; older ones load on request. */
 .earlier { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding-bottom: var(--s4); text-align: center; }

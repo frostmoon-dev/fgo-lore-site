@@ -139,6 +139,7 @@ export async function listModels(conn) {
 // full reply; rejects with AbortError when stopped.
 import { recordUsage, getSettings } from "./store.js";
 import { cachedTokens, reasoningTokens } from "./memory.js";
+import { splitThinking } from "./guard.js";
 
 // Every finished request is counted. Providers that do not report token
 // counts get an estimate (about four characters per token), marked as such.
@@ -356,6 +357,7 @@ async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
       const text = data.error.message ?? String(data.error);
       throw BUSY_TEXT.test(text) ? busyError(text) : new Error(text);
     }
+    partThinking(result, result.content);
     onDelta(result);
     count(payload, result);
     return result;
@@ -363,7 +365,7 @@ async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
 
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   const result = { content: "", reasoning: "", usage: null, finishReason: null };
-  let buffer = "";
+  let buffer = "", written = "";
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -383,13 +385,22 @@ async function completeOnce(conn, body, { signal, onDelta, cache, purpose }) {
       }
       const choice = json.choices?.[0];
       const delta = choice?.delta ?? {};
-      result.content += delta.content ?? "";
+      written += delta.content ?? "";
+      result.content = written;
       result.reasoning += delta.reasoning_content ?? delta.reasoning ?? "";
+      if (/^\s*</.test(written)) result.content = splitThinking(written).content;
       if (choice?.finish_reason) result.finishReason = choice.finish_reason;
       if (json.usage) result.usage = json.usage;
       onDelta(result);
     }
   }
+  partThinking(result, written);
   count(payload, result);
   return result;
+}
+// Some hosts put the model's thinking inside the answer: it goes beside it, never into the story.
+function partThinking(result, written) {
+  const { content, thinking } = splitThinking(written);
+  result.content = content;
+  if (thinking) result.reasoning = [result.reasoning, thinking].filter(Boolean).join("\n");
 }

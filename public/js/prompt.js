@@ -3,7 +3,7 @@
 import { DEFAULT_IMPERSONATE_PROMPT, DEFAULT_EXPLICIT_PROMPT, moodsOf } from "./store.js";
 import {
   clampWindowSize, DEFAULT_SLIDING_WINDOW, normalizeSessionMemory, extractVoiceAnchor,
-  formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank,
+  formatVoiceAnchorXML, formatWorldStateXML, formatCharacterMindXML, recallMemoryBank, pinnedMemories, RECALL_LIMIT,
   formatRecalledMemoriesXML, formatDirectorNoteXML, detectStructuralSlop,
   characterCoreText, formatCharacterCoreXML, formatChangesXML,
   DASH_HYGIENE_RULE, sanitizeDashes, WORLD_STATE_OVERRIDE_RULE, CONTINUE_GROUNDING_RULE, detectTimeSkip, WINDOW_STEP,
@@ -574,10 +574,11 @@ export function buildAntiDriftContextSlice(chat, bot, {
     ? [formatCharacterMindXML(sm, names, { applyMacrosFn: applyMacros }), formatChangesXML(sm, sourceHistory, names, { applyMacrosFn: applyMacros })].filter(Boolean).join("\n")
     : "";
   const recalledBankNodes = antiDrift
-    ? recallMemoryBank(sm, scan, { limit: 5 })
+    ? recallMemoryBank(sm, scan, { limit: RECALL_LIMIT, pinned: false })
     : [];
+  const pinnedNodes = antiDrift ? pinnedMemories(sm) : [];
   const recalledMemoriesXml = antiDrift
-    ? formatRecalledMemoriesXML(recalledBankNodes, names, { applyMacrosFn: applyMacros })
+    ? formatRecalledMemoriesXML(recalledBankNodes, names, { applyMacrosFn: applyMacros, pinned: pinnedNodes })
     : "";
   const structuralSlop = antiDrift && !asUser
     ? detectStructuralSlop(clean.filter((x) => x.role === "assistant").map((x) => x.content))
@@ -605,6 +606,7 @@ export function buildAntiDriftContextSlice(chat, bot, {
     worldStateXml,
     characterMindXml,
     recalledBankNodes,
+    pinnedNodes,
     recalledMemoriesXml,
     structuralSlop,
     bannedTics,
@@ -640,7 +642,7 @@ export function buildPrompt({
   mode = "reply", hint = "", memory = "", note = "", cast = [], scene = "",
   facts = "", chapters = [], recalled = [], windowStart = 0, authorNote = "", liked = [], repetition = [], clock = "",
   texting = false, noNarration = false, choices = false, continuation = false,
-  sessionMemory = null, voiceAnchor = null, directorNote = null, sendFrom = null,
+  sessionMemory = null, voiceAnchor = null, directorNote = null, sendFrom = null, story = "", sceneFresh = false,
 }) {
   const asUser = mode === "impersonate";
   if (asUser) bond = null;
@@ -738,6 +740,11 @@ export function buildPrompt({
         chapters.map((c, i) => `### Chapter ${i + 1}\n${m(c)}`).join("\n\n"));
     }
   }
+  // The whole-story summary, one line per part. It changes only when a part is added, so it sits in
+  // the front of the prompt that providers can cache.
+  if (antiDrift && story?.trim()) {
+    parts.push(`## The story so far, in order (this already happened: stay consistent with it, never replay it; where a memory marked always true says otherwise, the memory is right)\n${m(story)}`);
+  }
   const pinned = history.filter((x) => x.pinned && (x.role === "user" || x.role === "assistant" || x.role === "narrator")).slice(-10);
   if (pinned.length) {
     const pinLines = pinned.map((x) => {
@@ -751,15 +758,18 @@ export function buildPrompt({
   const system = parts.filter(Boolean).join("\n\n");
 
   const late = [];
-  if (scene?.trim() && !(antiDrift && hasActiveEra)) late.push(`## The scene right now (keep these details consistent)\n${m(scene)}`);
+  // With smart memory the tracker is sent only while it is newer than the state it would repeat:
+  // an old one used to contradict it.
+  if (scene?.trim() && (sceneFresh || !(antiDrift && hasActiveEra))) late.push(`## The scene right now (the newest details; keep them consistent)\n${m(scene)}`);
   if (triggeredLore.length) {
     late.push("## Lore that matters now (use when relevant, never recite)\n\n" +
       triggeredLore.map((e) => `### ${e.title}\n${m(e.content)}`).join("\n\n"));
   }
-  // In Anti-Drift mode, legacy raw-message `recalled` is replaced by the Bi-Temporal
-  // Memory Bank (<recalled_memories>) so obsolete-era raw turns never leak back in.
-  if (!antiDrift && recalled.length) {
-    late.push("## Recalled from earlier in this chat (use only if it fits)\n" +
+  // Original lines are labelled as over, so an earlier scene is never taken for the present one.
+  if (recalled.length) {
+    late.push((antiDrift
+      ? "## What was really said (original lines from earlier scenes that came up; they are over, so use them to get the past right, never as the present)\n"
+      : "## Recalled from earlier in this chat (use only if it fits)\n") +
       recalled.map((r) => `- ${r.label}: ${m(r.text)}`).join("\n"));
   }
   // The real time, for bots that keep it. After the chat, so it never

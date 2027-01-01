@@ -1065,7 +1065,7 @@ await test("Clear and update rebuilds memory from the whole chat, keeps pins, an
     asks.push(body);
     if (mode === "fail" && asks.length > 1) return route.fulfill({ status: 500, contentType: "application/json", body: '{"error":{"message":"down"}}' });
     if (mode === "hold") await gate;
-    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: `<world_state><era_and_place>Part ${asks.length}</era_and_place></world_state><character_mind><stance_toward_user>New view</stance_toward_user></character_mind><memory_ops><add kind="event" importance="4">Event number ${asks.length} took place.</add></memory_ops>` } }] }) }).catch(() => {});
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: `${((r) => `<part title="Part ${asks.length}">\n${[0, .3, .6, 1].map((k) => Math.round(+r[1] + (+r[2] - +r[1]) * k)).map((n) => `- #${n} Something happened here.`).join("\n")}\n</part>`)(/between #(\d+) and #(\d+)/.exec(body))}<world_state><era_and_place>Part ${asks.length}</era_and_place></world_state><character_mind><stance_toward_user>New view</stance_toward_user></character_mind><memory_ops><add kind="event" importance="4">Event number ${asks.length} took place.</add></memory_ops>` } }] }) }).catch(() => {});
   });
   const seed = () => page.evaluate(async () => {
     const S = await import("/js/store.js");
@@ -1104,6 +1104,8 @@ await test("Clear and update rebuilds memory from the whole chat, keeps pins, an
   assert(asks.length === 3 && asks[0].includes("Line number 0.") && asks[2].includes("Line number 89."), `${asks.length} requests, or the start of the story was skipped`);
   assert(!asks[0].includes("wrong place") && !asks[0].includes("baker"), "the old memory was fed back in");
   assert(sm.world_state.era_and_place === "Part 3" && texts(sm) === "Event number 1 took place.|Event number 2 took place.|Event number 3 took place.|They swore an oath.", texts(sm));
+  const told = await page.evaluate(async () => (await (await import("/js/store.js")).chats.get("clr")).story.parts.map((p) => `${p.from}-${p.to}`).join());
+  assert(told === "0-40,40-80,80-90", `the summary from the same requests covers ${told}`);
   assert(sm.sliding_window_size === 30 && sm.last_synced_message_index === 90, "the chat's own settings changed");
 
   // The old memory waits in the panel, comes back whole, and the two can be swapped again.
@@ -1334,6 +1336,185 @@ await test("a memory answer that was cut off keeps every memory that is whole", 
     return [r.world_state.era_and_place, ...r.memory_bank.map((x) => x.text)].join("|");
   });
   assert(n === "The hall|They crossed the sea.|She swore an oath.", n);
+});
+
+await test("a bad answer from a model is asked for again, and never replaces what was saved", async (page) => {
+  await open(page);
+  const out = await page.evaluate(async () => {
+    const G = await import("/js/guard.js"), M = await import("/js/memory.js");
+    const miss = (f) => { try { f(); return ""; } catch (e) { return e.message || "missed"; } };
+    const names = { char: "Morgan", user: "Ren" };
+    const labels = ["Location", "Time", "Present", "Mood"];
+    const item = (i, x = {}) => ({ id: `b${i}`, kind: "fact", text: `Fact number ${i} about the harbour.`, importance: 3, created_at_msg: i, ...x });
+    const prev = M.normalizeSessionMemory({ anti_drift_enabled: true, world_state: { era_and_place: "The chapel", physical_state: "Ren's arm is cut", active_friction: "A quarrel" }, memory_bank: Array.from({ length: 10 }, (_, i) => item(i)) });
+    const wipe = M.parseStateLedgerResponse(`<world_state><era_and_place>unchanged</era_and_place><physical_state>Injuries, fatigue, clothing/appearance changes, items held or damaged.</physical_state><active_friction>none</active_friction></world_state><memory_ops>${Array.from({ length: 9 }, (_, i) => `<supersede id="b${i}" />`).join("")}<add kind="fact" importance="3">One crisp atomic sentence.</add></memory_ops>`, prev, { atMessageIndex: 20 });
+    const few = M.parseStateLedgerResponse('<world_state><era_and_place>The pier</era_and_place></world_state><memory_ops><supersede id="b1" /></memory_ops>', prev, { atMessageIndex: 20 });
+    return {
+      sceneChat: miss(() => G.readScene('Morgan smiles. "Come closer."', { labels })),
+      scene: G.readScene("Sure, here is the scene:\n\n**Location:** The pier\nTime: unknown\n- Mood: tense\nPresent: Ren, Morgan\nNote: I hope this helps!", { labels, previous: "Location: Chapel\nTime: Dusk" }),
+      title: [G.readTitle('Title: "The Ring at Dusk."'), miss(() => G.readTitle("I'm sorry, but I can't help with that request."))],
+      recap: miss(() => G.readRecap('Morgan: "Hello, this is the story."\nRen: "Hi there, how are you?"\nMorgan: "Fine."', { names })),
+      rewrite: miss(() => G.readRewrite("Short.", { source: "A long reply that goes on for a while. ".repeat(8), phrases: ["for a while"] })),
+      facts: G.readChapter("CHAPTER:\nThey met again at the pier.\nFACTS:\n- One", { facts: "- a\n- b\n- c\n- d\n- e\n- f" }).facts.split("\n").length,
+      part: G.readStoryPart('<part title="The ring">\n- #3 Morgan gave Ren the ring.\n- #99 Made up.\n- #5 Ren promised to return.\n</part>', { from: 1, to: 10 }),
+      verdict: miss(() => G.readVerdict([1])),
+      think: [G.splitThinking("<think>plan the reply</think>\n\nHello."), G.splitThinking("<think>still going")],
+      refusal: [G.isReplyRefusal("I'm sorry, but as an AI language model I can't continue this roleplay."), G.isReplyRefusal("I cannot grant that request, Master."), G.isReplyRefusal('"I can\'t help you with this request," she said.')],
+      tidy: G.tidyReply('Morgan: She waits. "Well?"\n<world_state><era_and_place>x</era_and_place></world_state>\n\nRen: I nod and leave.', { char: "Morgan", user: "Ren" }),
+      log: G.tidyReply("The phone reads:\nRen: hi\nMorgan: hello", { char: "Morgan", user: "Ren" }),
+      wipe: [M.activeMemories(wipe).length, wipe.world_state.era_and_place, wipe.world_state.physical_state, wipe.world_state.active_friction],
+      few: [M.activeMemories(few).length, few.world_state.era_and_place, few.world_state.physical_state],
+    };
+  });
+  assert(out.sceneChat && out.recap && out.rewrite && out.verdict && out.title[1], `a bad answer was accepted: ${JSON.stringify(out)}`);
+  assert(out.scene === "Location: The pier\nTime: Dusk\nPresent: Ren, Morgan\nMood: tense", out.scene);
+  assert(out.title[0] === "The Ring at Dusk", out.title[0]);
+  assert(out.facts === 6, "a short answer wiped the key facts");
+  assert(out.part.points.map((p) => p.at).join() === "3,5", "a point from a message it was not shown was kept");
+  assert(out.think[0].content === "Hello." && out.think[0].thinking === "plan the reply" && out.think[1].content === "", "thinking leaked into the reply");
+  assert(out.refusal.join() === "true,false,false", out.refusal.join());
+  assert(out.tidy === 'She waits. "Well?"', out.tidy);
+  assert(out.log.includes("Ren: hi"), "a chat log inside a reply was cut");
+  assert(JSON.stringify(out.wipe) === JSON.stringify([10, "The chapel", "Ren's arm is cut", ""]), JSON.stringify(out.wipe));
+  assert(JSON.stringify(out.few) === JSON.stringify([9, "The pier", "Ren's arm is cut"]), JSON.stringify(out.few));
+
+  // Through the request itself: one more try that says what was wrong, then an error.
+  const asks = []; let answers = ["Morgan smiles at you.", "The Ring at Dusk"];
+  await page.route("**/api/chat", async (route) => {
+    asks.push(route.request().postData());
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: answers[Math.min(asks.length - 1, answers.length - 1)] }, finish_reason: "stop" }] }) });
+  });
+  const check = () => page.evaluate(async () => {
+    const S = await import("/js/store.js"), A = await import("/js/ai.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "m" })]);
+    try { return await A.updateScene({ names: { char: "Morgan", user: "Ren" }, previous: "Location: Chapel", lines: "x" }); } catch (e) { return `ERR ${e.message}`; }
+  });
+  answers = ["Morgan smiles at you.", "Location: The pier\nTime: Night\nPresent: Ren\nMood: calm\nAppearance: coat\nHolding: lamp"];
+  assert((await check()).startsWith("Location: The pier") && asks.length === 2 && asks[1].includes("cannot be used"), `${asks.length} requests`);
+  asks.length = 0; answers = ["Morgan smiles at you."];
+  const failed = await check();
+  assert(failed.startsWith("ERR") && /nothing was changed/.test(failed) && asks.length === 2, failed);
+});
+
+await test("more memories reach a reply: pins apart, an outline of the story, and the real old lines", async (page) => {
+  await open(page);
+  const out = await page.evaluate(async () => {
+    const S = await import("/js/store.js"), P = await import("/js/prompt.js"), M = await import("/js/memory.js");
+    const settings = await S.getSettings(), preset = await S.getActivePreset();
+    const words = ["bridge", "harbour", "lantern", "chapel", "winter"];
+    const bank = [
+      ...Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, kind: "fact", text: `Pinned truth number ${i}.`, importance: 5, pinned: true, created_at_msg: i })),
+      ...Array.from({ length: 200 }, (_, i) => ({ id: `m${i}`, kind: "event", text: `They talked about the ${words[i % 5]} on day ${i}.`, importance: 3, created_at_msg: i })),
+    ];
+    const sessionMemory = M.normalizeSessionMemory({ anti_drift_enabled: true, memory_bank: bank, world_state: { era_and_place: "The pier" } });
+    const bot = { id: "b", name: "Morgan", description: "A knight." };
+    const history = [{ id: "1", role: "user", content: "Do you remember the lantern at the harbour?" }];
+    const make = (x) => JSON.stringify(P.buildPrompt({ bot, persona: { name: "Ren" }, preset, settings, loreEntries: [], history, sessionMemory, ...x }).messages);
+    const on = make({ story: "- Messages 1 to 30: They met at the chapel.", recalled: [{ label: "Message 4, Morgan", text: "Keep the lantern lit." }], scene: "Mood: tense", sceneFresh: true });
+    const old = make({ scene: "Mood: tense" });
+    const chat = { messages: Array(900).fill({}), story: { parts: Array.from({ length: 30 }, (_, i) => ({ from: i * 30, to: i * 30 + 30, title: `Part ${i} ${"tells of a long winter ".repeat(5)}`, points: [{ at: i * 30 + 2, text: i === 4 ? "Ren buried the silver key." : "They walked." }] })) } };
+    const line = M.storyTimeline(chat, { maxChars: 1500 });
+    const cut = M.storyWithout({ parts: [{ from: 0, to: 10, title: "a", points: [{ at: 3, text: "x" }, { at: 7, text: "y" }] }, { from: 10, to: 20, title: "b", points: [{ at: 12, text: "z" }] }] }, 2);
+    const p = { from: 0, to: 30, title: "T", points: [{ at: 4, text: "One." }] };
+    return {
+      kept: sessionMemory.memory_bank.length, pins: (on.match(/Pinned truth/g) ?? []).length, mems: (on.match(/They talked about/g) ?? []).length,
+      outline: on.includes("They met at the chapel"), lines: on.includes("Keep the lantern lit"), scene: on.includes("Mood: tense"), stale: old.includes("Mood: tense"),
+      len: line.length, ends: line.includes("Messages 1 to 30") && line.includes("Messages 871 to 900"),
+      detail: M.storyDetail(chat, { query: "where is the silver key", maxChars: 5000 }).includes("silver key"),
+      cut: cut.parts.map((x) => `${x.from}-${x.to}:${x.points.map((q) => q.at)}`).join("|"),
+      round: M.parseStoryPart(`${M.storyPartText(p)}\n#9 Two.`, p).points.map((x) => `${x.at} ${x.text}`).join("|"),
+    };
+  });
+  assert(out.kept === 208 && out.pins === 8 && out.mems >= 8, `${out.kept} kept, ${out.pins} pins and ${out.mems} memories sent`);
+  assert(out.outline && out.lines && out.scene && !out.stale, JSON.stringify(out));
+  assert(out.len <= 1500 && out.ends && out.detail, `outline ${out.len} long, or its ends or details are missing`);
+  assert(out.cut === "0-9:6|9-19:11", out.cut);
+  assert(out.round === "4 One.|9 Two.", out.round);
+});
+
+await test("the whole story is summarized part by part, can be changed, and serves the check, the recap and the replies", async (page) => {
+  await open(page);
+  const asks = []; let failAt = 0;
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData();
+    asks.push(body);
+    const range = /Messages #(\d+) to #(\d+):/.exec(body);
+    if (range && failAt && asks.length >= failAt) return route.fulfill({ status: 400, contentType: "application/json", body: '{"error":{"message":"down"}}' });
+    const a = Number(range?.[1]), b = Number(range?.[2]);
+    const content = range ? `<part title="What happened from ${a} to ${b}">\n${[0, .3, .6, 1].map((k) => Math.round(a + (b - a) * k)).map((n) => `- #${n} Point at message ${n}.`).join("\n")}\n</part>`
+      : body.includes("You are an editor checking") ? '{"ok": true, "issues": [], "fix": ""}'
+      : body.includes("previously on") ? "You met Morgan at the pier long ago. Now the two of you stand in the rain."
+      : 'She looks up. "Well?"';
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }) });
+  });
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "pro", taskModel: "flash", summaryModel: "reader" })]);
+    await S.setMeta({ tourSeen: true });
+    await S.saveSettings({ ...(await S.getSettings()), gen: { ...(await S.getSettings()).gen, stream: false }, check: { auto: true } });
+    await S.chats.save({ id: "sum", botId: "builtin-Morgan", title: "Long", model: "", createdAt: 1, updatedAt: Date.now(),
+      messages: Array.from({ length: 130 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: `Line number ${i}.`, at: 1 } : { id: `m${i}`, role: "assistant", swipes: [`Line number ${i}.`], swipeIndex: 0, meta: [{}], at: 1 })),
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: 130, sliding_window_size: 24, world_state: { era_and_place: "The pier" }, memory_bank: [{ id: "p1", kind: "fact", text: "Morgan gave Ren the ring.", importance: 5, pinned: true, created_at_msg: 4 }] } });
+  });
+  await go(page, "#/chat/builtin-Morgan/sum");
+  await page.waitForSelector("#memory");
+  const story = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("sum")).story?.parts ?? []);
+  const panel = () => page.evaluate(() => document.querySelector("#memory").click());
+
+  // The third request fails: the two parts already written stay, and the button goes on from there.
+  failAt = 3;
+  await panel();
+  assert((await page.innerText("#mem-story")).includes("Takes 4 requests"), await page.innerText("#mem-story"));
+  await page.click('[data-story="write"]');
+  await page.waitForFunction(() => /summary is not complete/.test(document.querySelector("#toasts").textContent));
+  assert((await story()).length === 2, `${(await story()).length} parts kept`);
+  failAt = 0; asks.length = 0;
+  await panel();
+  await page.click('[data-story="write"]');
+  await page.waitForFunction(() => /summary is ready/.test(document.querySelector("#toasts").textContent));
+  const parts = await story();
+  assert(asks.length === 2 && parts.map((p) => `${p.from}-${p.to}`).join() === "0-40,40-80,80-120,120-130", parts.map((p) => `${p.from}-${p.to}`).join());
+  assert(asks.every((a) => a.includes('"reader"') && a.includes("Morgan gave Ren the ring")), "the wrong model read the story, or it was not told what is pinned");
+
+  // A change made in the panel is saved with it.
+  await panel();
+  await page.click("#mem-story > details > summary");
+  await page.click("#mem-story .chapter summary");
+  await page.fill("#st-part-0", "They meet at the pier\n#4 Morgan gives Ren the ring.\n#9 Ren lies about the letter.");
+  await page.click('dialog[open] button[value="ok"]');
+  await page.waitForTimeout(300);
+  const first = (await story())[0];
+  assert(first.title === "They meet at the pier" && first.points.length === 2 && first.points[1].at === 9, JSON.stringify(first));
+
+  // A reply gets the outline; the check gets the points and the memories.
+  asks.length = 0;
+  await page.fill("#input", "Did I lie about the letter?");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => /Well\?/.test(document.querySelector("#log").textContent));
+  await page.waitForTimeout(300);
+  const reply = asks.find((a) => a.includes("Did I lie about the letter?") && a.includes('"pro"'));
+  assert(reply?.includes("They meet at the pier") && !reply.includes("Ren lies about the letter"), "the outline did not reach the reply");
+  const check = asks.find((a) => a.includes("You are an editor checking"));
+  assert(check?.includes("Ren lies about the letter") && check.includes("Morgan gave Ren the ring"), "the check did not see the story or the memories");
+  assert(asks.length === 2, `${asks.length} requests for one reply and its check`);
+
+
+  asks.length = 0;
+
+  // New messages join in the background, one part at a time, with the small model.
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js"); const c = await S.chats.get("sum");
+    c.messages.push(...Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, role: "user", content: `Later line ${i}.`, at: 1 })));
+    await S.chats.save(c);
+  });
+  await page.reload();
+  await page.waitForSelector("#memory");
+  await page.fill("#input", "And now?");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 40 && (await story()).at(-1).to <= 130; i++) await page.waitForTimeout(100);
+  assert((await story()).at(-1).to > 130, "new messages were not added to the summary");
+  const auto = asks.filter((a) => /Messages #\d+ to #\d+:/.test(a));
+  assert(auto.length === 1 && auto[0].includes('"flash"') && auto[0].includes("Messages #121 to"), `${auto.length} background parts`);
 });
 
 await browser.close();
