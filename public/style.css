@@ -2425,6 +2425,8 @@ button.check-chip.bad {
 .recap-head h2 { font-size: var(--t-md); }
 .recap-body { font-size: var(--t-ui); color: var(--ink); padding-right: var(--s2); max-height: 30svh; overflow-y: auto; }
 .recap-body .skeleton-line { width: 100%; }
+.offer-card.recap-card h2 { font-family: inherit; font-size: var(--t-body, 1rem); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.offer-card .hint { margin-block: var(--s1) var(--s3); padding-right: var(--s2); }
 
 /* ---------- Messages: translation, pins, jump highlight ---------- */
 .translation {

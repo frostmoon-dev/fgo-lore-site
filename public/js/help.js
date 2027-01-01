@@ -9,7 +9,8 @@ export const NEWS = [
   {
     version: "2027.01.01.1",
     items: [
-      ["Story mistakes fixed before you see them", "Turn it on in Settings, Chat, under Reply helpers. Each reply in a long chat is checked against the story first. If it gets something wrong, only that sentence is rewritten. Press story fixed to see what changed or go back to the first version."],
+      ["Less to set up", "A long chat now offers one button to give its character better memory. The cheaper model of your provider is picked for the work behind the chat when you have not chosen one."],
+      ["Story mistakes fix themselves", "In a long chat each reply is checked against the story, and if it gets something wrong only that sentence is rewritten. Settings, Chat, Reply helpers can hold replies back until they are checked, or turn this off. Press story fixed to see what changed or go back to the first version."],
     ],
   },
   {
