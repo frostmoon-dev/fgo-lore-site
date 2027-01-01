@@ -41,6 +41,7 @@ import { createChatFind } from "../chat/find.js";
 import { openTurningPointDeck } from "../chat/cards.js";
 import { openClipboard } from "../chat/clipboard.js";
 import { tidyReply, isReplyRefusal } from "../guard.js";
+import { pickTaskModel, storyFixMode } from "../setup.js";
 import { parseChatFile, gatherEvidence, storyEvidence, lineText, parseMemoryCheck } from "../chat/evidence.js";
 import { animate, burst, lift, pop, rubberband, settle, flingOut, spring, rollNumber, glow } from "../motion.js";
 import { stageHTML, createStageController } from "../chat/stage.js";
@@ -226,6 +227,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
               <div class="recap-head"><h2 id="recap-title">Previously…</h2>
                 <button class="icon-btn" type="button" id="recap-close" aria-label="Dismiss recap" title="Dismiss">${icon("x")}</button></div>
               <div class="recap-body" id="recap-body" aria-live="polite"></div>
+            </section>
+            <section class="recap-card offer-card" id="offer" hidden aria-labelledby="offer-title">
+              <div class="recap-head"><h2 id="offer-title"></h2>
+                <button class="icon-btn" type="button" id="offer-close" aria-label="Not now" title="Not now">${icon("x")}</button></div>
+              <p class="hint" id="offer-text"></p>
+              <button class="btn btn-sm btn-primary" type="button" id="offer-go"></button>
             </section>
             <div class="draft-bar reply-bar" id="reply-bar" hidden>
               ${icon("reply")}<span class="grow" id="reply-text"></span>
@@ -1285,7 +1292,8 @@ export async function render(main, [botId, chatId, jumpTo]) {
       else syncScrollMetrics();
     };
     let ok = false;
-    const holding = kind !== "continue" && storyFixOn(freshSettings, hist);
+    const checksStory = kind !== "continue" && storyFixOn(freshSettings, hist);
+    const holding = checksStory && storyFixMode(activeConn, freshSettings) === "hold";
     let held = "", fixed = null;
     if (holding) endPace();
 
@@ -1337,7 +1345,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const options = chat.choices ? readChoices(res.content).map(sanitizeDashes) : [];
       // In a group scene models sometimes label their own line.
       if (group()) parsed.text = sanitizeDashes(cleanImpersonation(parsed.text, speaker.name));
-      if (holding && parsed.text.trim()) {
+      if (checksStory && parsed.text.trim()) {
         held = parsed.text;
         fixed = await fixedReply(speaker, parsed.text, hist, { model: body.model, loreEntries, signal: controller.signal });
       }
@@ -1606,9 +1614,12 @@ export async function render(main, [botId, chatId, jumpTo]) {
     toast("Memory cleared. The old one is kept in Memory, under Start over.", "ok", undoClear(was));
   }
 
-  async function clearAndUpdate({ keepPinned }) {
+  // upgrade: a chat on written chapters moves to smart memory, and back if that fails.
+  async function clearAndUpdate({ keepPinned, upgrade = false }) {
     if (ledgerBusy || memoryBusy || storyRun) { toast("Memory is already updating. Try again when it is done."); return; }
     const was = memoryState();
+    if (upgrade) chat.session_memory = { ...normalizeSessionMemory(chat.session_memory, settings), anti_drift_enabled: true };
+    let built = false;
     if (!smartMemory()) {
       Object.assign(chat, emptyChapters());
       if (await updateMemory({ all: true, quiet: true })) {
@@ -1620,7 +1631,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     }
     const { lines, causes } = ledgerLines();
     const parts = rebuildParts(lines);
-    if (!parts.length) { toast("Send a few messages first."); return; }
+    if (!parts.length) { if (upgrade) chat.session_memory = was.session_memory; toast("Send a few messages first."); return; }
     const last = chat.messages.length, lastId = chat.messages[last - 1].id;
     const edits = memoryEdits, stop = new AbortController();
     const problem = () => (stop.signal.aborted ? "stopped"
@@ -1660,6 +1671,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       if (!hasWorldState(fresh) && fresh.memory_bank.every((x) => kept.has(x.id))) throw new Error("The model sent back nothing usable.");
       chat.session_memory = { ...fresh, last_synced_message_index: last, updatedAt: now() };
       if (whole || (told.at(-1)?.to ?? 0) >= storyUpTo(chat)) chat.story = { auto: chat.story?.auto !== false, parts: told };
+      built = true;
       keepOld(was);
       await persist();
       paintLog({ scroll: false });
@@ -1668,6 +1680,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
       const p = problem();
       toast(p ? why[p] : `Memory was not rebuilt, so the old one was kept. ${err.message}`, p ? "info" : "error");
     } finally {
+      if (upgrade && !built) { chat.session_memory = was.session_memory; persist(); }
       rebuild = null;
       ledgerBusy = false;
       setActivity("memory", null);
@@ -2362,7 +2375,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
   // ---------- Story check, before a reply is shown ----------
   // Only once there is a past the model is no longer sent word for word.
   function storyFixOn(s, hist) {
-    if (!s.check?.fix || !smartMemory()) return false;
+    if (storyFixMode(activeConn, s) === "off" || !smartMemory()) return false;
     return storyParts(chat).length > 0 || hist.length > normalizeSessionMemory(chat.session_memory, s).sliding_window_size + WINDOW_STEP;
   }
   // Resolves to { text, mistakes } when something was wrong and put right, else null. A check that
@@ -2400,7 +2413,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     const speaker = speakerOf(m), first = m.swipeIndex - 1;
     const dlg = openDialog(`<div class="dialog-body">
       <h2>What was fixed</h2>
-      <p class="hint">This reply got the story wrong, so that part was rewritten before you saw it.</p>
+      <p class="hint">This reply got the story wrong, so that part was rewritten.</p>
       ${list.map((x) => `<div class="field"><span class="field-label">${esc(speaker.name)} first wrote</span>
         <blockquote class="change-quote">${esc(x.quote)}</blockquote>
         <p><strong>What the story says:</strong> ${esc(x.truth)}${x.proof?.some((p) => /^#\d+$/.test(p)) ? ` <span class="hint">Message ${x.proof.filter((p) => /^#\d+$/.test(p)).map((p) => p.slice(1)).join(", ")}</span>` : ""}</p></div>`).join("")}
@@ -4987,6 +5000,37 @@ export async function render(main, [botId, chatId, jumpTo]) {
   paintAmbience();
   // Coming back after a break: a few lines on where the story stands.
   if (hasConnection && settings.recap?.auto !== false && chat.messages.length >= 6 && Date.now() - lastVisit > 12 * 3600 * 1000) showRecap();
+  // One button for a long chat whose memory could do more. Reading it all costs requests, so the
+  // person decides; "Not now" is remembered for this chat.
+  function offerMemory() {
+    if (!activeConn || settings.memory?.enabled === false || chat.memoryOffer === "no" || rebuild || storyRun) return;
+    const upgrade = !smartMemory();
+    const unread = chat.messages.length - storyUpTo(chat);
+    // Shorter than this, the summary writes itself as the chat goes on (see maybeStory).
+    if (chat.messages.length < 40 || (!upgrade && (storyParts(chat).length || chat.story?.auto === false || unread <= STORY_PART * 3 + 30))) return;
+    const n = rebuildParts(ledgerLines().lines).length;
+    $("#offer-title", main).textContent = `${bot.name} can remember more of this story`;
+    $("#offer-text", main).textContent = `Reads the whole chat once, in about ${n} request${n === 1 ? "" : "s"}${readerModel() ? ` with ${readerModel()}` : ""}. You can keep chatting meanwhile${upgrade ? ", and the old memory is kept" : ""}.`;
+    $("#offer-go", main).textContent = "Read the story";
+    const card = $("#offer", main);
+    card.hidden = false;
+    $("#offer-close", main).onclick = async () => { card.hidden = true; chat.memoryOffer = "no"; input.focus(); await persist(); };
+    $("#offer-go", main).onclick = async () => {
+      if (busy) { toast("Wait for the reply to finish first."); return; }
+      card.hidden = true;
+      if (upgrade) await clearAndUpdate({ keepPinned: true, upgrade: true }); else await writeStory();
+      if (!gone()) offerMemory(); // still there if it did not work
+    };
+  }
+  offerMemory();
+  // The cheaper model for the work behind the chat, if nobody chose one.
+  if (activeConn) pickTaskModel().then(async (model) => {
+    if (!model) return;
+    activeConn = await getActiveConnection();
+    if (gone()) return;
+    toast(`${model} now does the work behind the chat, since it costs less. Your replies keep ${activeConn.model}.`, "info", { action: "Change", onAction: () => { location.hash = "#/connection"; } });
+    if (!$("#offer", main).hidden) offerMemory();
+  }).catch(() => {});
   // A bot that knows the real time can open after a long gap: one request,
   // and only if asked for.
   const awayMs = Date.now() - (chat.messages.at(-1)?.at ?? Date.now());

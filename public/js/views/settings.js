@@ -261,8 +261,11 @@ export async function render(main, [tabParam] = []) {
               <span>Let characters keep a private journal <span class="count">1 API call</span><small>Writes a short diary entry when you leave after ${settings.journal.every}+ new messages.</small></span></label>
             <label class="check"><input type="checkbox" id="check-auto" ${settings.check.auto ? "checked" : ""}>
               <span>Check every reply for staying in character <span class="count">extra API call</span><small>Flags replies that contradict the character's definition.</small></span></label>
-            <label class="check"><input type="checkbox" id="check-fix" ${settings.check.fix ? "checked" : ""}>
-              <span>Fix story mistakes before I see a reply <span class="count">1 or more API calls</span><small>Checks long chats against the whole story. Replies appear all at once, a few seconds later. Only the wrong sentence is rewritten, and the first version is kept.</small></span></label>
+            <div class="field"><label for="check-fix">Fix story mistakes <span class="count">1 or more API calls</span></label>
+              <select id="check-fix" aria-describedby="check-fix-hint">
+                ${[["", "Automatic"], ["hold", "Before I see the reply"], ["off", "Off"]].map(([v, l]) => `<option value="${v}" ${v === (settings.check.fix === true ? "hold" : settings.check.fix === false ? "off" : "") ? "selected" : ""}>${l}</option>`).join("")}
+              </select>
+              <p class="hint" id="check-fix-hint">Long chats are checked against the whole story, and only the wrong sentence is rewritten. Automatic corrects a reply right after it is written, when a cheaper model does the background work. The first version is kept.</p></div>
           </fieldset>
           <details class="more">
             <summary>Keyboard shortcuts</summary>
@@ -886,7 +889,7 @@ export async function render(main, [tabParam] = []) {
   $("#repetition-on", main).addEventListener("change", (e) => saveSettings({ repetition: { enabled: e.target.checked } }).then(() => toast("Saved.", "ok")));
   const saveCheck = async (patch) => { await saveSettings({ check: { ...(await getSettings()).check, ...patch } }); toast("Saved.", "ok"); };
   $("#check-auto", main).addEventListener("change", (e) => saveCheck({ auto: e.target.checked }));
-  $("#check-fix", main).addEventListener("change", (e) => saveCheck({ fix: e.target.checked }));
+  $("#check-fix", main).addEventListener("change", (e) => saveCheck({ fix: { hold: true, off: false }[e.target.value] ?? null }));
   $("#bond-enabled", main).addEventListener("change", (e) => saveSettings({ bond: { ...settings.bond, enabled: e.target.checked } }).then(() => toast("Saved.", "ok")));
   const saveStart = debounce(() => saveSettings({ bond: { ...settings.bond, start: Number($("#bond-start", main).value) } }), 300);
   wireSlider(main, "bond-start", saveStart);

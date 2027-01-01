@@ -1,4 +1,5 @@
 import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS, taskModel } from "../store.js";
+import { smallerModel } from "../setup.js";
 import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf, PLACEMENTS } from "../api.js";
 import { $, $$, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
 
@@ -379,6 +380,7 @@ export async function render(main) {
         pick.dataset.typing = typing ? "1" : "";
         box.hidden = !typing;
         if (typing) box.focus(); else box.value = pick.value;
+        if (pick.id === "c-task-model-pick") conn.taskAuto = false; // theirs from now on
       });
     }
     let asked = 0; // only the latest answer counts
@@ -402,6 +404,10 @@ export async function render(main) {
       $("#c-models", root).innerHTML = models.map((m) => `<option value="${esc(m)}">`).join("");
       hint.textContent = models.length ? `${models.length} model${models.length === 1 ? "" : "s"} from your provider.` : note;
       btn.textContent = models.length ? "Refresh" : "Load list";
+      // Nobody chose a model for the work behind the chat: take the cheaper one of the same family.
+      const task = $("#c-task-model", root);
+      const small = conn.taskAuto !== false && !task.value.trim() && !settings.memory?.utilityModel ? smallerModel(models, conn.model) : "";
+      if (small) { task.value = small; conn.taskAuto = true; read(); persist(); hint.textContent += ` ${small} was picked for the work behind the chat, since it costs less.`; }
       paintPickers();
     }
     $("#c-fetch", root).addEventListener("click", () => loadModels());

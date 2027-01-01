@@ -1456,7 +1456,7 @@ await test("the whole story is summarized part by part, can be changed, and serv
     const S = await import("/js/store.js");
     await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "pro", taskModel: "flash", summaryModel: "reader" })]);
     await S.setMeta({ tourSeen: true });
-    await S.saveSettings({ ...(await S.getSettings()), gen: { ...(await S.getSettings()).gen, stream: false }, check: { auto: true } });
+    await S.saveSettings({ ...(await S.getSettings()), gen: { ...(await S.getSettings()).gen, stream: false }, check: { auto: true, fix: false } });
     await S.chats.save({ id: "sum", botId: "builtin-Morgan", title: "Long", model: "", createdAt: 1, updatedAt: Date.now(),
       messages: Array.from({ length: 130 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: `Line number ${i}.`, at: 1 } : { id: `m${i}`, role: "assistant", swipes: [`Line number ${i}.`], swipeIndex: 0, meta: [{}], at: 1 })),
       session_memory: { anti_drift_enabled: true, last_synced_message_index: 130, sliding_window_size: 24, world_state: { era_and_place: "The pier" }, memory_bank: [{ id: "p1", kind: "fact", text: "Morgan gave Ren the ring.", importance: 5, pinned: true, created_at_msg: 4 }] } });
@@ -1579,6 +1579,15 @@ await test("a reply that gets the story wrong is fixed before it is shown, and t
     await page.waitForTimeout(150);
     assert(m.swipes.length === 1 && m.swipes[0].includes("Pepper") && asks.length === n, `${how}: ${asks.length} requests, ${m.swipes.length} versions`);
   }
+  // Left to the site, the reply shows at once and is put right after.
+  mode = "wrong"; await fresh();
+  await page.evaluate(async () => { const S = await import("/js/store.js"); await S.saveSettings({ check: { auto: false, fix: null } }); });
+  await page.reload(); await page.waitForSelector("#input");
+  gate = new Promise((r) => { release = r; });
+  await say();
+  await page.waitForFunction(() => /Checking the story/.test(document.querySelector("#activity").textContent) && /Pepper/.test(document.querySelector("#log").textContent));
+  release(); gate = null;
+  await page.waitForFunction(() => /Bishop\. Feed/.test(document.querySelector("#log").textContent));
   // Stop during the check keeps the reply; a short chat is not checked at all.
   mode = "wrong"; await fresh(); gate = new Promise((r) => { release = r; });
   await say();
@@ -1588,6 +1597,62 @@ await test("a reply that gets the story wrong is fixed before it is shown, and t
   assert(m.swipes.length === 1, "Stop did not keep the reply");
   await fresh(10); await say(); await done();
   assert(asks.length === 1, `a short chat used ${asks.length} requests`);
+});
+
+await test("the site sets itself up: a cheaper model for the background, the story fix with it, and one button for an old chat", async (page) => {
+  await open(page);
+  const picks = await page.evaluate(async () => {
+    const { smallerModel: f, storyFixMode: m } = await import("/js/setup.js");
+    return { ds: f(["deepseek-flash", "deepseek-v4-pro"], "deepseek-v4-pro"), claude: f(["claude-haiku-4-5", "claude-haiku-5-5", "claude-opus-5"], "claude-opus-5"),
+      router: f(["deepseek/deepseek-flash", "other/deepseek-flash", "deepseek/deepseek-flash:free"], "deepseek/deepseek-v4-pro"), small: f(["deepseek-flash"], "deepseek-flash"), unknown: f(["tiny-mini"], "my-model"),
+      modes: [m({ model: "a" }, {}), m({ model: "a", taskModel: "b" }, {}), m({ model: "a", taskModel: "a" }, {}), m({ model: "a" }, { check: { fix: true } }), m({ model: "a", taskModel: "b" }, { check: { fix: false } })].join() };
+  });
+  assert(picks.ds === "deepseek-flash" && picks.claude === "claude-haiku-5-5" && picks.router === "deepseek/deepseek-flash" && !picks.small && !picks.unknown, JSON.stringify(picks));
+  assert(picks.modes === "off,after,off,hold,off", picks.modes);
+
+  let lists = 0, down = true; const used = [];
+  await page.route("**/api/models", (r) => { lists++; return r.fulfill({ json: { data: [{ id: "deepseek-flash" }, { id: "deepseek-v4-pro" }] } }); });
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postData(); used.push(JSON.parse(body).body.model);
+    if (down) return route.fulfill({ status: 400, contentType: "application/json", body: '{"error":{"message":"down"}}' });
+    const r = /between #(\d+) and #(\d+)/.exec(body);
+    await route.fulfill({ json: { choices: [{ finish_reason: "stop", message: { content: `<part title="So it went">\n${[0, .3, .6, 1].map((k) => `- #${Math.round(+r[1] + (r[2] - r[1]) * k)} Something happened here.`).join("\n")}\n</part><world_state><era_and_place>The pier</era_and_place></world_state><memory_ops><add kind="event" importance="4">They met at the pier on day ${r[1]}.</add></memory_ops>` } }] } });
+  });
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "deepseek-v4-pro" })]);
+    await S.setMeta({ tourSeen: true });
+    const messages = Array.from({ length: 60 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: `Line ${i}.`, at: 1 } : { id: `m${i}`, role: "assistant", swipes: [`Line ${i}.`], swipeIndex: 0, meta: [{}], at: 1 }));
+    await S.chats.save({ id: "old", botId: "builtin-Morgan", title: "Old", model: "", createdAt: 1, updatedAt: Date.now(), messages, memory: { auto: true, text: "The old story." }, chapters: [], session_memory: { anti_drift_enabled: false } });
+  });
+  const saved = () => page.evaluate(async () => { const S = await import("/js/store.js"); return { chat: await S.chats.get("old"), conn: (await S.getConnections())[0] }; });
+  await go(page, "#/chat/builtin-Morgan/old");
+  await page.waitForFunction(() => /deepseek-flash now does the work/.test(document.querySelector("#toasts").textContent));
+  assert((await saved()).conn.taskModel === "deepseek-flash" && lists === 1, "the cheaper model was not saved");
+
+  // A failed reading leaves the old memory in use, and the offer stands.
+  await page.click("#offer-go");
+  await page.waitForFunction(() => /was not rebuilt/.test(document.querySelector("#toasts").textContent));
+  await page.waitForSelector("#offer:not([hidden])");
+  let now = await saved();
+  assert(now.chat.session_memory.anti_drift_enabled === false && now.chat.memory.text === "The old story.", "a failed reading changed the chat");
+  down = false; used.length = 0;
+  await page.click("#offer-go");
+  await page.waitForFunction(() => /rebuilt from the whole story/.test(document.querySelector("#toasts").textContent));
+  now = await saved();
+  assert(now.chat.session_memory.anti_drift_enabled && now.chat.story.parts.at(-1).to === 60 && now.chat.memoryKept.length === 1, "the chat was not set up");
+  assert(used.every((m) => m === "deepseek-flash") && await page.locator("#offer").isHidden(), `${used}, or the offer is still there`);
+
+  // Not now is remembered, and a model chosen by hand is left alone.
+  await page.evaluate(async () => { const S = await import("/js/store.js"); const c = await S.chats.get("old"); await S.chats.save({ ...c, story: null, session_memory: { anti_drift_enabled: false } });
+    const [x] = await S.getConnections(); await S.saveConnections([{ ...x, taskModel: "", taskAuto: false }]); });
+  await page.reload();
+  await page.waitForSelector("#offer:not([hidden])");
+  await page.click("#offer-close");
+  await page.waitForTimeout(200);
+  await page.reload();
+  await page.waitForSelector("#input"); await page.waitForTimeout(400);
+  assert(await page.locator("#offer").isHidden() && (await saved()).conn.taskModel === "", "Not now or the person's own choice was forgotten");
 });
 
 await browser.close();
