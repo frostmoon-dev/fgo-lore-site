@@ -14,7 +14,7 @@ import {
 } from "./memory.js";
 import {
   splitThinking, unwrap, isRefusal, needTag, readScene, readRecap, readTitle, readTranslation, readRewrite, readPlot,
-  readChapter, readSummary, readStoryPart, storyGap, readVerdict, onlyMissing, readLineLabels,
+  readChapter, readSummary, readStoryPart, storyGap, readVerdict, readMistakes, onlyMissing, readLineLabels,
 } from "./guard.js";
 
 // A reply cut off by the length limit is asked for once more with more room
@@ -225,7 +225,7 @@ const partForm = ({ from, to }) =>
   `- #${from} A point, with names: what happened, was said, promised, decided, found out, given or lost, or how someone's feelings turned.\n` +
   "</part>\n" +
   `Write 4 to 12 points, in order, one thing per point, clear about who did it and to whom (who gave what to whom, who told whom). Each starts with the number of the message it comes from, between #${from} and #${to}. ` +
-  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
+  "Leave out small talk, but never a name that was given to a person, animal, place or thing, what someone told about their past or their work, a lie, a promise, a secret, an injury, a gift, a fight, a first time or a change between them. Keep the exact words, in single quotes, when someone is called something, or makes a vow, a threat, a confession or a whisper. Cover the last messages as fully as the first. Only what the messages say. Use the names, and he or she for someone only where the messages do.";
 
 export async function summarizePart({ bot, model = "", names, lines, from, to, before = "", truths = [], signal }) {
   const system =
@@ -596,6 +596,63 @@ export async function checkCharacter({ bot, model = "", names, reply, context, w
   const issues = (Array.isArray(out?.issues) ? out.issues : []).map((s) => sanitizeDashes(String(s))).filter((s) => s && !onlyMissing(s)).slice(0, 4);
   // Every complaint was about something it had simply not been shown: nothing is wrong.
   return { ok: !issues.length && (out?.ok !== false || !!out?.issues?.length), issues, fix: typeof out?.fix === "string" ? sanitizeDashes(out.fix) : "" };
+}
+
+// ---------- Story check, before a reply is shown ----------
+// Finds what a reply gets wrong about the past. readMistakes (guard.js) holds each finding to its proof.
+export async function checkStory({ bot, model = "", names, reply, asked = "", evidence, known = "", signal }) {
+  const card = applyMacros([bot.description, bot.canon].filter((t) => t?.trim()).join("\n\n"), names);
+  const system =
+    `You check one new reply by ${names.char} in a roleplay with ${names.user} for mistakes about the past. Lines start with their number, such as #12.\n` +
+    'A mistake is a statement in the reply about what already happened, was said, was given, or is established, that is:\n' +
+    `- "contradicts": something you are shown says otherwise. Check who did it and to whom: saying ${names.char} gave a thing that ${names.user} gave is a mistake.\n` +
+    `- "invented": it gives a name for a person, place or thing of their shared past that stands nowhere in what you are shown.\n` +
+    `Not a mistake: anything that happens now in the reply, moods, guesses, small details of the scene, ${names.char}'s own memories from before they met, looser words for the same thing, and dodging, forgetting, refusing or hiding something, which ${names.char} may do. ` +
+    `${names.char} only knows what ${names.char} saw or was told: not knowing what ${names.user} kept secret, or what was said without ${names.char} there, is never a mistake. ` +
+    "You are not shown everything: a detail that is only missing is not a mistake. Most replies have none.\n" +
+    (asked ? `First work out from what you are shown what the true answer is to what ${names.user} just said or asked about the past, and write it in "answer" (empty if nothing was asked about the past or it is not shown). ` +
+      `If the reply answers something else as if it were the truth, that is a mistake too. Not answering is not. ` : "") +
+    'Answer with JSON only: {"answer": "the true answer, or empty", "mistakes": [{"quote": "the wrong words, copied exactly from the reply", "kind": "contradicts" or "invented", "truth": "only the one fact these words get wrong, as it really was: one short sentence with names", "proof": "#12"}]}. ' +
+    'proof is the line number or memory id that shows it, or card. No mistakes: an empty list.';
+  const user = [card && `The character card:\n${clip(card, 2500)}`, evidence.text, asked && `What ${names.user} just said:\n${clip(asked, 1200)}`, `The reply to check:\n${reply}`].filter(Boolean).join("\n\n");
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 500, temperature: 0, signal },
+    (t) => readMistakes(parseJSON(t), { reply, shown: [...evidence.shown, "card"], known: `${known}\n${card}\n${evidence.text}` }));
+}
+
+// A second look at each finding with only the lines that prove it, where a slip of the first one shows:
+// a truth the line does not say, looser words taken for a mistake, or a secret the character cannot know.
+export async function confirmMistakes({ bot, model = "", names, mistakes: found, evidence, signal }) {
+  // A made-up name was already looked for in the whole chat (readMistakes).
+  const made = found.filter((x) => x.invented), mistakes = found.filter((x) => !x.invented);
+  if (!mistakes.length) return made;
+  const system =
+    `An editor says that a reply by ${names.char} gets the story wrong. Judge each finding on its source lines alone, strictly. For each one say:\n` +
+    '"supported": true if the source lines show the main point of what the editor calls true, with the same people doing it to the same people. False if they show someone else doing it.\n' +
+    '"conflict": true if the words of the reply cannot be true together with that, or give another answer as the truth. Looser words for the same thing are no conflict.\n' +
+    `"knows": false only if the source lines show that ${names.user} hid it from ${names.char}, or that it was whispered, thought, or said to someone else without ${names.char}. Otherwise true.\n` +
+    'Answer with JSON only: {"findings": [{"n": 1, "supported": true, "conflict": true, "knows": true}]}.';
+  const user = mistakes.map((x, i) => `Finding ${i + 1}\nThe reply says: ${x.quote}\nThe editor says is true: ${x.truth}\nSource lines:\n${evidence.source(x) || "(the character card)"}`).join("\n\n");
+  const list = await askFor([{ role: "system", content: system }, { role: "user", content: user }], { bot, model, maxTokens: 300, temperature: 0, signal }, (t) => {
+    const got = parseJSON(t)?.findings;
+    if (!Array.isArray(got)) throw new Error('it must be one JSON object with the list "findings".');
+    return got;
+  });
+  return [...made, ...mistakes.filter((x, i) => {
+    const f = list.find((y) => Number(y?.n) === i + 1);
+    return f && f.supported === true && f.conflict === true && f.knows === true;
+  })];
+}
+
+// Changes only the sentences that are wrong, in the character's voice.
+export async function fixStory({ bot, model = "", names, reply, mistakes, signal }) {
+  const system =
+    `You correct one reply by ${names.char} in a roleplay. Rewrite only the sentences that hold a listed mistake, so they agree with what is true, in ${names.char}'s own voice and with the same mood. ` +
+    "A mistake may run into the sentence after it: change that too if it no longer makes sense. Copy every other sentence exactly, and never swap who does what in it, with the same formatting (*actions*, quotes, paragraphs). " +
+    `Make the smallest change that puts it right: a few words where that is enough, about as long as before, as something ${names.char} would say aloud, never a summary of the facts. Use only what is listed as true. If a name was made up, leave the name out. ${names.char} speaks naturally and never mentions a mistake or a correction. Reply with the full corrected text only.`;
+  const user = `Mistakes:\n${mistakes.map((x) => `- Wrong: ${x.quote}\n  True: ${x.truth}`).join("\n")}\n\nThe reply:\n${reply}`;
+  return askFor([{ role: "system", content: system }, { role: "user", content: user }],
+    { bot, model, maxTokens: Math.min(8000, Math.ceil(reply.length / 3) + 400), temperature: 0.4, signal, prose: true },
+    (t) => readRewrite(t, { source: reply, phrases: mistakes.map((x) => x.quote) }));
 }
 
 // ---------- Character Core ----------

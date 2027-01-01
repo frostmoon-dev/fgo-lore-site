@@ -51,6 +51,30 @@ export function gatherEvidence(sources, { claim, reply = "", limit = 12, maxChar
   return [...picked].sort((a, b) => a - b).map((i) => all[i]);
 }
 
+// What a check of one reply is shown: the lines just before it, older lines that the question or the
+// reply touches, memories by id, and the summary. `lines` are the messages before the reply.
+export function storyEvidence(lines, { reply, asked = "", memories = [], story = "", recent = 6 }) {
+  const near = lines.slice(-recent), old = lines.slice(0, -recent);
+  const far = gatherEvidence([old], { claim: asked || reply, reply, maxChars: 7000 });
+  const text = [
+    story && `Summary of the story, in order:\n${story}`,
+    memories.length && `Memories:\n${memories.map((m) => `[${m.id}] ${m.text}`).join("\n")}`,
+    far.length && `Earlier lines that may matter:\n${far.map((l) => lineText(l, 600)).join("\n")}`,
+    `The lines just before the reply:\n${near.map((l) => lineText(l, 600)).join("\n")}`,
+  ].filter(Boolean).join("\n\n");
+  const shown = new Set([...text.matchAll(/^\s*(#\d+)\b/gm)].map((m) => m[1]));
+  for (const m of memories) shown.add(m.id);
+  // The full lines behind a finding, and a few more on the same thing, for a second look.
+  const source = ({ proof, truth, quote }) => [...proof.map((p) => {
+    const mem = memories.find((m) => m.id === p);
+    if (mem) return `[${mem.id}] ${mem.text}`;
+    const i = lines.findIndex((l) => l.ref === p);
+    return i < 0 ? "" : lines.slice(Math.max(0, i - 1), i + 2).map((l) => lineText(l)).join("\n");
+  }), ...findLines(lines, truth, { limit: 4 }).map((l) => lineText(l, 500)), ...findLines(lines, quote, { limit: 2 }).map((l) => lineText(l, 500))]
+    .filter((t, i, all) => t && !all.slice(0, i).some((u) => u.includes(t.slice(0, 200)))).join("\n");
+  return { text, shown, source };
+}
+
 // The model's answer, held to its proof: a line it was not shown cannot be quoted.
 export function parseMemoryCheck(raw, { evidence = [], memoryIds = [] } = {}) {
   const src = String(raw ?? "");

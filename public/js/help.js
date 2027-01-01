@@ -7,6 +7,12 @@ import { $, esc, icon, openDialog } from "./ui.js";
 // Newest first. Each item says what it is and where it lives.
 export const NEWS = [
   {
+    version: "2027.01.01.1",
+    items: [
+      ["Story mistakes fixed before you see them", "Turn it on in Settings, Chat, under Reply helpers. Each reply in a long chat is checked against the story first. If it gets something wrong, only that sentence is rewritten. Press story fixed to see what changed or go back to the first version."],
+    ],
+  },
+  {
     version: "2027.01.01",
     items: [
       ["A summary of the whole story", "Open Memory in a chat and choose Summarize the story. The character gets it with every reply, and the character check, Wrong memory and the recap use it too. You can change it or save it as a file, and it keeps going as you chat."],

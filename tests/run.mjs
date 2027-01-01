@@ -283,6 +283,9 @@ await test("the explicit content prompt is sent only at the Explicit level",asyn
     };
   });
   assert(!sent.off && !sent.mature && sent.explicit && !sent.safeBot, `sent: ${JSON.stringify(sent)}`);
+  // Age goes by the scene, at every level that allows romance.
+  const ages = await page.evaluate(async () => { const { contentRule } = await import("/js/prompt.js"); return ["mature", "explicit"].map((l) => contentRule(l).includes("a child in a body that grew early")); });
+  assert(ages.every(Boolean), "a level does not say that a character's age in the scene decides");
 });
 
 await test("each prompt preset keeps its own temperature, and a character's own value still wins", async (page) => {
@@ -1517,6 +1520,74 @@ await test("the whole story is summarized part by part, can be changed, and serv
   assert((await story()).at(-1).to > 130, "new messages were not added to the summary");
   const auto = asks.filter((a) => /Messages #\d+ to #\d+:/.test(a));
   assert(auto.length === 1 && auto[0].includes('"flash"') && auto[0].includes("Messages #121 to"), `${auto.length} background parts`);
+});
+
+await test("a reply that gets the story wrong is fixed before it is shown, and the first version is kept", async (page) => {
+  await open(page);
+  // The reader drops what it cannot hold to a proof.
+  const kept = await page.evaluate(async () => {
+    const { readMistakes } = await import("/js/guard.js");
+    const reply = 'She shrugs. "The cat is *Pepper*. A man named Elias Voss made it. It rained."';
+    const x = (quote, kind, proof) => ({ quote, kind, truth: "So.", proof });
+    return readMistakes({ mistakes: [x("The cat is Pepper.", "contradicts", "#12"), x("It snowed", "contradicts", "#12"), x("It rained", "contradicts", "#99"), x("A man named Elias Voss", "invented", ""), x("It rained", "invented", "")] },
+      { reply, shown: ["#12"], known: "Ilse and Ren" }).map((m) => m.quote);
+  });
+  assert(kept.join("|") === "The cat is Pepper.|A man named Elias Voss", kept.join("|"));
+
+  const asks = []; let mode = "wrong"; let release; let gate = null;
+  const answer = (b) => b.includes("You check one new reply") ? (mode === "broken" ? "no idea" : mode === "clean" ? '{"mistakes": []}' : '{"answer": "Bishop", "mistakes": [{"quote": "The cat is Pepper.", "kind": "contradicts", "truth": "The cat is Bishop.", "proof": "#13"}]}')
+    : b.includes("An editor says") ? `{"findings": [{"n": 1, "supported": true, "conflict": true, "knows": ${mode !== "secret"}}]}`
+    : b.includes("You correct one reply") ? '*She shrugs.* "The cat is Bishop. Feed him."' : '*She shrugs.* "The cat is Pepper. Feed him."';
+  await page.route("**/api/chat", async (route) => {
+    const b = route.request().postData(); asks.push(b);
+    if (gate && b.includes("You check one new reply")) await gate;
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify({ choices: [{ message: { content: answer(JSON.parse(b).body.messages.map((m) => m.content).join("\n")) }, finish_reason: "stop" }] }) }).catch(() => {});
+  });
+  const seed = (n = 60) => page.evaluate(async (n) => {
+    const S = await import("/js/store.js");
+    await S.saveConnections([S.newConnection({ baseUrl: "https://x.test/v1", apiKey: "k", model: "pro", taskModel: "flash" })]);
+    await S.setMeta({ tourSeen: true });
+    const s = await S.getSettings();
+    await S.saveSettings({ ...s, gen: { ...s.gen, stream: false }, memory: { ...s.memory, enabled: false }, check: { auto: false, fix: true } });
+    await S.chats.save({ id: "fx", botId: "builtin-Morgan", title: "Long", model: "", createdAt: 1, updatedAt: Date.now(),
+      messages: Array.from({ length: n }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: `Line number ${i}.`, at: 1 } : { id: `m${i}`, role: "assistant", swipes: [i === 12 ? "The cat is called Bishop." : `Line number ${i}.`], swipeIndex: 0, meta: [{}], at: 1 })),
+      session_memory: { anti_drift_enabled: true, last_synced_message_index: n, sliding_window_size: 24 } });
+  }, n);
+  const last = () => page.evaluate(async () => (await (await import("/js/store.js")).chats.get("fx")).messages.at(-1));
+  const say = async () => { asks.length = 0; await page.fill("#input", "What is the cat called?"); await page.keyboard.press("Enter"); };
+  const done = async () => { for (let i = 0; i < 60; i++) { const m = await last(); if (m.role === "assistant" && /Feed him/.test(m.swipes?.at(-1) ?? "")) return m; await page.waitForTimeout(100); } throw new Error("no reply came"); };
+  const fresh = async (n) => { await seed(n); await go(page, "#/chat/builtin-Morgan/fx"); await page.reload(); await page.waitForSelector("#input"); };
+
+  // Nothing wrong is shown while it is checked; then the fixed version, with the first one behind it.
+  await fresh(); gate = new Promise((r) => { release = r; });
+  await say();
+  await page.waitForFunction(() => /Checking the story/.test(document.querySelector("#activity").textContent));
+  assert(!(await page.innerText("#log")).includes("Pepper"), "the unchecked reply was shown");
+  release(); gate = null;
+  let m = await done();
+  assert(m.swipes.length === 2 && m.swipeIndex === 1 && m.swipes[0].includes("Pepper") && m.swipes[1].includes("Bishop"), JSON.stringify(m.swipes));
+  assert(asks.length === 4 && asks[1].includes('"flash"') && asks[3].includes('"pro"') && asks[1].includes("The cat is called Bishop"), `${asks.length} requests, or the proof was not sent`);
+  await page.click('[data-action="show-fixed"]');
+  assert((await page.innerText("dialog[open]")).includes("The cat is Bishop."), "the dialog does not say what was fixed");
+  await page.click("#fx-first");
+  await page.waitForTimeout(200);
+  assert((await last()).swipeIndex === 0 && (await page.innerText("#log")).includes("Pepper"), "the first version did not come back");
+
+  // A clean reply, a secret, and a check that fails all leave the reply as it was.
+  for (const [how, n] of [["clean", 2], ["secret", 3], ["broken", 3]]) {
+    mode = how; await fresh(); await say(); m = await done();
+    await page.waitForTimeout(150);
+    assert(m.swipes.length === 1 && m.swipes[0].includes("Pepper") && asks.length === n, `${how}: ${asks.length} requests, ${m.swipes.length} versions`);
+  }
+  // Stop during the check keeps the reply; a short chat is not checked at all.
+  mode = "wrong"; await fresh(); gate = new Promise((r) => { release = r; });
+  await say();
+  await page.waitForFunction(() => /Checking the story/.test(document.querySelector("#activity").textContent));
+  await page.click("#stop, #send");
+  m = await done(); release(); gate = null;
+  assert(m.swipes.length === 1, "Stop did not keep the reply");
+  await fresh(10); await say(); await done();
+  assert(asks.length === 1, `a short chat used ${asks.length} requests`);
 });
 
 await browser.close();
