@@ -1,7 +1,7 @@
-import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS, taskModel } from "../store.js";
+import { getConnections, saveConnections, getSettings, saveSettings, newConnection, PROVIDERS, taskModel, modelName } from "../store.js";
 import { smallerModel } from "../setup.js";
 import { listModels, chatCompletion, serverConfig, normalizeBaseUrl, parseHeaders, parseExtraBody, THINK_LEVELS, thinkLevel, isDeepSeek, providerOf, PLACEMENTS } from "../api.js";
-import { $, $$, esc, icon, openMenu, confirmDialog, debounce } from "../ui.js";
+import { $, $$, esc, icon, openMenu, confirmDialog, openDialog, toast, debounce } from "../ui.js";
 
 // Step-by-step key tutorials, one per provider, picked from a dropdown.
 const GUIDES = [
@@ -39,12 +39,14 @@ const GUIDES = [
     note: "Google's free tier is stricter about mature content, and its terms allow free-tier chats to be used to improve Google's products." },
 ];
 
+const ADD_API = "add-another";
 export async function render(main) {
   let list = await getConnections();
   const settings = await getSettings();
   const server = await serverConfig();
   let conn = list.find((c) => c.id === settings.connectionId) ?? list[0] ?? null;
   let models = [];
+  let workModels = []; // of the connection that does the work behind the chat, when it is another one
   const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}<span class="sr-only"> (opens in a new tab)</span></a>`;
 
   main.innerHTML = `
@@ -164,20 +166,27 @@ export async function render(main) {
             <input type="text" id="c-model" class="mono" value="${esc(conn.model)}" list="c-models" aria-labelledby="c-model-label" placeholder="${conn.mode === "server" ? esc(server.defaultModel || "server default") : "e.g. gpt-4o-mini, deepseek-flash"}" spellcheck="false">
             <button class="btn" type="button" id="c-fetch">Load list</button>
           </div>
-          <datalist id="c-models"></datalist>
+          <datalist id="c-models"></datalist><datalist id="c-work-models"></datalist>
           <p class="hint" id="c-models-hint" aria-live="polite">The list loads from your provider once the key is in.</p>
         </div>
 
         <fieldset class="field">
           <legend class="field-label">Models for the work behind the chat</legend>
+          <div class="field"><label for="c-work">Which API does it</label>
+            <select id="c-work" aria-describedby="c-work-hint">
+              <option value="">The same as chat replies</option>
+              ${list.filter((c) => c.id !== conn.id).map((c) => `<option value="${esc(c.id)}" ${c.id === conn.taskConnId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+              <option value="${ADD_API}">Add another API…</option>
+            </select>
+            <p class="hint" id="c-work-hint" aria-live="polite">Your chat replies can use one API while memory uses another, such as DeepSeek.</p></div>
           <div class="form-row">
             <div class="field"><label for="c-task-model-pick" id="c-task-label">Memory, scene and lore</label>
               <select id="c-task-model-pick" data-picks="c-task-model" aria-describedby="c-task-hint" hidden></select>
-              <input type="text" id="c-task-model" class="mono" value="${esc(taskModel(conn, settings))}" list="c-models" aria-labelledby="c-task-label" placeholder="Same as chat replies" spellcheck="false" autocomplete="off" aria-describedby="c-task-hint">
+              <input type="text" id="c-task-model" class="mono" value="${esc(modelName(taskModel(conn, settings)))}" list="c-work-models" aria-labelledby="c-task-label" placeholder="${conn.taskConnId ? "That API's own model" : "Same as chat replies"}" spellcheck="false" autocomplete="off" aria-describedby="c-task-hint">
               <p class="hint" id="c-task-hint">Also recaps and translation. Runs often, so a cheap, fast model is best.</p></div>
             <div class="field"><label for="c-summary-model-pick" id="c-summary-label">Reading a whole story</label>
               <select id="c-summary-model-pick" data-picks="c-summary-model" aria-describedby="c-summary-hint" hidden></select>
-              <input type="text" id="c-summary-model" class="mono" value="${esc(conn.summaryModel ?? "")}" list="c-models" aria-labelledby="c-summary-label" placeholder="Same as memory" spellcheck="false" autocomplete="off" aria-describedby="c-summary-hint">
+              <input type="text" id="c-summary-model" class="mono" value="${esc(conn.summaryModel ?? "")}" list="c-work-models" aria-labelledby="c-summary-label" placeholder="Same as memory" spellcheck="false" autocomplete="off" aria-describedby="c-summary-hint">
               <p class="hint" id="c-summary-hint">Clear and update, summaries, canon sheets and Wrong memory. Runs rarely, so a stronger model is worth it.</p></div>
           </div>
         </fieldset>
@@ -311,7 +320,7 @@ export async function render(main) {
       catch { err.hidden = false; err.textContent = "That JSON is not valid."; hel.setAttribute("aria-invalid", "true"); }
     };
     form.addEventListener("input", (e) => {
-      if (e.target.id === "c-pick") return;
+      if (e.target.id === "c-pick" || e.target.id === "c-work") return;
       read();
       if (e.target.name === "mode") {
         $("#own-key", root).hidden = conn.mode === "server";
@@ -353,21 +362,22 @@ export async function render(main) {
     function paintPickers() {
       for (const pick of $$("[data-picks]", root)) {
         const box = $(`#${pick.dataset.picks}`, root);
-        const typing = !models.length || pick.dataset.typing === "1";
-        pick.hidden = !models.length;
+        const known = pick.id !== "c-model-pick" && conn.taskConnId ? workModels : models;
+        const typing = !known.length || pick.dataset.typing === "1";
+        pick.hidden = !known.length;
         box.hidden = !typing;
-        if (!models.length) continue;
+        if (!known.length) continue;
         const none = pick.id !== "c-model-pick" ? box.placeholder : conn.mode === "server" ? "Site default" : "Choose a model";
         const makers = new Map();
-        for (const m of models) {
+        for (const m of known) {
           const maker = m.includes("/") ? m.split("/")[0] : "";
           makers.set(maker, [...(makers.get(maker) ?? []), m]);
         }
         const options = (list) => list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
         const cur = box.value.trim();
         pick.innerHTML = `<option value="">${esc(none)}</option>` +
-          (cur && !models.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (not in the list)</option>` : "") +
-          (makers.size > 1 ? [...makers].map(([maker, list]) => `<optgroup label="${esc(maker || "Other")}">${options(list)}</optgroup>`).join("") : options(models)) +
+          (cur && !known.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (not in the list)</option>` : "") +
+          (makers.size > 1 ? [...makers].map(([maker, list]) => `<optgroup label="${esc(maker || "Other")}">${options(list)}</optgroup>`).join("") : options(known)) +
           `<option value="${OTHER}">Type a name…</option>`;
         pick.value = typing ? OTHER : cur;
       }
@@ -401,12 +411,14 @@ export async function render(main) {
       btn.disabled = false; btn.classList.remove("is-loading"); btn.removeAttribute("aria-busy");
       if (stale()) return;
       models = got;
-      $("#c-models", root).innerHTML = models.map((m) => `<option value="${esc(m)}">`).join("");
+      const listed = models.map((m) => `<option value="${esc(m)}">`).join("");
+      $("#c-models", root).innerHTML = listed;
+      if (!conn.taskConnId) $("#c-work-models", root).innerHTML = listed;
       hint.textContent = models.length ? `${models.length} model${models.length === 1 ? "" : "s"} from your provider.` : note;
       btn.textContent = models.length ? "Refresh" : "Load list";
       // Nobody chose a model for the work behind the chat: take the cheaper one of the same family.
       const task = $("#c-task-model", root);
-      const small = conn.taskAuto !== false && !task.value.trim() && !settings.memory?.utilityModel ? smallerModel(models, conn.model) : "";
+      const small = !conn.taskConnId && conn.taskAuto !== false && !task.value.trim() && !settings.memory?.utilityModel ? smallerModel(models, conn.model) : "";
       if (small) { task.value = small; conn.taskAuto = true; read(); persist(); hint.textContent += ` ${small} was picked for the work behind the chat, since it costs less.`; }
       paintPickers();
     }
@@ -414,7 +426,55 @@ export async function render(main) {
     // On leaving the box, not while typing: a half-typed address must not be sent the key.
     for (const id of ["c-url", "c-key", "c-code"]) $(`#${id}`, root).addEventListener("change", () => loadModels({ quiet: true }));
     models = [];
+    workModels = [];
     loadModels({ quiet: true });
+
+    // ---- The work behind the chat on another connection ----
+    async function loadWork({ fill = false } = {}) {
+      const other = list.find((c) => c.id === conn.taskConnId), hint = $("#c-work-hint", root), here = conn;
+      workModels = [];
+      if (!other) { paintPickers(); return; }
+      hint.textContent = `Loading the models of ${other.name}…`;
+      let got = [], why = "";
+      try { got = await listModels(other); } catch (err) { why = err.message; }
+      if (conn !== here || conn.taskConnId !== other.id || !hint.isConnected) return;
+      workModels = got;
+      $("#c-work-models", root).innerHTML = got.map((m) => `<option value="${esc(m)}">`).join("");
+      if (fill && !$("#c-task-model", root).value.trim()) {
+        $("#c-task-model", root).value = smallerModel(got, other.model) || other.model || got.find((m) => /deepseek[^/]*flash/i.test(m)) || "";
+        read(); persist();
+      }
+      hint.textContent = got.length ? `Memory, scene, lore and checks go to ${other.name}. Your chat replies stay on ${conn.name}.`
+        : `Could not load the models of ${other.name}, so type the name yourself. ${why}`;
+      paintPickers();
+    }
+    async function useWork(id) {
+      conn.taskConnId = id;
+      conn.taskAuto = id ? false : undefined;
+      // The names were the other API's.
+      for (const f of ["c-task-model", "c-summary-model"]) $(`#${f}`, root).value = "";
+      $("#c-task-model", root).placeholder = id ? "That API's own model" : "Same as chat replies";
+      read();
+      await saveConnections(list);
+      if (id) await loadWork({ fill: true });
+      else { $("#c-work-hint", root).textContent = "Your chat replies can use one API while memory uses another, such as DeepSeek."; loadModels({ quiet: true }); }
+    }
+    $("#c-work", root).addEventListener("change", async (e) => {
+      e.stopPropagation();
+      const pick = e.target;
+      if (pick.value !== ADD_API) { await useWork(pick.value); return; }
+      pick.value = conn.taskConnId ?? "";
+      const added = await askApi();
+      if (!added) { pick.focus(); return; }
+      list.push(added);
+      await saveConnections(list);
+      pick.querySelector(`[value="${ADD_API}"]`).insertAdjacentHTML("beforebegin", `<option value="${esc(added.id)}">${esc(added.name)}</option>`);
+      $("#c-pick", root).insertAdjacentHTML("beforeend", `<option value="${esc(added.id)}">${esc(added.name)}</option>`);
+      pick.value = added.id;
+      await useWork(added.id);
+      pick.focus();
+    });
+    if (conn.taskConnId) loadWork();
     $("#c-test", root).addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       read();
@@ -425,14 +485,15 @@ export async function render(main) {
       out.innerHTML = `<p class="hint">Sending a short test message…</p>`;
       // Every model that is set gets the message: a misspelled background model would
       // otherwise only show as memory that quietly stops updating.
-      const jobs = [["Chat replies", conn.model || undefined], ["Memory, scene and lore", conn.taskModel], ["Reading a whole story", conn.summaryModel]]
-        .filter(([, model], i, all) => i === 0 || (model && all.findIndex((x) => x[1] === model) === i));
+      const work = list.find((c) => c.id === conn.taskConnId);
+      const jobs = [["Chat replies", conn.model || undefined, conn], ["Memory, scene and lore", conn.taskModel || work?.model, work ?? conn], ["Reading a whole story", conn.summaryModel, work ?? conn]]
+        .filter(([, model, on], i, all) => i === 0 || (model && all.findIndex((x) => x[1] === model && x[2] === on) === i));
       const note = (ok, text) => `<div class="note${ok ? "" : " bad"}"${ok ? "" : ' role="alert"'}>${icon(ok ? "check" : "info")}<span>${text}</span></div>`;
-      const results = await Promise.all(jobs.map(async ([job, model], i) => {
+      const results = await Promise.all(jobs.map(async ([job, model, on], i) => {
         const what = jobs.length > 1 ? `${job}: ` : "";
         const t0 = performance.now();
         try {
-          const res = await chatCompletion(conn, {
+          const res = await chatCompletion(on, {
             messages: [{ role: "user", content: "Reply with exactly one word: ready" }], model,
             max_tokens: 20, stream: false,
           }, { retries: 0, purpose: "task" });
@@ -463,7 +524,10 @@ export async function render(main) {
         onSelect: async () => {
           const ok = await confirmDialog({ title: `Delete “${conn.name}”?`, body: "Its saved key is removed from this browser.", confirm: "Delete connection", danger: true });
           if (!ok) return;
-          list = list.filter((c) => c.id !== conn.id);
+          const gone = conn.id;
+          list = list.filter((c) => c.id !== gone);
+          // Connections that sent their background work there do it themselves again.
+          for (const c of list) if (c.taskConnId === gone) Object.assign(c, { taskConnId: "", taskModel: "", summaryModel: "", taskAuto: undefined });
           conn = list[0] ?? null;
           await saveConnections(list);
           await saveSettings({ connectionId: conn?.id ?? null });
@@ -472,6 +536,37 @@ export async function render(main) {
         },
       },
     ], { align: "end" }));
+  }
+
+  // A second API without leaving this connection: a provider and its key are enough.
+  function askApi() {
+    return new Promise((resolve) => {
+      let made = null;
+      const dlg = openDialog(`<form method="dialog" class="dialog-body">
+        <h2>Add another API</h2>
+        <p class="hint">For the work behind the chat. Your chat replies stay on ${esc(conn.name)}.</p>
+        <div class="field"><label for="na-provider">Provider</label>
+          <select id="na-provider">${PROVIDERS.map((p) => `<option value="${p.id}" ${p.id === "deepseek" ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>
+        <div class="field"><label for="na-url">Base URL</label>
+          <input type="url" id="na-url" class="mono" value="${esc(PROVIDERS.find((p) => p.id === "deepseek").baseUrl)}" spellcheck="false"></div>
+        <div class="field"><label for="na-key">API key</label>
+          <input type="password" id="na-key" class="mono" placeholder="sk-…" spellcheck="false" autocomplete="off">
+          <p class="hint">Saved only in this browser.</p></div>
+        <div class="dialog-actions"><button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="btn btn-primary" type="button" id="na-add">Add</button></div></form>`, { onClose: () => resolve(made) });
+      const url = $("#na-url", dlg), key = $("#na-key", dlg), provider = $("#na-provider", dlg);
+      provider.addEventListener("change", () => { url.value = PROVIDERS.find((p) => p.id === provider.value).baseUrl; });
+      $("#na-add", dlg).addEventListener("click", () => {
+        const baseUrl = normalizeBaseUrl(url.value);
+        if (!baseUrl) { toast("Add the base URL first."); url.focus(); return; }
+        const p = PROVIDERS.find((x) => x.id === provider.value);
+        let name = p.id === "custom" ? "Background API" : p.name;
+        for (let i = 2; list.some((c) => c.name === name); i++) name = `${p.id === "custom" ? "Background API" : p.name} ${i}`;
+        made = newConnection({ name, provider: p.id, baseUrl, apiKey: key.value.trim(), model: p.id === "deepseek" ? "deepseek-flash" : "", ...(p.id === "ollama" ? { mode: "direct" } : {}) });
+        dlg.close("ok");
+      });
+      key.focus();
+    });
   }
 
   async function add(partial) {

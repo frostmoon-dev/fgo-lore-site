@@ -1,7 +1,7 @@
 import {
   bots, chats, lore, personas, getSettings, saveSettings, getActiveConnection, getActivePreset,
   getLorebooks, saveLorebooks, newLorebook, newLore, loreForBot, bondTier, bondLevels, BOND_KINDS, moodsOf, uid, now,
-  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints, saveToClipboard, taskModel, summaryModel,
+  getBotPersonas, rememberBotPersona, seriesGroups, bondPoints, saveToClipboard, taskModel, summaryModel, modelName,
 } from "../store.js";
 import { registerCommands } from "../palette.js";
 import { chatCompletion, listModels } from "../api.js";
@@ -1776,7 +1776,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
         <form method="dialog" class="dialog-body">
           <h2>Clear what ${esc(bot.name)} remembers?</h2>
           <p>This is for this chat only. Your messages stay, and so does everything you have corrected.</p>
-          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"} and ${tokens.toLocaleString()} tokens${readerModel() ? ` with ${esc(readerModel())}` : ""}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}. The old memory is kept, so you can bring it back.`
+          <p class="hint">${n ? `Clear and update reads the whole story again. It takes about ${n} request${n === 1 ? "" : "s"} and ${tokens.toLocaleString()} tokens${modelName(readerModel()) ? ` with ${esc(modelName(readerModel()))}` : ""}${smart ? ", and the old memory is used until the new one is ready. Stay in this chat until then" : ""}. The old memory is kept, so you can bring it back.`
             : "There are no messages to read yet."}</p>
           ${marked ? `<label class="check"><input type="checkbox" id="clr-keep" checked>
             <span>Keep what I pinned or kept<small>${marked} item${marked === 1 ? "" : "s"} you marked yourself.</small></span></label>` : ""}
@@ -2244,7 +2244,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     function paintStory() {
       const parts = storyParts(chat), upTo = storyUpTo(chat), left = chat.messages.length - upTo;
       const n = storyRequests(), asks = (k) => `${k} request${k === 1 ? "" : "s"}`;
-      const model = readerModel() ? ` with ${esc(readerModel())}` : "";
+      const model = modelName(readerModel()) ? ` with ${esc(modelName(readerModel()))}` : "";
       $("#mem-story", dlg).innerHTML = `
         <h3>The whole story</h3>
         <p class="hint">${storyRun ? "The story is being read. You can close this and keep chatting."
@@ -5010,7 +5010,7 @@ export async function render(main, [botId, chatId, jumpTo]) {
     if (chat.messages.length < 40 || (!upgrade && (storyParts(chat).length || chat.story?.auto === false || unread <= STORY_PART * 3 + 30))) return;
     const n = rebuildParts(ledgerLines().lines).length;
     $("#offer-title", main).textContent = `${bot.name} can remember more of this story`;
-    $("#offer-text", main).textContent = `Reads the whole chat once, in about ${n} request${n === 1 ? "" : "s"}${readerModel() ? ` with ${readerModel()}` : ""}. You can keep chatting meanwhile${upgrade ? ", and the old memory is kept" : ""}.`;
+    $("#offer-text", main).textContent = `Reads the whole chat once, in about ${n} request${n === 1 ? "" : "s"}${modelName(readerModel()) ? ` with ${modelName(readerModel())}` : ""}. You can keep chatting meanwhile${upgrade ? ", and the old memory is kept" : ""}.`;
     $("#offer-go", main).textContent = "Read the story";
     const card = $("#offer", main);
     card.hidden = false;

@@ -2,7 +2,7 @@
 // lore suggestions, drafting a bot, and checking a reply against its
 // character. Each sends one request through the active connection and
 // returns plain data. None of them streams.
-import { getActiveConnection, getSettings, DEFAULT_DIRECTOR_PROMPT } from "./store.js";
+import { modelRoute, getSettings, DEFAULT_DIRECTOR_PROMPT } from "./store.js";
 import { chatCompletion } from "./api.js";
 import {
   currentText, stripBond, applyMacros, contentLevel, contentRule,
@@ -54,7 +54,7 @@ export function toLastSentence(text) {
 }
 
 async function askOnce(messages, { bot, model = "", maxTokens, temperature, signal, keepDashes = false }) {
-  const [conn, settings] = await Promise.all([getActiveConnection(), getSettings()]);
+  const [{ conn, model: named, own }, settings] = await Promise.all([modelRoute(model), getSettings()]);
   if (!conn) throw new Error("Set up an API connection first, on the Connection page.");
   // Every task follows the same content level and prose hygiene (no em/en-dashes) as the chat.
   const extras = [
@@ -65,7 +65,8 @@ async function askOnce(messages, { bot, model = "", maxTokens, temperature, sign
     messages = [{ ...messages[0], content: `${messages[0].content}\n\n${extras.join("\n\n")}` }, ...messages.slice(1)];
   }
   const res = await chatCompletion(conn, {
-    model: model || bot?.model || conn.model || undefined,
+    // A character's own model belongs to the chat's connection, not to another one.
+    model: named || (own ? "" : bot?.model) || conn.model || undefined,
     messages, stream: false, max_tokens: maxTokens, temperature,
   }, { signal, purpose: "task" });
   window.dispatchEvent(new CustomEvent("api-status", { detail: true }));

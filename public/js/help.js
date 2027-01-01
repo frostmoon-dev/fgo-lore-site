@@ -9,6 +9,7 @@ export const NEWS = [
   {
     version: "2027.01.01.1",
     items: [
+      ["One API for replies, another for memory", "On the Connection page, Which API does it lets the work behind the chat use another API. Write replies with your own, and leave memory, scene and checks to DeepSeek Flash."],
       ["Less to set up", "A long chat now offers one button to give its character better memory. The cheaper model of your provider is picked for the work behind the chat when you have not chosen one."],
       ["Story mistakes fix themselves", "In a long chat each reply is checked against the story, and if it gets something wrong only that sentence is rewritten. Settings, Chat, Reply helpers can hold replies back until they are checked, or turn this off. Press story fixed to see what changed or go back to the first version."],
     ],
