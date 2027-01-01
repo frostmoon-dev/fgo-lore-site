@@ -1655,6 +1655,54 @@ await test("the site sets itself up: a cheaper model for the background, the sto
   assert(await page.locator("#offer").isHidden() && (await saved()).conn.taskModel === "", "Not now or the person's own choice was forgotten");
 });
 
+await test("the work behind the chat can use another API than the replies", async (page) => {
+  await open(page);
+  const sent = [];
+  await page.route("**/api/models", (r) => { const b = JSON.parse(r.request().postData()); const ds = b.connection.baseUrl.includes("deepseek");
+    return r.fulfill({ json: { data: (ds ? ["deepseek-flash", "deepseek-v4-pro"] : ["house-big", "house-small"]).map((id) => ({ id })) } }); });
+  await page.route("**/api/chat", async (route) => { const b = JSON.parse(route.request().postData()); sent.push([b.connection.baseUrl.includes("deepseek") ? "ds" : "own", b.connection.apiKey, b.body.model]);
+    await route.fulfill({ json: { choices: [{ finish_reason: "stop", message: { content: b.body.messages.some((m) => /Memory Engine/.test(m.content)) ? "<world_state><era_and_place>The pier</era_and_place></world_state>" : 'She nods. "Fine."' } }] } }); });
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js");
+    const c = S.newConnection({ id: "own", name: "House", baseUrl: "https://own.test/v1", apiKey: "mine", model: "house-big" });
+    await S.saveConnections([c]); await S.saveSettings({ connectionId: "own" }); await S.setMeta({ tourSeen: true });
+  });
+  await go(page, "#/connection");
+  await page.waitForSelector("#c-model-pick:not([hidden])");
+  await page.selectOption("#c-work", "add-another");
+  await page.fill("#na-key", "theirs");
+  await page.click("#na-add");
+  await page.waitForFunction(() => /go to DeepSeek/.test(document.querySelector("#c-work-hint").textContent));
+  assert(await page.inputValue("#c-task-model") === "deepseek-flash" && await page.inputValue("#c-pick") === "own" && await page.inputValue("#c-model") === "house-big", "the second API took over the replies, or has no model");
+  await page.selectOption("#c-summary-model-pick", "deepseek-v4-pro");
+  await page.waitForTimeout(500);
+  await page.click("#c-test");
+  await page.waitForFunction(() => document.querySelectorAll("#c-result .note").length === 3);
+  const routes = () => [...new Set(sent.map((x) => x.join(":")))].sort().join("|");
+  assert(routes() === "ds:theirs:deepseek-flash|ds:theirs:deepseek-v4-pro|own:mine:house-big", routes());
+
+  // In a chat: the reply goes to one, memory to the other, also for a character with its own model.
+  await page.evaluate(async () => {
+    const S = await import("/js/store.js"); const b = await S.bots.get("builtin-Morgan"); await S.bots.save({ ...b, model: "house-small" });
+    await S.chats.save({ id: "two", botId: "builtin-Morgan", title: "Two", model: "", createdAt: 1, updatedAt: Date.now(), messages: Array.from({ length: 4 }, (_, i) => (i % 2 ? { id: `m${i}`, role: "user", content: "Hi.", at: 1 } : { id: `m${i}`, role: "assistant", swipes: ["Yes."], swipeIndex: 0, meta: [{}], at: 1 })), session_memory: { anti_drift_enabled: true } });
+  });
+  await go(page, "#/chat/builtin-Morgan/two");
+  await page.waitForSelector("#memory");
+  sent.length = 0;
+  await page.fill("#input", "Well?"); await page.keyboard.press("Enter");
+  for (let i = 0; i < 40 && !sent.some((x) => x[0] === "ds"); i++) await page.waitForTimeout(100);
+  assert(routes() === "ds:theirs:deepseek-flash|own:mine:house-small", routes());
+
+  // The other API is deleted: its work comes home, and a stale name does not reach the wrong one.
+  const home = await page.evaluate(async () => {
+    const S = await import("/js/store.js"); const [own] = await S.getConnections();
+    await S.saveConnections([own]);
+    const r = await S.modelRoute(S.taskModel(own, {}));
+    return [r.conn.id, r.model, S.modelName(S.summaryModel(own, {}))].join();
+  });
+  assert(home === "own,house-big,deepseek-v4-pro", home);
+});
+
 await browser.close();
 server.close();
 

@@ -351,8 +351,25 @@ export const PROVIDERS = [
 // Which model does the work behind the chat. They belong to the connection, since a model name
 // only means something to its own provider. Empty means the chat's model; the old setting
 // (Settings, Memory) still counts until the connection has its own.
-export const taskModel = (conn, settings) => String(conn?.taskModel ?? settings?.memory?.utilityModel ?? "").trim();
-export const summaryModel = (conn, settings) => String(conn?.summaryModel ?? "").trim() || taskModel(conn, settings);
+// With taskConnId that work goes to another saved connection, and both names are that one's. A name
+// then carries its connection along (routed), so a job can be handed a model as before.
+const ROUTE = "\u241f";
+const routed = (model, conn) => (conn?.taskConnId ? `${model}${ROUTE}${conn.taskConnId}` : model);
+export const taskModel = (conn, settings) => routed(String(conn?.taskModel ?? (conn?.taskConnId ? "" : settings?.memory?.utilityModel) ?? "").trim(), conn);
+export const summaryModel = (conn, settings) => {
+  const own = String(conn?.summaryModel ?? "").trim();
+  return own ? routed(own, conn) : taskModel(conn, settings);
+};
+export const modelName = (model) => String(model ?? "").split(ROUTE)[0];
+// Where a model named by taskModel or summaryModel runs. A connection that is gone since means the
+// active one with its own model: the work goes on rather than fail.
+export async function modelRoute(model) {
+  const [name, id] = String(model ?? "").split(ROUTE);
+  const active = await getActiveConnection();
+  if (!id) return { conn: active, model: name };
+  const other = (await getConnections()).find((c) => c.id === id);
+  return other ? { conn: other, model: name || other.model, own: true } : { conn: active, model: active?.model ?? "", own: true };
+}
 export async function pickedModel(pick) {
   const [conn, settings] = await Promise.all([getActiveConnection(), getSettings()]);
   return pick(conn, settings);

@@ -36,7 +36,7 @@ export async function pickTaskModel() {
   // Read again: the Connection page may have saved something meanwhile.
   const all = await getConnections();
   const now = all.find((c) => c.id === conn.id);
-  if (!now || now.model !== conn.model || now.taskAuto === false || now.taskModel) return "";
+  if (!now || now.model !== conn.model || now.taskAuto === false || now.taskModel || now.taskConnId) return "";
   now.taskAsked = asked;
   if (pick) { now.taskModel = pick; now.taskAuto = true; }
   await saveConnections(all);
